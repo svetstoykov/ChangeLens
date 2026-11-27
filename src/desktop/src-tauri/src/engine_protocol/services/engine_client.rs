@@ -1,5 +1,7 @@
 use super::report_engine_shutdown_forced;
-use crate::engine_protocol::constants::{ENGINE_SHUTTING_DOWN_CODE, ENGINE_SHUTTING_DOWN_MESSAGE};
+use crate::engine_protocol::constants::{
+    CURRENT_PROTOCOL_VERSION, ENGINE_SHUTTING_DOWN_CODE, ENGINE_SHUTTING_DOWN_MESSAGE,
+};
 use crate::engine_protocol::{
     ActionErrorDetail, EngineActionError, EngineProcess, EngineProtocolRequest,
     EngineShutdownOutcome, OperationErrorType,
@@ -9,8 +11,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::Duration;
 
-const CURRENT_PROTOCOL_VERSION: u32 = 1;
-
+/// Owns the engine process and exchanges protocol requests with it, starting it on first use.
 pub struct EngineClient {
     engine_path: Option<PathBuf>,
     engine_arguments: Vec<String>,
@@ -21,20 +22,13 @@ pub struct EngineClient {
 }
 
 impl EngineClient {
+    /// Creates a client that starts the packaged engine on its first action.
     pub fn new() -> Self {
         Self::configured(None, Vec::new(), PathBuf::from("dotnet"))
     }
 
-    #[doc(hidden)]
-    pub fn with_engine_path(engine_path: impl Into<PathBuf>) -> Self {
-        Self::configured(
-            Some(engine_path.into()),
-            Vec::new(),
-            PathBuf::from("dotnet"),
-        )
-    }
-
-    #[doc(hidden)]
+    /// Creates a client that starts the Engine assembly at `engine_path` with extra `engine_arguments`.
+    #[cfg(feature = "test-support")]
     pub fn with_engine_path_and_arguments(
         engine_path: impl Into<PathBuf>,
         engine_arguments: Vec<String>,
@@ -46,7 +40,8 @@ impl EngineClient {
         )
     }
 
-    #[doc(hidden)]
+    /// Creates a client that starts the Engine assembly at `engine_path` through `dotnet_executable`.
+    #[cfg(feature = "test-support")]
     pub fn with_process_configuration(
         engine_path: impl Into<PathBuf>,
         engine_arguments: Vec<String>,
@@ -87,13 +82,14 @@ impl EngineClient {
             return Err(shutting_down_error(Some(&request_id)));
         }
 
-        if process_guard.is_none() {
-            *process_guard = Some(EngineProcess::start(
+        let process = match process_guard.as_mut() {
+            Some(process) => process,
+            None => process_guard.insert(EngineProcess::start(
                 self.engine_path.as_deref(),
                 &self.engine_arguments,
                 &self.dotnet_executable,
-            )?);
-        }
+            )?),
+        };
 
         let request = EngineProtocolRequest {
             protocol_version: CURRENT_PROTOCOL_VERSION,
@@ -101,10 +97,8 @@ impl EngineClient {
             action,
             parameters,
         };
-        let exchange_result = process_guard
-            .as_mut()
-            .expect("the engine process was initialized")
-            .exchange::<_, TResult>(&request, action, &request_id, response_timeout);
+        let exchange_result =
+            process.exchange::<_, TResult>(&request, action, &request_id, response_timeout);
 
         match exchange_result {
             Ok(result) => Ok(result),
@@ -118,7 +112,8 @@ impl EngineClient {
         }
     }
 
-    #[doc(hidden)]
+    /// Returns the operating-system id of the running Engine process, if one is running.
+    #[cfg(feature = "test-support")]
     pub fn process_id_for_testing(&self) -> Option<u32> {
         self.process
             .lock()

@@ -22,10 +22,10 @@ fn sends_the_exact_request_and_parses_the_branch_fixture() {
     let client = client_for_mode("repository-branch");
 
     let repository = client
-        .open_repository(REPOSITORY_PATH)
+        .open_repository_record(REPOSITORY_PATH)
         .expect("the canonical branch result must parse");
 
-    assert_repository_matches_fixture(repository, BRANCH_RESULT_FIXTURE);
+    assert_repository_matches_fixture(repository.repository, BRANCH_RESULT_FIXTURE);
 }
 
 #[test]
@@ -33,10 +33,10 @@ fn parses_the_detached_fixture() {
     let client = client_for_mode("repository-detached");
 
     let repository = client
-        .open_repository(REPOSITORY_PATH)
+        .open_repository_record(REPOSITORY_PATH)
         .expect("the canonical detached result must parse");
 
-    assert_repository_matches_fixture(repository, DETACHED_RESULT_FIXTURE);
+    assert_repository_matches_fixture(repository.repository, DETACHED_RESULT_FIXTURE);
 }
 
 #[test]
@@ -107,13 +107,13 @@ fn preserves_ordered_engine_errors_and_reuses_the_process() {
     let client = client_for_mode("repository-ordered-error-once");
 
     let first = client
-        .open_repository(REPOSITORY_PATH)
+        .open_repository_record(REPOSITORY_PATH)
         .expect_err("the fixture must return ordered errors first");
     let process_id = client
         .process_id_for_testing()
         .expect("an operation error must leave the fixture process available");
     client
-        .open_repository(REPOSITORY_PATH)
+        .open_repository_record(REPOSITORY_PATH)
         .expect("the same process must handle a later repository action");
 
     assert_eq!(client.process_id_for_testing(), Some(process_id));
@@ -150,11 +150,11 @@ fn invalid_typed_results_invalidate_the_process() {
         let client = client_for_mode(mode);
 
         let first = client
-            .open_repository(REPOSITORY_PATH)
+            .open_repository_record(REPOSITORY_PATH)
             .expect_err("the malformed success result must fail");
         assert_eq!(client.process_id_for_testing(), None);
         let second = client
-            .open_repository(REPOSITORY_PATH)
+            .open_repository_record(REPOSITORY_PATH)
             .expect_err("the later action must start a new fixture process and fail again");
 
         assert_invalid_response(&first, "desktop-1");
@@ -191,7 +191,7 @@ fn repository_timeout_is_not_replayed_and_a_later_action_restarts() {
     assert_eq!(client.process_id_for_testing(), None);
 
     client
-        .open_repository(REPOSITORY_PATH)
+        .open_repository_record(REPOSITORY_PATH)
         .expect("a later explicit action must start a fresh process");
     assert_eq!(request_log.request_count(), 2);
 }

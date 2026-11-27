@@ -7,9 +7,11 @@ use changelens_desktop_lib::engine_protocol::{
     ActionErrorDetail, ActionErrorKind, EngineActionError, EngineClient, OperationErrorType,
 };
 use changelens_desktop_lib::engine_status::{EngineStatusService, EngineStatusState};
+use changelens_desktop_lib::preferences::PreferenceState;
 use changelens_desktop_lib::repositories::{
     RecentRepository, RepositoryDescriptor, RepositoryFolderPicker, RepositoryFolderPickerState,
-    RepositoryHead, RepositoryHistory, RepositoryRestoreResult, RepositoryService, RepositoryState,
+    RepositoryHead, RepositoryHistory, RepositoryOpenResult, RepositoryRestoreResult,
+    RepositoryService, RepositoryState,
 };
 use changelens_desktop_lib::{configure_desktop, handle_desktop_run_event};
 use raw_window_handle::HasWindowHandle;
@@ -78,7 +80,10 @@ struct LocalStateRepositoryService {
 }
 
 impl RepositoryService for LocalStateRepositoryService {
-    fn open_repository(&self, _path: &str) -> Result<RepositoryDescriptor, EngineActionError> {
+    fn open_repository_record(
+        &self,
+        _path: &str,
+    ) -> Result<RepositoryOpenResult, EngineActionError> {
         unreachable!("the local-state command fixture does not open repositories")
     }
 
@@ -152,7 +157,10 @@ impl ComparisonService for UnusedComparisonService {
 }
 
 impl RepositoryService for FixedRepositoryService {
-    fn open_repository(&self, path: &str) -> Result<RepositoryDescriptor, EngineActionError> {
+    fn open_repository_record(
+        &self,
+        path: &str,
+    ) -> Result<RepositoryOpenResult, EngineActionError> {
         self.paths
             .lock()
             .expect("the recorded repository paths should be available")
@@ -160,7 +168,23 @@ impl RepositoryService for FixedRepositoryService {
 
         assert!(!self.panic_on_open, "repository service fixture panic");
 
-        self.result.clone()
+        self.result.clone().map(|repository| RepositoryOpenResult {
+            repository_id: "00000000-0000-0000-0000-000000000000".to_owned(),
+            repository,
+            preferred_target: None,
+        })
+    }
+
+    fn restore_last_repository(&self) -> Result<RepositoryRestoreResult, EngineActionError> {
+        unreachable!("the fixed repository fixture does not restore repositories")
+    }
+
+    fn list_recent_repositories(&self) -> Result<RepositoryHistory, EngineActionError> {
+        unreachable!("the fixed repository fixture does not list repositories")
+    }
+
+    fn remove_recent_repository(&self, _repository_id: &str) -> Result<(), EngineActionError> {
+        unreachable!("the fixed repository fixture does not remove repositories")
     }
 }
 
@@ -513,13 +537,14 @@ fn engine_backed_states_share_one_process_and_exit_request_runs_graceful_shutdow
         })),
         ComparisonState::new(engine_client.clone()),
         AnalysisState::new(engine_client.clone()),
+        PreferenceState::new(Arc::new(EngineClient::new())),
     )
     .build(mock_context(noop_assets()))
     .expect("the test desktop application should build");
 
     app.state::<RepositoryState>()
         .service()
-        .open_repository(REPOSITORY_PATH)
+        .open_repository_record(REPOSITORY_PATH)
         .expect("the shared engine should open the repository");
     let process_id = engine_client
         .process_id_for_testing()
@@ -597,6 +622,7 @@ fn invoke_command(
         RepositoryFolderPickerState::new(picker),
         ComparisonState::new(Arc::new(UnusedComparisonService)),
         AnalysisState::new(Arc::new(EngineClient::new())),
+        PreferenceState::new(Arc::new(EngineClient::new())),
     )
     .build(mock_context(noop_assets()))
     .expect("the test desktop application should build");

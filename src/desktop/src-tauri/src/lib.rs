@@ -1,8 +1,16 @@
+//! The ChangeLens desktop shell: Tauri commands that forward user actions to the local analysis engine.
+
+/// Analysis-run commands and their engine client.
 pub mod analysis;
+/// Comparison target, preparation, freshness, and remote-baseline commands.
 pub mod comparisons;
+/// The engine process, its line-delimited protocol, and shared protocol errors.
 pub mod engine_protocol;
+/// The engine status command.
 pub mod engine_status;
+/// Color-theme preference commands.
 pub mod preferences;
+/// Repository open, history, and folder-picker commands.
 pub mod repositories;
 
 use analysis::{
@@ -27,27 +35,6 @@ const PRIMARY_WINDOW_LABEL: &str = "main";
 
 /// Configures the desktop runtime with its explicit commands and injected services.
 pub fn configure_desktop<R: tauri::Runtime>(
-    builder: tauri::Builder<R>,
-    engine_status_state: EngineStatusState,
-    repository_state: RepositoryState,
-    repository_folder_picker_state: RepositoryFolderPickerState,
-    comparison_state: ComparisonState,
-    analysis_state: AnalysisState,
-) -> tauri::Builder<R> {
-    configure_desktop_with_preferences(
-        builder,
-        engine_status_state,
-        repository_state,
-        repository_folder_picker_state,
-        comparison_state,
-        analysis_state,
-        PreferenceState::unused(),
-    )
-}
-
-/// Configures the desktop runtime with explicit preference command state.
-#[doc(hidden)]
-pub fn configure_desktop_with_preferences<R: tauri::Runtime>(
     builder: tauri::Builder<R>,
     engine_status_state: EngineStatusState,
     repository_state: RepositoryState,
@@ -101,11 +88,12 @@ fn focus_primary_window<R: tauri::Runtime>(app_handle: &tauri::AppHandle<R>) {
     let _ = window.set_focus();
 }
 
+/// Builds and runs the desktop application until it exits.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let engine_client = Arc::new(EngineClient::new());
 
-    let app = configure_desktop_with_preferences(
+    let app = configure_desktop(
         tauri::Builder::default().plugin(tauri_plugin_single_instance::init(
             |app_handle, _arguments, _working_directory| {
                 focus_primary_window(app_handle);

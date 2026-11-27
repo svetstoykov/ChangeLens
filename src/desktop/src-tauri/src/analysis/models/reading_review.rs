@@ -1,3 +1,4 @@
+use super::validation::{deserialize_count, deserialize_required_optional};
 use crate::analysis::models::{ReadingReviewRecommendation, ReadingReviewStatus};
 use serde::{Deserialize, Serialize};
 
@@ -20,7 +21,9 @@ pub struct ReadingReview {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct ReadingReviewWire {
     status: ReadingReviewStatus,
+    #[serde(deserialize_with = "deserialize_required_optional")]
     recommendation: Option<ReadingReviewRecommendation>,
+    #[serde(deserialize_with = "deserialize_count")]
     withheld_count: u32,
 }
 

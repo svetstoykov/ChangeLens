@@ -14,5 +14,7 @@ pub use operation_error_type::OperationErrorType;
 
 pub(crate) use engine_exchange_error::EngineExchangeError;
 pub(crate) use engine_protocol_request::EngineProtocolRequest;
+#[cfg(test)]
+pub(crate) use engine_protocol_request::assert_matches_request_fixture;
 pub(crate) use engine_response::EngineResponse;
 pub(crate) use engine_shutdown_outcome::EngineShutdownOutcome;

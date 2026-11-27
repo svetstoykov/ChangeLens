@@ -1,4 +1,6 @@
-use crate::analysis::models::validation::{deserialize_optional_guid, deserialize_run_id};
+use crate::analysis::models::validation::{
+    deserialize_optional_guid, deserialize_required_optional, deserialize_run_id,
+};
 use crate::analysis::models::{
     AnalysisComparison, AnalysisFact, AnalysisRepository, AnalysisRunState, AnalysisTerminal,
     ReadingModel, ValidationRemoval,
@@ -16,14 +18,18 @@ pub struct AnalysisRunSummary {
     pub repository: AnalysisRepository,
     pub comparison: AnalysisComparison,
     pub requested_at: u64,
+    #[serde(deserialize_with = "deserialize_required_optional")]
     pub capture_started_at: Option<u64>,
+    #[serde(deserialize_with = "deserialize_required_optional")]
     pub captured_at: Option<u64>,
     #[serde(deserialize_with = "deserialize_optional_guid")]
     pub snapshot_id: Option<String>,
     pub cancellation_requested: bool,
     #[serde(deserialize_with = "deserialize_bounded_facts")]
     pub facts: Vec<AnalysisFact>,
+    #[serde(deserialize_with = "deserialize_required_optional")]
     pub terminal: Option<AnalysisTerminal>,
+    #[serde(deserialize_with = "deserialize_required_optional")]
     pub interrupted_at: Option<u64>,
     #[serde(deserialize_with = "deserialize_interruption_reason")]
     pub interruption_reason: Option<String>,
@@ -31,14 +37,6 @@ pub struct AnalysisRunSummary {
     pub reading_model: Option<ReadingModel>,
     #[serde(deserialize_with = "deserialize_required_optional")]
     pub validation_removals: Option<Vec<ValidationRemoval>>,
-}
-
-fn deserialize_required_optional<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
-where
-    D: serde::Deserializer<'de>,
-    T: Deserialize<'de>,
-{
-    Option::<T>::deserialize(deserializer)
 }
 
 fn deserialize_bounded_facts<'de, D>(deserializer: D) -> Result<Vec<AnalysisFact>, D::Error>

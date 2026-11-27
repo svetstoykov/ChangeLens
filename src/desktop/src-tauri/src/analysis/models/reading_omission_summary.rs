@@ -1,3 +1,4 @@
+use super::validation::deserialize_count;
 use crate::analysis::models::ReadingOmissionSourceKind;
 use serde::{Deserialize, Serialize};
 
@@ -7,7 +8,10 @@ use serde::{Deserialize, Serialize};
 pub struct ReadingOmissionSummary {
     pub source_kind: ReadingOmissionSourceKind,
     pub reason: String,
+    #[serde(deserialize_with = "deserialize_count")]
     pub total_count: u32,
+    #[serde(deserialize_with = "deserialize_count")]
     pub sample_count: u32,
+    #[serde(deserialize_with = "deserialize_count")]
     pub resolved_sample_count: u32,
 }

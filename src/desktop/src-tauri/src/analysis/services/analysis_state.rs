@@ -11,7 +11,7 @@ impl AnalysisState {
     }
 
     /// Returns the configured analysis service.
-    pub fn service(&self) -> Arc<dyn AnalysisService> {
+    pub(crate) fn service(&self) -> Arc<dyn AnalysisService> {
         Arc::clone(&self.0)
     }
 }

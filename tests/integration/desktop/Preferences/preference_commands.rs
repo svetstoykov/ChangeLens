@@ -3,15 +3,15 @@ use changelens_desktop_lib::comparisons::{
     ComparisonFreshness, ComparisonRefreshRemoteBaselineResult, ComparisonRemoteBaseline,
     ComparisonService, ComparisonState, ComparisonTargetPage, PreparedComparison,
 };
-use changelens_desktop_lib::configure_desktop_with_preferences;
+use changelens_desktop_lib::configure_desktop;
 use changelens_desktop_lib::engine_protocol::{EngineActionError, EngineClient};
 use changelens_desktop_lib::engine_status::{EngineStatusService, EngineStatusState};
 use changelens_desktop_lib::preferences::{
     ColorTheme, ColorThemePreference, ColorThemePreferenceService, PreferenceState,
 };
 use changelens_desktop_lib::repositories::{
-    RepositoryDescriptor, RepositoryFolderPicker, RepositoryFolderPickerState, RepositoryService,
-    RepositoryState,
+    RepositoryFolderPicker, RepositoryFolderPickerState, RepositoryHistory, RepositoryOpenResult,
+    RepositoryRestoreResult, RepositoryService, RepositoryState,
 };
 use raw_window_handle::HasWindowHandle;
 use std::path::PathBuf;
@@ -40,7 +40,22 @@ impl RepositoryFolderPicker for UnusedRepositoryFolderPicker {
 struct UnusedRepositoryService;
 
 impl RepositoryService for UnusedRepositoryService {
-    fn open_repository(&self, _path: &str) -> Result<RepositoryDescriptor, EngineActionError> {
+    fn open_repository_record(
+        &self,
+        _path: &str,
+    ) -> Result<RepositoryOpenResult, EngineActionError> {
+        unreachable!("the preference command test does not open repositories")
+    }
+
+    fn restore_last_repository(&self) -> Result<RepositoryRestoreResult, EngineActionError> {
+        unreachable!("the preference command test does not open repositories")
+    }
+
+    fn list_recent_repositories(&self) -> Result<RepositoryHistory, EngineActionError> {
+        unreachable!("the preference command test does not open repositories")
+    }
+
+    fn remove_recent_repository(&self, _repository_id: &str) -> Result<(), EngineActionError> {
         unreachable!("the preference command test does not open repositories")
     }
 }
@@ -144,7 +159,7 @@ fn invoke_preference_command(
     body: tauri::ipc::InvokeBody,
     preference_service: Arc<dyn ColorThemePreferenceService>,
 ) -> Result<serde_json::Value, serde_json::Value> {
-    let app = configure_desktop_with_preferences(
+    let app = configure_desktop(
         mock_builder(),
         EngineStatusState::new(Arc::new(UnusedEngineStatusService)),
         RepositoryState::new(Arc::new(UnusedRepositoryService)),

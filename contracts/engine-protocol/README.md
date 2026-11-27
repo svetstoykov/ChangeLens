@@ -5,8 +5,17 @@ This directory is the source of truth for implemented ChangeLens.Engine wire sha
 Version 1 requests use an action envelope containing `protocolVersion`, `requestId`, and `action`. Rust owns the
 protocol version, request identifier, and fixed action name; React does not create protocol messages directly.
 
-Version 1 currently implements `engine.checkStatus`, `repositories.open`, `comparisons.listTargets`,
-`comparisons.prepare`, and `comparisons.checkFreshness`. Actions without input ignore an optional `parameters` value.
+Version 1 implements these actions:
+
+| Capability | Actions |
+| --- | --- |
+| Engine status | `engine.checkStatus` |
+| Repositories | `repositories.open`, `repositories.restoreLast`, `repositories.listRecent`, `repositories.removeRecent` |
+| Preferences | `preferences.getColorTheme`, `preferences.setColorTheme` |
+| Comparisons | `comparisons.listTargets`, `comparisons.prepare`, `comparisons.checkFreshness`, `comparisons.checkRemoteBaseline`, `comparisons.refreshRemoteBaseline` |
+| Analysis | `analysis.start`, `analysis.getActive`, `analysis.pollRun`, `analysis.cancel` |
+
+Actions without input ignore an optional `parameters` value.
 Actions with input require a strict capability-specific `parameters` object.
 
 The `repositories.open` result describes a repository and its current head. Its `head` is a strict tagged union: a

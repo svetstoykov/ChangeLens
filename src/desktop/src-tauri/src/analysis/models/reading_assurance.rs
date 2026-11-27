@@ -1,3 +1,4 @@
+use super::validation::deserialize_required_optional;
 use crate::analysis::models::ReadingAssuranceKind;
 use serde::{Deserialize, Serialize};
 
@@ -7,5 +8,6 @@ use serde::{Deserialize, Serialize};
 pub struct ReadingAssurance {
     pub kind: ReadingAssuranceKind,
     pub detail: String,
+    #[serde(deserialize_with = "deserialize_required_optional")]
     pub claim_id: Option<String>,
 }

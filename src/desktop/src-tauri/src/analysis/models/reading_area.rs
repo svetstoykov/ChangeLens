@@ -1,3 +1,4 @@
+use super::validation::deserialize_required_optional;
 use crate::analysis::models::{
     ReadingParticipant, ReadingRelationship, ReadingShape, ReadingStatement,
 };
@@ -9,6 +10,7 @@ use serde::{Deserialize, Serialize};
 pub struct ReadingArea {
     pub id: String,
     pub title: String,
+    #[serde(deserialize_with = "deserialize_required_optional")]
     pub summary: Option<ReadingStatement>,
     pub shape: ReadingShape,
     pub participants: Vec<ReadingParticipant>,

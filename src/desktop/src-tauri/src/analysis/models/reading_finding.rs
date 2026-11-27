@@ -1,3 +1,4 @@
+use super::validation::deserialize_required_optional;
 use crate::analysis::models::ReadingFindingSeverity;
 use serde::{Deserialize, Serialize};
 
@@ -11,5 +12,6 @@ pub struct ReadingFinding {
     pub trigger: String,
     pub impact: String,
     pub fix: String,
+    #[serde(deserialize_with = "deserialize_required_optional")]
     pub area_id: Option<String>,
 }

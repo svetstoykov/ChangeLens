@@ -10,6 +10,32 @@ pub(crate) struct EngineProtocolRequest<'a, TParameters> {
     pub(crate) parameters: Option<TParameters>,
 }
 
+/// Asserts that a request for `action` with `parameters` serializes exactly as the shared request `fixture`.
+///
+/// The request id is taken from the fixture, so only the protocol version, action, and parameters are compared.
+#[cfg(test)]
+pub(crate) fn assert_matches_request_fixture<TParameters: Serialize>(
+    fixture: &str,
+    action: &str,
+    parameters: Option<TParameters>,
+) {
+    let expected: serde_json::Value =
+        serde_json::from_str(fixture).expect("the request fixture must contain JSON");
+    let request_id = expected["requestId"]
+        .as_str()
+        .expect("the request fixture must carry a request id");
+    let request = EngineProtocolRequest {
+        protocol_version: crate::engine_protocol::constants::CURRENT_PROTOCOL_VERSION,
+        request_id,
+        action,
+        parameters,
+    };
+
+    let actual = serde_json::to_value(&request).expect("the request must serialize");
+
+    assert_eq!(actual, expected);
+}
+
 #[cfg(test)]
 mod tests {
     use super::EngineProtocolRequest;

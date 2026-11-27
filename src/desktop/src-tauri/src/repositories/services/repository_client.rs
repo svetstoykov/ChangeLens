@@ -4,18 +4,12 @@ use crate::repositories::constants::{
     REPOSITORY_RESPONSE_TIMEOUT, REPOSITORY_RESTORE_LAST_ACTION,
 };
 use crate::repositories::{
-    RepositoryDescriptor, RepositoryHistory, RepositoryOpenParameters, RepositoryOpenResult,
+    RepositoryHistory, RepositoryOpenParameters, RepositoryOpenResult,
     RepositoryRemoveRecentParameters, RepositoryRestoreResult, RepositoryService,
 };
-use serde::Deserialize;
 use std::time::Duration;
 
 impl RepositoryService for EngineClient {
-    fn open_repository(&self, path: &str) -> Result<RepositoryDescriptor, EngineActionError> {
-        self.open_repository_with_timeout(path, REPOSITORY_RESPONSE_TIMEOUT)
-            .map(|result| result.repository)
-    }
-
     fn open_repository_record(
         &self,
         path: &str,
@@ -40,17 +34,17 @@ impl RepositoryService for EngineClient {
     }
 
     fn remove_recent_repository(&self, repository_id: &str) -> Result<(), EngineActionError> {
-        self.execute_action::<_, NullResult>(
+        self.execute_action::<_, ()>(
             REPOSITORY_REMOVE_RECENT_ACTION,
             Some(RepositoryRemoveRecentParameters { repository_id }),
             REPOSITORY_RESPONSE_TIMEOUT,
         )
-        .map(|_| ())
     }
 }
 
 impl EngineClient {
-    #[doc(hidden)]
+    /// Opens a repository with an explicit response `timeout`.
+    #[cfg(feature = "test-support")]
     pub fn open_repository_with_timeout_for_testing(
         &self,
         path: &str,
@@ -72,5 +66,64 @@ impl EngineClient {
     }
 }
 
-#[derive(Deserialize)]
-struct NullResult;
+#[cfg(test)]
+mod request_fixture_tests {
+    use crate::engine_protocol::assert_matches_request_fixture;
+    use crate::repositories::constants::{
+        REPOSITORY_LIST_RECENT_ACTION, REPOSITORY_OPEN_ACTION, REPOSITORY_REMOVE_RECENT_ACTION,
+        REPOSITORY_RESTORE_LAST_ACTION,
+    };
+    use crate::repositories::{RepositoryOpenParameters, RepositoryRemoveRecentParameters};
+
+    #[test]
+    fn open_request_matches_shared_fixture() {
+        assert_matches_request_fixture(
+            include_str!(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../../contracts/engine-protocol/v1/fixtures/repositories-open.request.json"
+            )),
+            REPOSITORY_OPEN_ACTION,
+            Some(RepositoryOpenParameters {
+                path: "/projects/change_lens",
+            }),
+        );
+    }
+
+    #[test]
+    fn restore_last_request_matches_shared_fixture() {
+        assert_matches_request_fixture(
+            include_str!(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../../contracts/engine-protocol/v1/fixtures/repositories-restore-last.request.json"
+            )),
+            REPOSITORY_RESTORE_LAST_ACTION,
+            None::<()>,
+        );
+    }
+
+    #[test]
+    fn list_recent_request_matches_shared_fixture() {
+        assert_matches_request_fixture(
+            include_str!(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../../contracts/engine-protocol/v1/fixtures/repositories-list-recent.request.json"
+            )),
+            REPOSITORY_LIST_RECENT_ACTION,
+            None::<()>,
+        );
+    }
+
+    #[test]
+    fn remove_recent_request_matches_shared_fixture() {
+        assert_matches_request_fixture(
+            include_str!(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../../contracts/engine-protocol/v1/fixtures/repositories-remove-recent.request.json"
+            )),
+            REPOSITORY_REMOVE_RECENT_ACTION,
+            Some(RepositoryRemoveRecentParameters {
+                repository_id: "01234567-89ab-cdef-0123-456789abcdef",
+            }),
+        );
+    }
+}

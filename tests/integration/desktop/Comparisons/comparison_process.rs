@@ -15,7 +15,7 @@ fn repository_open_and_comparison_actions_reuse_one_process() {
     let client = client_for_mode("comparison-success");
 
     let repository = client
-        .open_repository(REPOSITORY_PATH)
+        .open_repository_record(REPOSITORY_PATH)
         .expect("the repository result must parse");
     let process_id = client
         .process_id_for_testing()
@@ -30,7 +30,7 @@ fn repository_open_and_comparison_actions_reuse_one_process() {
         .check_freshness(REPOSITORY_PATH, TARGET, FRESHNESS_TOKEN)
         .expect("the freshness result must parse");
 
-    assert_eq!(repository.canonical_path, REPOSITORY_PATH);
+    assert_eq!(repository.repository.canonical_path, REPOSITORY_PATH);
     assert_eq!(
         targets.targets[0].kind,
         ComparisonTargetKind::RemoteTracking

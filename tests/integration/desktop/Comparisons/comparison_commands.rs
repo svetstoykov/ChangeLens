@@ -9,9 +9,11 @@ use changelens_desktop_lib::engine_protocol::{
     ActionErrorDetail, ActionErrorKind, EngineActionError, EngineClient, OperationErrorType,
 };
 use changelens_desktop_lib::engine_status::{EngineStatusService, EngineStatusState};
+use changelens_desktop_lib::preferences::PreferenceState;
 use changelens_desktop_lib::repositories::{
     RepositoryDescriptor, RepositoryFolderPicker, RepositoryFolderPickerState, RepositoryHead,
-    RepositoryService, RepositoryState,
+    RepositoryHistory, RepositoryOpenResult, RepositoryRestoreResult, RepositoryService,
+    RepositoryState,
 };
 use raw_window_handle::HasWindowHandle;
 use std::path::PathBuf;
@@ -52,7 +54,22 @@ impl RepositoryFolderPicker for UnusedRepositoryFolderPicker {
 struct UnusedRepositoryService;
 
 impl RepositoryService for UnusedRepositoryService {
-    fn open_repository(&self, _path: &str) -> Result<RepositoryDescriptor, EngineActionError> {
+    fn open_repository_record(
+        &self,
+        _path: &str,
+    ) -> Result<RepositoryOpenResult, EngineActionError> {
+        unreachable!("the comparison command test does not open repositories")
+    }
+
+    fn restore_last_repository(&self) -> Result<RepositoryRestoreResult, EngineActionError> {
+        unreachable!("the comparison command test does not open repositories")
+    }
+
+    fn list_recent_repositories(&self) -> Result<RepositoryHistory, EngineActionError> {
+        unreachable!("the comparison command test does not open repositories")
+    }
+
+    fn remove_recent_repository(&self, _repository_id: &str) -> Result<(), EngineActionError> {
         unreachable!("the comparison command test does not open repositories")
     }
 }
@@ -800,6 +817,7 @@ fn invoke_command(
         RepositoryFolderPickerState::new(Arc::new(UnusedRepositoryFolderPicker)),
         ComparisonState::new(comparison_service),
         AnalysisState::new(Arc::new(EngineClient::new())),
+        PreferenceState::new(Arc::new(EngineClient::new())),
     )
     .build(mock_context(noop_assets()))
     .expect("the test desktop application should build");

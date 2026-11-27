@@ -1,3 +1,4 @@
+use crate::comparisons::models::validation::validate_revision;
 use serde::de::Error;
 use serde::{Deserialize, Serialize};
 
@@ -48,6 +49,7 @@ impl<'de> Deserialize<'de> for ComparisonRemoteBaseline {
                     .and_then(serde_json::Value::as_str)
                     .ok_or_else(|| D::Error::custom("the remote revision is missing"))?
                     .to_owned();
+                validate_revision(&remote_revision).map_err(D::Error::custom)?;
                 if state == "current" {
                     Ok(Self::Current { remote_revision })
                 } else {

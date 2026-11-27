@@ -21,12 +21,11 @@ using ChangeLens.Core.LocalState.Constants;
 using ChangeLens.Core.LocalState.Interfaces;
 using ChangeLens.Core.Repositories.Interfaces;
 using ChangeLens.Engine.Analysis.Extensions;
-using ChangeLens.Engine.AnalysisRuns.Extensions;
 using ChangeLens.Engine.Comparisons.Extensions;
 using ChangeLens.Engine.EngineStatus.Extensions;
 using ChangeLens.Engine.Hosting.Extensions;
 using ChangeLens.Engine.Hosting.Helpers;
-using ChangeLens.Engine.IntegrationTests.Support;
+using ChangeLens.Engine.IntegrationTests.Hosting.Support;
 using ChangeLens.Engine.Logging.Constants;
 using ChangeLens.Engine.Logging.Extensions;
 using ChangeLens.Engine.Preferences.Extensions;
@@ -34,7 +33,6 @@ using ChangeLens.Engine.Protocol.Extensions;
 using ChangeLens.Engine.Protocol.Interfaces;
 using ChangeLens.Engine.Repositories.Extensions;
 using ChangeLens.Engine.Repositories.Handlers;
-using ChangeLens.Infrastructure.LocalState.Constants;
 using ChangeLens.Infrastructure.LocalState.Models;
 using ChangeLens.Infrastructure.LocalState.Persistence;
 using Microsoft.Data.Sqlite;
@@ -177,7 +175,7 @@ public sealed class EngineServiceScopeTests
     [Fact]
     public void FrozenSnapshotReaderRegistrationBelongsToAnalysisRunServices()
     {
-        var builder = Host.CreateApplicationBuilder();
+        var builder = EngineTestHostBuilder.CreateIsolated();
 
         builder.AddRepositoryServices();
 
@@ -229,7 +227,7 @@ public sealed class EngineServiceScopeTests
     [Fact]
     public void EvidenceGraphAndContextPolicyOptionsReadConfiguredValues()
     {
-        var builder = Host.CreateApplicationBuilder();
+        var builder = EngineTestHostBuilder.CreateIsolated();
 
         builder.Configuration[EvidenceGraphConfigurationConstants.MaximumQuoteWindowNodesKey] = "30";
         builder.Configuration[EvidenceGraphConfigurationConstants.MaximumEdgesKey] = "-4";
@@ -257,7 +255,7 @@ public sealed class EngineServiceScopeTests
         try
         {
             CultureInfo.CurrentCulture = new CultureInfo("de-DE");
-            var builder = Host.CreateApplicationBuilder();
+            var builder = EngineTestHostBuilder.CreateIsolated();
             builder.Configuration[EvidenceBinderConfigurationConstants.ContextWindowTokensKey] = "128000";
             builder.Configuration[EvidenceBinderConfigurationConstants.CuratorOutputCharactersKey] = "176000";
             builder.Configuration[EvidenceBinderConfigurationConstants.PromptReserveCharactersKey] = "16000";
@@ -282,7 +280,7 @@ public sealed class EngineServiceScopeTests
     [Fact]
     public void CorrespondenceOptionsReadConfiguredValues()
     {
-        var builder = Host.CreateApplicationBuilder();
+        var builder = EngineTestHostBuilder.CreateIsolated();
 
         builder.AddRepositoryServices();
         builder.Configuration[CorrespondenceConfigurationConstants.MaximumCandidatesKey] = "7";
@@ -302,30 +300,7 @@ public sealed class EngineServiceScopeTests
 
     private static IHost CreateHost(string localStateDirectory)
     {
-        var builder = Host.CreateApplicationBuilder(
-            new HostApplicationBuilderSettings
-            {
-                ContentRootPath = AppContext.BaseDirectory,
-            });
-        builder.Configuration[LocalStateConstants.DirectoryConfigurationKey] = localStateDirectory;
-        builder.Configuration[EngineLoggingConstants.FileDirectoryConfigurationKey] =
-            Path.Combine(localStateDirectory, "logs");
-
-        builder.ConfigureContainer(
-            new DefaultServiceProviderFactory(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true }),
-            static _ => { });
-
-        builder.AddEngineLogging();
-        builder.AddRuntimeServices();
-        builder.AddLocalStateServices();
-        builder.AddPreferenceServices();
-        builder.AddEngineStatusServices();
-        builder.AddRepositoryServices();
-        builder.AddComparisonServices();
-        builder.AddAnalysisServices();
-        builder.AddAnalysisRunServices();
-        builder.AddProtocolServices();
-        builder.AddActionHandlers();
+        var builder = EngineTestHostBuilder.CreateComposed(localStateDirectory);
 
         EngineStartupValidator.Validate(builder.Services);
         return builder.Build();

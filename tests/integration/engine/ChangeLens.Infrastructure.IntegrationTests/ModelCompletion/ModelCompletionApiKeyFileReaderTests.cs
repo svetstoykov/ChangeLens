@@ -8,10 +8,10 @@ namespace ChangeLens.Infrastructure.IntegrationTests.ModelCompletion;
 /// </summary>
 public sealed class ModelCompletionApiKeyFileReaderTests : IDisposable
 {
-    private readonly DirectoryInfo directory = Directory.CreateTempSubdirectory("changelens-key-file-");
+    private readonly TemporaryDirectory _directory = new();
 
     /// <inheritdoc />
-    public void Dispose() => this.directory.Delete(recursive: true);
+    public void Dispose() => this._directory.Dispose();
 
     /// <summary>
     ///     Reads the last key entry, with or without an export prefix and surrounding quotes, and ignores other entries.
@@ -36,14 +36,14 @@ public sealed class ModelCompletionApiKeyFileReaderTests : IDisposable
         var empty = this.WriteKeyFile("export CHANGELENS_API_KEY=");
 
         Assert.Null(ModelCompletionApiKeyFileReader.Read(null));
-        Assert.Null(ModelCompletionApiKeyFileReader.Read(Path.Combine(this.directory.FullName, "missing.env")));
+        Assert.Null(ModelCompletionApiKeyFileReader.Read(Path.Combine(this._directory.DirectoryPath, "missing.env")));
         Assert.Null(ModelCompletionApiKeyFileReader.Read(withoutEntry));
         Assert.Null(ModelCompletionApiKeyFileReader.Read(empty));
     }
 
     private string WriteKeyFile(params string[] lines)
     {
-        var path = Path.Combine(this.directory.FullName, $"{Guid.NewGuid():N}.env");
+        var path = Path.Combine(this._directory.DirectoryPath, $"{Guid.NewGuid():N}.env");
         File.WriteAllLines(path, lines);
         return path;
     }

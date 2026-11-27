@@ -1,11 +1,13 @@
+#[path = "../support/mod.rs"]
+mod support;
+
 use changelens_desktop_lib::engine_protocol::{ActionErrorKind, EngineClient, OperationErrorType};
 use changelens_desktop_lib::preferences::{ColorTheme, ColorThemePreferenceService};
 use changelens_desktop_lib::repositories::{RepositoryRestoreResult, RepositoryService};
 use std::fs;
-use std::path::{Path, PathBuf};
-use std::process::Command;
-use std::sync::OnceLock;
+use std::path::PathBuf;
 use std::time::{Duration, Instant, SystemTime};
+use support::fixture_engine_client;
 
 const REPOSITORY_PATH: &str = "/projects/change_lens";
 const BRANCH_RESULT_FIXTURE: &str = include_str!(concat!(
@@ -222,38 +224,9 @@ fn client_for_mode(mode: &str) -> EngineClient {
 }
 
 fn client_for_mode_with_arguments(mode: &str, fixture_arguments: Vec<String>) -> EngineClient {
-    static FIXTURE_BUILD: OnceLock<()> = OnceLock::new();
-    FIXTURE_BUILD.get_or_init(|| build_dotnet_project(&fixture_project_path()));
     let mut arguments = vec![mode.to_owned()];
     arguments.extend(fixture_arguments);
-    EngineClient::with_engine_path_and_arguments(fixture_dll_path(), arguments)
-}
-
-fn fixture_dll_path() -> PathBuf {
-    fixture_project_path()
-        .parent()
-        .expect("the fixture project must have a parent directory")
-        .join("bin/Debug/net10.0/ChangeLens.EngineProtocolFixture.dll")
-}
-
-fn fixture_project_path() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join(
-        "../../../tests/integration/desktop/Fixtures/ChangeLens.EngineProtocolFixture/ChangeLens.EngineProtocolFixture.csproj",
-    )
-}
-
-fn build_dotnet_project(project: &Path) {
-    let build_status = Command::new("dotnet")
-        .arg("build")
-        .arg(project)
-        .arg("--nologo")
-        .status()
-        .expect("the dotnet CLI should build the fixture project");
-
-    assert!(
-        build_status.success(),
-        "the fixture project build should pass"
-    );
+    fixture_engine_client(arguments)
 }
 
 struct RequestLog {

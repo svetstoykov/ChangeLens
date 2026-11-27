@@ -1,107 +1,21 @@
+#[path = "../support/mod.rs"]
+mod support;
+
 use changelens_desktop_lib::analysis::AnalysisState;
-use changelens_desktop_lib::comparisons::{
-    ComparisonFreshness, ComparisonRefreshRemoteBaselineResult, ComparisonRemoteBaseline,
-    ComparisonService, ComparisonState, ComparisonTargetPage, PreparedComparison,
-};
+use changelens_desktop_lib::comparisons::ComparisonState;
 use changelens_desktop_lib::configure_desktop;
 use changelens_desktop_lib::engine_protocol::{EngineActionError, EngineClient};
-use changelens_desktop_lib::engine_status::{EngineStatusService, EngineStatusState};
+use changelens_desktop_lib::engine_status::EngineStatusState;
 use changelens_desktop_lib::preferences::{
     ColorTheme, ColorThemePreference, ColorThemePreferenceService, PreferenceState,
 };
-use changelens_desktop_lib::repositories::{
-    RepositoryFolderPicker, RepositoryFolderPickerState, RepositoryHistory, RepositoryOpenResult,
-    RepositoryRestoreResult, RepositoryService, RepositoryState,
-};
-use raw_window_handle::HasWindowHandle;
-use std::path::PathBuf;
+use changelens_desktop_lib::repositories::{RepositoryFolderPickerState, RepositoryState};
 use std::sync::{Arc, Mutex};
+use support::{
+    UnusedComparisonService, UnusedEngineStatusService, UnusedRepositoryFolderPicker,
+    UnusedRepositoryService,
+};
 use tauri::test::{INVOKE_KEY, get_ipc_response, mock_builder, mock_context, noop_assets};
-
-struct UnusedEngineStatusService;
-
-impl EngineStatusService for UnusedEngineStatusService {
-    fn check_status(&self) -> Result<(), EngineActionError> {
-        unreachable!("the preference command test does not check engine status")
-    }
-}
-
-struct UnusedRepositoryFolderPicker;
-
-impl RepositoryFolderPicker for UnusedRepositoryFolderPicker {
-    fn select_folder(
-        &self,
-        _owner: &dyn HasWindowHandle,
-    ) -> Result<Option<PathBuf>, EngineActionError> {
-        unreachable!("the preference command test does not open a folder picker")
-    }
-}
-
-struct UnusedRepositoryService;
-
-impl RepositoryService for UnusedRepositoryService {
-    fn open_repository_record(
-        &self,
-        _path: &str,
-    ) -> Result<RepositoryOpenResult, EngineActionError> {
-        unreachable!("the preference command test does not open repositories")
-    }
-
-    fn restore_last_repository(&self) -> Result<RepositoryRestoreResult, EngineActionError> {
-        unreachable!("the preference command test does not open repositories")
-    }
-
-    fn list_recent_repositories(&self) -> Result<RepositoryHistory, EngineActionError> {
-        unreachable!("the preference command test does not open repositories")
-    }
-
-    fn remove_recent_repository(&self, _repository_id: &str) -> Result<(), EngineActionError> {
-        unreachable!("the preference command test does not open repositories")
-    }
-}
-
-struct UnusedComparisonService;
-
-impl ComparisonService for UnusedComparisonService {
-    fn list_targets(
-        &self,
-        _path: &str,
-        _query: Option<&str>,
-        _after: Option<&str>,
-        _target_set_token: Option<&str>,
-    ) -> Result<ComparisonTargetPage, EngineActionError> {
-        unreachable!("the preference command test does not list comparison targets")
-    }
-
-    fn prepare(&self, _path: &str, _target: &str) -> Result<PreparedComparison, EngineActionError> {
-        unreachable!("the preference command test does not prepare comparisons")
-    }
-
-    fn check_freshness(
-        &self,
-        _path: &str,
-        _target: &str,
-        _freshness_token: &str,
-    ) -> Result<ComparisonFreshness, EngineActionError> {
-        unreachable!("the preference command test does not check comparison freshness")
-    }
-
-    fn check_remote_baseline(
-        &self,
-        _path: &str,
-        _target: &str,
-    ) -> Result<ComparisonRemoteBaseline, EngineActionError> {
-        unreachable!("the preference command test does not check the remote baseline")
-    }
-
-    fn refresh_remote_baseline(
-        &self,
-        _path: &str,
-        _target: &str,
-    ) -> Result<ComparisonRefreshRemoteBaselineResult, EngineActionError> {
-        unreachable!("the preference command test does not refresh the remote baseline")
-    }
-}
 
 struct FixedColorThemePreferenceService {
     set_themes: Arc<Mutex<Vec<ColorTheme>>>,

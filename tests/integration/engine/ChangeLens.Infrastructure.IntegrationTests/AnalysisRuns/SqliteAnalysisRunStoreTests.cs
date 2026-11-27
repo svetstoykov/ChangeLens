@@ -3,7 +3,6 @@ using ChangeLens.Core.AnalysisRuns.Models;
 using ChangeLens.Core.LocalState.Constants;
 using ChangeLens.Core.Results.Models;
 using ChangeLens.Infrastructure.IntegrationTests.AnalysisRuns.Support;
-using ChangeLens.Infrastructure.IntegrationTests.Support;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Xunit;
@@ -474,7 +473,7 @@ public sealed class SqliteAnalysisRunStoreTests
         await using var fixture = await AnalysisRunStoreTestFixture.CreateAsync();
         var sensitivePath = "/Users/private/secret-repo-path";
         await fixture.SeedRepositoryAsync(sensitivePath);
-        var logger = new RecordingInfrastructureLogger<ChangeLens.Infrastructure.AnalysisRuns.Services.SqliteAnalysisRunStore>();
+        var logger = new RecordingLogger<ChangeLens.Infrastructure.AnalysisRuns.Services.SqliteAnalysisRunStore>();
         var (context, store) = fixture.CreateIndependentStore(logger);
         await using var _ = context;
 

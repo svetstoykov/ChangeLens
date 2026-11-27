@@ -27,4 +27,9 @@
     <ProjectReference Include="../Fixtures/ChangeLens.GitProcessFixture/ChangeLens.GitProcessFixture.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="../SharedSupport/**/*.cs" Link="SharedSupport/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Using Include="ChangeLens.IntegrationTests.Support" />
+  </ItemGroup>
+
 </Project>

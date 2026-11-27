@@ -2,7 +2,6 @@ using ChangeLens.Core.Analysis.ContextPolicy.Models;
 using ChangeLens.Core.Analysis.ContextPolicy.Services;
 using ChangeLens.Core.Analysis.EvidenceGraph.Models;
 using ChangeLens.Infrastructure.IntegrationTests.Analysis.ContextPolicy.Support;
-using ChangeLens.Infrastructure.IntegrationTests.Analysis.Snapshots.Support;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging;
 using Xunit;
@@ -206,7 +205,7 @@ public sealed class ContextPolicyServiceIntegrationTests
     {
         const string Secret = "AKIAABCDEFGHIJKLMNOP";
         var node = ContextPolicyGraphFixtures.CreateNode("n001", "src/config.cs", $"var apiKey = \"{Secret}\";\nclean");
-        var logger = new RecordingSnapshotLogger<ContextPolicyService>();
+        var logger = new RecordingLogger<ContextPolicyService>();
         var service = CreateService(logger: logger);
 
         service.Apply(ContextPolicyGraphFixtures.CreateGraph([node]), TestContext.Current.CancellationToken);

@@ -1,9 +1,10 @@
+#[path = "../support/mod.rs"]
+mod support;
+
 use changelens_desktop_lib::analysis::{AnalysisRunState, AnalysisService};
 use changelens_desktop_lib::engine_protocol::{ActionErrorKind, EngineClient};
-use std::path::{Path, PathBuf};
-use std::process::Command;
-use std::sync::OnceLock;
 use std::time::{Duration, Instant};
+use support::fixture_engine_client;
 
 const REPOSITORY_PATH: &str = "/projects/change_lens";
 const TARGET: &str = "refs/remotes/origin/main";
@@ -100,31 +101,5 @@ fn analysis_start_timeout_is_not_replayed_and_later_explicit_action_restarts() {
 }
 
 fn client_for_mode(mode: &str) -> EngineClient {
-    static FIXTURE_BUILD: OnceLock<()> = OnceLock::new();
-    FIXTURE_BUILD.get_or_init(|| build_dotnet_project(&fixture_project_path()));
-    EngineClient::with_engine_path_and_arguments(fixture_dll_path(), vec![mode.to_owned()])
-}
-
-fn fixture_dll_path() -> PathBuf {
-    fixture_project_path()
-        .parent()
-        .expect("the fixture project must have a parent directory")
-        .join("bin/Debug/net10.0/ChangeLens.EngineProtocolFixture.dll")
-}
-
-fn fixture_project_path() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join(
-        "../../../tests/integration/desktop/Fixtures/ChangeLens.EngineProtocolFixture/ChangeLens.EngineProtocolFixture.csproj",
-    )
-}
-
-fn build_dotnet_project(project: &Path) {
-    let status = Command::new("dotnet")
-        .arg("build")
-        .arg(project)
-        .arg("--nologo")
-        .status()
-        .expect("the dotnet CLI should build the fixture project");
-
-    assert!(status.success(), "the fixture project build should pass");
+    fixture_engine_client(vec![mode.to_owned()])
 }

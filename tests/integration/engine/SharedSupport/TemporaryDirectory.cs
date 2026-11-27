@@ -1,7 +1,7 @@
-namespace ChangeLens.Infrastructure.IntegrationTests.Support;
+namespace ChangeLens.IntegrationTests.Support;
 
 /// <summary>
-///     Represents a unique temporary directory that is deleted when disposed.
+///     Represents a unique temporary directory, grouped under the test assembly's name, that is deleted when disposed.
 /// </summary>
 internal sealed class TemporaryDirectory : IDisposable
 {
@@ -11,9 +11,7 @@ internal sealed class TemporaryDirectory : IDisposable
     public TemporaryDirectory()
     {
         this.DirectoryPath = Path.Combine(
-            Path.GetTempPath(),
-            "ChangeLens.Infrastructure.IntegrationTests",
-            Guid.NewGuid().ToString("N"));
+            Path.GetTempPath(), typeof(TemporaryDirectory).Assembly.GetName().Name!, Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(this.DirectoryPath);
     }
 
@@ -34,8 +32,7 @@ internal sealed class TemporaryDirectory : IDisposable
                 Directory.Delete(this.DirectoryPath, recursive: true);
             }
         }
-        catch (Exception exception) when (
-            exception is IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
         }
     }

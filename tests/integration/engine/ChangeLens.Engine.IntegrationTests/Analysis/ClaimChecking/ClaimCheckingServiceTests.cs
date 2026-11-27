@@ -13,7 +13,6 @@ using ChangeLens.Core.Analysis.Shared.Models;
 using ChangeLens.Core.Results.Models;
 using ChangeLens.Engine.IntegrationTests.Analysis.ClaimChecking.Support;
 using ChangeLens.Engine.IntegrationTests.Analysis.DraftValidation.Support;
-using ChangeLens.Engine.IntegrationTests.Protocol.Support;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;

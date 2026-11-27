@@ -9,7 +9,6 @@ using ChangeLens.Core.Analysis.EvidenceGraph.Models;
 using ChangeLens.Core.Analysis.Snapshots.Models;
 using ChangeLens.Core.AnalysisRuns.Models;
 using ChangeLens.Engine.IntegrationTests.Analysis.EvidenceBinder.Support;
-using ChangeLens.Engine.IntegrationTests.Protocol.Support;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;

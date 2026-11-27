@@ -1,8 +1,6 @@
-using System.Diagnostics;
 using System.Text.Json;
 using System.Text;
 using ChangeLens.Engine.IntegrationTests.Protocol.Support;
-using ChangeLens.Engine.IntegrationTests.Support;
 using Xunit;
 
 namespace ChangeLens.Engine.IntegrationTests.Protocol;
@@ -25,27 +23,27 @@ public sealed class ComparisonCapacityProtocolTests
     public async Task EnginePagesHighCardinalityTargetsWithin48KiBAndRejectsChangedContinuation()
     {
         var root = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"))).FullName;
-        Process? engine = null;
+        ProtocolTestEngine? engine = null;
         CancellationTokenSource? workingSetSamplerCancellation = null;
         Task? workingSetSampler = null;
         try
         {
             var repository = Path.Combine(root, "repository");
-            Git(["init", "--initial-branch=main", repository]);
-            Git(["-C", repository, "config", "user.name", "ChangeLens Test"]);
-            Git(["-C", repository, "config", "user.email", "changelens@example.invalid"]);
+            ProtocolTestGit.Run(["init", "--initial-branch=main", repository]);
+            ProtocolTestGit.Run(["-C", repository, "config", "user.name", "ChangeLens Test"]);
+            ProtocolTestGit.Run(["-C", repository, "config", "user.email", "changelens@example.invalid"]);
             await File.WriteAllTextAsync(Path.Combine(repository, "fixture.txt"), "fixture\n", TestContext.Current.CancellationToken);
-            Git(["-C", repository, "add", "--", "fixture.txt"]);
-            Git(["-C", repository, "commit", "--quiet", "--no-gpg-sign", "-m", "fixture"]);
-            var revision = Git(["-C", repository, "rev-parse", "HEAD"]).Trim();
+            ProtocolTestGit.Run(["-C", repository, "add", "--", "fixture.txt"]);
+            ProtocolTestGit.Run(["-C", repository, "commit", "--quiet", "--no-gpg-sign", "-m", "fixture"]);
+            var revision = ProtocolTestGit.Run(["-C", repository, "rev-parse", "HEAD"]).Trim();
             var expected = CreateRefFixtures(repository, revision);
 
-            engine = StartEngine();
-            engine.Refresh();
-            var baselineWorkingSetBytes = engine.WorkingSet64;
+            engine = ProtocolTestEngine.Start();
+            engine.Process.Refresh();
+            var baselineWorkingSetBytes = engine.Process.WorkingSet64;
             var workingSetSampleLock = new object();
             var sampledPeakWorkingSetBytes = baselineWorkingSetBytes;
-            var runningEngine = engine;
+            var runningEngine = engine.Process;
             workingSetSamplerCancellation = new CancellationTokenSource();
             workingSetSampler = SampleWorkingSetAsync(TrySampleEngineWorkingSet, workingSetSamplerCancellation.Token);
             var emitted = new List<string>();
@@ -62,7 +60,7 @@ public sealed class ComparisonCapacityProtocolTests
                     : new { path = repository, after, targetSetToken = token };
                 await engine.StandardInput.WriteLineAsync(
                     Request("capacity", "comparisons.listTargets", parameters));
-                var responseLine = await ReadResponse(engine);
+                var responseLine = await engine.ReadResponseLineAsync(TimeSpan.FromSeconds(35));
                 Assert.True(TrySampleEngineWorkingSet(), "The Engine exited while target pages were being sampled.");
                 using var response = JsonDocument.Parse(responseLine);
                 var responseBytes = Encoding.UTF8.GetByteCount(response.RootElement.GetRawText());
@@ -91,7 +89,7 @@ public sealed class ComparisonCapacityProtocolTests
             Assert.True(sawEscapedQuote);
             File.WriteAllText(Path.Combine(repository, ".git", "refs", "heads", "changed-between-pages"), revision + "\n");
             await engine.StandardInput.WriteLineAsync(Request("changed", "comparisons.listTargets", new { path = repository, after = emitted[0], targetSetToken = token }));
-            var changedResponse = await ReadResponse(engine);
+            var changedResponse = await engine.ReadResponseLineAsync(TimeSpan.FromSeconds(35));
             Assert.True(TrySampleEngineWorkingSet(), "The Engine exited while the changed-target response was being sampled.");
             using var changed = JsonDocument.Parse(changedResponse);
             Assert.Equal("comparison.targetsChanged", changed.RootElement.GetProperty("errors")[0].GetProperty("code").GetString());
@@ -153,7 +151,11 @@ public sealed class ComparisonCapacityProtocolTests
             finally
             {
                 workingSetSamplerCancellation?.Dispose();
-                await CloseEngineAsync(engine);
+                if (engine is not null)
+                {
+                    await engine.DisposeAsync();
+                }
+
                 Directory.Delete(root, recursive: true);
             }
         }
@@ -200,8 +202,8 @@ public sealed class ComparisonCapacityProtocolTests
         }
 
         const string quotedName = "json-quote-\"-unicode-λ";
-        Git(["-C", repository, "update-ref", "refs/heads/" + quotedName, revision]);
-        Git(["-C", repository, "update-ref", "refs/remotes/origin/" + quotedName, revision]);
+        ProtocolTestGit.Run(["-C", repository, "update-ref", "refs/heads/" + quotedName, revision]);
+        ProtocolTestGit.Run(["-C", repository, "update-ref", "refs/remotes/origin/" + quotedName, revision]);
         expected.Add("refs/heads/" + quotedName);
         expected.Add("refs/remotes/origin/" + quotedName);
         return expected
@@ -211,69 +213,4 @@ public sealed class ComparisonCapacityProtocolTests
     }
 
     private static string Request(string requestId, string action, object parameters) => JsonSerializer.Serialize(new { protocolVersion = 1, requestId, action, parameters });
-
-    private static string Git(IReadOnlyList<string> arguments)
-    {
-        var startInfo = new ProcessStartInfo("git") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
-        foreach (var argument in arguments) startInfo.ArgumentList.Add(argument);
-        using var process = Process.Start(startInfo) ?? throw new InvalidOperationException("Git did not start.");
-        var output = process.StandardOutput.ReadToEnd();
-        var error = process.StandardError.ReadToEnd();
-        process.WaitForExit();
-        Assert.True(process.ExitCode == 0, error);
-        return output;
-    }
-
-    private static async Task<string> ReadResponse(Process engine) =>
-        await engine.StandardOutput.ReadLineAsync(TestContext.Current.CancellationToken).AsTask().WaitAsync(TimeSpan.FromSeconds(35), TestContext.Current.CancellationToken)
-        ?? throw new InvalidOperationException("The Engine returned no protocol response.");
-
-    private static Process StartEngine()
-    {
-        var engineDll = Path.Combine(
-            RepositoryPaths.Root,
-            "src",
-            "engine",
-            "ChangeLens.Engine",
-            "bin",
-            "Debug",
-            "net10.0",
-            "ChangeLens.Engine.dll");
-        Assert.True(File.Exists(engineDll), "The built Engine DLL must exist before the capacity test starts.");
-        var startInfo = new ProcessStartInfo("dotnet") { RedirectStandardInput = true, RedirectStandardOutput = true, UseShellExecute = false };
-        startInfo.Environment["ChangeLens__LocalState__Directory"] = Path.Combine(
-            Path.GetTempPath(),
-            "ChangeLens.Engine.IntegrationTests",
-            Guid.NewGuid().ToString("N"));
-        startInfo.ArgumentList.Add(engineDll);
-        return Process.Start(startInfo) ?? throw new InvalidOperationException("The Engine did not start.");
-    }
-
-    private static async Task CloseEngineAsync(Process? engine)
-    {
-        if (engine is null)
-        {
-            return;
-        }
-
-        try
-        {
-            engine.StandardInput.Close();
-            await engine.WaitForExitAsync(CancellationToken.None)
-                .WaitAsync(TimeSpan.FromSeconds(10), CancellationToken.None);
-        }
-        catch (Exception exception) when (exception is TimeoutException or OperationCanceledException)
-        {
-            if (!engine.HasExited)
-            {
-                engine.Kill(entireProcessTree: true);
-            }
-            await engine.WaitForExitAsync(CancellationToken.None)
-                .WaitAsync(TimeSpan.FromSeconds(10));
-        }
-        finally
-        {
-            engine.Dispose();
-        }
-    }
 }

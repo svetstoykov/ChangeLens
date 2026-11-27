@@ -76,4 +76,10 @@ internal static class ProtocolResponseAssertions
             .ToArray();
         Assert.Equal(expectedNames.Order(StringComparer.Ordinal), actualNames);
     }
+
+    /// <summary>Gets the code of the first error in an error response.</summary>
+    /// <param name="response">The error response.</param>
+    /// <returns>The first error code.</returns>
+    internal static string FirstErrorCode(JsonDocument response) =>
+        response.RootElement.GetProperty("errors")[0].GetProperty("code").GetString()!;
 }

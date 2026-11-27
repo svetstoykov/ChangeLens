@@ -2,7 +2,6 @@ using ChangeLens.Core.Analysis.Snapshots.Constants;
 using ChangeLens.Core.Analysis.Snapshots.Models;
 using ChangeLens.Core.Analysis.Snapshots.Services;
 using ChangeLens.Core.AnalysisRuns.Constants;
-using ChangeLens.Core.AnalysisRuns.Models;
 using ChangeLens.Core.Comparisons.Interfaces;
 using ChangeLens.Core.Comparisons.Services;
 using ChangeLens.Core.Git.Interfaces;
@@ -181,7 +180,7 @@ public sealed class GitSnapshotCaptureServiceTests
         repository.CommitFile("committed.txt", "committed\n", "committed work");
         var runner = new OutputRewritingGitCommandRunner(
             new GitCliCommandRunner(), gitCommand => Selects(gitCommand, command), "unparseable output\n");
-        var logger = new RecordingSnapshotLogger<GitSnapshotCaptureService>();
+        var logger = new RecordingLogger<GitSnapshotCaptureService>();
 
         var result = await CaptureAsync(repository, "refs/heads/topic", runner: runner, logger: logger);
 
@@ -200,7 +199,7 @@ public sealed class GitSnapshotCaptureServiceTests
         using var repository = new TemporaryGitRepository();
         repository.CreateLocalBranch("topic");
         repository.CommitFile("committed.txt", "committed\n", "committed work");
-        var logger = new RecordingSnapshotLogger<GitSnapshotCaptureService>();
+        var logger = new RecordingLogger<GitSnapshotCaptureService>();
 
         var result = await CaptureAsync(
             repository, "refs/heads/topic", composer: new FailingComparisonFileSummaryComposer(), logger: logger);

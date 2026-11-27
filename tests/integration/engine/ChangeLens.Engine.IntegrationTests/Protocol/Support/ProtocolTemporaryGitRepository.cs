@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using ChangeLens.Engine.IntegrationTests.Support;
 using Xunit;
 
 namespace ChangeLens.Engine.IntegrationTests.Protocol.Support;

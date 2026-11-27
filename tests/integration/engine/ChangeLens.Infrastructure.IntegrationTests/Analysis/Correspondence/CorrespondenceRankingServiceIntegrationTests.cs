@@ -171,7 +171,7 @@ public sealed class CorrespondenceRankingServiceIntegrationTests
             repository, mergeBase, head, "provider.txt", "provider.txt", SnapshotChangeCategory.Modified);
         var sibling = SnapshotManifestEntryFixtures.CreateEntry(
             repository, mergeBase, head, "sibling.txt", "sibling.txt", SnapshotChangeCategory.Modified);
-        var logger = new RecordingSnapshotLogger<CorrespondenceRankingService>();
+        var logger = new RecordingLogger<CorrespondenceRankingService>();
 
         var result = await CorrespondenceRankingHarness.RankAsync(repository, mergeBase, head, [provider, sibling], logger: logger);
 

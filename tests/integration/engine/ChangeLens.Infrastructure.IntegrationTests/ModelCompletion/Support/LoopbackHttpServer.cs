@@ -46,18 +46,6 @@ public sealed class LoopbackHttpServer : IAsyncDisposable
     /// </summary>
     public IReadOnlyList<LoopbackHttpRequest> Requests => this._requests.ToArray();
 
-    /// <summary>
-    ///     Starts a loopback server on an available local TCP port.
-    /// </summary>
-    /// <param name="handler">The response handler. Cannot be <see langword="null" />.</param>
-    /// <returns>A task containing the started server.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="handler" /> is <see langword="null" />.</exception>
-    public static Task<LoopbackHttpServer> StartAsync(
-        Func<LoopbackHttpRequest, CancellationToken, Task<LoopbackHttpResponse>> handler)
-    {
-        return Task.FromResult(new LoopbackHttpServer(handler));
-    }
-
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
@@ -75,6 +63,18 @@ public sealed class LoopbackHttpServer : IAsyncDisposable
         {
             this._shutdown.Dispose();
         }
+    }
+
+    /// <summary>
+    ///     Starts a loopback server on an available local TCP port.
+    /// </summary>
+    /// <param name="handler">The response handler. Cannot be <see langword="null" />.</param>
+    /// <returns>A task containing the started server.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="handler" /> is <see langword="null" />.</exception>
+    public static Task<LoopbackHttpServer> StartAsync(
+        Func<LoopbackHttpRequest, CancellationToken, Task<LoopbackHttpResponse>> handler)
+    {
+        return Task.FromResult(new LoopbackHttpServer(handler));
     }
 
     private async Task AcceptLoopAsync()

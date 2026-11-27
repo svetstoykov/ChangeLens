@@ -7,7 +7,6 @@ using ChangeLens.Core.Repositories.Models;
 using ChangeLens.Core.Results.Models;
 using ChangeLens.Engine.IntegrationTests.AnalysisRuns.Support;
 using ChangeLens.Engine.IntegrationTests.Hosting.Support;
-using ChangeLens.Engine.IntegrationTests.Protocol.Support;
 using ChangeLens.Engine.Protocol.Models;
 using ChangeLens.Infrastructure.Repositories.Services;
 using Microsoft.Extensions.Logging;

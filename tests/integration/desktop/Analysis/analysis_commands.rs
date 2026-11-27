@@ -1,3 +1,6 @@
+#[path = "../support/mod.rs"]
+mod support;
+
 use changelens_desktop_lib::analysis::{
     AnalysisComparison, AnalysisGetActiveResult, AnalysisRepository, AnalysisRunState,
     AnalysisRunSummary, AnalysisService, AnalysisStartResult, AnalysisState,
@@ -6,17 +9,16 @@ use changelens_desktop_lib::configure_desktop;
 use changelens_desktop_lib::engine_protocol::{
     ActionErrorDetail, ActionErrorKind, EngineActionError, EngineClient, OperationErrorType,
 };
-use changelens_desktop_lib::engine_status::{EngineStatusService, EngineStatusState};
+use changelens_desktop_lib::engine_status::EngineStatusState;
 use changelens_desktop_lib::preferences::PreferenceState;
-use changelens_desktop_lib::repositories::{
-    RepositoryFolderPicker, RepositoryFolderPickerState, RepositoryHistory, RepositoryOpenResult,
-    RepositoryRestoreResult, RepositoryService, RepositoryState,
-};
-use raw_window_handle::HasWindowHandle;
-use std::path::PathBuf;
+use changelens_desktop_lib::repositories::{RepositoryFolderPickerState, RepositoryState};
 use std::process::Command;
 use std::sync::{Arc, Mutex};
 use std::thread::ThreadId;
+use support::{
+    SuccessfulEngineStatusService, UnusedComparisonService, UnusedRepositoryFolderPicker,
+    UnusedRepositoryService,
+};
 use tauri::test::{INVOKE_KEY, get_ipc_response, mock_builder, mock_context, noop_assets};
 
 const REPOSITORY_PATH: &str = "/projects/change_lens";
@@ -24,48 +26,6 @@ const TARGET: &str = "refs/remotes/origin/main";
 const FRESHNESS_TOKEN: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 const RUN_ID: &str = "0198a1b2-3c4d-4e5f-8a9b-0123456789ab";
 const DIAGNOSTIC_CHILD_ENVIRONMENT_VARIABLE: &str = "CHANGELENS_ANALYSIS_COMMAND_DIAGNOSTIC_CHILD";
-
-struct SuccessfulEngineStatusService;
-
-impl EngineStatusService for SuccessfulEngineStatusService {
-    fn check_status(&self) -> Result<(), EngineActionError> {
-        Ok(())
-    }
-}
-
-struct UnusedRepositoryFolderPicker;
-
-impl RepositoryFolderPicker for UnusedRepositoryFolderPicker {
-    fn select_folder(
-        &self,
-        _owner: &dyn HasWindowHandle,
-    ) -> Result<Option<PathBuf>, EngineActionError> {
-        unreachable!("the analysis command test does not select repository folders")
-    }
-}
-
-struct UnusedRepositoryService;
-
-impl RepositoryService for UnusedRepositoryService {
-    fn open_repository_record(
-        &self,
-        _path: &str,
-    ) -> Result<RepositoryOpenResult, EngineActionError> {
-        unreachable!("the analysis command test does not open repositories")
-    }
-
-    fn restore_last_repository(&self) -> Result<RepositoryRestoreResult, EngineActionError> {
-        unreachable!("the analysis command test does not open repositories")
-    }
-
-    fn list_recent_repositories(&self) -> Result<RepositoryHistory, EngineActionError> {
-        unreachable!("the analysis command test does not open repositories")
-    }
-
-    fn remove_recent_repository(&self, _repository_id: &str) -> Result<(), EngineActionError> {
-        unreachable!("the analysis command test does not open repositories")
-    }
-}
 
 struct FixedAnalysisService {
     calls: Arc<Mutex<Vec<AnalysisCall>>>,
@@ -428,57 +388,6 @@ fn analysis_service(
         poll_result,
         cancel_result,
     })
-}
-
-struct UnusedComparisonService;
-
-impl changelens_desktop_lib::comparisons::ComparisonService for UnusedComparisonService {
-    fn list_targets(
-        &self,
-        _path: &str,
-        _query: Option<&str>,
-        _after: Option<&str>,
-        _target_set_token: Option<&str>,
-    ) -> Result<changelens_desktop_lib::comparisons::ComparisonTargetPage, EngineActionError> {
-        unreachable!("the analysis command test does not use comparison commands")
-    }
-
-    fn prepare(
-        &self,
-        _path: &str,
-        _target: &str,
-    ) -> Result<changelens_desktop_lib::comparisons::PreparedComparison, EngineActionError> {
-        unreachable!("the analysis command test does not use comparison commands")
-    }
-
-    fn check_freshness(
-        &self,
-        _path: &str,
-        _target: &str,
-        _freshness_token: &str,
-    ) -> Result<changelens_desktop_lib::comparisons::ComparisonFreshness, EngineActionError> {
-        unreachable!("the analysis command test does not use comparison commands")
-    }
-
-    fn check_remote_baseline(
-        &self,
-        _path: &str,
-        _target: &str,
-    ) -> Result<changelens_desktop_lib::comparisons::ComparisonRemoteBaseline, EngineActionError>
-    {
-        unreachable!("the analysis command test does not use comparison commands")
-    }
-
-    fn refresh_remote_baseline(
-        &self,
-        _path: &str,
-        _target: &str,
-    ) -> Result<
-        changelens_desktop_lib::comparisons::ComparisonRefreshRemoteBaselineResult,
-        EngineActionError,
-    > {
-        unreachable!("the analysis command test does not use comparison commands")
-    }
 }
 
 fn summary() -> AnalysisRunSummary {

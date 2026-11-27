@@ -9,7 +9,6 @@ using ChangeLens.Engine.Comparisons.Extensions;
 using ChangeLens.Engine.EngineStatus.Extensions;
 using ChangeLens.Engine.Hosting.Extensions;
 using ChangeLens.Engine.Hosting.Helpers;
-using ChangeLens.Engine.IntegrationTests.Support;
 using ChangeLens.Engine.Logging.Constants;
 using ChangeLens.Engine.Logging.Extensions;
 using ChangeLens.Engine.Preferences.Extensions;

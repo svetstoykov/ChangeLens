@@ -1,6 +1,5 @@
 using System.Text.Json;
 using ChangeLens.Engine.IntegrationTests.Protocol.Support;
-using ChangeLens.Engine.IntegrationTests.Support;
 using Xunit;
 
 namespace ChangeLens.Engine.IntegrationTests.Protocol;
@@ -51,6 +50,12 @@ public sealed class AnalysisProtocolTests
         Assert.Contains(
             terminalResult.GetProperty("facts").EnumerateArray(),
             fact => fact.GetProperty("kind").GetString() == "changedFilesCaptured");
+
+        engine.StandardInput.Close();
+        await engine.WaitForExitAsync();
+        var logFile = Assert.Single(Directory.GetFiles(logDirectory.DirectoryPath, "changelens-engine-*.log"));
+        var log = await File.ReadAllTextAsync(logFile, TestContext.Current.CancellationToken);
+        Assert.DoesNotContain(repository.Path, EngineLogEntries.InformationAndAbove(log), StringComparison.Ordinal);
     }
 
     /// <summary>Asynchronously verifies stale comparison facts are rejected without allocating a run.</summary>
@@ -98,5 +103,4 @@ public sealed class AnalysisProtocolTests
         ProtocolResponseAssertions.AssertExactProperties(error, "type", "code", "message");
         Assert.Equal("analysis.unknownRun", error.GetProperty("code").GetString());
     }
-
 }

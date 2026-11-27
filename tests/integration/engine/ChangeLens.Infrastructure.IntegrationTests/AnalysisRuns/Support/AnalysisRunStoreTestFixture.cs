@@ -2,7 +2,6 @@ using ChangeLens.Core.Analysis.Snapshots.Models;
 using ChangeLens.Core.AnalysisRuns.Models;
 using ChangeLens.Infrastructure.AnalysisRuns.Persistence.Entities;
 using ChangeLens.Infrastructure.AnalysisRuns.Services;
-using ChangeLens.Infrastructure.IntegrationTests.Support;
 using ChangeLens.Infrastructure.LocalState.Models;
 using ChangeLens.Infrastructure.LocalState.Persistence.Entities;
 using ChangeLens.Infrastructure.LocalState.Persistence;
@@ -42,27 +41,6 @@ internal sealed class AnalysisRunStoreTestFixture : IAsyncDisposable
     public SqliteAnalysisRunStore Store { get; }
 
     internal ChangeLensLocalStateDbContext Context { get; }
-
-    /// <summary>
-    ///     Asynchronously creates a migrated fixture with one repository seeded at <see cref="DefaultCanonicalPath" />.
-    /// </summary>
-    /// <returns>A task whose result contains the ready fixture.</returns>
-    public static async Task<AnalysisRunStoreTestFixture> CreateAsync()
-    {
-        var temporaryDirectory = new TemporaryDirectory();
-        var paths = LocalStatePaths.Resolve(temporaryDirectory.DirectoryPath);
-        var context = CreateContext(paths);
-        var initializer = new SqliteLocalStateInitializer(context, paths, NullLogger<SqliteLocalStateInitializer>.Instance);
-        var initializeResult = await initializer.InitializeAsync(CancellationToken.None);
-        if (!initializeResult.IsSuccess)
-        {
-            throw new InvalidOperationException("Failed to initialize the local-state database for a test fixture.");
-        }
-
-        var fixture = new AnalysisRunStoreTestFixture(temporaryDirectory, paths, context);
-        await fixture.SeedRepositoryAsync(DefaultCanonicalPath);
-        return fixture;
-    }
 
     /// <summary>
     ///     Creates an independent local-state context and store bound to the same SQLite database file.
@@ -188,6 +166,27 @@ internal sealed class AnalysisRunStoreTestFixture : IAsyncDisposable
     {
         await this.Context.DisposeAsync();
         this._temporaryDirectory.Dispose();
+    }
+
+    /// <summary>
+    ///     Asynchronously creates a migrated fixture with one repository seeded at <see cref="DefaultCanonicalPath" />.
+    /// </summary>
+    /// <returns>A task whose result contains the ready fixture.</returns>
+    public static async Task<AnalysisRunStoreTestFixture> CreateAsync()
+    {
+        var temporaryDirectory = new TemporaryDirectory();
+        var paths = LocalStatePaths.Resolve(temporaryDirectory.DirectoryPath);
+        var context = CreateContext(paths);
+        var initializer = new SqliteLocalStateInitializer(context, paths, NullLogger<SqliteLocalStateInitializer>.Instance);
+        var initializeResult = await initializer.InitializeAsync(CancellationToken.None);
+        if (!initializeResult.IsSuccess)
+        {
+            throw new InvalidOperationException("Failed to initialize the local-state database for a test fixture.");
+        }
+
+        var fixture = new AnalysisRunStoreTestFixture(temporaryDirectory, paths, context);
+        await fixture.SeedRepositoryAsync(DefaultCanonicalPath);
+        return fixture;
     }
 
     private static ChangeLensLocalStateDbContext CreateContext(LocalStatePaths paths)

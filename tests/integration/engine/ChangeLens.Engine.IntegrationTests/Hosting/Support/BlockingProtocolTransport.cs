@@ -15,13 +15,6 @@ internal sealed class BlockingProtocolTransport(Func<CancellationToken, Task>? b
 {
     private readonly TaskCompletionSource _readStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    /// <summary>
-    ///     Asynchronously waits until the protocol host begins observing input.
-    /// </summary>
-    /// <param name="cancellationToken">The token that bounds the wait.</param>
-    /// <returns>A task that represents the asynchronous operation.</returns>
-    internal Task WaitForReadAsync(CancellationToken cancellationToken) => this._readStarted.Task.WaitAsync(cancellationToken);
-
     /// <inheritdoc />
     public async Task<Result<EngineProtocolRequest?>> ReadAsync(CancellationToken cancellationToken)
     {
@@ -38,4 +31,11 @@ internal sealed class BlockingProtocolTransport(Func<CancellationToken, Task>? b
     /// <inheritdoc />
     public Task<Result> WriteAsync(ProtocolResponse response, CancellationToken cancellationToken) =>
         Task.FromResult(Result.Success());
+
+    /// <summary>
+    ///     Asynchronously waits until the protocol host begins observing input.
+    /// </summary>
+    /// <param name="cancellationToken">The token that bounds the wait.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    internal Task WaitForReadAsync(CancellationToken cancellationToken) => this._readStarted.Task.WaitAsync(cancellationToken);
 }

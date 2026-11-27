@@ -271,5 +271,4 @@ public sealed class ReviewerServiceTests
             anchor = new { nodeId = "n1", lines = "source line" },
         }),
     });
-
 }

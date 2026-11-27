@@ -3,13 +3,11 @@ using ChangeLens.Core.Analysis.Snapshots.Constants;
 using ChangeLens.Core.Analysis.Snapshots.Interfaces;
 using ChangeLens.Core.Analysis.Snapshots.Models;
 using ChangeLens.Core.Analysis.Snapshots.Services;
-using ChangeLens.Core.AnalysisRuns.Models;
 using ChangeLens.Core.Git.Constants;
 using ChangeLens.Core.Git.Interfaces;
 using ChangeLens.Core.Results.Models;
 using ChangeLens.Infrastructure.Git.Services;
 using ChangeLens.Infrastructure.IntegrationTests.Git.Support;
-using ChangeLens.Infrastructure.IntegrationTests.Analysis.Snapshots.Support;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging;
 using Xunit;
@@ -112,7 +110,7 @@ public sealed class FrozenGitTreeReaderIntegrationTests
             repository.Revision,
             repository.Revision,
             [new SnapshotManifestEntry("missing.txt", null, SnapshotChangeCategory.Added, "000000", "100644", new string('0', 40), missingObjectId)]);
-        var logger = new RecordingSnapshotLogger<FrozenGitTreeReader>();
+        var logger = new RecordingLogger<FrozenGitTreeReader>();
         var reader = OpenReader(repository, snapshot, logger: logger);
 
         var result = await ReadAllBlobsAsync(reader,
@@ -295,7 +293,7 @@ public sealed class FrozenGitTreeReaderIntegrationTests
             repository.Revision,
             repository.Revision,
             [new SnapshotManifestEntry("missing.txt", null, SnapshotChangeCategory.Added, "000000", "100644", new string('0', 40), missingObjectId)]);
-        var logger = new RecordingSnapshotLogger<FrozenGitTreeReader>();
+        var logger = new RecordingLogger<FrozenGitTreeReader>();
         var reader = OpenReader(repository, snapshot, logger: logger);
 
         var result = await reader.ReadBlobAsync(missingObjectId, TestContext.Current.CancellationToken);
@@ -314,7 +312,7 @@ public sealed class FrozenGitTreeReaderIntegrationTests
         using var repository = new TemporaryGitRepository();
         var requestedObjectId = new string('e', 40);
         var snapshot = CreateSnapshot(repository, repository.Revision, repository.Revision, []);
-        var logger = new RecordingSnapshotLogger<FrozenGitTreeReader>();
+        var logger = new RecordingLogger<FrozenGitTreeReader>();
         var reader = OpenReader(repository, snapshot, logger: logger);
 
         var result = await reader.ReadBlobAsync(requestedObjectId, TestContext.Current.CancellationToken);
@@ -333,7 +331,7 @@ public sealed class FrozenGitTreeReaderIntegrationTests
         using var repository = new TemporaryGitRepository();
         var runner = CreateFixtureRunner("invalid-utf8");
         var snapshot = CreateSnapshot(repository, repository.Revision, repository.Revision, []);
-        var logger = new RecordingSnapshotLogger<FrozenGitTreeReader>();
+        var logger = new RecordingLogger<FrozenGitTreeReader>();
         var reader = OpenReader(repository, snapshot, runner: runner, logger: logger);
 
         var result = await reader.ListTreeAsync(TestContext.Current.CancellationToken);
@@ -363,7 +361,7 @@ public sealed class FrozenGitTreeReaderIntegrationTests
             repository.Revision,
             [new SnapshotManifestEntry(
                 "invalid.txt", null, SnapshotChangeCategory.Added, "000000", "100644", new string('0', objectId.Length), objectId)]);
-        var logger = new RecordingSnapshotLogger<FrozenGitTreeReader>();
+        var logger = new RecordingLogger<FrozenGitTreeReader>();
         var reader = OpenReader(repository, snapshot, logger: logger);
 
         var result = await reader.ReadBlobAsync(objectId, TestContext.Current.CancellationToken);
@@ -389,7 +387,7 @@ public sealed class FrozenGitTreeReaderIntegrationTests
             repository.Revision,
             repository.Revision,
             [new SnapshotManifestEntry("fixture.txt", null, SnapshotChangeCategory.Modified, "100644", "100644", objectId, objectId)]);
-        var logger = new RecordingSnapshotLogger<FrozenGitTreeReader>();
+        var logger = new RecordingLogger<FrozenGitTreeReader>();
         var reader = OpenReader(repository, snapshot, runner: runner, logger: logger);
 
         var result = await reader.ReadBlobAsync(objectId, TestContext.Current.CancellationToken);
@@ -499,7 +497,7 @@ public sealed class FrozenGitTreeReaderIntegrationTests
         repository.CommitFile("large.txt", "123456789\n", "add large file");
         var largeEntry = CreateAddedEntry(repository, repository.Revision, "large.txt");
         var options = new FrozenGitTreeReaderOptions { MaximumBlobBytes = 5 };
-        var logger = new RecordingSnapshotLogger<FrozenGitTreeReader>();
+        var logger = new RecordingLogger<FrozenGitTreeReader>();
         var largeReader = OpenReader(repository, CreateSnapshot(repository, binaryHead, repository.Revision, [largeEntry]), options, logger: logger);
         var largeResult = await largeReader.ReadBlobAsync(largeEntry.HeadObjectId, TestContext.Current.CancellationToken);
 
@@ -553,7 +551,7 @@ public sealed class FrozenGitTreeReaderIntegrationTests
         TemporaryGitRepository.RunGit(["-C", repository.RootPath, "add", "--", "."]);
         TemporaryGitRepository.RunGit(["-C", repository.RootPath, "commit", "--quiet", "--no-gpg-sign", "-m", "bulk change"]);
         var snapshot = CreateSnapshot(repository, repository.Revision, repository.Revision, []);
-        var logger = new RecordingSnapshotLogger<FrozenGitTreeReader>();
+        var logger = new RecordingLogger<FrozenGitTreeReader>();
         var reader = OpenReader(repository, snapshot, new FrozenGitTreeReaderOptions
         {
             MaximumHistoryCommits = 1,
@@ -675,7 +673,7 @@ public sealed class FrozenGitTreeReaderIntegrationTests
         var key = Path.GetFullPath(repository.RootPath);
         return new FrozenGitTreeReaderFactory(
             runner ?? new GitCliCommandRunner(), options ?? new FrozenGitTreeReaderOptions(),
-            logger is null ? NullLoggerFactory.Instance : new RecordingSnapshotLoggerFactory(logger)).Open(key, snapshot);
+            logger is null ? NullLoggerFactory.Instance : new RecordingLoggerFactory(logger)).Open(key, snapshot);
     }
 
     private static GitCliCommandRunner CreateFixtureRunner(string mode) =>
@@ -685,7 +683,7 @@ public sealed class FrozenGitTreeReaderIntegrationTests
             new Dictionary<string, string> { ["CHANGELENS_GIT_FIXTURE_MODE"] = mode });
 
     private static void AssertWarning<T>(
-        RecordingSnapshotLogger<T> logger,
+        RecordingLogger<T> logger,
         string errorCode,
         string sensitivePath,
         string? sensitiveValue = null)
@@ -745,5 +743,4 @@ public sealed class FrozenGitTreeReaderIntegrationTests
         Assert.Equal(type, error.Type);
         Assert.Equal(code, error.Code);
     }
-
 }

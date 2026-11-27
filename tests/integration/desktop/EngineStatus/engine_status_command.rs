@@ -1,21 +1,17 @@
+#[path = "../support/mod.rs"]
+mod support;
+
 use changelens_desktop_lib::analysis::AnalysisState;
-use changelens_desktop_lib::comparisons::{
-    ComparisonFreshness, ComparisonRefreshRemoteBaselineResult, ComparisonRemoteBaseline,
-    ComparisonService, ComparisonState, ComparisonTargetPage, PreparedComparison,
-};
+use changelens_desktop_lib::comparisons::ComparisonState;
 use changelens_desktop_lib::configure_desktop;
 use changelens_desktop_lib::engine_protocol::{
     ActionErrorDetail, ActionErrorKind, EngineActionError, EngineClient, OperationErrorType,
 };
 use changelens_desktop_lib::engine_status::{EngineStatusService, EngineStatusState};
 use changelens_desktop_lib::preferences::PreferenceState;
-use changelens_desktop_lib::repositories::{
-    RepositoryFolderPicker, RepositoryFolderPickerState, RepositoryHistory, RepositoryOpenResult,
-    RepositoryRestoreResult, RepositoryService, RepositoryState,
-};
-use raw_window_handle::HasWindowHandle;
-use std::path::PathBuf;
+use changelens_desktop_lib::repositories::{RepositoryFolderPickerState, RepositoryState};
 use std::sync::Arc;
+use support::{UnusedComparisonService, UnusedRepositoryFolderPicker, UnusedRepositoryService};
 use tauri::test::{INVOKE_KEY, get_ipc_response, mock_builder, mock_context, noop_assets};
 
 struct FixedEngineStatusService {
@@ -25,83 +21,6 @@ struct FixedEngineStatusService {
 impl EngineStatusService for FixedEngineStatusService {
     fn check_status(&self) -> Result<(), EngineActionError> {
         self.result.clone()
-    }
-}
-
-struct UnusedRepositoryFolderPicker;
-
-impl RepositoryFolderPicker for UnusedRepositoryFolderPicker {
-    fn select_folder(
-        &self,
-        _owner: &dyn HasWindowHandle,
-    ) -> Result<Option<PathBuf>, EngineActionError> {
-        unreachable!("the engine status test does not open a folder picker")
-    }
-}
-
-struct UnusedRepositoryService;
-
-impl RepositoryService for UnusedRepositoryService {
-    fn open_repository_record(
-        &self,
-        _path: &str,
-    ) -> Result<RepositoryOpenResult, EngineActionError> {
-        unreachable!("the engine status test does not open a repository")
-    }
-
-    fn restore_last_repository(&self) -> Result<RepositoryRestoreResult, EngineActionError> {
-        unreachable!("the engine status test does not open a repository")
-    }
-
-    fn list_recent_repositories(&self) -> Result<RepositoryHistory, EngineActionError> {
-        unreachable!("the engine status test does not open a repository")
-    }
-
-    fn remove_recent_repository(&self, _repository_id: &str) -> Result<(), EngineActionError> {
-        unreachable!("the engine status test does not open a repository")
-    }
-}
-
-struct UnusedComparisonService;
-
-impl ComparisonService for UnusedComparisonService {
-    fn list_targets(
-        &self,
-        _path: &str,
-        _query: Option<&str>,
-        _after: Option<&str>,
-        _target_set_token: Option<&str>,
-    ) -> Result<ComparisonTargetPage, EngineActionError> {
-        unreachable!("the engine status test does not list comparison targets")
-    }
-
-    fn prepare(&self, _path: &str, _target: &str) -> Result<PreparedComparison, EngineActionError> {
-        unreachable!("the engine status test does not prepare comparisons")
-    }
-
-    fn check_freshness(
-        &self,
-        _path: &str,
-        _target: &str,
-        _freshness_token: &str,
-    ) -> Result<ComparisonFreshness, EngineActionError> {
-        unreachable!("the engine status test does not check comparison freshness")
-    }
-
-    fn check_remote_baseline(
-        &self,
-        _path: &str,
-        _target: &str,
-    ) -> Result<ComparisonRemoteBaseline, EngineActionError> {
-        unreachable!("the engine status test does not check the remote baseline")
-    }
-
-    fn refresh_remote_baseline(
-        &self,
-        _path: &str,
-        _target: &str,
-    ) -> Result<ComparisonRefreshRemoteBaselineResult, EngineActionError> {
-        unreachable!("the engine status test does not refresh the remote baseline")
     }
 }
 

@@ -1,12 +1,12 @@
+#[path = "../support/mod.rs"]
+mod support;
+
 use changelens_desktop_lib::analysis::AnalysisState;
-use changelens_desktop_lib::comparisons::{
-    ComparisonFreshness, ComparisonRefreshRemoteBaselineResult, ComparisonRemoteBaseline,
-    ComparisonService, ComparisonState, ComparisonTargetPage, PreparedComparison,
-};
+use changelens_desktop_lib::comparisons::ComparisonState;
 use changelens_desktop_lib::engine_protocol::{
     ActionErrorDetail, ActionErrorKind, EngineActionError, EngineClient, OperationErrorType,
 };
-use changelens_desktop_lib::engine_status::{EngineStatusService, EngineStatusState};
+use changelens_desktop_lib::engine_status::EngineStatusState;
 use changelens_desktop_lib::preferences::PreferenceState;
 use changelens_desktop_lib::repositories::{
     RecentRepository, RepositoryDescriptor, RepositoryFolderPicker, RepositoryFolderPickerState,
@@ -19,8 +19,10 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, OnceLock};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::sync::{Arc, Mutex};
+use support::{
+    SuccessfulEngineStatusService, TemporaryPath, UnusedComparisonService, fixture_engine_client,
+};
 use tauri::Manager;
 use tauri::test::{INVOKE_KEY, get_ipc_response, mock_builder, mock_context, noop_assets};
 
@@ -31,14 +33,6 @@ const REPOSITORY_PATH: &str = "/projects/change_lens";
 const COMPARISON_TARGET: &str = "refs/remotes/origin/main";
 const COMPARISON_FRESHNESS_TOKEN: &str =
     "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
-
-struct SuccessfulEngineStatusService;
-
-impl EngineStatusService for SuccessfulEngineStatusService {
-    fn check_status(&self) -> Result<(), EngineActionError> {
-        Ok(())
-    }
-}
 
 struct FixedRepositoryFolderPicker {
     result: Result<Option<PathBuf>, EngineActionError>,
@@ -110,49 +104,6 @@ impl RepositoryService for LocalStateRepositoryService {
             .expect("the removed repository identifiers should be available")
             .push(repository_id.to_owned());
         Ok(())
-    }
-}
-
-struct UnusedComparisonService;
-
-impl ComparisonService for UnusedComparisonService {
-    fn list_targets(
-        &self,
-        _path: &str,
-        _query: Option<&str>,
-        _after: Option<&str>,
-        _target_set_token: Option<&str>,
-    ) -> Result<ComparisonTargetPage, EngineActionError> {
-        unreachable!("the repository command test does not list comparison targets")
-    }
-
-    fn prepare(&self, _path: &str, _target: &str) -> Result<PreparedComparison, EngineActionError> {
-        unreachable!("the repository command test does not prepare comparisons")
-    }
-
-    fn check_freshness(
-        &self,
-        _path: &str,
-        _target: &str,
-        _freshness_token: &str,
-    ) -> Result<ComparisonFreshness, EngineActionError> {
-        unreachable!("the repository command test does not check comparison freshness")
-    }
-
-    fn check_remote_baseline(
-        &self,
-        _path: &str,
-        _target: &str,
-    ) -> Result<ComparisonRemoteBaseline, EngineActionError> {
-        unreachable!("the repository command test does not check the remote baseline")
-    }
-
-    fn refresh_remote_baseline(
-        &self,
-        _path: &str,
-        _target: &str,
-    ) -> Result<ComparisonRefreshRemoteBaselineResult, EngineActionError> {
-        unreachable!("the repository command test does not refresh the remote baseline")
     }
 }
 
@@ -526,8 +477,9 @@ fn rust_errors_are_reported_once_and_engine_operation_errors_are_not_relogged() 
 
 #[test]
 fn engine_backed_states_share_one_process_and_exit_request_runs_graceful_shutdown_handler() {
-    let marker_path = unique_fixture_path("shared-comparison-state");
-    let engine_client = Arc::new(shared_engine_client(&marker_path));
+    let marker = TemporaryPath::new("shared-comparison-state");
+    let marker_path = marker.path();
+    let engine_client = Arc::new(shared_engine_client(marker_path));
     let app = configure_desktop(
         mock_builder(),
         EngineStatusState::new(engine_client.clone()),
@@ -578,10 +530,9 @@ fn engine_backed_states_share_one_process_and_exit_request_runs_graceful_shutdow
 
     assert_eq!(engine_client.process_id_for_testing(), None);
     assert_eq!(
-        fs::read_to_string(&marker_path).expect("the shared engine must observe graceful EOF"),
+        fs::read_to_string(marker_path).expect("the shared engine must observe graceful EOF"),
         "eof"
     );
-    fs::remove_file(&marker_path).expect("the fixture EOF marker should be removed");
 }
 
 #[test]
@@ -718,50 +669,8 @@ fn detached_repository() -> RepositoryDescriptor {
 }
 
 fn shared_engine_client(marker_path: &Path) -> EngineClient {
-    static FIXTURE_BUILD: OnceLock<()> = OnceLock::new();
-    FIXTURE_BUILD.get_or_init(|| build_dotnet_project(&fixture_project_path()));
-
-    EngineClient::with_engine_path_and_arguments(
-        fixture_dll_path(),
-        vec![
-            "record-eof".into(),
-            marker_path.to_string_lossy().into_owned(),
-        ],
-    )
-}
-
-fn fixture_dll_path() -> PathBuf {
-    fixture_project_path()
-        .parent()
-        .expect("the fixture project must have a parent directory")
-        .join("bin/Debug/net10.0/ChangeLens.EngineProtocolFixture.dll")
-}
-
-fn fixture_project_path() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join(
-        "../../../tests/integration/desktop/Fixtures/ChangeLens.EngineProtocolFixture/ChangeLens.EngineProtocolFixture.csproj",
-    )
-}
-
-fn build_dotnet_project(project: &Path) {
-    let status = Command::new("dotnet")
-        .arg("build")
-        .arg(project)
-        .arg("--nologo")
-        .status()
-        .expect("the dotnet CLI should build the fixture project");
-
-    assert!(status.success(), "the fixture project build should pass");
-}
-
-fn unique_fixture_path(name: &str) -> PathBuf {
-    let timestamp = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .expect("the system clock should be after the Unix epoch")
-        .as_nanos();
-
-    std::env::temp_dir().join(format!(
-        "changelens-{name}-{}-{timestamp}.txt",
-        std::process::id()
-    ))
+    fixture_engine_client(vec![
+        "record-eof".into(),
+        marker_path.to_string_lossy().into_owned(),
+    ])
 }

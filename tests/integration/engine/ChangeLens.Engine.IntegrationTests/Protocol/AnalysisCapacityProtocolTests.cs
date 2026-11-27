@@ -5,7 +5,6 @@ using ChangeLens.Core.AnalysisRuns.Constants;
 using ChangeLens.Core.Results.Models;
 using ChangeLens.Engine.AnalysisRuns.Models;
 using ChangeLens.Engine.IntegrationTests.Protocol.Support;
-using ChangeLens.Engine.IntegrationTests.Support;
 using ChangeLens.Engine.Protocol.Helpers;
 using ChangeLens.Engine.Protocol.Services;
 using Xunit;

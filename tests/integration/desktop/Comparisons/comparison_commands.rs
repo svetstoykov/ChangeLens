@@ -1,3 +1,6 @@
+#[path = "../support/mod.rs"]
+mod support;
+
 use changelens_desktop_lib::analysis::AnalysisState;
 use changelens_desktop_lib::comparisons::{
     ComparisonFreshness, ComparisonReadiness, ComparisonRefreshRemoteBaselineResult,
@@ -8,18 +11,17 @@ use changelens_desktop_lib::configure_desktop;
 use changelens_desktop_lib::engine_protocol::{
     ActionErrorDetail, ActionErrorKind, EngineActionError, EngineClient, OperationErrorType,
 };
-use changelens_desktop_lib::engine_status::{EngineStatusService, EngineStatusState};
+use changelens_desktop_lib::engine_status::EngineStatusState;
 use changelens_desktop_lib::preferences::PreferenceState;
 use changelens_desktop_lib::repositories::{
-    RepositoryDescriptor, RepositoryFolderPicker, RepositoryFolderPickerState, RepositoryHead,
-    RepositoryHistory, RepositoryOpenResult, RepositoryRestoreResult, RepositoryService,
-    RepositoryState,
+    RepositoryDescriptor, RepositoryFolderPickerState, RepositoryHead, RepositoryState,
 };
-use raw_window_handle::HasWindowHandle;
-use std::path::PathBuf;
 use std::process::Command;
 use std::sync::{Arc, Mutex};
 use std::thread::ThreadId;
+use support::{
+    SuccessfulEngineStatusService, UnusedRepositoryFolderPicker, UnusedRepositoryService,
+};
 use tauri::test::{INVOKE_KEY, get_ipc_response, mock_builder, mock_context, noop_assets};
 
 const REPOSITORY_PATH: &str = "/projects/change_lens";
@@ -31,48 +33,6 @@ const DIAGNOSTIC_CHILD_ENVIRONMENT_VARIABLE: &str =
     "CHANGELENS_COMPARISON_COMMAND_DIAGNOSTIC_CHILD";
 const PANIC_DIAGNOSTIC_CHILD_ENVIRONMENT_VARIABLE: &str =
     "CHANGELENS_COMPARISON_COMMAND_PANIC_DIAGNOSTIC_CHILD";
-
-struct SuccessfulEngineStatusService;
-
-impl EngineStatusService for SuccessfulEngineStatusService {
-    fn check_status(&self) -> Result<(), EngineActionError> {
-        Ok(())
-    }
-}
-
-struct UnusedRepositoryFolderPicker;
-
-impl RepositoryFolderPicker for UnusedRepositoryFolderPicker {
-    fn select_folder(
-        &self,
-        _owner: &dyn HasWindowHandle,
-    ) -> Result<Option<PathBuf>, EngineActionError> {
-        unreachable!("the comparison command test does not select repository folders")
-    }
-}
-
-struct UnusedRepositoryService;
-
-impl RepositoryService for UnusedRepositoryService {
-    fn open_repository_record(
-        &self,
-        _path: &str,
-    ) -> Result<RepositoryOpenResult, EngineActionError> {
-        unreachable!("the comparison command test does not open repositories")
-    }
-
-    fn restore_last_repository(&self) -> Result<RepositoryRestoreResult, EngineActionError> {
-        unreachable!("the comparison command test does not open repositories")
-    }
-
-    fn list_recent_repositories(&self) -> Result<RepositoryHistory, EngineActionError> {
-        unreachable!("the comparison command test does not open repositories")
-    }
-
-    fn remove_recent_repository(&self, _repository_id: &str) -> Result<(), EngineActionError> {
-        unreachable!("the comparison command test does not open repositories")
-    }
-}
 
 struct FixedComparisonService {
     calls: Arc<Mutex<Vec<ComparisonCall>>>,

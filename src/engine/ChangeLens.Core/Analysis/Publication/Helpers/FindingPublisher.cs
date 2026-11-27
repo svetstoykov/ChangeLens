@@ -1,3 +1,5 @@
+using ChangeLens.Core.Analysis.EvidenceBinder.Models;
+using ChangeLens.Core.Analysis.EvidenceGraph.Models;
 using ChangeLens.Core.Analysis.FindingValidation.Constants;
 using ChangeLens.Core.Analysis.FindingValidation.Models;
 using ChangeLens.Core.Analysis.MentalModels.Helpers;
@@ -42,7 +44,9 @@ internal static class FindingPublisher
         var findings = attached
             .Select(entry => ToFinding(entry.Validated, entry.AreaIndex is { } index ? areas[index].Id : null))
             .ToArray();
-        var citations = attached.SelectMany(entry => CiteFinding(entry.Validated, binder, graph)).ToArray();
+        var graphById = graph.Nodes.ToDictionary(node => node.NodeId, StringComparer.Ordinal);
+        var evidenceById = binder.Evidence.ToDictionary(evidence => evidence.NodeId, StringComparer.Ordinal);
+        var citations = attached.SelectMany(entry => CiteFinding(entry.Validated, evidenceById, graphById)).ToArray();
         var outcome = new ReadingReview(ReadingReviewStatus.Ran, Recommend(findings, review.WithheldCount), review.WithheldCount);
         return (findings, citations, outcome);
     }
@@ -98,10 +102,9 @@ internal static class FindingPublisher
         return best;
     }
 
-    private static IEnumerable<Citation> CiteFinding(ValidatedFinding validated, EvidenceBinderModel binder, EvidenceGraphModel graph)
+    private static IEnumerable<Citation> CiteFinding(
+        ValidatedFinding validated, IReadOnlyDictionary<string, BinderEvidence> evidenceById, IReadOnlyDictionary<string, EvidenceNode> graphById)
     {
-        var graphById = graph.Nodes.ToDictionary(node => node.NodeId, StringComparer.Ordinal);
-        var evidenceById = binder.Evidence.ToDictionary(evidence => evidence.NodeId, StringComparer.Ordinal);
         var finding = validated.Finding;
         foreach (var nodeId in finding.EvidenceNodeIds.Distinct(StringComparer.Ordinal))
         {

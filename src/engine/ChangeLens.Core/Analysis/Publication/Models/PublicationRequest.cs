@@ -6,7 +6,7 @@ using EvidenceGraphModel = ChangeLens.Core.Analysis.EvidenceGraph.Models.Evidenc
 
 namespace ChangeLens.Core.Analysis.Publication.Models;
 
-/// <summary>Collects the seven upstream publication inputs and frontier context.</summary>
+/// <summary>Collects the six upstream inputs that publication combines into a reading model.</summary>
 /// <param name="Validation">The mechanically validated draft.</param>
 /// <param name="Binder">The disclosed evidence binder.</param>
 /// <param name="Graph">The complete evidence graph.</param>

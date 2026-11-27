@@ -6,6 +6,7 @@ using ChangeLens.Core.Analysis.Snapshots.Models;
 using ChangeLens.Core.Comparisons.Helpers;
 using ChangeLens.Core.Comparisons.Interfaces;
 using ChangeLens.Core.Git.Constants;
+using ChangeLens.Core.Git.Helpers;
 using ChangeLens.Core.Git.Interfaces;
 using ChangeLens.Core.Git.Models;
 using ChangeLens.Core.Results.Models;
@@ -64,7 +65,7 @@ public sealed class GitSnapshotCaptureService(
 
         cancellationToken.ThrowIfCancellationRequested();
         var startedAt = Stopwatch.GetTimestamp();
-        using var deadline = new CancellationTokenSource(SnapshotLimits.CaptureTimeoutInSeconds);
+        using var deadline = new CancellationTokenSource(SnapshotLimits.CaptureTimeout);
         using var actionCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline.Token);
 
         try
@@ -116,7 +117,7 @@ public sealed class GitSnapshotCaptureService(
                 return Result.ErrorFromResult<SnapshotCapture>(mergeBaseResult);
             }
 
-            if (IsQuietNoMergeBase(mergeBaseResult.Data!))
+            if (GitOutputText.IsQuiet(mergeBaseResult.Data!, 1))
             {
                 this._logger.LogWarning("Snapshot capture for run {RunId} found no merge base between the accepted revisions.", request.RunId);
                 return CaptureFailedError;
@@ -289,19 +290,11 @@ public sealed class GitSnapshotCaptureService(
     };
 
     /// <summary>
-    ///     Recognizes only Git's quiet no-merge-base command outcome.
-    /// </summary>
-    /// <param name="output">The captured merge-base output. Cannot be <see langword="null" />.</param>
-    /// <returns><see langword="true" /> for exit code one and two empty streams.</returns>
-    private static bool IsQuietNoMergeBase(GitCommandOutput output) =>
-        output is { ExitCode: 1, StandardOutput.Length: 0, StandardError.Length: 0 };
-
-    /// <summary>
     ///     Calculates the time remaining in the single capture budget.
     /// </summary>
     /// <param name="startedAt">The monotonic timestamp at which capture began.</param>
     /// <returns>The remaining duration, which can be nonpositive.</returns>
-    private static TimeSpan Remaining(long startedAt) => SnapshotLimits.CaptureTimeoutInSeconds - Stopwatch.GetElapsedTime(startedAt);
+    private static TimeSpan Remaining(long startedAt) => SnapshotLimits.CaptureTimeout - Stopwatch.GetElapsedTime(startedAt);
 
     /// <summary>
     ///     Creates the immutable terminal-error policy for one capture command.

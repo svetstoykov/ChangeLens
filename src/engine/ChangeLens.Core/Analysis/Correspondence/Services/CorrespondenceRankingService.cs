@@ -46,6 +46,8 @@ public sealed class CorrespondenceRankingService(
     CorrespondenceOptions options,
     ILogger<CorrespondenceRankingService> logger) : ICorrespondenceRankingService
 {
+    private static readonly ChangeAnatomyKeyKind[] KeyKinds = Enum.GetValues<ChangeAnatomyKeyKind>();
+
     private readonly IFrozenGitTreeReaderFactory _readerFactory = readerFactory ?? throw new ArgumentNullException(nameof(readerFactory));
     private readonly ChangeAnatomyOptions _anatomyOptions = anatomyOptions ?? throw new ArgumentNullException(nameof(anatomyOptions));
     private readonly CorrespondenceOptions _options = options ?? throw new ArgumentNullException(nameof(options));
@@ -532,7 +534,7 @@ public sealed class CorrespondenceRankingService(
     {
         var strongest = ChangeAnatomyKeyKind.Identifier;
         var strongestWeight = double.NegativeInfinity;
-        foreach (var kind in Enum.GetValues<ChangeAnatomyKeyKind>())
+        foreach (var kind in KeyKinds)
         {
             if (!kinds.Contains(kind))
             {

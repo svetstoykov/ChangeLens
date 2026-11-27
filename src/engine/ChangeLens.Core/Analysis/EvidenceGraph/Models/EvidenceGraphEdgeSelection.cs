@@ -1,5 +1,3 @@
-using ChangeLens.Core.Analysis.EvidenceGraph.Models;
-
 namespace ChangeLens.Core.Analysis.EvidenceGraph.Models;
 
 /// <summary>

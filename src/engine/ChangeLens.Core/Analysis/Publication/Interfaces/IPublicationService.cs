@@ -8,10 +8,12 @@ namespace ChangeLens.Core.Analysis.Publication.Interfaces;
 /// <summary>Publishes validated curator output into the reading model and evidence frontier.</summary>
 public interface IPublicationService
 {
-    /// <summary>Publishes one validated analysis.</summary>
+    /// <summary>Asynchronously publishes one validated analysis.</summary>
     /// <param name="request">The publication request.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The publication result.</returns>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> to observe while waiting for the task to complete.</param>
+    /// <returns>
+    ///     A task that represents the asynchronous operation. The task result contains the publication outcome or a failure.
+    /// </returns>
     Task<Result<PublicationOutcome>> PublishAsync(PublicationRequest request, CancellationToken cancellationToken);
 
     /// <summary>Rebuilds a reading model from an already published explanation without repairing shapes or checking claims again.</summary>

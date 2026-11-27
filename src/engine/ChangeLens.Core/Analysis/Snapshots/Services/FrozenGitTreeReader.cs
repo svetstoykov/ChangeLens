@@ -30,6 +30,12 @@ internal sealed class FrozenGitTreeReader : IFrozenGitTreeReader
     private readonly HashSet<string> _manifestObjectIds;
     private readonly HashSet<string> _treeObjectIds = new(StringComparer.Ordinal);
 
+    private static readonly OperationError ReadOutputLimitError = OperationError.UnprocessableInput(
+        "Frozen Git output exceeded the configured bound.", SnapshotErrorCode.ReadFailed);
+
+    private static readonly OperationError HistoryOutputLimitError = OperationError.UnprocessableInput(
+        "Frozen Git history commit exceeded the configured path bound.", SnapshotErrorCode.ReadFailed);
+
     /// <summary>
     ///     Initializes a reader for one captured repository and snapshot manifest.
     /// </summary>
@@ -814,10 +820,4 @@ internal sealed class FrozenGitTreeReader : IFrozenGitTreeReader
     private static int DiffOutputBytes() => 16 * 1024 * 1024;
 
     private static int HistoryOutputBytes() => 16 * 1024 * 1024;
-
-    private static readonly OperationError ReadOutputLimitError = OperationError.UnprocessableInput(
-        "Frozen Git output exceeded the configured bound.", SnapshotErrorCode.ReadFailed);
-
-    private static readonly OperationError HistoryOutputLimitError = OperationError.UnprocessableInput(
-        "Frozen Git history commit exceeded the configured path bound.", SnapshotErrorCode.ReadFailed);
 }

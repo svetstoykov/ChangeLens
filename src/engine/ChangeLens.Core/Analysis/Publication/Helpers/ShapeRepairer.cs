@@ -10,6 +10,7 @@ public static class ShapeRepairer
     /// <summary>Repairs all track shapes and returns the repairs in track order.</summary>
     /// <param name="model">The published mental model.</param>
     /// <returns>The repaired model and the applied repairs.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="model" /> is <see langword="null" />.</exception>
     public static (MentalModel Model, IReadOnlyList<ShapeRepair> Repairs) Repair(MentalModel model)
     {
         ArgumentNullException.ThrowIfNull(model);

@@ -2,8 +2,8 @@ using System.Diagnostics;
 using ChangeLens.Core.Analysis.Curation.Models;
 using ChangeLens.Core.Analysis.DraftValidation.Interfaces;
 using ChangeLens.Core.Analysis.DraftValidation.Models;
-using ChangeLens.Core.Analysis.EvidenceBinder.Helpers;
 using ChangeLens.Core.Analysis.Shared.Constants;
+using ChangeLens.Core.Analysis.Shared.Helpers;
 using ChangeLens.Core.Analysis.Shared.Models;
 using Microsoft.Extensions.Logging;
 using EvidenceBinderModel = ChangeLens.Core.Analysis.EvidenceBinder.Models.EvidenceBinder;
@@ -18,7 +18,9 @@ namespace ChangeLens.Core.Analysis.DraftValidation.Services;
 /// </remarks>
 public sealed class DraftValidationService : IDraftValidationService
 {
-    private const string SupersedesKind = "supersedes";
+    private static readonly HashSet<string> RelationshipKinds = CuratorContractConstants.RelationshipKinds.ToHashSet(StringComparer.Ordinal);
+
+    private static readonly HashSet<string> TrackShapes = CuratorContractConstants.TrackShapes.ToHashSet(StringComparer.Ordinal);
 
     private readonly ILogger<DraftValidationService> _logger;
 
@@ -41,234 +43,151 @@ public sealed class DraftValidationService : IDraftValidationService
         cancellationToken.ThrowIfCancellationRequested();
         var startedAt = Stopwatch.GetTimestamp();
 
-        var nodeIds = binder.Evidence.Select(node => node.NodeId).ToHashSet(StringComparer.Ordinal);
-        var edgeIds = binder.MatchEdges.Select(edge => edge.EdgeId).ToHashSet(StringComparer.Ordinal);
-        var relationshipKinds = CuratorContractConstants.RelationshipKinds.ToHashSet(StringComparer.Ordinal);
-        var trackShapes = CuratorContractConstants.TrackShapes.ToHashSet(StringComparer.Ordinal);
-        var matchGraph = MatchEdgeGraph.Build(binder.MatchEdges);
-        var removals = new List<ValidationRemoval>();
-        var invalidReferenceCount = 0;
-        var invalidKindCount = 0;
-        var uncitedEndpointCount = 0;
-        var thesis = this.ValidateStatement(
-            draft.Thesis,
-            "thesis",
-            nodeIds,
-            binder.Contract.Limits.MaximumStatementCharacters,
-            removals,
-            ref invalidReferenceCount);
+        var state = new DraftValidationState(binder);
+        var thesis = ValidateStatement(draft.Thesis, "thesis", state);
         var tracks = new List<DraftTrack>();
         var trackIds = new HashSet<string>(StringComparer.Ordinal);
-        var limits = binder.Contract.Limits;
-
-        foreach (var track in Capped(
-                     draft.Tracks,
-                     limits.MaximumTracks,
-                     "track",
-                     "tracks",
-                     item => item.Id,
-                     removals))
+        foreach (var track in Capped(draft.Tracks, state.Limits.MaximumTracks, "track", "tracks", item => item.Id, state))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (this.TrackRejection(track, trackIds, trackShapes) is { } trackRejection)
+            if (ValidateTrack(track, trackIds, state) is { } validTrack)
             {
-                removals.Add(new ValidationRemoval("track", track.Id, trackRejection));
-                continue;
+                tracks.Add(validTrack);
             }
-
-            var summary = this.ValidateStatement(
-                track.Summary,
-                $"track:{track.Id}:summary",
-                nodeIds,
-                limits.MaximumStatementCharacters,
-                removals,
-                ref invalidReferenceCount);
-            if (summary is null)
-            {
-                removals.Add(new ValidationRemoval("track", track.Id, "summary is not evidence-bound"));
-                continue;
-            }
-
-            var participants = new List<DraftParticipant>();
-            var participantIds = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var participant in Capped(
-                         track.Participants,
-                         limits.MaximumParticipantsPerTrack,
-                         "participant",
-                         "participants per track",
-                         item => item.Id,
-                         removals))
-            {
-                if (this.ParticipantRejection(participant, participantIds) is { } participantRejection)
-                {
-                    removals.Add(new ValidationRemoval("participant", participant.Id, participantRejection));
-                    continue;
-                }
-
-                var kept = this.KeepDisclosedIds(
-                    participant.EvidenceNodeIds,
-                    nodeIds,
-                    "participant",
-                    participant.Id,
-                    removals,
-                    ref invalidReferenceCount);
-                if (kept is not null)
-                {
-                    participants.Add(participant with { EvidenceNodeIds = kept });
-                }
-            }
-
-            if (participants.Count == 0)
-            {
-                removals.Add(new ValidationRemoval("track", track.Id, "no valid participants remain"));
-                continue;
-            }
-
-            var participantsById = participants.ToDictionary(participant => participant.Id, StringComparer.Ordinal);
-            var relationships = new List<DraftRelationship>();
-            var relationshipIds = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var relationship in Capped(
-                         track.Relationships,
-                         limits.MaximumRelationshipsPerTrack,
-                         "relationship",
-                         "relationships per track",
-                         item => item.Id,
-                         removals))
-            {
-                var keptNodes = this.KeepDisclosedIds(
-                    relationship.EvidenceNodeIds,
-                    nodeIds,
-                    "relationship",
-                    relationship.Id,
-                    removals,
-                    ref invalidReferenceCount);
-
-                if (keptNodes is null)
-                {
-                    continue;
-                }
-
-                if (!relationshipKinds.Contains(relationship.Kind))
-                {
-                    invalidKindCount++;
-                }
-
-                var distinctMatchEdgeIds = Distinct(relationship.MatchEdgeIds);
-                var candidate = relationship with
-                {
-                    EvidenceNodeIds = keptNodes,
-                    MatchEdgeIds = distinctMatchEdgeIds,
-                };
-                if (this.RelationshipRejection(
-                        candidate,
-                        relationshipIds,
-                        participantsById,
-                        relationshipKinds,
-                        limits.MaximumStatementCharacters,
-                        edgeIds,
-                        matchGraph,
-                        ref invalidReferenceCount,
-                        ref uncitedEndpointCount) is { } relationshipRejection)
-                {
-                    removals.Add(new ValidationRemoval("relationship", relationship.Id, relationshipRejection));
-                    continue;
-                }
-
-                relationships.Add(candidate);
-            }
-
-            var steps = this.ValidateStatements(
-                track.OrderedSteps,
-                $"track:{track.Id}:step",
-                nodeIds,
-                limits.MaximumItemsPerTrack,
-                limits.MaximumStatementCharacters,
-                removals,
-                ref invalidReferenceCount);
-            var purposes = this.ValidateStatements(
-                track.Purposes,
-                $"track:{track.Id}:purpose",
-                nodeIds,
-                limits.MaximumItemsPerTrack,
-                limits.MaximumStatementCharacters,
-                removals,
-                ref invalidReferenceCount);
-            tracks.Add(track with
-            {
-                Summary = summary,
-                Participants = participants,
-                Relationships = relationships,
-                OrderedSteps = steps,
-                Purposes = purposes,
-            });
         }
 
-        var dropped = this.KeepDroppedNodeIds(draft.DroppedNodeIds, nodeIds, ref invalidReferenceCount);
+        var dropped = KeepDroppedNodeIds(draft.DroppedNodeIds, state);
         var cited = CitedNodeIds(draft);
-        var undeclaredNodeCount = nodeIds.Count(nodeId => !cited.Contains(nodeId) && !dropped.Contains(nodeId));
+        var undeclaredNodeCount = state.NodeIds.Count(nodeId => !cited.Contains(nodeId) && !dropped.Contains(nodeId));
         var validatedDraft = new MentalModelDraft(thesis ?? new BoundStatement(string.Empty, []), tracks, dropped);
         var outcome = new DraftValidationOutcome(
-            validatedDraft,
-            removals,
-            invalidReferenceCount,
-            invalidKindCount,
-            undeclaredNodeCount,
-            uncitedEndpointCount);
+            validatedDraft, state.Removals, state.InvalidReferenceCount, state.InvalidKindCount, undeclaredNodeCount, state.UncitedEndpointCount);
         this._logger.LogInformation(
             "Draft validation completed for run {RunId} with {TrackCount} tracks, {RemovalCount} removals, " +
             "{InvalidReferenceCount} invalid references, {InvalidKindCount} invalid kinds, {UndeclaredNodeCount} undeclared nodes, " +
             "and {UncitedEndpointCount} uncited endpoints in {ElapsedMilliseconds:0.000} ms.",
-            binder.Comparison.RunId, tracks.Count, removals.Count, invalidReferenceCount, invalidKindCount,
-            undeclaredNodeCount, uncitedEndpointCount, Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds);
+            binder.Comparison.RunId, tracks.Count, state.Removals.Count, state.InvalidReferenceCount, state.InvalidKindCount,
+            undeclaredNodeCount, state.UncitedEndpointCount, Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds);
         return outcome;
     }
 
-    private static IEnumerable<T> Capped<T>(
-        IReadOnlyList<T> items,
-        int limit,
-        string scope,
-        string noun,
-        Func<T, string> id,
-        List<ValidationRemoval> removals)
+    private static DraftTrack? ValidateTrack(DraftTrack track, HashSet<string> trackIds, DraftValidationState state)
+    {
+        if (TrackRejection(track, trackIds) is { } trackRejection)
+        {
+            state.Remove("track", track.Id, trackRejection);
+            return null;
+        }
+
+        var limits = state.Limits;
+        var summary = ValidateStatement(track.Summary, $"track:{track.Id}:summary", state);
+        if (summary is null)
+        {
+            state.Remove("track", track.Id, "summary is not evidence-bound");
+            return null;
+        }
+
+        var participants = ValidateParticipants(track, state);
+        if (participants.Count == 0)
+        {
+            state.Remove("track", track.Id, "no valid participants remain");
+            return null;
+        }
+
+        var relationships = ValidateRelationships(track, participants, state);
+        var steps = ValidateStatements(track.OrderedSteps, $"track:{track.Id}:step", limits.MaximumItemsPerTrack, state);
+        var purposes = ValidateStatements(track.Purposes, $"track:{track.Id}:purpose", limits.MaximumItemsPerTrack, state);
+        return track with
+        {
+            Summary = summary,
+            Participants = participants,
+            Relationships = relationships,
+            OrderedSteps = steps,
+            Purposes = purposes,
+        };
+    }
+
+    private static List<DraftParticipant> ValidateParticipants(DraftTrack track, DraftValidationState state)
+    {
+        var participants = new List<DraftParticipant>();
+        var participantIds = new HashSet<string>(StringComparer.Ordinal);
+        var capped = Capped(
+            track.Participants, state.Limits.MaximumParticipantsPerTrack, "participant", "participants per track", item => item.Id, state);
+        foreach (var participant in capped)
+        {
+            if (ParticipantRejection(participant, participantIds) is { } participantRejection)
+            {
+                state.Remove("participant", participant.Id, participantRejection);
+                continue;
+            }
+
+            var kept = KeepDisclosedIds(participant.EvidenceNodeIds, "participant", participant.Id, state);
+            if (kept is not null)
+            {
+                participants.Add(participant with { EvidenceNodeIds = kept });
+            }
+        }
+
+        return participants;
+    }
+
+    private static List<DraftRelationship> ValidateRelationships(DraftTrack track, List<DraftParticipant> participants, DraftValidationState state)
+    {
+        var participantsById = participants.ToDictionary(participant => participant.Id, StringComparer.Ordinal);
+        var relationships = new List<DraftRelationship>();
+        var relationshipIds = new HashSet<string>(StringComparer.Ordinal);
+        var capped = Capped(
+            track.Relationships, state.Limits.MaximumRelationshipsPerTrack, "relationship", "relationships per track", item => item.Id, state);
+        foreach (var relationship in capped)
+        {
+            var keptNodes = KeepDisclosedIds(relationship.EvidenceNodeIds, "relationship", relationship.Id, state);
+            if (keptNodes is null)
+            {
+                continue;
+            }
+
+            if (!RelationshipKinds.Contains(relationship.Kind))
+            {
+                state.InvalidKindCount++;
+            }
+
+            var candidate = relationship with { EvidenceNodeIds = keptNodes, MatchEdgeIds = Distinct(relationship.MatchEdgeIds) };
+            if (RelationshipRejection(candidate, relationshipIds, participantsById, state) is { } relationshipRejection)
+            {
+                state.Remove("relationship", relationship.Id, relationshipRejection);
+                continue;
+            }
+
+            relationships.Add(candidate);
+        }
+
+        return relationships;
+    }
+
+    private static IEnumerable<T> Capped<T>(IReadOnlyList<T> items, int limit, string scope, string noun, Func<T, string> id, DraftValidationState state)
     {
         var boundedLimit = Math.Max(0, limit);
         for (var index = boundedLimit; index < items.Count; index++)
         {
-            removals.Add(new ValidationRemoval(scope, id(items[index]), $"beyond the {limit}-{noun} limit, so it was never read"));
+            state.Remove(scope, id(items[index]), $"beyond the {limit}-{noun} limit, so it was never read");
         }
 
         return items.Take(boundedLimit);
     }
 
-    private IReadOnlyList<BoundStatement> ValidateStatements(
-        IReadOnlyList<BoundStatement> statements,
-        string scope,
-        HashSet<string> nodeIds,
-        int limit,
-        int maximumStatementCharacters,
-        List<ValidationRemoval> removals,
-        ref int invalidReferenceCount)
+    private static IReadOnlyList<BoundStatement> ValidateStatements(
+        IReadOnlyList<BoundStatement> statements, string scope, int limit, DraftValidationState state)
     {
         var boundedLimit = Math.Max(0, limit);
         for (var index = boundedLimit; index < statements.Count; index++)
         {
-            removals.Add(new ValidationRemoval(
-                "statement",
-                $"{scope}:{index}",
-                $"beyond the {limit}-item limit for orderedSteps and purposes, so it was never read"));
+            state.Remove("statement", $"{scope}:{index}", $"beyond the {limit}-item limit for orderedSteps and purposes, so it was never read");
         }
 
         var valid = new List<BoundStatement>();
         foreach (var (statement, index) in statements.Take(boundedLimit).Select((statement, index) => (statement, index)))
         {
-            var checkedStatement = this.ValidateStatement(
-                statement,
-                $"{scope}:{index}",
-                nodeIds,
-                maximumStatementCharacters,
-                removals,
-                ref invalidReferenceCount);
-            if (checkedStatement is not null)
+            if (ValidateStatement(statement, $"{scope}:{index}", state) is { } checkedStatement)
             {
                 valid.Add(checkedStatement);
             }
@@ -277,75 +196,54 @@ public sealed class DraftValidationService : IDraftValidationService
         return valid;
     }
 
-    private BoundStatement? ValidateStatement(
-        BoundStatement? statement,
-        string scope,
-        HashSet<string> nodeIds,
-        int maximumStatementCharacters,
-        List<ValidationRemoval> removals,
-        ref int invalidReferenceCount)
+    private static BoundStatement? ValidateStatement(BoundStatement? statement, string scope, DraftValidationState state)
     {
-        if (StatementTextRejection(statement, maximumStatementCharacters) is { } rejection)
+        if (StatementTextRejection(statement, state.Limits.MaximumStatementCharacters) is { } rejection)
         {
-            removals.Add(new ValidationRemoval("statement", scope, rejection));
+            state.Remove("statement", scope, rejection);
             return null;
         }
 
-        var kept = this.KeepDisclosedIds(
-            statement!.EvidenceNodeIds,
-            nodeIds,
-            "statement",
-            scope,
-            removals,
-            ref invalidReferenceCount);
+        var kept = KeepDisclosedIds(statement!.EvidenceNodeIds, "statement", scope, state);
         return kept is null ? null : statement with { EvidenceNodeIds = kept };
     }
 
-    private IReadOnlyList<string>? KeepDisclosedIds(
-        IReadOnlyList<string> cited,
-        HashSet<string> nodeIds,
-        string scope,
-        string id,
-        List<ValidationRemoval> removals,
-        ref int invalidReferenceCount)
+    private static IReadOnlyList<string>? KeepDisclosedIds(IReadOnlyList<string> cited, string scope, string id, DraftValidationState state)
     {
         var distinct = Distinct(cited);
-        var known = distinct.Where(nodeIds.Contains).ToArray();
-        var unknown = distinct.Where(idValue => !nodeIds.Contains(idValue)).ToArray();
-        invalidReferenceCount += unknown.Length;
+        var known = distinct.Where(state.NodeIds.Contains).ToArray();
+        var unknown = distinct.Where(idValue => !state.NodeIds.Contains(idValue)).ToArray();
+        state.InvalidReferenceCount += unknown.Length;
         if (unknown.Length > 0 && known.Length == 0)
         {
-            removals.Add(new ValidationRemoval(scope, id, $"cites only undisclosed evidence node id(s): {JoinIds(unknown)}"));
+            state.Remove(scope, id, $"cites only undisclosed evidence node id(s): {JoinIds(unknown)}");
             return null;
         }
 
         if (unknown.Length > 0)
         {
-            removals.Add(new ValidationRemoval(scope, id, $"stripped undisclosed evidence node id(s): {JoinIds(unknown)}"));
+            state.Remove(scope, id, $"stripped undisclosed evidence node id(s): {JoinIds(unknown)}");
         }
         else if (known.Length == 0)
         {
-            removals.Add(new ValidationRemoval(scope, id, "cites no evidence nodes"));
+            state.Remove(scope, id, "cites no evidence nodes");
             return null;
         }
 
         return known;
     }
 
-    private IReadOnlyList<string> KeepDroppedNodeIds(IReadOnlyList<string> droppedNodeIds, HashSet<string> nodeIds, ref int invalidReferenceCount)
+    private static IReadOnlyList<string> KeepDroppedNodeIds(IReadOnlyList<string> droppedNodeIds, DraftValidationState state)
     {
         var distinct = Distinct(droppedNodeIds);
-        var known = distinct.Where(nodeIds.Contains).ToArray();
-        invalidReferenceCount += distinct.Count - known.Length;
+        var known = distinct.Where(state.NodeIds.Contains).ToArray();
+        state.InvalidReferenceCount += distinct.Count - known.Length;
         return known;
     }
 
-    private string? TrackRejection(
-        DraftTrack track,
-        HashSet<string> trackIds,
-        HashSet<string> trackShapes)
+    private static string? TrackRejection(DraftTrack track, HashSet<string> trackIds)
     {
-        if (!ValidIdentifier(track.Id))
+        if (!DraftFieldValidator.ValidIdentifier(track.Id))
         {
             return "id is empty, too long, or uses characters outside the allowed set";
         }
@@ -355,12 +253,12 @@ public sealed class DraftValidationService : IDraftValidationService
             return "duplicate track id within the draft";
         }
 
-        if (!this.HasText(track.Title))
+        if (!HasText(track.Title))
         {
             return "title is empty";
         }
 
-        if (!trackShapes.Contains(track.Shape))
+        if (!TrackShapes.Contains(track.Shape))
         {
             return $"shape '{track.Shape}' is outside the closed vocabulary";
         }
@@ -368,11 +266,9 @@ public sealed class DraftValidationService : IDraftValidationService
         return null;
     }
 
-    private string? ParticipantRejection(
-        DraftParticipant participant,
-        HashSet<string> participantIds)
+    private static string? ParticipantRejection(DraftParticipant participant, HashSet<string> participantIds)
     {
-        if (!ValidIdentifier(participant.Id))
+        if (!DraftFieldValidator.ValidIdentifier(participant.Id))
         {
             return "id is empty, too long, or uses characters outside the allowed set";
         }
@@ -382,12 +278,12 @@ public sealed class DraftValidationService : IDraftValidationService
             return "duplicate participant id within the track";
         }
 
-        if (!this.HasText(participant.Name))
+        if (!HasText(participant.Name))
         {
             return "name is empty";
         }
 
-        if (!this.HasText(participant.Role))
+        if (!HasText(participant.Role))
         {
             return "role is empty";
         }
@@ -395,18 +291,11 @@ public sealed class DraftValidationService : IDraftValidationService
         return null;
     }
 
-    private string? RelationshipRejection(
-        DraftRelationship relationship,
-        HashSet<string> relationshipIds,
-        IReadOnlyDictionary<string, DraftParticipant> participantsById,
-        HashSet<string> relationshipKinds,
-        int maximumStatementCharacters,
-        HashSet<string> edgeIds,
-        MatchEdgeGraph matchGraph,
-        ref int invalidReferenceCount,
-        ref int uncitedEndpointCount)
+    private static string? RelationshipRejection(
+        DraftRelationship relationship, HashSet<string> relationshipIds, IReadOnlyDictionary<string, DraftParticipant> participantsById,
+        DraftValidationState state)
     {
-        if (!ValidIdentifier(relationship.Id))
+        if (!DraftFieldValidator.ValidIdentifier(relationship.Id))
         {
             return "id is empty, too long, or uses characters outside the allowed set";
         }
@@ -416,7 +305,7 @@ public sealed class DraftValidationService : IDraftValidationService
             return "duplicate relationship id within the track";
         }
 
-        if (!this.ValidText(relationship.Explanation, maximumStatementCharacters))
+        if (!DraftFieldValidator.ValidText(relationship.Explanation, state.Limits.MaximumStatementCharacters))
         {
             return "explanation is empty or exceeds the statement character limit";
         }
@@ -436,13 +325,13 @@ public sealed class DraftValidationService : IDraftValidationService
             return $"to participant '{relationship.ToParticipantId}' is not a surviving participant of this track";
         }
 
-        if (!relationshipKinds.Contains(relationship.Kind))
+        if (!RelationshipKinds.Contains(relationship.Kind))
         {
             return $"kind '{relationship.Kind}' is outside the closed vocabulary";
         }
 
-        var unknownMatchEdgeIds = relationship.MatchEdgeIds.Where(id => !edgeIds.Contains(id)).Distinct(StringComparer.Ordinal).ToArray();
-        invalidReferenceCount += unknownMatchEdgeIds.Length;
+        var unknownMatchEdgeIds = relationship.MatchEdgeIds.Where(id => !state.EdgeIds.Contains(id)).Distinct(StringComparer.Ordinal).ToArray();
+        state.InvalidReferenceCount += unknownMatchEdgeIds.Length;
         if (unknownMatchEdgeIds.Length > 0)
         {
             return "cites match edge id(s) the binder never disclosed";
@@ -450,11 +339,11 @@ public sealed class DraftValidationService : IDraftValidationService
 
         if (!HasEvidenceForBothEndpoints(relationship.EvidenceNodeIds, from, to))
         {
-            uncitedEndpointCount++;
+            state.UncitedEndpointCount++;
             return UncitedEndpointReason(relationship, from, to);
         }
 
-        if (relationship.Kind == SupersedesKind && !matchGraph.HasPath(from, to))
+        if (relationship.Kind == CuratorContractConstants.Supersedes && !state.MatchGraph.HasPath(from, to))
         {
             return "'supersedes' requires a match edge chain linking the two participants' evidence, and the binder discloses none";
         }
@@ -462,15 +351,7 @@ public sealed class DraftValidationService : IDraftValidationService
         return null;
     }
 
-    private bool ValidText(string? text, int maximumStatementCharacters) =>
-        !string.IsNullOrWhiteSpace(text) && text.Length <= maximumStatementCharacters;
-
-    private bool HasText(string? text) => !string.IsNullOrWhiteSpace(text);
-
-    private static bool ValidIdentifier(string? value) =>
-        !string.IsNullOrWhiteSpace(value)
-        && value.Length <= 120
-        && value.All(character => char.IsLetterOrDigit(character) || character is '-' or '_' or '.');
+    private static bool HasText(string? text) => !string.IsNullOrWhiteSpace(text);
 
     private static IReadOnlyList<string> Distinct(IEnumerable<string> values) => values.Distinct(StringComparer.Ordinal).ToArray();
 

@@ -32,6 +32,7 @@ public sealed class ModelClaimChecker : IClaimChecker
     /// <param name="completionClient">The provider-neutral completion client. Cannot be <see langword="null" />.</param>
     /// <param name="options">The checker call limits. Cannot be <see langword="null" />.</param>
     /// <param name="logger">The logger for checker call outcomes. Cannot be <see langword="null" />.</param>
+    /// <exception cref="ArgumentNullException">A reference argument is <see langword="null" />.</exception>
     public ModelClaimChecker(
         IModelCompletionClient completionClient,
         ClaimCheckingOptions options,

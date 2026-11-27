@@ -30,6 +30,7 @@ internal struct ChangeAnatomyLexicalState
     /// </summary>
     /// <param name="path">The repository-relative file path. Cannot be <see langword="null" />.</param>
     /// <returns>The initial state for the file.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="path" /> is <see langword="null" />.</exception>
     internal static ChangeAnatomyLexicalState ForPath(string path)
     {
         ArgumentNullException.ThrowIfNull(path);

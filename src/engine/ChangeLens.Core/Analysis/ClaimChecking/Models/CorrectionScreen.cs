@@ -1,5 +1,3 @@
-using ChangeLens.Core.Analysis.ClaimChecking.Models;
-
 namespace ChangeLens.Core.Analysis.ClaimChecking.Models;
 
 /// <summary>

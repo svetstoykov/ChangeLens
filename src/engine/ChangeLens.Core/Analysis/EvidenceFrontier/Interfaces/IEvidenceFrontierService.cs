@@ -1,6 +1,5 @@
 using ChangeLens.Core.Analysis.ContextPolicy.Models;
 using ChangeLens.Core.Analysis.Correspondence.Models;
-using ChangeLens.Core.Analysis.EvidenceFrontier.Models;
 using EvidenceBinderModel = ChangeLens.Core.Analysis.EvidenceBinder.Models.EvidenceBinder;
 using EvidenceFrontierModel = ChangeLens.Core.Analysis.EvidenceFrontier.Models.EvidenceFrontier;
 using EvidenceGraphModel = ChangeLens.Core.Analysis.EvidenceGraph.Models.EvidenceGraph;

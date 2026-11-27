@@ -1,6 +1,6 @@
 using System.Text.Json;
 using ChangeLens.Core.Analysis.Review.Models;
-using ChangeLens.Core.ModelCompletion.Constants;
+using ChangeLens.Core.Analysis.Shared.Helpers;
 
 namespace ChangeLens.Core.Analysis.Review.Helpers;
 
@@ -102,66 +102,31 @@ public static class ReviewerDraftJson
         finding = null!;
         if (element.ValueKind != JsonValueKind.Object
             || !ValidateProperties(element, FindingProperties, OptionalFindingProperties)
-            || !TryGetString(element, "id", out var id)
-            || !TryGetString(element, "severity", out var severity)
-            || !TryGetString(element, "title", out var title)
-            || !TryGetString(element, "trigger", out var trigger)
-            || !TryGetString(element, "impact", out var impact)
-            || !TryGetString(element, "fix", out var fix)
-            || !TryGetStringArray(element, "evidenceNodeIds", out var evidenceNodeIds)
+            || !ModelReplyJsonReader.TryGetString(element, "id", out var id)
+            || !ModelReplyJsonReader.TryGetString(element, "severity", out var severity)
+            || !ModelReplyJsonReader.TryGetString(element, "title", out var title)
+            || !ModelReplyJsonReader.TryGetString(element, "trigger", out var trigger)
+            || !ModelReplyJsonReader.TryGetString(element, "impact", out var impact)
+            || !ModelReplyJsonReader.TryGetString(element, "fix", out var fix)
+            || !ModelReplyJsonReader.TryGetStringArray(element, "evidenceNodeIds", out var evidenceNodeIds)
             || !element.TryGetProperty("anchor", out var anchorElement)
             || anchorElement.ValueKind != JsonValueKind.Object
             || !ValidateProperties(anchorElement, AnchorProperties, NoOptionalProperties)
-            || !TryGetString(anchorElement, "nodeId", out var nodeId)
-            || !TryGetString(anchorElement, "lines", out var lines))
+            || !ModelReplyJsonReader.TryGetString(anchorElement, "nodeId", out var nodeId)
+            || !ModelReplyJsonReader.TryGetString(anchorElement, "lines", out var lines))
         {
             return false;
         }
 
         IReadOnlyList<string> unquotedDependencies = Array.Empty<string>();
         if (element.TryGetProperty(UnquotedDependenciesProperty, out _)
-            && !TryGetStringArray(element, UnquotedDependenciesProperty, out unquotedDependencies))
+            && !ModelReplyJsonReader.TryGetStringArray(element, UnquotedDependenciesProperty, out unquotedDependencies))
         {
             return false;
         }
 
         finding = new ReviewerFinding(
             id, severity, title, trigger, impact, fix, evidenceNodeIds, new ReviewerAnchor(nodeId, lines), unquotedDependencies);
-        return true;
-    }
-
-    private static bool TryGetString(JsonElement parent, string name, out string value)
-    {
-        value = string.Empty;
-        if (!parent.TryGetProperty(name, out var element) || element.ValueKind != JsonValueKind.String)
-        {
-            return false;
-        }
-
-        value = element.GetString()!;
-        return true;
-    }
-
-    private static bool TryGetStringArray(JsonElement parent, string name, out IReadOnlyList<string> values)
-    {
-        values = Array.Empty<string>();
-        if (!parent.TryGetProperty(name, out var element) || element.ValueKind != JsonValueKind.Array)
-        {
-            return false;
-        }
-
-        var parsed = new List<string>();
-        foreach (var item in element.EnumerateArray())
-        {
-            if (item.ValueKind != JsonValueKind.String)
-            {
-                return false;
-            }
-
-            parsed.Add(item.GetString()!);
-        }
-
-        values = parsed;
         return true;
     }
 
@@ -173,7 +138,7 @@ public static class ReviewerDraftJson
         {
             var isAllowed = requiredProperties.Contains(property.Name)
                 || optionalProperties.Contains(property.Name)
-                || (allowEchoedResponseFormat && IsEchoedResponseFormatProperty(property));
+                || (allowEchoedResponseFormat && ModelReplyJsonReader.IsEchoedResponseFormatProperty(property));
             if (!isAllowed || !seen.Add(property.Name))
             {
                 return false;
@@ -182,10 +147,4 @@ public static class ReviewerDraftJson
 
         return seen.IsSupersetOf(requiredProperties);
     }
-
-    // Some OpenAI-compatible upstreams echo response_format's {"type":"json_object"} discriminator onto the top-level reply object.
-    private static bool IsEchoedResponseFormatProperty(JsonProperty property) =>
-        string.Equals(property.Name, ModelCompletionResponseFormatConstants.TypePropertyName, StringComparison.Ordinal)
-        && property.Value.ValueKind == JsonValueKind.String
-        && string.Equals(property.Value.GetString(), ModelCompletionResponseFormatConstants.JsonObjectType, StringComparison.Ordinal);
 }

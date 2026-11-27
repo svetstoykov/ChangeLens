@@ -7,14 +7,6 @@ namespace ChangeLens.Core.Results.Models;
 public class Result<T> : Result
 {
     /// <summary>
-    ///     Gets the payload returned by a successful operation.
-    /// </summary>
-    /// <value>
-    ///     The supplied payload on success, which can be <see langword="null" /> or a default value; otherwise, <see langword="default" />.
-    /// </value>
-    public T? Data { get; }
-
-    /// <summary>
     ///     Initializes a new instance of the <see cref="Result{T}" /> class.
     /// </summary>
     /// <param name="data">The success payload, or <see langword="default" /> for a failed result.</param>
@@ -24,6 +16,14 @@ public class Result<T> : Result
     {
         this.Data = data;
     }
+
+    /// <summary>
+    ///     Gets the payload returned by a successful operation.
+    /// </summary>
+    /// <value>
+    ///     The supplied payload on success, which can be <see langword="null" /> or a default value; otherwise, <see langword="default" />.
+    /// </value>
+    public T? Data { get; }
 
     /// <summary>
     ///     Implicitly converts a value into a successful <see cref="Result{T}" />.

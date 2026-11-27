@@ -29,7 +29,7 @@ public sealed class EvidenceBinderOptions
     public int PromptReserveCharacters { get; set; } = 16_000;
 
     /// <summary>
-    ///     Gets or sets an optional hard binder cap in characters. Null derives the cap from the context window.
+    ///     Gets or sets an optional hard binder cap in characters. <see langword="null" /> derives the cap from the context window.
     /// </summary>
     public int? MaximumBinderCharacters { get; set; }
 

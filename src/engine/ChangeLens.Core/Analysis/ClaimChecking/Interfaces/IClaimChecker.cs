@@ -13,6 +13,8 @@ public interface IClaimChecker
     /// </summary>
     /// <param name="claims">The claims and isolated quotes to check.</param>
     /// <param name="cancellationToken">The cancellation token to observe.</param>
-    /// <returns>A task whose result contains raw checker verdicts or a failure.</returns>
+    /// <returns>
+    ///     A task that represents the asynchronous operation. The task result contains the raw checker verdicts or a failure.
+    /// </returns>
     Task<Result<ClaimCheckerReply>> CheckAsync(IReadOnlyList<CheckerClaim> claims, CancellationToken cancellationToken);
 }

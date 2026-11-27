@@ -64,9 +64,4 @@ public static class FindingValidationConstants
     ///     Gets the maximum finding-title length in characters.
     /// </summary>
     public const int MaximumTitleCharacters = 120;
-
-    /// <summary>
-    ///     Gets the maximum finding identifier length in characters.
-    /// </summary>
-    public const int MaximumIdCharacters = 120;
 }

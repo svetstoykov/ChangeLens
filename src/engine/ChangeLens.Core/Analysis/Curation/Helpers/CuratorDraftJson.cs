@@ -1,7 +1,7 @@
 using System.Text.Json;
 using ChangeLens.Core.Analysis.Curation.Models;
+using ChangeLens.Core.Analysis.Shared.Helpers;
 using ChangeLens.Core.Analysis.Shared.Models;
-using ChangeLens.Core.ModelCompletion.Constants;
 
 namespace ChangeLens.Core.Analysis.Curation.Helpers;
 
@@ -128,20 +128,21 @@ public static class CuratorDraftJson
     private static bool TryParseTrack(JsonElement element, int index, out DraftTrack track, out string? failureReason)
     {
         track = null!;
-        if (!ValidateProperties(element, TrackProperties, $"tracks[{index}]", out failureReason)
-            || !TryGetRequiredString(element, "id", $"tracks[{index}]", out var id, out failureReason)
-            || !TryGetRequiredString(element, "title", $"tracks[{index}]", out var title, out failureReason)
-            || !TryGetRequiredObject(element, "summary", $"tracks[{index}]", out var summaryElement, out failureReason)
-            || !TryParseStatement(summaryElement, $"tracks[{index}].summary", out var summary, out failureReason)
-            || !TryGetRequiredString(element, "shape", $"tracks[{index}]", out var shape, out failureReason)
-            || !TryGetOptionalArray(element, "participants", $"tracks[{index}]", out var participantsElement, out failureReason)
+        var path = $"tracks[{index}]";
+        if (!ValidateProperties(element, TrackProperties, path, out failureReason)
+            || !TryGetRequiredString(element, "id", path, out var id, out failureReason)
+            || !TryGetRequiredString(element, "title", path, out var title, out failureReason)
+            || !TryGetRequiredObject(element, "summary", path, out var summaryElement, out failureReason)
+            || !TryParseStatement(summaryElement, $"{path}.summary", out var summary, out failureReason)
+            || !TryGetRequiredString(element, "shape", path, out var shape, out failureReason)
+            || !TryGetOptionalArray(element, "participants", path, out var participantsElement, out failureReason)
             || !TryParseParticipants(participantsElement, index, out var participants, out failureReason)
-            || !TryGetOptionalArray(element, "relationships", $"tracks[{index}]", out var relationshipsElement, out failureReason)
+            || !TryGetOptionalArray(element, "relationships", path, out var relationshipsElement, out failureReason)
             || !TryParseRelationships(relationshipsElement, index, out var relationships, out failureReason)
-            || !TryGetOptionalArray(element, "orderedSteps", $"tracks[{index}]", out var orderedStepsElement, out failureReason)
-            || !TryParseStatements(orderedStepsElement, $"tracks[{index}].orderedSteps", out var orderedSteps, out failureReason)
-            || !TryGetOptionalArray(element, "purposes", $"tracks[{index}]", out var purposesElement, out failureReason)
-            || !TryParseStatements(purposesElement, $"tracks[{index}].purposes", out var purposes, out failureReason))
+            || !TryGetOptionalArray(element, "orderedSteps", path, out var orderedStepsElement, out failureReason)
+            || !TryParseStatements(orderedStepsElement, $"{path}.orderedSteps", out var orderedSteps, out failureReason)
+            || !TryGetOptionalArray(element, "purposes", path, out var purposesElement, out failureReason)
+            || !TryParseStatements(purposesElement, $"{path}.purposes", out var purposes, out failureReason))
         {
             return false;
         }
@@ -174,13 +175,13 @@ public static class CuratorDraftJson
                 return false;
             }
 
-            if (!ValidateProperties(element, ParticipantProperties, $"tracks[{trackIndex}].participants[{index}]", out failureReason)
-                || !TryGetRequiredString(element, "id", $"tracks[{trackIndex}].participants[{index}]", out var id, out failureReason)
-                || !TryGetRequiredString(element, "name", $"tracks[{trackIndex}].participants[{index}]", out var name, out failureReason)
-                || !TryGetRequiredString(element, "role", $"tracks[{trackIndex}].participants[{index}]", out var role, out failureReason)
-                || !TryGetRequiredBoolean(element, "changed", $"tracks[{trackIndex}].participants[{index}]", out var changed, out failureReason)
-                || !TryGetOptionalStringArray(
-                    element, "evidenceNodeIds", $"tracks[{trackIndex}].participants[{index}]", out var evidenceNodeIds, out failureReason))
+            var path = $"tracks[{trackIndex}].participants[{index}]";
+            if (!ValidateProperties(element, ParticipantProperties, path, out failureReason)
+                || !TryGetRequiredString(element, "id", path, out var id, out failureReason)
+                || !TryGetRequiredString(element, "name", path, out var name, out failureReason)
+                || !TryGetRequiredString(element, "role", path, out var role, out failureReason)
+                || !TryGetRequiredBoolean(element, "changed", path, out var changed, out failureReason)
+                || !TryGetOptionalStringArray(element, "evidenceNodeIds", path, out var evidenceNodeIds, out failureReason))
             {
                 participants = Array.Empty<DraftParticipant>();
                 return false;
@@ -218,19 +219,15 @@ public static class CuratorDraftJson
                 return false;
             }
 
-            if (!ValidateProperties(element, RelationshipProperties, $"tracks[{trackIndex}].relationships[{index}]", out failureReason)
-                || !TryGetRequiredString(element, "id", $"tracks[{trackIndex}].relationships[{index}]", out var id, out failureReason)
-                || !TryGetRequiredString(
-                    element, "fromParticipantId", $"tracks[{trackIndex}].relationships[{index}]", out var fromParticipantId, out failureReason)
-                || !TryGetRequiredString(
-                    element, "toParticipantId", $"tracks[{trackIndex}].relationships[{index}]", out var toParticipantId, out failureReason)
-                || !TryGetRequiredString(element, "kind", $"tracks[{trackIndex}].relationships[{index}]", out var kind, out failureReason)
-                || !TryGetRequiredString(
-                    element, "explanation", $"tracks[{trackIndex}].relationships[{index}]", out var explanation, out failureReason)
-                || !TryGetOptionalStringArray(
-                    element, "evidenceNodeIds", $"tracks[{trackIndex}].relationships[{index}]", out var evidenceNodeIds, out failureReason)
-                || !TryGetOptionalStringArray(
-                    element, "matchEdgeIds", $"tracks[{trackIndex}].relationships[{index}]", out var matchEdgeIds, out failureReason))
+            var path = $"tracks[{trackIndex}].relationships[{index}]";
+            if (!ValidateProperties(element, RelationshipProperties, path, out failureReason)
+                || !TryGetRequiredString(element, "id", path, out var id, out failureReason)
+                || !TryGetRequiredString(element, "fromParticipantId", path, out var fromParticipantId, out failureReason)
+                || !TryGetRequiredString(element, "toParticipantId", path, out var toParticipantId, out failureReason)
+                || !TryGetRequiredString(element, "kind", path, out var kind, out failureReason)
+                || !TryGetRequiredString(element, "explanation", path, out var explanation, out failureReason)
+                || !TryGetOptionalStringArray(element, "evidenceNodeIds", path, out var evidenceNodeIds, out failureReason)
+                || !TryGetOptionalStringArray(element, "matchEdgeIds", path, out var matchEdgeIds, out failureReason))
             {
                 relationships = Array.Empty<DraftRelationship>();
                 return false;
@@ -431,7 +428,7 @@ public static class CuratorDraftJson
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var property in element.EnumerateObject())
         {
-            var isEchoedResponseFormat = allowEchoedResponseFormat && IsEchoedResponseFormatProperty(property);
+            var isEchoedResponseFormat = allowEchoedResponseFormat && ModelReplyJsonReader.IsEchoedResponseFormatProperty(property);
             if (!allowedProperties.Contains(property.Name) && !isEchoedResponseFormat)
             {
                 failureReason = $"The object '{path}' contains unknown property '{property.Name}'.";
@@ -448,10 +445,4 @@ public static class CuratorDraftJson
         failureReason = null;
         return true;
     }
-
-    // Some OpenAI-compatible upstreams echo response_format's {"type":"json_object"} discriminator onto the top-level reply object.
-    private static bool IsEchoedResponseFormatProperty(JsonProperty property) =>
-        string.Equals(property.Name, ModelCompletionResponseFormatConstants.TypePropertyName, StringComparison.Ordinal)
-        && property.Value.ValueKind == JsonValueKind.String
-        && string.Equals(property.Value.GetString(), ModelCompletionResponseFormatConstants.JsonObjectType, StringComparison.Ordinal);
 }

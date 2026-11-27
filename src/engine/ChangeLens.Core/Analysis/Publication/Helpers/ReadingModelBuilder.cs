@@ -1,6 +1,5 @@
 using ChangeLens.Core.Analysis.EvidenceBinder.Constants;
 using ChangeLens.Core.Analysis.EvidenceBinder.Models;
-using ChangeLens.Core.Analysis.MentalModels.Helpers;
 using ChangeLens.Core.Analysis.MentalModels.Models;
 using ChangeLens.Core.Analysis.Publication.Models;
 using ChangeLens.Core.Analysis.Shared.Constants;
@@ -21,6 +20,7 @@ public static class ReadingModelBuilder
     /// <param name="facts">The explicit checker facts.</param>
     /// <param name="review">The review result whose findings are attached, ordered, and cited.</param>
     /// <returns>The reading model.</returns>
+    /// <exception cref="ArgumentNullException">A reference argument is <see langword="null" />.</exception>
     public static ReadingModel Build(
         BinderComparison comparison,
         MentalModel model,
@@ -38,7 +38,7 @@ public static class ReadingModelBuilder
         ArgumentNullException.ThrowIfNull(facts);
         ArgumentNullException.ThrowIfNull(review);
 
-        var claimIds = Claimants(model).ToArray();
+        var claimIds = CitationBuilder.EnumerateClaimants(model).Select(claimant => claimant.ClaimId).ToArray();
         var duplicateIds = claimIds
             .GroupBy(claimId => claimId, StringComparer.Ordinal)
             .Where(group => group.Count() > 1)
@@ -204,8 +204,8 @@ public static class ReadingModelBuilder
         if (excluded.Total > 0)
         {
             result.Add(new ReadingLimitation(ReadingLimitationKind.UncommittedWorkExcluded, null,
-                $"{excluded.Total} uncommitted lineages excluded ({excluded.Staged} staged, {excluded.Unstaged} unstaged, " +
-                $"{excluded.Untracked} untracked, {excluded.Conflicted} conflicted)."));
+                $"{excluded.Total} uncommitted lineages excluded ({excluded.Staged} staged, {excluded.Unstaged} unstaged, "
+                + $"{excluded.Untracked} untracked, {excluded.Conflicted} conflicted)."));
         }
 
         return result;
@@ -272,41 +272,5 @@ public static class ReadingModelBuilder
         }
 
         return assurances;
-    }
-
-    private static IEnumerable<string> Claimants(MentalModel model)
-    {
-        if (model.Thesis is { } thesis)
-        {
-            yield return thesis.ClaimId;
-        }
-
-        foreach (var track in model.Tracks)
-        {
-            if (track.Summary is { } summary)
-            {
-                yield return summary.ClaimId;
-            }
-
-            foreach (var statement in track.OrderedSteps)
-            {
-                yield return statement.ClaimId;
-            }
-
-            foreach (var purpose in track.Purposes)
-            {
-                yield return purpose.ClaimId;
-            }
-
-            foreach (var relationship in track.Relationships)
-            {
-                yield return relationship.ClaimId;
-            }
-
-            foreach (var participant in track.Participants)
-            {
-                yield return ClaimIds.Participant(track.Id, participant.Id);
-            }
-        }
     }
 }

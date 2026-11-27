@@ -9,6 +9,7 @@ using ChangeLens.Core.Analysis.EvidenceBinder.Interfaces;
 using ChangeLens.Core.Analysis.EvidenceBinder.Models;
 using ChangeLens.Core.Analysis.EvidenceGraph.Models;
 using ChangeLens.Core.Analysis.Shared.Constants;
+using ChangeLens.Core.Analysis.Shared.Helpers;
 using ChangeLens.Core.Analysis.Snapshots.Models;
 using ChangeLens.Core.Results.Models;
 using Microsoft.Extensions.Logging;
@@ -19,6 +20,9 @@ namespace ChangeLens.Core.Analysis.EvidenceBinder.Services;
 /// <summary>
 ///     Assembles a bounded, policy-filtered evidence binder from frozen analysis inputs.
 /// </summary>
+/// <remarks>
+///     The Engine registers this service as scoped. It serves one analysis request and does not need to be thread-safe.
+/// </remarks>
 public sealed class EvidenceBinderService : IEvidenceBinderService
 {
     private const string DeveloperContextLabel = "developer-supplied hint, not evidence";
@@ -31,6 +35,7 @@ public sealed class EvidenceBinderService : IEvidenceBinderService
     /// </summary>
     /// <param name="options">The binder limits. Cannot be <see langword="null" />.</param>
     /// <param name="logger">The logger for binder outcomes and ladder flow. Cannot be <see langword="null" />.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="options" /> or <paramref name="logger" /> is <see langword="null" />.</exception>
     public EvidenceBinderService(EvidenceBinderOptions options, ILogger<EvidenceBinderService> logger)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -66,7 +71,7 @@ public sealed class EvidenceBinderService : IEvidenceBinderService
             request.Snapshot.ExcludedUncommittedCounts);
 
         var omissions = new List<(string Kind, string Reason, string Item)>();
-        var developerContext = BuildDeveloperContext(request.DeveloperContext, omissions);
+        var developerContext = this.BuildDeveloperContext(request.DeveloperContext, omissions);
         var invariantNodeIds = new HashSet<string>(StringComparer.Ordinal);
         var decisionsById = request.Policy.Decisions
             .GroupBy(decision => decision.NodeId, StringComparer.Ordinal)
@@ -188,7 +193,7 @@ public sealed class EvidenceBinderService : IEvidenceBinderService
                     group.Key.Item1,
                     group.Count(),
                     group.Key.Item2,
-                    group.Take(this._options.MaximumOmissionItems).Select(entry => CapItem(entry.Item3)).ToList()))
+                    group.Take(this._options.MaximumOmissionItems).Select(entry => this.CapItem(entry.Item3)).ToList()))
                 .ToList();
         }
 
@@ -415,11 +420,9 @@ public sealed class EvidenceBinderService : IEvidenceBinderService
     {
         ContextPolicyVerdict.Allow => decision.Path == node.Path && !node.IsRedacted && node.DisclosedHash is null,
         ContextPolicyVerdict.Redact => decision.Path == node.Path && node.IsRedacted && node.DisclosedHash is not null
-            && node.DisclosedHash == Hash(node.Text),
+            && node.DisclosedHash == TextContentHash.Compute(node.Text),
         _ => false,
     };
-
-    private static string Hash(string text) => "sha256:" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
 
     private static BinderOrientation BuildOrientation(
         FrozenGitTreeListing tree,

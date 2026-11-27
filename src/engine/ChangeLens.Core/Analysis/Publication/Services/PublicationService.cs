@@ -26,6 +26,7 @@ public sealed class PublicationService : IPublicationService
     /// <param name="evidenceFrontierService">The evidence-frontier service.</param>
     /// <param name="claimCheckingOptions">The checker options.</param>
     /// <param name="logger">The publication logger.</param>
+    /// <exception cref="ArgumentNullException">A reference argument is <see langword="null" />.</exception>
     public PublicationService(
         IClaimCheckingService claimCheckingService,
         IEvidenceFrontierService evidenceFrontierService,
@@ -82,8 +83,8 @@ public sealed class PublicationService : IPublicationService
             usedNodeIds, cancellationToken);
         var outcome = new PublicationOutcome(readingModel, frontier, repaired.Repairs, explanation, checkingSummary);
         this._logger.LogInformation(
-            "Published reading model for run {RunId}: {TrackCount} tracks, {CitationCount} citations, " +
-            "{RepairCount} shape repairs, checker ran {CheckerRan}, frontier {FrontierReturned}/{FrontierTotal}.",
+            "Published reading model for run {RunId}: {TrackCount} tracks, {CitationCount} citations, "
+            + "{RepairCount} shape repairs, checker ran {CheckerRan}, frontier {FrontierReturned}/{FrontierTotal}.",
             request.Binder.Comparison.RunId,
             repaired.Model.Tracks.Count,
             citations.Count,

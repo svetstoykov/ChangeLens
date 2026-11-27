@@ -1,12 +1,11 @@
 using System.Diagnostics;
 using System.Globalization;
-using System.Security.Cryptography;
-using System.Text;
 using ChangeLens.Core.Analysis.ChangeAnatomy.Helpers;
 using ChangeLens.Core.Analysis.ContextPolicy.Helpers;
 using ChangeLens.Core.Analysis.ContextPolicy.Interfaces;
 using ChangeLens.Core.Analysis.ContextPolicy.Models;
 using ChangeLens.Core.Analysis.EvidenceGraph.Models;
+using ChangeLens.Core.Analysis.Shared.Helpers;
 using Microsoft.Extensions.Logging;
 using EvidenceGraphModel = ChangeLens.Core.Analysis.EvidenceGraph.Models.EvidenceGraph;
 
@@ -195,7 +194,7 @@ public sealed class ContextPolicyService(
         var text = string.Join('\n', lines);
         disclosedNodes.Add(new DisclosedEvidenceNode(
             node.NodeId, node.Path, node.Side, node.ObjectId, node.StartLine, node.EndLine, node.IsChangedFile,
-            node.Origins, node.Salience, text, node.ContentHash, Hash(text), node.Truncated) { ChangedLines = node.ChangedLines });
+            node.Origins, node.Salience, text, node.ContentHash, TextContentHash.Compute(text), node.Truncated) { ChangedLines = node.ChangedLines });
         decisions.Add(new ContextPolicyDecision(node.NodeId, node.Path, ContextPolicyVerdict.Redact, null, redactions));
         disclosedTextByNodeId[node.NodeId] = text;
         return text;
@@ -210,6 +209,4 @@ public sealed class ContextPolicyService(
         decisions.Add(new ContextPolicyDecision(node.NodeId, node.Path, ContextPolicyVerdict.Exclude, reason, []));
         excludedByReason[reason] = excludedByReason.TryGetValue(reason, out var existing) ? existing + 1 : 1;
     }
-
-    private static string Hash(string text) => "sha256:" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
 }

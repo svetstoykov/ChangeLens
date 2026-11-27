@@ -1,7 +1,6 @@
-using System.Buffers;
 using System.Diagnostics;
-using System.Text;
 using ChangeLens.Core.Git.Constants;
+using ChangeLens.Core.Git.Helpers;
 using ChangeLens.Core.Git.Interfaces;
 using ChangeLens.Core.Git.Models;
 using ChangeLens.Core.Git.Parsers;
@@ -36,8 +35,9 @@ public sealed class GitRepositoryInspector(
     IRepositoryPathResolver pathResolver,
     ILogger<GitRepositoryInspector> logger) : IGitRepositoryInspector
 {
-    private readonly ILogger<GitRepositoryInspector> _logger =
-        logger ?? throw new ArgumentNullException(nameof(logger));
+    private readonly IGitCommandRunner _commandRunner = commandRunner ?? throw new ArgumentNullException(nameof(commandRunner));
+    private readonly IRepositoryPathResolver _pathResolver = pathResolver ?? throw new ArgumentNullException(nameof(pathResolver));
+    private readonly ILogger<GitRepositoryInspector> _logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
     /// <inheritdoc />
     public async Task<Result<RepositoryDescriptor>> InspectAsync(string? path, CancellationToken cancellationToken)
@@ -63,7 +63,7 @@ public sealed class GitRepositoryInspector(
 
         try
         {
-            var selectedPathResult = await pathResolver.ResolveAsync(path!, inspectionCancellation.Token);
+            var selectedPathResult = await this._pathResolver.ResolveAsync(path!, inspectionCancellation.Token);
             if (selectedPathResult.IsFailure)
             {
                 return Result.ErrorFromResult<RepositoryDescriptor>(selectedPathResult);
@@ -125,7 +125,7 @@ public sealed class GitRepositoryInspector(
             this._logger.LogWarning(
                 "Repository inspection fact {GitFact} failed with exit code {ExitCode}.",
                 "rev-parse --is-inside-work-tree", insideResult.Data.ExitCode);
-            return GitDiagnosticClassifier.ClassifyWorkTreeFailure(insideResult.Data);
+            return GitDiagnosticClassifier.ClassifyFailure(insideResult.Data);
         }
 
         var insideParseResult = GitOutputParser.ParseBoolean(insideResult.Data);
@@ -145,7 +145,7 @@ public sealed class GitRepositoryInspector(
         {
             this._logger.LogWarning(
                 "Repository inspection fact {GitFact} failed with exit code {ExitCode}.", "rev-parse --is-bare-repository", bareResult.Data.ExitCode);
-            return GitDiagnosticClassifier.ClassifyInspectionFailure(bareResult.Data);
+            return GitDiagnosticClassifier.ClassifyFailure(bareResult.Data);
         }
 
         var bareParseResult = GitOutputParser.ParseBoolean(bareResult.Data);
@@ -180,7 +180,7 @@ public sealed class GitRepositoryInspector(
         {
             this._logger.LogWarning(
                 "Repository inspection fact {GitFact} failed with exit code {ExitCode}.", "rev-parse --show-toplevel", rootResult.Data.ExitCode);
-            return GitDiagnosticClassifier.ClassifyInspectionFailure(rootResult.Data);
+            return GitDiagnosticClassifier.ClassifyFailure(rootResult.Data);
         }
 
         var rootParseResult = GitOutputParser.ParsePath(rootResult.Data);
@@ -189,7 +189,7 @@ public sealed class GitRepositoryInspector(
             return Result.ErrorFromResult<RepositoryDescriptor>(rootParseResult);
         }
 
-        var canonicalRootResult = await pathResolver.ResolveAsync(rootParseResult.Data!, cancellationToken);
+        var canonicalRootResult = await this._pathResolver.ResolveAsync(rootParseResult.Data!, cancellationToken);
         if (canonicalRootResult.IsFailure)
         {
             return Result.ErrorFromResult<RepositoryDescriptor>(canonicalRootResult);
@@ -208,7 +208,7 @@ public sealed class GitRepositoryInspector(
             this._logger.LogWarning(
                 "Repository inspection fact {GitFact} failed with exit code {ExitCode}.",
                 "rev-parse --verify HEAD^{commit}", revisionResult.Data.ExitCode);
-            return GitDiagnosticClassifier.ClassifyInspectionFailure(revisionResult.Data);
+            return GitDiagnosticClassifier.ClassifyFailure(revisionResult.Data);
         }
 
         var revisionParseResult = GitOutputParser.ParseRevision(revisionResult.Data);
@@ -272,7 +272,7 @@ public sealed class GitRepositoryInspector(
             return Task.FromResult<Result<GitCommandOutput>>(errorPolicy.TimedOut);
         }
 
-        return commandRunner.RunAsync(
+        return this._commandRunner.RunAsync(
             new GitCommand(
                 arguments,
                 remaining,
@@ -294,26 +294,7 @@ public sealed class GitRepositoryInspector(
             return InvalidPath();
         }
 
-        var remaining = path.AsSpan();
-        var scalarCount = 0;
-        while (!remaining.IsEmpty)
-        {
-            var status = Rune.DecodeFromUtf16(remaining, out _, out var charactersConsumed);
-            if (status != OperationStatus.Done)
-            {
-                return InvalidPath();
-            }
-
-            scalarCount++;
-            if (scalarCount > 8_192)
-            {
-                return InvalidPath();
-            }
-
-            remaining = remaining[charactersConsumed..];
-        }
-
-        return Result.Success();
+        return UnicodeScalars.HasAtMost(path, 8_192) ? Result.Success() : InvalidPath();
     }
 
     /// <summary>

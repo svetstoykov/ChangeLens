@@ -4,6 +4,7 @@ using ChangeLens.Core.Analysis.ChangeAnatomy.Interfaces;
 using ChangeLens.Core.Analysis.ChangeAnatomy.Models;
 using ChangeLens.Core.Analysis.Snapshots.Interfaces;
 using ChangeLens.Core.Analysis.Snapshots.Models;
+using ChangeLens.Core.Git.Constants;
 using ChangeLens.Core.Results.Models;
 using Microsoft.Extensions.Logging;
 using ChangeAnatomyModel = ChangeLens.Core.Analysis.ChangeAnatomy.Models.ChangeAnatomy;
@@ -114,7 +115,7 @@ public sealed class ChangeAnatomyService(
             return Skipped(entry, exclusion);
         }
 
-        if (entry.MergeBaseEntryMode == "160000" || entry.HeadEntryMode == "160000")
+        if (entry.MergeBaseEntryMode == GitEntryModeConstants.Gitlink || entry.HeadEntryMode == GitEntryModeConstants.Gitlink)
         {
             return Skipped(entry, "submodule pointer");
         }

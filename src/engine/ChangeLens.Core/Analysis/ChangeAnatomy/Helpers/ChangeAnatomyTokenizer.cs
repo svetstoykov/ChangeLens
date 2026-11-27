@@ -22,6 +22,7 @@ internal sealed class ChangeAnatomyTokenizer
     ///     Initializes a tokenizer with the shortest key it may emit.
     /// </summary>
     /// <param name="minimumKeyLength">The minimum normalized key length. Must be positive.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="minimumKeyLength" /> is zero or negative.</exception>
     internal ChangeAnatomyTokenizer(int minimumKeyLength)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(minimumKeyLength);
@@ -33,6 +34,7 @@ internal sealed class ChangeAnatomyTokenizer
     /// </summary>
     /// <param name="path">The repository-relative path. Cannot be <see langword="null" />.</param>
     /// <param name="emit">The callback receiving normalized keys, source kind, and no line number. Cannot be <see langword="null" />.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="path" /> or <paramref name="emit" /> is <see langword="null" />.</exception>
     internal void TokenizePath(string path, Action<string, ChangeAnatomyKeyKind, int?, string> emit)
     {
         ArgumentNullException.ThrowIfNull(path);
@@ -65,6 +67,9 @@ internal sealed class ChangeAnatomyTokenizer
     ///     The callback receiving normalized keys, source kind, original spelling, and line number. Cannot be
     ///     <see langword="null" />.
     /// </param>
+    /// <param name="cancellationToken">A token that cancels tokenization.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="emit" /> is <see langword="null" />.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken" /> is canceled.</exception>
     internal void TokenizeLine(
         ReadOnlySpan<char> line,
         int lineNumber,

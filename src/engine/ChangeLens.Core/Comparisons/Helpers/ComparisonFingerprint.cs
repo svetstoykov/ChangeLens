@@ -21,6 +21,7 @@ internal static class ComparisonFingerprint
     /// <param name="targets">The complete supported target set. Cannot be <see langword="null" />.</param>
     /// <param name="unsupportedTargetCount">The number of unsupported discovered targets.</param>
     /// <returns>A deterministic 64-character lowercase SHA-256 token.</returns>
+    /// <exception cref="ArgumentNullException">A reference argument is <see langword="null" />.</exception>
     internal static string CreateTargetSetToken(
         string canonicalPath,
         string? query,
@@ -68,6 +69,7 @@ internal static class ComparisonFingerprint
     /// <param name="targetSetToken">The complete target-set token. Cannot be <see langword="null" />.</param>
     /// <param name="workingTree">The normalized working-tree records. Cannot be <see langword="null" />.</param>
     /// <returns>A deterministic 64-character lowercase SHA-256 token.</returns>
+    /// <exception cref="ArgumentNullException">A reference argument is <see langword="null" />.</exception>
     internal static string CreateFreshnessToken(
         RepositoryDescriptor repository,
         ComparisonTargetDescriptor target,
@@ -90,16 +92,7 @@ internal static class ComparisonFingerprint
         CanonicalFieldHasher.AppendField(hash, "target-set-token");
         CanonicalFieldHasher.AppendField(hash, targetSetToken);
 
-        var orderedRecords = workingTree
-            .OrderBy(record => record.Path, StringComparer.Ordinal)
-            .ThenBy(record => record.OriginalPath is null ? 0 : 1)
-            .ThenBy(record => record.OriginalPath, StringComparer.Ordinal)
-            .ThenBy(record => record.IsStaged)
-            .ThenBy(record => record.IsUnstaged)
-            .ThenBy(record => record.IsUntracked)
-            .ThenBy(record => record.IsConflicted)
-            .ThenBy(record => record.IsIgnored)
-            .ToArray();
+        var orderedRecords = CanonicalWorkingTree(workingTree).ToArray();
 
         CanonicalFieldHasher.AppendField(hash, "working-tree-record-count");
         CanonicalFieldHasher.AppendField(hash, orderedRecords.Length.ToString(CultureInfo.InvariantCulture));
@@ -118,6 +111,22 @@ internal static class ComparisonFingerprint
 
         return CanonicalFieldHasher.Complete(hash);
     }
+
+    /// <summary>
+    ///     Orders working-tree facts in the canonical freshness order.
+    /// </summary>
+    /// <param name="records">The parsed working-tree facts. Cannot be <see langword="null" />.</param>
+    /// <returns>The canonically ordered facts.</returns>
+    internal static IEnumerable<GitWorkingTreeRecord> CanonicalWorkingTree(IReadOnlyList<GitWorkingTreeRecord> records) =>
+        records
+            .OrderBy(record => record.Path, StringComparer.Ordinal)
+            .ThenBy(record => record.OriginalPath is null ? 0 : 1)
+            .ThenBy(record => record.OriginalPath, StringComparer.Ordinal)
+            .ThenBy(record => record.IsStaged)
+            .ThenBy(record => record.IsUnstaged)
+            .ThenBy(record => record.IsUntracked)
+            .ThenBy(record => record.IsConflicted)
+            .ThenBy(record => record.IsIgnored);
 
     private static void AppendHead(
         IncrementalHash hash,

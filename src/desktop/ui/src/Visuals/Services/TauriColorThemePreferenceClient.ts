@@ -1,5 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
-import { normalizeActionError } from "../../Actions/Services/normalizeActionError";
+import { invokeAction } from "../../Actions/Services/invokeAction";
 import type { ColorThemePreferenceClient } from "../Interfaces/ColorThemePreferenceClient";
 import type { ColorTheme } from "../Models/ColorTheme";
 
@@ -9,21 +8,13 @@ interface ColorThemePreferenceResult {
 
 export class TauriColorThemePreferenceClient implements ColorThemePreferenceClient {
   async getColorTheme(): Promise<ColorTheme | null> {
-    try {
-      const result = await invoke<ColorThemePreferenceResult>(
-        "preference_get_color_theme",
-      );
-      return result.colorTheme;
-    } catch (error: unknown) {
-      throw normalizeActionError(error);
-    }
+    const result = await invokeAction<ColorThemePreferenceResult>(
+      "preference_get_color_theme",
+    );
+    return result.colorTheme;
   }
 
   async setColorTheme(colorTheme: ColorTheme): Promise<void> {
-    try {
-      await invoke("preference_set_color_theme", { colorTheme });
-    } catch (error: unknown) {
-      throw normalizeActionError(error);
-    }
+    await invokeAction<void>("preference_set_color_theme", { colorTheme });
   }
 }

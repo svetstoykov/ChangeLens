@@ -15,6 +15,6 @@ export class ActionError extends Error {
     this.name = "ActionError";
     this.kind = kind;
     this.requestId = requestId;
-    this.errors = Object.freeze([...errors]) as unknown as ActionErrorDetails;
+    this.errors = Object.freeze([...errors]);
   }
 }

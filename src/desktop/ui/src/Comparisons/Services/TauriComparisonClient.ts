@@ -1,5 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
-import { normalizeActionError } from "../../Actions/Services/normalizeActionError";
+import { invokeAction } from "../../Actions/Services/invokeAction";
 import type { ComparisonClient } from "../Interfaces/ComparisonClient";
 import type { ComparisonFreshness } from "../Models/ComparisonFreshness";
 import type { ComparisonTargetPage } from "../Models/ComparisonTargetPage";
@@ -20,23 +19,17 @@ export class TauriComparisonClient implements ComparisonClient {
       ...(after === undefined ? {} : { after }),
       ...(targetSetToken === undefined ? {} : { targetSetToken }),
     };
-    return invoke<ComparisonTargetPage>(
+    return invokeAction<ComparisonTargetPage>(
       "comparison_list_targets",
       arguments_,
-    ).catch((error: unknown) => {
-      throw normalizeActionError(error);
-    });
+    );
   }
 
   async prepare(request: {
     readonly path: string;
     readonly target: string;
   }): Promise<PreparedComparison> {
-    return invoke<PreparedComparison>("comparison_prepare", request).catch(
-      (error: unknown) => {
-        throw normalizeActionError(error);
-      },
-    );
+    return invokeAction<PreparedComparison>("comparison_prepare", request);
   }
 
   async checkFreshness(request: {
@@ -44,35 +37,29 @@ export class TauriComparisonClient implements ComparisonClient {
     readonly target: string;
     readonly freshnessToken: string;
   }): Promise<ComparisonFreshness> {
-    return invoke<ComparisonFreshness>(
+    return invokeAction<ComparisonFreshness>(
       "comparison_check_freshness",
       request,
-    ).catch((error: unknown) => {
-      throw normalizeActionError(error);
-    });
+    );
   }
 
   async checkRemoteBaseline(request: {
     readonly path: string;
     readonly target: string;
   }): Promise<RemoteBaselineState> {
-    return invoke<RemoteBaselineState>(
+    return invokeAction<RemoteBaselineState>(
       "comparison_check_remote_baseline",
       request,
-    ).catch((error: unknown) => {
-      throw normalizeActionError(error);
-    });
+    );
   }
 
   async refreshRemoteBaseline(request: {
     readonly path: string;
     readonly target: string;
   }): Promise<{ readonly remoteRevision: string }> {
-    return invoke<{ readonly remoteRevision: string }>(
+    return invokeAction<{ readonly remoteRevision: string }>(
       "comparison_refresh_remote_baseline",
       request,
-    ).catch((error: unknown) => {
-      throw normalizeActionError(error);
-    });
+    );
   }
 }

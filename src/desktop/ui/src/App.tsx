@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActionError } from "./Actions/Models/ActionError";
 import { normalizeActionError } from "./Actions/Services/normalizeActionError";
+import { isLocalStateError } from "./Actions/Services/isLocalStateError";
 import { presentActionError } from "./Actions/Services/presentActionError";
 import { AnalysisProgressView } from "./Analysis/Components/AnalysisProgressView";
+import { analysisErrorCodes } from "./Analysis/Constants/analysisErrorCodes";
 import { useAnalysisRun } from "./Analysis/Hooks/useAnalysisRun";
 import type { AnalysisClient } from "./Analysis/Interfaces/AnalysisClient";
 import type { AnalysisRunSummary } from "./Analysis/Models/AnalysisRunSummary";
@@ -16,21 +18,17 @@ import { RemoveRepositoryDialog } from "./Repositories/Components/RemoveReposito
 import { RepositoriesDestination } from "./Repositories/Components/RepositoriesDestination";
 import { RepositoryPickerDialog } from "./Repositories/Components/RepositoryPickerDialog";
 import { repositoryErrorTitles } from "./Repositories/Constants/repositoryErrorTitles";
+import { useRepositoryHistory } from "./Repositories/Hooks/useRepositoryHistory";
 import type { RepositoryClient } from "./Repositories/Interfaces/RepositoryClient";
 import type { RepositoryFolderPicker } from "./Repositories/Interfaces/RepositoryFolderPicker";
 import type { RepositoryHistoryClient } from "./Repositories/Interfaces/RepositoryHistoryClient";
 import type { OpenedRepository } from "./Repositories/Models/OpenedRepository";
 import type { RecentRepository } from "./Repositories/Models/RecentRepository";
 import type { RepositoryDescriptor } from "./Repositories/Models/RepositoryDescriptor";
-import type { RepositoryHistory } from "./Repositories/Models/RepositoryHistory";
-import { Icon } from "./Visuals/Components/Icon";
-import { darkColorSchemeMediaQuery } from "./Visuals/Constants/colorThemeConstants";
+import { StartupFailure } from "./StartupFailure";
+import { StartupProgress } from "./StartupProgress";
 import type { ColorThemePreferenceClient } from "./Visuals/Interfaces/ColorThemePreferenceClient";
-import type { ColorTheme } from "./Visuals/Models/ColorTheme";
-import {
-  applyColorTheme,
-  getSystemColorTheme,
-} from "./Visuals/Services/colorThemePreference";
+import { useColorTheme } from "./Visuals/Hooks/useColorTheme";
 import "./styles.css";
 
 interface AppProps {
@@ -90,19 +88,11 @@ export function App({
   const [state, setState] = useState<ApplicationState>({
     status: "checkingEngine",
   });
-  const [history, setHistory] = useState<RepositoryHistory>({
-    lastRepositoryId: null,
-    repositories: [],
-  });
-  const [historyError, setHistoryError] = useState<ActionError | null>(null);
   const [busyRepositoryId, setBusyRepositoryId] = useState<string | null>(null);
   const [pendingRemoval, setPendingRemoval] = useState<RecentRepository | null>(
     null,
   );
   const [retryGeneration, setRetryGeneration] = useState(0);
-  const [explicitTheme, setExplicitTheme] = useState<ColorTheme | null>(null);
-  const [colorTheme, setColorTheme] = useState<ColorTheme>(getSystemColorTheme);
-  const [themeError, setThemeError] = useState<ActionError | null>(null);
   const [retainedAnalysisRuns, setRetainedAnalysisRuns] = useState<
     ReadonlyMap<string, RetainedAnalysisRun>
   >(new Map());
@@ -127,18 +117,12 @@ export function App({
   }, [displayedRunId]);
 
   const analysisRun = useAnalysisRun(analysisClient, displayedRunId);
-
-  useEffect(() => {
-    if (explicitTheme !== null) return;
-    const media = window.matchMedia(darkColorSchemeMediaQuery);
-    const handleChange = (event: MediaQueryListEvent) => {
-      const next = event.matches ? "dark" : "light";
-      setColorTheme(next);
-      applyColorTheme(next);
-    };
-    media.addEventListener("change", handleChange);
-    return () => media.removeEventListener("change", handleChange);
-  }, [explicitTheme]);
+  const theme = useColorTheme(colorThemePreferenceClient);
+  const { applyStoredTheme } = theme;
+  const { history, historyError, setHistory, setHistoryError, refreshHistory } =
+    useRepositoryHistory(repositoryHistoryClient, (error) =>
+      setState({ status: "localStateError", error }),
+    );
 
   useEffect(() => {
     let isCurrent = true;
@@ -155,10 +139,7 @@ export function App({
           repositoryHistoryClient.listRecentRepositories(),
         ]);
         if (!isCurrent) return;
-        setExplicitTheme(storedTheme);
-        const appliedTheme = storedTheme ?? getSystemColorTheme();
-        setColorTheme(appliedTheme);
-        applyColorTheme(appliedTheme);
+        applyStoredTheme(storedTheme);
         setHistory(recent);
         setState({ status: "restoringRepository" });
 
@@ -225,24 +206,13 @@ export function App({
     };
   }, [
     analysisClient,
+    applyStoredTheme,
     colorThemePreferenceClient,
     engineStatusClient,
     repositoryHistoryClient,
     retryGeneration,
+    setHistory,
   ]);
-
-  async function toggleColorTheme(): Promise<void> {
-    const nextTheme = colorTheme === "light" ? "dark" : "light";
-    try {
-      await colorThemePreferenceClient.setColorTheme(nextTheme);
-      setThemeError(null);
-      setExplicitTheme(nextTheme);
-      setColorTheme(nextTheme);
-      applyColorTheme(nextTheme);
-    } catch (reason: unknown) {
-      setThemeError(normalizeActionError(reason));
-    }
-  }
 
   function commitRepository(opened: OpenedRepository) {
     setAnalysisError(null);
@@ -346,20 +316,6 @@ export function App({
     [],
   );
 
-  async function refreshHistory(): Promise<void> {
-    try {
-      setHistory(await repositoryHistoryClient.listRecentRepositories());
-      setHistoryError(null);
-    } catch (reason: unknown) {
-      const error = normalizeActionError(reason);
-      if (isLocalStateError(error)) {
-        setState({ status: "localStateError", error });
-      } else {
-        setHistoryError(error);
-      }
-    }
-  }
-
   async function openRecent(repository: RecentRepository): Promise<void> {
     if (busyRepositoryId !== null) return;
     const openEpoch = ++openEpochRef.current;
@@ -415,7 +371,7 @@ export function App({
         new ActionError("operation", [
           {
             type: "Conflict",
-            code: "analysis.startInProgress",
+            code: analysisErrorCodes.startInProgress,
             message:
               "Another action is still running for this repository. Wait for it to finish, then start the analysis again.",
           },
@@ -454,7 +410,7 @@ export function App({
           new ActionError("operation", [
             {
               type: "Conflict",
-              code: "analysis.activeRunUnavailable",
+              code: analysisErrorCodes.activeRunUnavailable,
               message:
                 "An analysis run is already active for this repository, but ChangeLens could not read it. Try again in a moment.",
             },
@@ -524,10 +480,10 @@ export function App({
   }
 
   const shellThemeProps = {
-    colorTheme,
-    onToggleColorTheme: () => void toggleColorTheme(),
-    themeError,
-    onDismissThemeError: () => setThemeError(null),
+    colorTheme: theme.colorTheme,
+    onToggleColorTheme: () => void theme.toggleColorTheme(),
+    themeError: theme.themeError,
+    onDismissThemeError: theme.dismissThemeError,
   };
 
   if (
@@ -535,63 +491,25 @@ export function App({
     state.status === "loadingLocalState" ||
     state.status === "restoringRepository"
   ) {
-    const heading = {
-      checkingEngine: "Connecting to the local engine",
-      loadingLocalState: "Loading local state",
-      restoringRepository: "Restoring your repository",
-    }[state.status];
     return (
       <AppShell {...shellThemeProps}>
-        <section className="application-state" role="status">
-          <span className="state-illustration state-illustration-loading">
-            <Icon name="refresh" />
-          </span>
-          <p className="eyebrow">Starting ChangeLens</p>
-          <h2>{heading}</h2>
-          <p>
-            Preparing durable local workspace metadata and repository facts.
-          </p>
-        </section>
+        <StartupProgress stage={state.status} />
       </AppShell>
     );
   }
 
   if (state.status === "engineError" || state.status === "localStateError") {
-    const presentation = presentActionError(state.error, repositoryErrorTitles);
     return (
       <AppShell {...shellThemeProps}>
-        <section className="application-state application-state-error">
-          <span className="state-illustration">
-            <Icon name="warning" />
-          </span>
-          <p className="eyebrow">
-            {state.status === "localStateError"
-              ? "Local state unavailable"
-              : "Connection problem"}
-          </p>
-          <h2>{presentation.title}</h2>
-          <div className="state-error-message" role="alert">
-            <ul>
-              {presentation.messages.map((message, index) => (
-                <li key={`${state.error.errors[index]!.code}-${index}`}>
-                  {message}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <button
-            className="primary-button"
-            type="button"
-            autoFocus={retryGeneration > 0}
-            onClick={() => {
-              setState({ status: "checkingEngine" });
-              setRetryGeneration((generation) => generation + 1);
-            }}
-          >
-            <Icon name="refresh" />
-            Retry
-          </button>
-        </section>
+        <StartupFailure
+          error={state.error}
+          localStateUnavailable={state.status === "localStateError"}
+          focusRetry={retryGeneration > 0}
+          onRetry={() => {
+            setState({ status: "checkingEngine" });
+            setRetryGeneration((generation) => generation + 1);
+          }}
+        />
       </AppShell>
     );
   }
@@ -618,7 +536,7 @@ export function App({
         {recovery ? (
           <section className="startup-recovery" role="alert">
             <strong>{recovery.title}</strong>
-            <p>{recovery.messages.join(" ")}</p>
+            <p>{recovery.entries.map((entry) => entry.message).join(" ")}</p>
           </section>
         ) : null}
         <RepositoryPickerDialog
@@ -767,10 +685,6 @@ export function App({
       ) : null}
     </AppShell>
   );
-}
-
-function isLocalStateError(error: ActionError): boolean {
-  return error.errors.some((detail) => detail.code.startsWith("localState."));
 }
 
 function nextWorkspace(

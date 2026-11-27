@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ActionError } from "../../Actions/Models/ActionError";
 import { normalizeActionError } from "../../Actions/Services/normalizeActionError";
-import { presentActionError } from "../../Actions/Services/presentActionError";
+import { ActionAlert } from "../../Actions/Components/ActionAlert";
 import { repositoryErrorTitles } from "../Constants/repositoryErrorTitles";
 import type { OpenedRepository } from "../Models/OpenedRepository";
 import { Icon } from "../../Visuals/Components/Icon";
@@ -100,9 +100,6 @@ export function RepositoryPickerDialog({
     }
   }
 
-  const presentation = error
-    ? presentActionError(error, repositoryErrorTitles)
-    : undefined;
   const isBusy = state === "choosing" || state === "opening";
 
   const content = (
@@ -143,20 +140,12 @@ export function RepositoryPickerDialog({
           </span>
         </div>
       ) : null}
-      {presentation ? (
-        <section className="picker-error" role="alert">
-          <Icon name="warning" />
-          <div>
-            <strong>{presentation.title}</strong>
-            <ul>
-              {presentation.messages.map((message, index) => (
-                <li key={`${error?.errors[index]?.code ?? "error"}-${index}`}>
-                  {message}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
+      {error ? (
+        <ActionAlert
+          error={error}
+          titlesByCode={repositoryErrorTitles}
+          className="picker-error"
+        />
       ) : null}
       <footer className="repository-picker-actions">
         {dismissible ? (

@@ -1,6 +1,5 @@
-import type { ReactNode } from "react";
 import type { ActionError } from "../../Actions/Models/ActionError";
-import { presentActionError } from "../../Actions/Services/presentActionError";
+import { ActionAlert } from "../../Actions/Components/ActionAlert";
 import { Icon } from "../../Visuals/Components/Icon";
 import type { AnalysisFact } from "../Models/AnalysisFact";
 import type { AnalysisRunSummary } from "../Models/AnalysisRunSummary";
@@ -50,7 +49,7 @@ export function AnalysisProgressView({
   if (error !== null) {
     return (
       <section className="analysis-progress" aria-label="Analysis progress">
-        <AnalysisActionAlert error={error}>
+        <ActionAlert error={error}>
           <button type="button" onClick={onRetry}>
             <Icon name="refresh" />
             Retry
@@ -59,7 +58,7 @@ export function AnalysisProgressView({
             <Icon name="currentChange" />
             Back to repository setup
           </button>
-        </AnalysisActionAlert>
+        </ActionAlert>
       </section>
     );
   }
@@ -117,11 +116,11 @@ export function AnalysisProgressView({
         </p>
       ) : null}
       {actionError !== null ? (
-        <AnalysisActionAlert error={actionError}>
+        <ActionAlert error={actionError}>
           <button type="button" onClick={onDismissActionError}>
             Dismiss
           </button>
-        </AnalysisActionAlert>
+        </ActionAlert>
       ) : null}
       <div className="analysis-progress-layout">
         <section className="analysis-stage-track" aria-label="Analysis stages">
@@ -228,32 +227,6 @@ export function AnalysisProgressView({
           ) : null}
         </>
       ) : null}
-    </section>
-  );
-}
-
-function AnalysisActionAlert({
-  error,
-  children,
-}: {
-  readonly error: ActionError;
-  readonly children: ReactNode;
-}) {
-  const presentation = presentActionError(error);
-  return (
-    <section className="action-alert" role="alert">
-      <Icon name="warning" />
-      <div>
-        <strong>{presentation.title}</strong>
-        <ul>
-          {presentation.messages.map((message, index) => (
-            <li key={`${error.errors[index]?.code ?? "analysis"}-${index}`}>
-              {message}
-            </li>
-          ))}
-        </ul>
-        <div className="alert-actions">{children}</div>
-      </div>
     </section>
   );
 }

@@ -18,7 +18,7 @@ internal interface IAnalysisProcessorControl
     /// <returns>The token used to cancel the claimed run.</returns>
     CancellationToken BeginRun(Guid runId);
 
-    /// <summary>Releases the run slot for the specified run.</summary>
+    /// <summary>Releases the run slot and disposes its cancellation source for the specified run.</summary>
     /// <param name="runId">The identifier of the run that finished.</param>
     void EndRun(Guid runId);
 

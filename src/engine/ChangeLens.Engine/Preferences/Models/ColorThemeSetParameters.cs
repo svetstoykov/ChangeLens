@@ -1,5 +1,4 @@
 using System.Text.Json.Serialization;
-using ChangeLens.Core.Preferences.Models;
 
 namespace ChangeLens.Engine.Preferences.Models;
 

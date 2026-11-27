@@ -14,15 +14,15 @@ internal sealed record RepositoryOpenResult(
     string? PreferredTarget)
 {
     /// <summary>
-    ///     Maps a Core repository descriptor to its versioned protocol result.
+    ///     Maps an opened Core repository to its versioned protocol result.
     /// </summary>
-    /// <param name="descriptor">The repository descriptor to map. Cannot be <see langword="null" />.</param>
+    /// <param name="openedRepository">The opened repository to map. Cannot be <see langword="null" />.</param>
     /// <returns>The repository-open protocol result.</returns>
     /// <exception cref="ArgumentNullException">
-    ///     <paramref name="descriptor" /> is <see langword="null" />.
+    ///     <paramref name="openedRepository" /> is <see langword="null" />.
     /// </exception>
     /// <exception cref="InvalidOperationException">
-    ///     The descriptor contains an unapproved repository HEAD subtype.
+    ///     The repository descriptor contains an unapproved repository HEAD subtype.
     /// </exception>
     internal static RepositoryOpenResult FromOpenedRepository(
         OpenedRepository openedRepository)

@@ -32,7 +32,7 @@ internal sealed class AnalysisProcessorHost(
     IAnalysisProcessorControl processorControl,
     IServiceScopeFactory serviceScopeFactory,
     TimeProvider timeProvider,
-    ILogger<AnalysisProcessorHost> logger) : IHostedService
+    ILogger<AnalysisProcessorHost> logger) : IHostedService, IDisposable
 {
     private readonly CancellationTokenSource _shutdownSource = new();
     private Task? _processorLoopTask;
@@ -76,6 +76,9 @@ internal sealed class AnalysisProcessorHost(
             }
         }
     }
+
+    /// <inheritdoc />
+    public void Dispose() => this._shutdownSource.Dispose();
 
     private async Task RunProcessorLoopAsync(CancellationToken shutdownToken)
     {

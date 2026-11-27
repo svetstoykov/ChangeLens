@@ -120,10 +120,6 @@ internal sealed class EngineProtocolSerializer : IEngineProtocolSerializer
         }
     }
 
-    /// <summary>
-    ///     Creates strict JSON options for all protocol messages.
-    /// </summary>
-    /// <returns>Options that enforce the versioned protocol's property and enum representation.</returns>
     /// <inheritdoc />
     public Result<string> SerializeDocument<TDocument>(TDocument document)
         where TDocument : class
@@ -158,6 +154,10 @@ internal sealed class EngineProtocolSerializer : IEngineProtocolSerializer
         }
     }
 
+    /// <summary>
+    ///     Creates strict JSON options for all protocol messages.
+    /// </summary>
+    /// <returns>Options that enforce the versioned protocol's property and enum representation.</returns>
     private static JsonSerializerOptions CreateSerializerOptions()
     {
         var options = new JsonSerializerOptions(JsonSerializerDefaults.Web)

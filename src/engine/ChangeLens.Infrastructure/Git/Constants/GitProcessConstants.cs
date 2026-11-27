@@ -6,11 +6,6 @@ namespace ChangeLens.Infrastructure.Git.Constants;
 internal static class GitProcessConstants
 {
     /// <summary>
-    ///     The maximum time allowed for best-effort process and stream cleanup.
-    /// </summary>
-    internal static readonly TimeSpan CleanupGracePeriod = TimeSpan.FromSeconds(1);
-
-    /// <summary>
     ///     The default Git executable resolved from the process search path.
     /// </summary>
     internal const string DefaultExecutable = "git";
@@ -81,6 +76,17 @@ internal static class GitProcessConstants
     internal const string SshCommandEnvironmentVariable = "GIT_SSH_COMMAND";
 
     /// <summary>
+    ///     The SSH command value that fails immediately instead of waiting on a credential prompt that no terminal is
+    ///     attached to answer.
+    /// </summary>
+    internal const string BatchModeSshCommandValue = "ssh -o BatchMode=yes";
+
+    /// <summary>
+    ///     The maximum time allowed for best-effort process and stream cleanup.
+    /// </summary>
+    internal static readonly TimeSpan CleanupGracePeriod = TimeSpan.FromSeconds(1);
+
+    /// <summary>
     ///     Environment variables that can redirect Git repository, object, ref namespace, or shallow-history reads.
     /// </summary>
     internal static readonly string[] RepositorySelectorEnvironmentVariables =
@@ -98,10 +104,4 @@ internal static class GitProcessConstants
         "GIT_NO_REPLACE_OBJECTS",
         "GIT_REPLACE_REF_BASE",
     ];
-
-    /// <summary>
-    ///     The SSH command value that fails immediately instead of waiting on a credential prompt that no terminal is
-    ///     attached to answer.
-    /// </summary>
-    internal const string BatchModeSshCommandValue = "ssh -o BatchMode=yes";
 }

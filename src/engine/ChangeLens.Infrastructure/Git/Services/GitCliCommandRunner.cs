@@ -33,8 +33,8 @@ namespace ChangeLens.Infrastructure.Git.Services;
 ///     </para>
 ///     <para>
 ///         Deadlines and caller cancellation cover both process exit and redirected-stream completion. Descendant
-///         cleanup is best effort after the tracked process exits because the platform process API no longer retains a
-///         handle to that descendant tree.
+///         cleanup is best effort after the tracked process exits because the platform process API holds no handle to
+///         that descendant tree once the tracked process has exited.
 ///     </para>
 /// </remarks>
 public sealed class GitCliCommandRunner : IGitCommandRunner, IGitBinaryCommandRunner
@@ -194,16 +194,6 @@ public sealed class GitCliCommandRunner : IGitCommandRunner, IGitBinaryCommandRu
         this._logger = logger ?? NullLogger<GitCliCommandRunner>.Instance;
     }
 
-    private static string ResolveExecutablePath(IOptions<GitCommandRunnerOptions> options)
-    {
-        ArgumentNullException.ThrowIfNull(options);
-
-        var configuredExecutablePath = options.Value.ExecutablePath;
-        return string.IsNullOrWhiteSpace(configuredExecutablePath)
-            ? GitProcessConstants.DefaultExecutable
-            : configuredExecutablePath;
-    }
-
     /// <inheritdoc />
     public Task<Result<GitCommandOutput>> RunAsync(GitCommand command, CancellationToken cancellationToken) =>
         this.ExecuteAsync<GitCommandOutput, string>(
@@ -322,15 +312,6 @@ public sealed class GitCliCommandRunner : IGitCommandRunner, IGitBinaryCommandRu
             await standardInputTask;
             var standardOutputBytes = await standardOutputTask;
             var standardErrorBytes = await standardErrorTask;
-            if (standardOutputBytes.Length > command.MaximumStandardOutputBytes
-                || standardErrorBytes.Length > command.MaximumStandardErrorBytes)
-            {
-                this._logger.LogWarning(
-                    "Git {Subcommand} command exceeded its output bound after " +
-                    "{ElapsedMilliseconds:0.000} ms.",
-                    Subcommand(command), Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds);
-                return command.ErrorPolicy.OutputLimitExceeded;
-            }
 
             try
             {
@@ -450,6 +431,16 @@ public sealed class GitCliCommandRunner : IGitCommandRunner, IGitBinaryCommandRu
         }
 
         return startInfo;
+    }
+
+    private static string ResolveExecutablePath(IOptions<GitCommandRunnerOptions> options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+
+        var configuredExecutablePath = options.Value.ExecutablePath;
+        return string.IsNullOrWhiteSpace(configuredExecutablePath)
+            ? GitProcessConstants.DefaultExecutable
+            : configuredExecutablePath;
     }
 
     /// <summary>

@@ -26,7 +26,9 @@ public static class ModelCompletionApiKeyFileReader
     public static string? Read(string? path)
     {
         if (string.IsNullOrWhiteSpace(path))
+        {
             return null;
+        }
 
         var fullPath = path.StartsWith(HomePrefix, StringComparison.Ordinal)
             ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), path[HomePrefix.Length..])
@@ -45,15 +47,22 @@ public static class ModelCompletionApiKeyFileReader
     {
         var entry = line.Trim();
         if (entry.StartsWith(ExportPrefix, StringComparison.Ordinal))
+        {
             entry = entry[ExportPrefix.Length..].TrimStart();
+        }
 
         var separator = entry.IndexOf('=', StringComparison.Ordinal);
         if (separator < 0 || entry[..separator].Trim() != ModelCompletionConfigurationConstants.ApiKeyEntryName)
+        {
             return null;
+        }
 
         var value = entry[(separator + 1)..].Trim();
         if (value.Length >= 2 && value[0] == value[^1] && value[0] is '"' or '\'')
+        {
             value = value[1..^1];
+        }
+
         return value.Length == 0 ? null : value;
     }
 }

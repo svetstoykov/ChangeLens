@@ -41,14 +41,18 @@ internal sealed class AnalysisProcessorControl : IAnalysisProcessorControl
     /// <inheritdoc />
     public void EndRun(Guid runId)
     {
+        CancellationTokenSource? endedSource = null;
         lock (this._slot)
         {
             if (this._runningRunId == runId)
             {
+                endedSource = this._runningRunSource;
                 this._runningRunId = null;
                 this._runningRunSource = null;
             }
         }
+
+        endedSource?.Dispose();
     }
 
     /// <inheritdoc />
@@ -60,6 +64,13 @@ internal sealed class AnalysisProcessorControl : IAnalysisProcessorControl
             source = this._runningRunId == runId ? this._runningRunSource : null;
         }
 
-        source?.Cancel();
+        try
+        {
+            source?.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // The run ended and released its source after the lookup, so there is nothing left to cancel.
+        }
     }
 }

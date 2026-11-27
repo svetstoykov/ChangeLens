@@ -44,7 +44,6 @@ using ChangeLens.Core.Analysis.Snapshots.Constants;
 using ChangeLens.Core.Analysis.Snapshots.Interfaces;
 using ChangeLens.Core.Analysis.Snapshots.Models;
 using ChangeLens.Core.Analysis.Snapshots.Services;
-using ChangeLens.Core.ModelCompletion.Models;
 using ChangeLens.Engine.Analysis.Helpers;
 using ChangeLens.Engine.Analysis.Pipeline.Interfaces;
 using ChangeLens.Engine.Analysis.Pipeline.Services;

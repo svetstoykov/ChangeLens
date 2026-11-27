@@ -13,9 +13,15 @@ namespace ChangeLens.Engine.AnalysisRuns.Handlers;
 /// <summary>
 ///     Handles the action that starts an analysis run.
 /// </summary>
+/// <remarks>
+///     The host registers this handler as scoped.
+/// </remarks>
+/// <param name="coordinator">The analysis-run coordinator. Cannot be <see langword="null" />.</param>
+/// <param name="protocolSerializer">The strict engine protocol serializer. Cannot be <see langword="null" />.</param>
 internal sealed class AnalysisStartHandler(IAnalysisRunCoordinator coordinator, IEngineProtocolSerializer protocolSerializer) : IActionHandler
 {
     /// <summary>Gets the protocol action handled by this instance.</summary>
+    /// <inheritdoc />
     public static string Action => AnalysisActionConstants.StartAction;
 
     /// <inheritdoc />

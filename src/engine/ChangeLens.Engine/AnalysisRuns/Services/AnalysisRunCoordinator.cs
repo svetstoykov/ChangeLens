@@ -14,6 +14,16 @@ namespace ChangeLens.Engine.AnalysisRuns.Services;
 /// <summary>
 ///     Orchestrates the four analysis-run use cases over the durable store and comparison-freshness capability.
 /// </summary>
+/// <remarks>
+///     The Engine registers this service as scoped. It serves one protocol request and does not need to be thread-safe.
+/// </remarks>
+/// <param name="store">The durable analysis-run store.</param>
+/// <param name="freshnessChecker">The comparison-freshness capability that gates run acceptance.</param>
+/// <param name="pathResolver">The physical repository path resolver.</param>
+/// <param name="pathKeyProvider">The platform-specific canonical-path key provider.</param>
+/// <param name="processorControl">The background analysis processor control.</param>
+/// <param name="timeProvider">The time source for run timestamps.</param>
+/// <param name="logger">The logger for run lifecycle outcomes.</param>
 internal sealed class AnalysisRunCoordinator(
     IAnalysisRunStore store,
     IGitComparisonFreshnessChecker freshnessChecker,

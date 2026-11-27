@@ -1,4 +1,3 @@
-using ChangeLens.Core.Preferences.Models;
 using ChangeLens.Infrastructure.AnalysisRuns.Persistence.Converters;
 using ChangeLens.Infrastructure.AnalysisRuns.Persistence.Entities;
 using ChangeLens.Infrastructure.LocalState.Persistence.Entities;
@@ -17,18 +16,37 @@ namespace ChangeLens.Infrastructure.LocalState.Persistence;
 public sealed class ChangeLensLocalStateDbContext(
     DbContextOptions<ChangeLensLocalStateDbContext> options) : DbContext(options)
 {
+    /// <summary>
+    ///     Gets the singleton local-state metadata rows.
+    /// </summary>
     internal DbSet<LocalStateMetadata> Metadata => this.Set<LocalStateMetadata>();
 
+    /// <summary>
+    ///     Gets the per-repository local-state rows.
+    /// </summary>
     internal DbSet<RepositoryLocalState> Repositories => this.Set<RepositoryLocalState>();
 
+    /// <summary>
+    ///     Gets the application-wide local-state rows.
+    /// </summary>
     internal DbSet<ApplicationLocalState> ApplicationState => this.Set<ApplicationLocalState>();
 
+    /// <summary>
+    ///     Gets the analysis run rows.
+    /// </summary>
     internal DbSet<AnalysisRunEntity> AnalysisRuns => this.Set<AnalysisRunEntity>();
 
+    /// <summary>
+    ///     Gets the analysis run step rows.
+    /// </summary>
     internal DbSet<AnalysisRunStepEntity> AnalysisRunSteps => this.Set<AnalysisRunStepEntity>();
 
+    /// <summary>
+    ///     Gets the frozen snapshot manifest entry rows.
+    /// </summary>
     internal DbSet<SnapshotManifestEntryEntity> SnapshotManifestEntries => this.Set<SnapshotManifestEntryEntity>();
 
+    /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<LocalStateMetadata>(entity =>

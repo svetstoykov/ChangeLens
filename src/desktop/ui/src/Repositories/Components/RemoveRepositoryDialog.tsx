@@ -23,6 +23,7 @@ export function RemoveRepositoryDialog({
 
   useEffect(() => {
     const dialog = dialogRef.current;
+    const fallbackFocus = fallbackFocusRef.current;
     previouslyFocusedElementRef.current =
       document.activeElement instanceof HTMLElement
         ? document.activeElement
@@ -42,7 +43,7 @@ export function RemoveRepositoryDialog({
       ) {
         previous.focus();
       } else {
-        fallbackFocusRef.current?.focus();
+        fallbackFocus?.focus();
       }
     };
   }, [fallbackFocusRef]);

@@ -1,4 +1,5 @@
 using ChangeLens.Engine.Comparisons.Constants;
+using ChangeLens.Engine.IntegrationTests.Hosting.Support;
 using ChangeLens.Engine.IntegrationTests.Protocol.Support;
 using ChangeLens.Engine.Protocol.Constants;
 using ChangeLens.Engine.Protocol.Interfaces;
@@ -26,7 +27,7 @@ public sealed class EngineProtocolHostTests
     {
         using var input = new StringReader(string.Empty);
         using var output = new StringWriter();
-        using var application = Host.CreateApplicationBuilder().Build();
+        using var application = EngineTestHostBuilder.CreateIsolated().Build();
         var applicationLifetime = application.Services.GetRequiredService<IHostApplicationLifetime>();
         using var protocolHost = new EngineProtocolHost(
             new EngineProtocolTransport(

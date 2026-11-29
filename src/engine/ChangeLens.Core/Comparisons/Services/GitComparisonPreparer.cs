@@ -520,5 +520,4 @@ public sealed class GitComparisonPreparer(
         IReadOnlyList<GitWorkingTreeRecord> left,
         IReadOnlyList<GitWorkingTreeRecord> right) =>
         ComparisonFingerprint.CanonicalWorkingTree(left).SequenceEqual(ComparisonFingerprint.CanonicalWorkingTree(right));
-
 }

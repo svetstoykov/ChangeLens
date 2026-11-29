@@ -105,8 +105,8 @@ public static class PathSanitizer
     ///         Both arguments must be fully qualified (<see cref="Path.IsPathFullyQualified(string)" />); otherwise
     ///         the path is treated as not contained, so a relative or drive-relative path is never resolved against
     ///         the current directory. Relative segments in <paramref name="absolutePath" /> are resolved before
-    ///         containment is decided and cannot escape the root undetected. It also applies the platform's own path comparison, which keeps prefix matching
-    ///         case-sensitive on Unix and case-insensitive on Windows.
+    ///         containment is decided and cannot escape the root undetected. It also applies the platform's own
+    ///         path comparison, which keeps prefix matching case-sensitive on Unix and case-insensitive on Windows.
     ///     </para>
     /// </remarks>
     private static bool TryGetContainedRelativePath(string rootPath, string absolutePath, out string relativePath)

@@ -14,7 +14,6 @@ namespace ChangeLens.Core.Analysis.Publication.Helpers;
 /// <summary>Attaches, orders, and cites validated findings, and derives the review outcome.</summary>
 internal static class FindingPublisher
 {
-
     /// <summary>Publishes the review's findings against the published areas and their citations.</summary>
     /// <param name="review">The review result.</param>
     /// <param name="areas">The published areas in reading order.</param>

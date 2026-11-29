@@ -164,7 +164,8 @@ public sealed class DraftValidationService : IDraftValidationService
         return relationships;
     }
 
-    private static IEnumerable<T> Capped<T>(IReadOnlyList<T> items, int limit, string scope, string noun, Func<T, string> id, DraftValidationState state)
+    private static IEnumerable<T> Capped<T>(
+        IReadOnlyList<T> items, int limit, string scope, string noun, Func<T, string> id, DraftValidationState state)
     {
         var boundedLimit = Math.Max(0, limit);
         for (var index = boundedLimit; index < items.Count; index++)

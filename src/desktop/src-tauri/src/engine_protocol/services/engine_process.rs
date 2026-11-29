@@ -24,6 +24,7 @@ impl EngineProcess {
         configured_engine_path: Option<&Path>,
         engine_arguments: &[String],
         dotnet_executable: &Path,
+        #[cfg(feature = "test-support")] isolate_environment: bool,
     ) -> Result<Self, EngineActionError> {
         let resolved_engine_path;
         let engine_path = if let Some(configured_engine_path) = configured_engine_path {
@@ -39,6 +40,10 @@ impl EngineProcess {
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::inherit());
+        #[cfg(feature = "test-support")]
+        if isolate_environment {
+            isolate_test_environment(&mut command);
+        }
 
         let mut child = command.spawn().map_err(|_| start_failed())?;
         let stdin = child.stdin.take().ok_or_else(start_failed)?;
@@ -170,6 +175,27 @@ impl Drop for EngineProcess {
     fn drop(&mut self) {
         let _ = self.shutdown();
     }
+}
+
+#[cfg(feature = "test-support")]
+fn isolate_test_environment(command: &mut Command) {
+    for (key, _) in std::env::vars_os() {
+        if key.to_str().is_some_and(is_isolated_engine_env_var) {
+            command.env_remove(&key);
+        }
+    }
+
+    command.env("DOTNET_ENVIRONMENT", "Production");
+}
+
+#[cfg(feature = "test-support")]
+fn is_isolated_engine_env_var(name: &str) -> bool {
+    name.eq_ignore_ascii_case("DOTNET_ENVIRONMENT")
+        || name.eq_ignore_ascii_case("ASPNETCORE_ENVIRONMENT")
+        || name
+            .as_bytes()
+            .get(..12)
+            .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"changelens__"))
 }
 
 fn start_failed() -> EngineActionError {
@@ -372,5 +398,21 @@ mod tests {
             read_bounded_line(&mut FailingReader).expect_err("the fixture reader must fail");
 
         assert_eq!(error.errors[0].code, "engine.readFailed");
+    }
+
+    #[cfg(feature = "test-support")]
+    #[test]
+    fn isolates_engine_configuration_and_environment_variables() {
+        assert!(super::is_isolated_engine_env_var("DOTNET_ENVIRONMENT"));
+        assert!(super::is_isolated_engine_env_var("dotnet_environment"));
+        assert!(super::is_isolated_engine_env_var("ASPNETCORE_ENVIRONMENT"));
+        assert!(super::is_isolated_engine_env_var(
+            "ChangeLens__Analysis__ModelCompletion__ApiKeyFile"
+        ));
+        assert!(super::is_isolated_engine_env_var(
+            "changelens__localstate__directory"
+        ));
+        assert!(!super::is_isolated_engine_env_var("PATH"));
+        assert!(!super::is_isolated_engine_env_var("CHANGELENS_ENGINE_PATH"));
     }
 }

@@ -264,5 +264,4 @@ public sealed class GitComparisonFreshnessChecker(
                 ComparisonInspectionErrors.Policy()),
             cancellationToken);
     }
-
 }

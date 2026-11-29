@@ -16,6 +16,8 @@ pub struct EngineClient {
     engine_path: Option<PathBuf>,
     engine_arguments: Vec<String>,
     dotnet_executable: PathBuf,
+    #[cfg(feature = "test-support")]
+    isolate_environment: bool,
     process: Mutex<Option<EngineProcess>>,
     next_request_id: AtomicU64,
     shutting_down: AtomicBool,
@@ -24,7 +26,13 @@ pub struct EngineClient {
 impl EngineClient {
     /// Creates a client that starts the packaged engine on its first action.
     pub fn new() -> Self {
-        Self::configured(None, Vec::new(), PathBuf::from("dotnet"))
+        Self::configured(
+            None,
+            Vec::new(),
+            PathBuf::from("dotnet"),
+            #[cfg(feature = "test-support")]
+            false,
+        )
     }
 
     /// Creates a client that starts the Engine assembly at `engine_path` with extra `engine_arguments`.
@@ -37,6 +45,7 @@ impl EngineClient {
             Some(engine_path.into()),
             engine_arguments,
             PathBuf::from("dotnet"),
+            true,
         )
     }
 
@@ -51,6 +60,7 @@ impl EngineClient {
             Some(engine_path.into()),
             engine_arguments,
             dotnet_executable,
+            true,
         )
     }
 
@@ -88,6 +98,8 @@ impl EngineClient {
                 self.engine_path.as_deref(),
                 &self.engine_arguments,
                 &self.dotnet_executable,
+                #[cfg(feature = "test-support")]
+                self.isolate_environment,
             )?),
         };
 
@@ -135,11 +147,14 @@ impl EngineClient {
         engine_path: Option<PathBuf>,
         engine_arguments: Vec<String>,
         dotnet_executable: PathBuf,
+        #[cfg(feature = "test-support")] isolate_environment: bool,
     ) -> Self {
         Self {
             engine_path,
             engine_arguments,
             dotnet_executable,
+            #[cfg(feature = "test-support")]
+            isolate_environment,
             process: Mutex::new(None),
             next_request_id: AtomicU64::new(1),
             shutting_down: AtomicBool::new(false),

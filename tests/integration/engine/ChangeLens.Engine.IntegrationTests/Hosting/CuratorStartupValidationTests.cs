@@ -6,8 +6,8 @@ using ChangeLens.Core.Analysis.EvidenceBinder.Constants;
 using ChangeLens.Core.ModelCompletion.Interfaces;
 using ChangeLens.Engine.Analysis.Extensions;
 using ChangeLens.Engine.Hosting.Helpers;
+using ChangeLens.Engine.IntegrationTests.Hosting.Support;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Xunit;
 
 namespace ChangeLens.Engine.IntegrationTests.Hosting;
@@ -19,7 +19,7 @@ public sealed class CuratorStartupValidationTests
     [Fact]
     public void DefaultCompositionBudgetRegistersTheCurationGraphWithoutProviderCredentials()
     {
-        var builder = Host.CreateApplicationBuilder();
+        var builder = EngineTestHostBuilder.CreateIsolated();
 
         builder.AddAnalysisServices();
 
@@ -34,7 +34,7 @@ public sealed class CuratorStartupValidationTests
     [Fact]
     public void InsufficientPromptReserveFailsCompositionBeforeAProviderCall()
     {
-        var builder = Host.CreateApplicationBuilder();
+        var builder = EngineTestHostBuilder.CreateIsolated();
         builder.Configuration[EvidenceBinderConfigurationConstants.PromptReserveCharactersKey] = "1";
 
         builder.AddAnalysisServices();
@@ -48,7 +48,7 @@ public sealed class CuratorStartupValidationTests
     [Fact]
     public void OutputReserveMustCoverTheCuratorOutputCapAndTokenEstimate()
     {
-        var builder = Host.CreateApplicationBuilder();
+        var builder = EngineTestHostBuilder.CreateIsolated();
         builder.Configuration[EvidenceBinderConfigurationConstants.CuratorOutputCharactersKey] = "10";
         builder.Configuration[CuratorConfigurationConstants.MaximumOutputCharactersKey] = "20";
 

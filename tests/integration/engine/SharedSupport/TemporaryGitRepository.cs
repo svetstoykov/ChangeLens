@@ -1,10 +1,10 @@
 using System.Diagnostics;
 using System.Globalization;
 
-namespace ChangeLens.Infrastructure.IntegrationTests.Git.Support;
+namespace ChangeLens.IntegrationTests.Support;
 
 /// <summary>
-///     Represents a controlled temporary Git repository used by infrastructure integration tests.
+///     Represents a controlled temporary Git repository used by integration tests.
 /// </summary>
 internal sealed class TemporaryGitRepository : IDisposable
 {
@@ -72,6 +72,11 @@ internal sealed class TemporaryGitRepository : IDisposable
     ///     Gets the repository working-tree or bare-repository root.
     /// </summary>
     internal string RootPath { get; }
+
+    /// <summary>
+    ///     Gets the comparison target created by <see cref="CommitFileToTarget" />.
+    /// </summary>
+    internal string DefaultTarget => "refs/heads/analysis-target";
 
     /// <summary>
     ///     Gets the full committed HEAD object identifier.
@@ -254,12 +259,68 @@ internal sealed class TemporaryGitRepository : IDisposable
         ArgumentException.ThrowIfNullOrWhiteSpace(relativePath);
         ArgumentNullException.ThrowIfNull(content);
         ArgumentException.ThrowIfNullOrWhiteSpace(message);
-        var filePath = Path.Combine(this.RootPath, relativePath);
+        var filePath = ResolveInside(this.RootPath, relativePath);
         Directory.CreateDirectory(Path.GetDirectoryName(filePath)!);
         File.WriteAllText(filePath, content);
         RunGitChecked(["-C", this.RootPath, "add", "--", relativePath]);
         RunGitChecked(
             ["-C", this.RootPath, "commit", "--quiet", "--no-gpg-sign", "-m", message]);
+    }
+
+    /// <summary>
+    ///     Commits one file and points the controlled comparison target at the new revision.
+    /// </summary>
+    /// <param name="relativePath">The repository-relative file path. Cannot be <see langword="null" /> or empty.</param>
+    /// <param name="content">The exact file content. Cannot be <see langword="null" />.</param>
+    internal void CommitFileToTarget(
+        string relativePath,
+        string content)
+    {
+        this.CommitFileAtHead(relativePath, content);
+        RunGitChecked(["-C", this.RootPath, "branch", "--force", "analysis-target", "HEAD"]);
+    }
+
+    /// <summary>
+    ///     Commits one file at HEAD without moving the comparison target.
+    /// </summary>
+    /// <param name="relativePath">The repository-relative file path. Cannot be <see langword="null" /> or empty.</param>
+    /// <param name="content">The exact file content. Cannot be <see langword="null" />.</param>
+    internal void CommitFileAtHead(
+        string relativePath,
+        string content) =>
+        this.CommitFile(relativePath, content, "protocol fixture");
+
+    /// <summary>
+    ///     Commits a binary file at HEAD without moving the comparison target.
+    /// </summary>
+    /// <param name="relativePath">The repository-relative file path. Cannot be <see langword="null" /> or empty.</param>
+    /// <param name="content">The raw file bytes. Cannot be <see langword="null" />.</param>
+    internal void CommitBinaryFileAtHead(
+        string relativePath,
+        byte[] content)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(relativePath);
+        ArgumentNullException.ThrowIfNull(content);
+        var filePath = ResolveInside(this.RootPath, relativePath);
+        Directory.CreateDirectory(Path.GetDirectoryName(filePath)!);
+        File.WriteAllBytes(filePath, content);
+        RunGitChecked(["-C", this.RootPath, "add", "--", relativePath]);
+        RunGitChecked(
+            ["-C", this.RootPath, "commit", "--quiet", "--no-gpg-sign", "-m", "protocol fixture"]);
+    }
+
+    /// <summary>
+    ///     Renames one tracked file and commits the rename at HEAD without moving the comparison target.
+    /// </summary>
+    /// <param name="fromRelativePath">The existing repository-relative file path. Cannot be <see langword="null" /> or empty.</param>
+    /// <param name="toRelativePath">The new repository-relative file path. Cannot be <see langword="null" /> or empty.</param>
+    internal void CommitRenameAtHead(
+        string fromRelativePath,
+        string toRelativePath)
+    {
+        this.Move(fromRelativePath, toRelativePath);
+        RunGitChecked(
+            ["-C", this.RootPath, "commit", "--quiet", "--no-gpg-sign", "-m", "protocol fixture"]);
     }
 
     /// <summary>
@@ -273,7 +334,7 @@ internal sealed class TemporaryGitRepository : IDisposable
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(relativePath);
         ArgumentNullException.ThrowIfNull(content);
-        var filePath = Path.Combine(this.RootPath, relativePath);
+        var filePath = ResolveInside(this.RootPath, relativePath);
         Directory.CreateDirectory(Path.GetDirectoryName(filePath)!);
         File.WriteAllText(filePath, content);
     }
@@ -323,7 +384,7 @@ internal sealed class TemporaryGitRepository : IDisposable
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(relativePath);
         ArgumentException.ThrowIfNullOrWhiteSpace(targetPath);
-        var filePath = Path.Combine(this.RootPath, relativePath);
+        var filePath = ResolveInside(this.RootPath, relativePath);
         File.Delete(filePath);
         File.CreateSymbolicLink(filePath, targetPath);
         this.Stage(relativePath);
@@ -501,7 +562,7 @@ internal sealed class TemporaryGitRepository : IDisposable
         var colleaguePath = Path.Combine(colleagueDirectory.DirectoryPath, "colleague-clone");
         RunGitChecked(["clone", "--quiet", "--branch", branchName, bareOrigin.RootPath, colleaguePath]);
         ConfigureRepository(colleaguePath);
-        File.WriteAllText(Path.Combine(colleaguePath, relativePath), content);
+        File.WriteAllText(ResolveInside(colleaguePath, relativePath), content);
         RunGitChecked(["-C", colleaguePath, "add", "--", relativePath]);
         RunGitChecked(["-C", colleaguePath, "commit", "--quiet", "--no-gpg-sign", "-m", message]);
         RunGitChecked(["-C", colleaguePath, "push", "--quiet", "origin", branchName]);
@@ -556,6 +617,18 @@ internal sealed class TemporaryGitRepository : IDisposable
             process.ExitCode,
             standardOutputTask.GetAwaiter().GetResult(),
             standardErrorTask.GetAwaiter().GetResult());
+    }
+
+    private static string ResolveInside(string rootPath, string relativePath)
+    {
+        var fullRootPath = Path.GetFullPath(rootPath);
+        var filePath = Path.GetFullPath(Path.Combine(fullRootPath, relativePath));
+        if (!filePath.StartsWith(fullRootPath + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException($"Fixture path '{relativePath}' resolves outside '{fullRootPath}'.");
+        }
+
+        return filePath;
     }
 
     private static void ConfigureRepository(string repositoryPath)

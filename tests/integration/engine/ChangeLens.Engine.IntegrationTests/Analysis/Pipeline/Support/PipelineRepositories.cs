@@ -16,10 +16,10 @@ internal static class PipelineRepositories
     ///     Creates a repository whose head commit changes one source file so it returns the committed marker.
     /// </summary>
     /// <returns>The temporary repository the caller must dispose.</returns>
-    internal static ProtocolTemporaryGitRepository CreateCommittedChange()
+    internal static TemporaryGitRepository CreateCommittedChange()
     {
-        var repository = new ProtocolTemporaryGitRepository();
-        repository.CommitFile("src/app.txt", "public static string Value()\n{\n    return \"original\";\n}\n");
+        var repository = TemporaryGitRepository.CreateUnborn();
+        repository.CommitFileToTarget("src/app.txt", "public static string Value()\n{\n    return \"original\";\n}\n");
         repository.CommitFileAtHead("src/app.txt", $"public static string Value()\n{{\n    return \"{CommittedMarker}\";\n}}\n");
         return repository;
     }
@@ -28,11 +28,11 @@ internal static class PipelineRepositories
     ///     Creates a repository whose head commit changes the marker file next to an unchanged file that calls it.
     /// </summary>
     /// <returns>The temporary repository the caller must dispose.</returns>
-    internal static ProtocolTemporaryGitRepository CreateCommittedChangeWithCaller()
+    internal static TemporaryGitRepository CreateCommittedChangeWithCaller()
     {
-        var repository = new ProtocolTemporaryGitRepository();
-        repository.CommitFile("src/app.txt", "public static string Value()\n{\n    return \"original\";\n}\n");
-        repository.CommitFile("src/caller.txt", "public static string Greeting()\n{\n    return Value();\n}\n");
+        var repository = TemporaryGitRepository.CreateUnborn();
+        repository.CommitFileToTarget("src/app.txt", "public static string Value()\n{\n    return \"original\";\n}\n");
+        repository.CommitFileToTarget("src/caller.txt", "public static string Greeting()\n{\n    return Value();\n}\n");
         repository.CommitFileAtHead("src/app.txt", $"public static string Value()\n{{\n    return \"{CommittedMarker}\";\n}}\n");
         return repository;
     }
@@ -42,16 +42,16 @@ internal static class PipelineRepositories
     ///     more than the poll response budget allows.
     /// </summary>
     /// <returns>The temporary repository the caller must dispose.</returns>
-    internal static ProtocolTemporaryGitRepository CreateCommittedChangeWithOversizedQuote()
+    internal static TemporaryGitRepository CreateCommittedChangeWithOversizedQuote()
     {
         const int lines = 59;
         const int lineCharacters = 40_000;
         var original = string.Join("\n", Enumerable.Range(0, lines).Select(index => $"short line {index}")) + "\n";
         var filler = string.Concat(Enumerable.Repeat("lorem ipsum ", lineCharacters / 12));
         var oversized = string.Join("\n", Enumerable.Range(0, lines).Select(index => $"line {index} {filler}")) + "\n";
-        var repository = new ProtocolTemporaryGitRepository();
-        repository.CommitFile("src/app.txt", "public static string Value()\n{\n    return \"original\";\n}\n");
-        repository.CommitFile("src/big.txt", original);
+        var repository = TemporaryGitRepository.CreateUnborn();
+        repository.CommitFileToTarget("src/app.txt", "public static string Value()\n{\n    return \"original\";\n}\n");
+        repository.CommitFileToTarget("src/big.txt", original);
         repository.CommitFileAtHead("src/app.txt", $"public static string Value()\n{{\n    return \"{CommittedMarker}\";\n}}\n");
         repository.CommitFileAtHead("src/big.txt", oversized);
         return repository;

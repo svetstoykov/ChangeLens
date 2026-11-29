@@ -15,12 +15,12 @@ public sealed class AnalysisProtocolTests
     [Fact]
     public async Task StartPollAndObserveTerminalFailureWithoutAConfiguredModelProvider()
     {
-        using var repository = new ProtocolTemporaryGitRepository();
-        repository.CommitFile("a.txt", "content");
+        using var repository = TemporaryGitRepository.CreateUnborn();
+        repository.CommitFileToTarget("a.txt", "content");
         using var logDirectory = new TemporaryDirectory();
         await using var engine = await ProtocolTestEngine.StartAsync(logDirectory.DirectoryPath);
-        await engine.OpenRepositoryAsync(repository.Path);
-        var freshnessToken = await engine.PrepareFreshnessTokenAsync(repository.Path, repository.DefaultTarget);
+        await engine.OpenRepositoryAsync(repository.RootPath);
+        var freshnessToken = await engine.PrepareFreshnessTokenAsync(repository.RootPath, repository.DefaultTarget);
 
         using var startResponse = await engine.SendAsync(
             "analysis.start",
@@ -28,7 +28,7 @@ public sealed class AnalysisProtocolTests
             JsonSerializer.Serialize(
                 new
                 {
-                    path = repository.Path,
+                    path = repository.RootPath,
                     target = repository.DefaultTarget,
                     freshnessToken,
                 }));
@@ -55,7 +55,7 @@ public sealed class AnalysisProtocolTests
         await engine.WaitForExitAsync();
         var logFile = Assert.Single(Directory.GetFiles(logDirectory.DirectoryPath, "changelens-engine-*.log"));
         var log = await File.ReadAllTextAsync(logFile, TestContext.Current.CancellationToken);
-        Assert.DoesNotContain(repository.Path, EngineLogEntries.InformationAndAbove(log), StringComparison.Ordinal);
+        Assert.DoesNotContain(repository.RootPath, EngineLogEntries.InformationAndAbove(log), StringComparison.Ordinal);
     }
 
     /// <summary>Asynchronously verifies stale comparison facts are rejected without allocating a run.</summary>
@@ -63,11 +63,11 @@ public sealed class AnalysisProtocolTests
     [Fact]
     public async Task StaleComparisonAtAcceptanceReturnsRejectedStaleWithoutARun()
     {
-        using var repository = new ProtocolTemporaryGitRepository();
-        repository.CommitFile("a.txt", "content");
+        using var repository = TemporaryGitRepository.CreateUnborn();
+        repository.CommitFileToTarget("a.txt", "content");
         using var logDirectory = new TemporaryDirectory();
         await using var engine = await ProtocolTestEngine.StartAsync(logDirectory.DirectoryPath);
-        await engine.OpenRepositoryAsync(repository.Path);
+        await engine.OpenRepositoryAsync(repository.RootPath);
 
         using var response = await engine.SendAsync(
             "analysis.start",
@@ -75,7 +75,7 @@ public sealed class AnalysisProtocolTests
             JsonSerializer.Serialize(
                 new
                 {
-                    path = repository.Path,
+                    path = repository.RootPath,
                     target = repository.DefaultTarget,
                     freshnessToken = new string('0', 64),
                 }));

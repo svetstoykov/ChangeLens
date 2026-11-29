@@ -21,7 +21,7 @@ internal static class ScriptedPipelineRun
     /// <param name="timeout">The maximum observation interval.</param>
     /// <returns>A task whose result contains the terminal poll response the caller must dispose.</returns>
     internal static async Task<JsonDocument> RunToTerminalAsync(
-        ProtocolTemporaryGitRepository repository,
+        TemporaryGitRepository repository,
         ScriptedModelCompletionClient client,
         IReadOnlyDictionary<string, string?>? settings,
         TimeSpan timeout)
@@ -29,9 +29,9 @@ internal static class ScriptedPipelineRun
         await using var host = await AnalysisPipelineTestHost.CreateAsync(
             services => services.Replace(ServiceDescriptor.Scoped<IModelCompletionClient>(_ => client)), settings);
         await host.StartAsync(TestContext.Current.CancellationToken);
-        await host.OpenRepositoryAsync(repository.Path);
-        var freshnessToken = await host.PrepareFreshnessTokenAsync(repository.Path, repository.DefaultTarget);
-        var runId = await host.StartAsync(repository.Path, repository.DefaultTarget, freshnessToken);
+        await host.OpenRepositoryAsync(repository.RootPath);
+        var freshnessToken = await host.PrepareFreshnessTokenAsync(repository.RootPath, repository.DefaultTarget);
+        var runId = await host.StartAsync(repository.RootPath, repository.DefaultTarget, freshnessToken);
         var terminal = await host.PollUntilTerminalAsync(runId, timeout);
         await host.StopAsync(TestContext.Current.CancellationToken);
         return terminal;

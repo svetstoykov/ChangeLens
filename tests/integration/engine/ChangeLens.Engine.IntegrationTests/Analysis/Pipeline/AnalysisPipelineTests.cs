@@ -33,9 +33,9 @@ public sealed class AnalysisPipelineTests
             services => services.Replace(ServiceDescriptor.Scoped<IModelCompletionClient>(_ => client)),
             AnalysisPipelineTestHost.ReviewDisabled);
         await host.StartAsync(TestContext.Current.CancellationToken);
-        await host.OpenRepositoryAsync(repository.Path);
-        var freshnessToken = await host.PrepareFreshnessTokenAsync(repository.Path, repository.DefaultTarget);
-        var runId = await host.StartAsync(repository.Path, repository.DefaultTarget, freshnessToken);
+        await host.OpenRepositoryAsync(repository.RootPath);
+        var freshnessToken = await host.PrepareFreshnessTokenAsync(repository.RootPath, repository.DefaultTarget);
+        var runId = await host.StartAsync(repository.RootPath, repository.DefaultTarget, freshnessToken);
 
         using var terminal = await host.PollUntilTerminalAsync(runId, TimeSpan.FromSeconds(60));
 
@@ -98,9 +98,9 @@ public sealed class AnalysisPipelineTests
             services => services.Replace(ServiceDescriptor.Scoped<IModelCompletionClient>(_ => client)),
             AnalysisPipelineTestHost.ReviewDisabled);
         await host.StartAsync(TestContext.Current.CancellationToken);
-        await host.OpenRepositoryAsync(repository.Path);
-        var freshnessToken = await host.PrepareFreshnessTokenAsync(repository.Path, repository.DefaultTarget);
-        var runId = await host.StartAsync(repository.Path, repository.DefaultTarget, freshnessToken);
+        await host.OpenRepositoryAsync(repository.RootPath);
+        var freshnessToken = await host.PrepareFreshnessTokenAsync(repository.RootPath, repository.DefaultTarget);
+        var runId = await host.StartAsync(repository.RootPath, repository.DefaultTarget, freshnessToken);
 
         using var terminal = await host.PollUntilTerminalAsync(runId, TimeSpan.FromSeconds(60));
 
@@ -128,9 +128,9 @@ public sealed class AnalysisPipelineTests
             services => services.Replace(ServiceDescriptor.Scoped<IModelCompletionClient>(_ => client)),
             AnalysisPipelineTestHost.ReviewDisabled);
         await host.StartAsync(TestContext.Current.CancellationToken);
-        await host.OpenRepositoryAsync(repository.Path);
-        var freshnessToken = await host.PrepareFreshnessTokenAsync(repository.Path, repository.DefaultTarget);
-        var runId = await host.StartAsync(repository.Path, repository.DefaultTarget, freshnessToken);
+        await host.OpenRepositoryAsync(repository.RootPath);
+        var freshnessToken = await host.PrepareFreshnessTokenAsync(repository.RootPath, repository.DefaultTarget);
+        var runId = await host.StartAsync(repository.RootPath, repository.DefaultTarget, freshnessToken);
 
         using var terminal = await host.PollUntilTerminalAsync(runId, TimeSpan.FromSeconds(60));
 
@@ -159,9 +159,9 @@ public sealed class AnalysisPipelineTests
             services => services.Replace(ServiceDescriptor.Scoped<IModelCompletionClient>(_ => client)),
             AnalysisPipelineTestHost.ReviewDisabled);
         await host.StartAsync(TestContext.Current.CancellationToken);
-        await host.OpenRepositoryAsync(repository.Path);
-        var freshnessToken = await host.PrepareFreshnessTokenAsync(repository.Path, repository.DefaultTarget);
-        var runId = await host.StartAsync(repository.Path, repository.DefaultTarget, freshnessToken);
+        await host.OpenRepositoryAsync(repository.RootPath);
+        var freshnessToken = await host.PrepareFreshnessTokenAsync(repository.RootPath, repository.DefaultTarget);
+        var runId = await host.StartAsync(repository.RootPath, repository.DefaultTarget, freshnessToken);
 
         using var terminal = await host.PollUntilTerminalAsync(runId, TimeSpan.FromSeconds(30));
 
@@ -187,9 +187,9 @@ public sealed class AnalysisPipelineTests
             services => services.Replace(ServiceDescriptor.Scoped<IModelCompletionClient>(_ => client)),
             AnalysisPipelineTestHost.ReviewDisabled);
         await host.StartAsync(TestContext.Current.CancellationToken);
-        await host.OpenRepositoryAsync(repository.Path);
-        var freshnessToken = await host.PrepareFreshnessTokenAsync(repository.Path, repository.DefaultTarget);
-        var runId = await host.StartAsync(repository.Path, repository.DefaultTarget, freshnessToken);
+        await host.OpenRepositoryAsync(repository.RootPath);
+        var freshnessToken = await host.PrepareFreshnessTokenAsync(repository.RootPath, repository.DefaultTarget);
+        var runId = await host.StartAsync(repository.RootPath, repository.DefaultTarget, freshnessToken);
 
         using var terminal = await host.PollUntilTerminalAsync(runId, TimeSpan.FromSeconds(30));
 
@@ -210,9 +210,9 @@ public sealed class AnalysisPipelineTests
         using var repository = CreateCommittedChangeRepository();
         await using var host = await AnalysisPipelineTestHost.CreateAsync();
         await host.StartAsync(TestContext.Current.CancellationToken);
-        await host.OpenRepositoryAsync(repository.Path);
-        var freshnessToken = await host.PrepareFreshnessTokenAsync(repository.Path, repository.DefaultTarget);
-        var runId = await host.StartAsync(repository.Path, repository.DefaultTarget, freshnessToken);
+        await host.OpenRepositoryAsync(repository.RootPath);
+        var freshnessToken = await host.PrepareFreshnessTokenAsync(repository.RootPath, repository.DefaultTarget);
+        var runId = await host.StartAsync(repository.RootPath, repository.DefaultTarget, freshnessToken);
 
         using var terminal = await host.PollUntilTerminalAsync(runId, TimeSpan.FromSeconds(30));
 
@@ -320,20 +320,20 @@ public sealed class AnalysisPipelineTests
     private static void AssertTerminalFactPresent(JsonElement result, string kind) =>
         Assert.Contains(result.GetProperty("facts").EnumerateArray(), fact => fact.GetProperty("kind").GetString() == kind);
 
-    private static ProtocolTemporaryGitRepository CreateCommittedChangeRepository()
+    private static TemporaryGitRepository CreateCommittedChangeRepository()
     {
-        var repository = new ProtocolTemporaryGitRepository();
-        repository.CommitFile("src/app.txt", "public static string Value()\n{\n    return \"original\";\n}\n");
+        var repository = TemporaryGitRepository.CreateUnborn();
+        repository.CommitFileToTarget("src/app.txt", "public static string Value()\n{\n    return \"original\";\n}\n");
         repository.CommitFileAtHead("src/app.txt", "public static string Value()\n{\n    return \"committed-marker\";\n}\n");
         return repository;
     }
 
-    private static ProtocolTemporaryGitRepository CreateMixedChangeRepository()
+    private static TemporaryGitRepository CreateMixedChangeRepository()
     {
         var repository = CreateCommittedChangeRepository();
         repository.CommitRenameAtHead("src/app.txt", "src/app-renamed.txt");
         repository.CommitBinaryFileAtHead("assets/blob.bin", [0x00, 0x01, 0x02, 0x03]);
-        repository.WriteTextFile("src/app-renamed.txt", "public static string Value()\n{\n    return \"committed-marker\";\n}\n" +
+        repository.WriteFile("src/app-renamed.txt", "public static string Value()\n{\n    return \"committed-marker\";\n}\n" +
             "// unstaged-marker\n");
         return repository;
     }

@@ -27,6 +27,11 @@ export function ActionAlert({
             <li key={`${entry.code}-${index}`}>{entry.message}</li>
           ))}
         </ul>
+        {presentation.requestId === undefined ? null : (
+          <p className="alert-request-id">
+            Request ID: {presentation.requestId}
+          </p>
+        )}
         {Children.toArray(children).length > 0 ? (
           <div className="alert-actions">{children}</div>
         ) : null}

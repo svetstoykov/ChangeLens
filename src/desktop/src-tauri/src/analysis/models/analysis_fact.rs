@@ -6,10 +6,13 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct AnalysisFact {
+    /// The kind of fact.
     #[serde(deserialize_with = "deserialize_kind")]
     pub kind: String,
+    /// The number of facts of this kind.
     #[serde(deserialize_with = "deserialize_count")]
     pub count: u32,
+    /// The human-readable detail of the fact.
     #[serde(deserialize_with = "deserialize_required_optional")]
     pub detail: Option<String>,
 }

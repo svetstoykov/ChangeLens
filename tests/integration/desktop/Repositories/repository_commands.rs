@@ -495,7 +495,7 @@ fn engine_backed_states_share_one_process_and_exit_request_runs_graceful_shutdow
     .expect("the test desktop application should build");
 
     app.state::<RepositoryState>()
-        .service()
+        .service_for_testing()
         .open_repository_record(REPOSITORY_PATH)
         .expect("the shared engine should open the repository");
     let process_id = engine_client
@@ -503,7 +503,7 @@ fn engine_backed_states_share_one_process_and_exit_request_runs_graceful_shutdow
         .expect("the repository action must start the shared Engine process");
 
     app.state::<ComparisonState>()
-        .service()
+        .service_for_testing()
         .check_freshness(
             REPOSITORY_PATH,
             COMPARISON_TARGET,

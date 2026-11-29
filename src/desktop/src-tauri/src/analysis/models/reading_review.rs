@@ -12,8 +12,11 @@ use serde::{Deserialize, Serialize};
     try_from = "ReadingReviewWire"
 )]
 pub struct ReadingReview {
+    /// The review status.
     pub status: ReadingReviewStatus,
+    /// The review recommendation, when the review ran.
     pub recommendation: Option<ReadingReviewRecommendation>,
+    /// The number of findings withheld.
     pub withheld_count: u32,
 }
 

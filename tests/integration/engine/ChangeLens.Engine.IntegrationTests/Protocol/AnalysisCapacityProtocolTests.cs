@@ -5,7 +5,6 @@ using ChangeLens.Core.AnalysisRuns.Constants;
 using ChangeLens.Core.Results.Models;
 using ChangeLens.Engine.AnalysisRuns.Models;
 using ChangeLens.Engine.IntegrationTests.Protocol.Support;
-using ChangeLens.Engine.IntegrationTests.Support;
 using ChangeLens.Engine.Protocol.Helpers;
 using ChangeLens.Engine.Protocol.Services;
 using Xunit;
@@ -27,8 +26,8 @@ public sealed class AnalysisCapacityProtocolTests
     [Fact]
     public async Task MaximumBoundedPollSummaryStaysAtOrBelow48KiB()
     {
-        using var repository = new ProtocolTemporaryGitRepository();
-        repository.CommitFile("a.txt", "content");
+        using var repository = TemporaryGitRepository.CreateUnborn();
+        repository.CommitFileToTarget("a.txt", "content");
         using var logDirectory = new TemporaryDirectory();
         await using var engine = await ProtocolTestEngine.StartAsync(logDirectory.DirectoryPath);
         var runningEngine = engine.Process;
@@ -40,15 +39,15 @@ public sealed class AnalysisCapacityProtocolTests
         var workingSetSampler = SampleWorkingSetAsync(TrySampleEngineWorkingSet, workingSetSamplerCancellation.Token);
         try
         {
-            await engine.OpenRepositoryAsync(repository.Path);
-            var freshnessToken = await engine.PrepareFreshnessTokenAsync(repository.Path, repository.DefaultTarget);
+            await engine.OpenRepositoryAsync(repository.RootPath);
+            var freshnessToken = await engine.PrepareFreshnessTokenAsync(repository.RootPath, repository.DefaultTarget);
             using var startResponse = await engine.SendAsync(
                 "analysis.start",
                 "analysis-capacity-start",
                 JsonSerializer.Serialize(
                     new
                     {
-                        path = repository.Path,
+                        path = repository.RootPath,
                         target = repository.DefaultTarget,
                         freshnessToken,
                         changeContext = new string('a', 8192),

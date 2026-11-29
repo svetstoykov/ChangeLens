@@ -9,32 +9,16 @@ namespace ChangeLens.Core.Analysis.MentalModels.Helpers;
 public static class ClaimIds
 {
     /// <summary>
-    ///     Gets the thesis claim id.
+    ///     The thesis claim id.
     /// </summary>
-    /// <returns>The thesis claim id.</returns>
     public const string Thesis = ClaimIdConstants.Thesis;
-
-    /// <summary>
-    ///     Creates a track-summary claim id using the short prototype-compatible name.
-    /// </summary>
-    /// <param name="trackId">The track identifier.</param>
-    /// <returns>The track-summary claim id.</returns>
-    public static string Summary(string trackId) => TrackSummary(trackId);
-
-    /// <summary>
-    ///     Creates an ordered-step claim id using the short prototype-compatible name.
-    /// </summary>
-    /// <param name="trackId">The track identifier.</param>
-    /// <param name="index">The validated draft position.</param>
-    /// <returns>The ordered-step claim id.</returns>
-    public static string Step(string trackId, int index) => OrderedStep(trackId, index);
 
     /// <summary>
     ///     Creates a track-summary claim id.
     /// </summary>
     /// <param name="trackId">The track identifier.</param>
     /// <returns>The track-summary claim id.</returns>
-    public static string TrackSummary(string trackId) => string.Format(CultureInfo.InvariantCulture, ClaimIdConstants.TrackSummaryFormat, trackId);
+    public static string Summary(string trackId) => string.Format(CultureInfo.InvariantCulture, ClaimIdConstants.TrackSummaryFormat, trackId);
 
     /// <summary>
     ///     Creates an ordered-step claim id.
@@ -42,7 +26,7 @@ public static class ClaimIds
     /// <param name="trackId">The track identifier.</param>
     /// <param name="index">The validated draft position.</param>
     /// <returns>The ordered-step claim id.</returns>
-    public static string OrderedStep(string trackId, int index) =>
+    public static string Step(string trackId, int index) =>
         string.Format(CultureInfo.InvariantCulture, ClaimIdConstants.OrderedStepFormat, trackId, index);
 
     /// <summary>

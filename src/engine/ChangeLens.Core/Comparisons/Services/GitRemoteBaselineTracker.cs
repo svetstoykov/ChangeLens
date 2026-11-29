@@ -3,6 +3,7 @@ using ChangeLens.Core.Comparisons.Constants;
 using ChangeLens.Core.Comparisons.Helpers;
 using ChangeLens.Core.Comparisons.Interfaces;
 using ChangeLens.Core.Git.Constants;
+using ChangeLens.Core.Git.Helpers;
 using ChangeLens.Core.Git.Interfaces;
 using ChangeLens.Core.Git.Models;
 using ChangeLens.Core.Git.Parsers;
@@ -39,9 +40,6 @@ public sealed class GitRemoteBaselineTracker(
 
     private static readonly OperationError NoRemoteConfiguredError = OperationError.UnprocessableInput(
         "The repository has no configured remote for the selected target.", ComparisonErrorCode.NoRemoteConfigured);
-
-    private static readonly OperationError InspectionFailedError = OperationError.ExternalDependencyFailure(
-        "Git comparison inspection failed.", ComparisonErrorCode.InspectionFailed);
 
     private readonly IGitRepositoryInspector _repositoryInspector =
         repositoryInspector ?? throw new ArgumentNullException(nameof(repositoryInspector));
@@ -98,7 +96,7 @@ public sealed class GitRemoteBaselineTracker(
             var resolution = GitOutputParser.ResolveRemoteBranch(target!, remoteNames);
             if (resolution is null)
             {
-            this._logger.LogDebug("Rejected remote baseline check for target {Target}: target does not match a known remote.", target);
+                this._logger.LogDebug("Rejected remote baseline check for target {Target}: target does not match a known remote.", target);
                 return TargetInvalidError;
             }
 
@@ -114,7 +112,7 @@ public sealed class GitRemoteBaselineTracker(
                 return Result.ErrorFromResult<RemoteBaselineCheckResult>(localRevisionResult);
             }
 
-            if (IsConfirmedMissingTarget(localRevisionResult.Data!))
+            if (GitOutputText.IsConfirmedMissingRevision(localRevisionResult.Data!))
             {
                 this._logger.LogWarning("Remote baseline check for target {Target} found no local commit; the target may have been " +
                     "removed since it was last discovered.", target);
@@ -123,7 +121,7 @@ public sealed class GitRemoteBaselineTracker(
 
             if (localRevisionResult.Data!.ExitCode != 0)
             {
-                return InspectionFailedError;
+                return ComparisonInspectionErrors.InspectionFailed;
             }
 
             var localRevision = GitOutputParser.ParseRevision(localRevisionResult.Data!);
@@ -157,8 +155,8 @@ public sealed class GitRemoteBaselineTracker(
             if (lsRemoteOutput.ExitCode != 0)
             {
                 this._logger.LogWarning(
-                    "Remote baseline check for target {Target} against remote {Remote} failed with exit code " +
-                    "{ExitCode} in {ElapsedMilliseconds:0.000} ms.", target, remote, lsRemoteOutput.ExitCode,
+                    "Remote baseline check for target {Target} against remote {Remote} failed with exit code "
+                    + "{ExitCode} in {ElapsedMilliseconds:0.000} ms.", target, remote, lsRemoteOutput.ExitCode,
                     Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds);
                 return RemoteBaselineDiagnosticClassifier.ClassifyRemoteFailure(lsRemoteOutput);
             }
@@ -257,8 +255,8 @@ public sealed class GitRemoteBaselineTracker(
             if (fetchOutput.ExitCode != 0)
             {
                 this._logger.LogWarning(
-                    "Remote baseline refresh for target {Target} against remote {Remote} failed with exit code " +
-                    "{ExitCode} in {ElapsedMilliseconds:0.000} ms.", target, remote, fetchOutput.ExitCode,
+                    "Remote baseline refresh for target {Target} against remote {Remote} failed with exit code "
+                    + "{ExitCode} in {ElapsedMilliseconds:0.000} ms.", target, remote, fetchOutput.ExitCode,
                     Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds);
                 return RemoteBaselineDiagnosticClassifier.ClassifyRemoteFailure(fetchOutput);
             }
@@ -277,7 +275,7 @@ public sealed class GitRemoteBaselineTracker(
             var revisionOutput = revisionResult.Data!;
             if (revisionOutput.ExitCode != 0)
             {
-                return InspectionFailedError;
+                return ComparisonInspectionErrors.InspectionFailed;
             }
 
             var parsedRevision = GitOutputParser.ParseRevision(revisionOutput);
@@ -318,7 +316,7 @@ public sealed class GitRemoteBaselineTracker(
         TimeSpan totalBudget,
         CancellationToken cancellationToken)
     {
-        var remaining = Remaining(startedAt, totalBudget);
+        var remaining = GitActionBudget.Remaining(startedAt, totalBudget);
         return remaining <= TimeSpan.Zero
             ? TimedOutError()
             : await this._repositoryInspector.InspectAsync(
@@ -380,7 +378,7 @@ public sealed class GitRemoteBaselineTracker(
         IReadOnlyList<string> subcommandArguments,
         CancellationToken cancellationToken)
     {
-        var remaining = Remaining(startedAt, totalBudget);
+        var remaining = GitActionBudget.Remaining(startedAt, totalBudget);
         if (remaining <= TimeSpan.Zero)
         {
             return Task.FromResult<Result<GitCommandOutput>>(TimedOutError());
@@ -398,72 +396,16 @@ public sealed class GitRemoteBaselineTracker(
     }
 
     /// <summary>
-    ///     Calculates the time remaining in the owning action's shared budget.
-    /// </summary>
-    /// <param name="startedAt">The monotonic timestamp at which the owning action began.</param>
-    /// <param name="totalBudget">The total time allowed for the owning action.</param>
-    /// <returns>The remaining duration, which can be nonpositive.</returns>
-    private static TimeSpan Remaining(long startedAt, TimeSpan totalBudget) =>
-        totalBudget - Stopwatch.GetElapsedTime(startedAt);
-
-    /// <summary>
     ///     Validates the remote-tracking target namespace, ref shape, and Unicode bound before repository I/O.
     /// </summary>
     /// <param name="target">The supplied exact target.</param>
     /// <returns><see langword="true" /> when the target can proceed to remote resolution.</returns>
-    private static bool IsApprovedTarget(string? target)
-    {
-        if (string.IsNullOrWhiteSpace(target) ||
-            target.Contains('\0') ||
-            target.Length > 4_096 ||
-            target.EndsWith('/') ||
-            target.EndsWith('.') ||
-            target.Contains("..", StringComparison.Ordinal) ||
-            target.Contains("//", StringComparison.Ordinal) ||
-            target.Contains("@{", StringComparison.Ordinal) ||
-            target.Any(
-                character =>
-                    char.IsControl(character) ||
-                    character is ' ' or '~' or '^' or ':' or '?' or '*' or '[' or '\\') ||
-            target.Split('/').Any(
-                component =>
-                    component.Length == 0 ||
-                    component.StartsWith('.') ||
-                    component.StartsWith('-') ||
-                    component.EndsWith(".lock", StringComparison.Ordinal)))
-        {
-            return false;
-        }
-
-        if (!target.StartsWith("refs/remotes/", StringComparison.Ordinal))
-        {
-            return false;
-        }
-
-        var suffix = target["refs/remotes/".Length..];
-        return suffix.Contains('/') && !suffix.StartsWith('/') && !suffix.EndsWith('/');
-    }
-
-    /// <summary>
-    ///     Recognizes only the reviewed C-locale diagnostic for a target that no longer exists locally.
-    /// </summary>
-    /// <param name="output">The captured target-resolution output. Cannot be <see langword="null" />.</param>
-    /// <returns><see langword="true" /> only for the bounded, exact missing-revision outcome.</returns>
-    private static bool IsConfirmedMissingTarget(GitCommandOutput output)
-    {
-        if (output.ExitCode != 128 || output.StandardOutput.Length != 0)
-        {
-            return false;
-        }
-
-        var diagnostic = output.StandardError.EndsWith("\r\n", StringComparison.Ordinal)
-            ? output.StandardError[..^2]
-            : output.StandardError.EndsWith('\n')
-                ? output.StandardError[..^1]
-                : output.StandardError;
-
-        return diagnostic.Equals("fatal: Needed a single revision", StringComparison.OrdinalIgnoreCase);
-    }
+    private static bool IsApprovedTarget(string? target) =>
+        !string.IsNullOrWhiteSpace(target)
+        && target.Length <= 4_096
+        && GitReferenceName.HasValidShape(target)
+        && !target.Split('/').Any(component => component.StartsWith('-'))
+        && ComparisonInputValidator.IsRemoteTrackingName(target);
 
     /// <summary>
     ///     Creates the immutable terminal-error policy shared by every remote baseline command.

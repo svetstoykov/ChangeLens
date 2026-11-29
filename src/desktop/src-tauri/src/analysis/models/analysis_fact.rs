@@ -1,13 +1,19 @@
+use super::validation::{deserialize_count, deserialize_required_optional};
 use serde::de::Error;
 use serde::{Deserialize, Serialize};
 
-/// Represents one bounded discovered-fact summary. Gate 2.1 never produces a populated collection.
+/// Represents one bounded discovered-fact summary.
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct AnalysisFact {
+    /// The kind of fact.
     #[serde(deserialize_with = "deserialize_kind")]
     pub kind: String,
+    /// The number of facts of this kind.
+    #[serde(deserialize_with = "deserialize_count")]
     pub count: u32,
+    /// The human-readable detail of the fact.
+    #[serde(deserialize_with = "deserialize_required_optional")]
     pub detail: Option<String>,
 }
 

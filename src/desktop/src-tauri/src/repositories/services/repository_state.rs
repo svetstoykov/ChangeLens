@@ -11,7 +11,13 @@ impl RepositoryState {
     }
 
     /// Returns the configured repository service.
-    pub fn service(&self) -> Arc<dyn RepositoryService> {
+    pub(crate) fn service(&self) -> Arc<dyn RepositoryService> {
         Arc::clone(&self.0)
+    }
+
+    /// Returns the configured repository service to integration tests.
+    #[cfg(feature = "test-support")]
+    pub fn service_for_testing(&self) -> Arc<dyn RepositoryService> {
+        self.service()
     }
 }

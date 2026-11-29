@@ -1,7 +1,6 @@
 using ChangeLens.Core.Repositories.Constants;
 using ChangeLens.Core.Results.Models;
 using ChangeLens.Infrastructure.Repositories.Services;
-using ChangeLens.Infrastructure.IntegrationTests.Support;
 using Microsoft.Extensions.Logging;
 using Xunit.Sdk;
 using Xunit;
@@ -256,7 +255,7 @@ public sealed class PhysicalRepositoryPathResolverTests
         const string sensitiveSegment = "sensitive-io-path";
         var parentDirectory = Directory.CreateDirectory(Path.Combine(temporaryDirectory.DirectoryPath, sensitiveSegment));
         var overlongPath = Path.Combine(parentDirectory.FullName, new string('a', 300));
-        var logger = new RecordingInfrastructureLogger<PhysicalRepositoryPathResolver>();
+        var logger = new RecordingLogger<PhysicalRepositoryPathResolver>();
         var resolver = new PhysicalRepositoryPathResolver(logger);
 
         var result = await resolver.ResolveAsync(overlongPath, CancellationToken.None);
@@ -292,7 +291,7 @@ public sealed class PhysicalRepositoryPathResolverTests
         using var temporaryDirectory = new TemporaryDirectory();
         const string sensitiveSegment = "sensitive-valid-repo";
         var repositoryDirectory = Directory.CreateDirectory(Path.Combine(temporaryDirectory.DirectoryPath, sensitiveSegment));
-        var logger = new RecordingInfrastructureLogger<PhysicalRepositoryPathResolver>();
+        var logger = new RecordingLogger<PhysicalRepositoryPathResolver>();
         var resolver = new PhysicalRepositoryPathResolver(logger);
 
         var result = await resolver.ResolveAsync(repositoryDirectory.FullName, CancellationToken.None);

@@ -1,29 +1,43 @@
+#[path = "../support/mod.rs"]
+mod support;
+
 use changelens_desktop_lib::engine_protocol::{ActionErrorKind, EngineClient, OperationErrorType};
 use changelens_desktop_lib::engine_status::EngineStatusService;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::Command;
-use std::sync::OnceLock;
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant};
+use support::{
+    TemporaryPath, build_dotnet_project, engine_dll_path, engine_project_path, fixture_dll_path,
+    fixture_engine_client,
+};
 
 #[test]
 fn checks_status_with_the_real_dotnet_engine() {
     build_dotnet_project(&engine_project_path());
-    let local_state_directory = unique_fixture_path("engine-local-state");
+    let local_state = TemporaryPath::new("engine-local-state");
+    let local_state_directory = local_state.path();
     let engine_client = EngineClient::with_engine_path_and_arguments(
         engine_dll_path(),
-        vec![format!(
-            "--ChangeLens:LocalState:Directory={}",
-            local_state_directory.display()
-        )],
+        vec![
+            format!(
+                "--ChangeLens:LocalState:Directory={}",
+                local_state_directory.display()
+            ),
+            format!(
+                "--ChangeLens:Logging:FileDirectory={}",
+                local_state_directory.join("logs").display()
+            ),
+            format!(
+                "--ChangeLens:Analysis:ModelCompletion:ApiKeyFile={}",
+                local_state_directory.join("missing-secrets.env").display()
+            ),
+        ],
     );
 
     engine_client
         .check_status()
         .expect("the controlled .NET engine should report ready status");
-    drop(engine_client);
-    fs::remove_dir_all(local_state_directory)
-        .expect("the controlled local-state directory should be removable");
 }
 
 #[test]
@@ -151,7 +165,8 @@ fn shutdown_closes_input_and_allows_cooperative_exit() {
 
 #[test]
 fn shutdown_closes_input_before_cooperative_process_termination() {
-    let marker_path = unique_fixture_path("shutdown-eof");
+    let marker = TemporaryPath::new("shutdown-eof");
+    let marker_path = marker.path();
     let client = client_for_mode_with_arguments(
         "record-eof",
         vec![marker_path.to_string_lossy().into_owned()],
@@ -163,10 +178,9 @@ fn shutdown_closes_input_before_cooperative_process_termination() {
     client.shutdown();
 
     assert_eq!(
-        fs::read_to_string(&marker_path).expect("the fixture must record observed EOF"),
+        fs::read_to_string(marker_path).expect("the fixture must record observed EOF"),
         "eof"
     );
-    remove_fixture_file(&marker_path);
 }
 
 #[test]
@@ -247,7 +261,8 @@ fn action_after_shutdown_is_rejected_without_starting_process() {
 
 #[test]
 fn dropping_client_uses_graceful_shutdown_path() {
-    let marker_path = unique_fixture_path("drop-eof");
+    let marker = TemporaryPath::new("drop-eof");
+    let marker_path = marker.path();
     let client = client_for_mode_with_arguments(
         "record-eof",
         vec![marker_path.to_string_lossy().into_owned()],
@@ -263,10 +278,9 @@ fn dropping_client_uses_graceful_shutdown_path() {
 
     assert!(!process_exists(process_id));
     assert_eq!(
-        fs::read_to_string(&marker_path).expect("drop must allow the fixture to observe EOF"),
+        fs::read_to_string(marker_path).expect("drop must allow the fixture to observe EOF"),
         "eof"
     );
-    remove_fixture_file(&marker_path);
 }
 
 #[test]
@@ -288,67 +302,7 @@ fn client_for_mode(mode: &str) -> EngineClient {
 }
 
 fn client_for_mode_with_arguments(mode: &str, arguments: Vec<String>) -> EngineClient {
-    static FIXTURE_BUILD: OnceLock<()> = OnceLock::new();
-    FIXTURE_BUILD.get_or_init(|| build_dotnet_project(&fixture_project_path()));
-    EngineClient::with_engine_path_and_arguments(
-        fixture_dll_path(),
-        std::iter::once(mode.to_owned()).chain(arguments).collect(),
-    )
-}
-
-fn fixture_dll_path() -> PathBuf {
-    fixture_project_path()
-        .parent()
-        .expect("the fixture project must have a parent directory")
-        .join("bin/Debug/net10.0/ChangeLens.EngineProtocolFixture.dll")
-}
-
-fn engine_project_path() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../engine/ChangeLens.Engine/ChangeLens.Engine.csproj")
-}
-
-fn engine_dll_path() -> PathBuf {
-    engine_project_path()
-        .parent()
-        .expect("the Engine project must have a parent directory")
-        .join("bin/Debug/net10.0/ChangeLens.Engine.dll")
-}
-
-fn fixture_project_path() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join(
-        "../../../tests/integration/desktop/Fixtures/ChangeLens.EngineProtocolFixture/ChangeLens.EngineProtocolFixture.csproj",
-    )
-}
-
-fn build_dotnet_project(project: &Path) {
-    let build_status = Command::new("dotnet")
-        .arg("build")
-        .arg(project)
-        .arg("--nologo")
-        .status()
-        .expect("the dotnet CLI should build the requested project");
-
-    assert!(
-        build_status.success(),
-        "the dotnet project build should pass"
-    );
-}
-
-fn unique_fixture_path(name: &str) -> PathBuf {
-    let unique_value = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .expect("the system clock must be after the Unix epoch")
-        .as_nanos();
-
-    std::env::temp_dir().join(format!(
-        "changelens-{name}-{}-{unique_value}.txt",
-        std::process::id()
-    ))
-}
-
-fn remove_fixture_file(path: &Path) {
-    fs::remove_file(path).expect("the fixture file must be removable");
+    fixture_engine_client(std::iter::once(mode.to_owned()).chain(arguments).collect())
 }
 
 #[cfg(unix)]

@@ -14,6 +14,7 @@ public static class MentalModelFactory
     /// </summary>
     /// <param name="draft">The validated curator draft.</param>
     /// <returns>The published mental model.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="draft" /> is <see langword="null" />.</exception>
     public static MentalModel FromDraft(MentalModelDraft draft)
     {
         ArgumentNullException.ThrowIfNull(draft);

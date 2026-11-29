@@ -11,11 +11,6 @@ public static class ClaimIdConstants
     public const string Thesis = "thesis";
 
     /// <summary>
-    ///     Gets the separator used between claim-id components.
-    /// </summary>
-    public const string Separator = ":";
-
-    /// <summary>
     ///     Gets the format for a track-summary claim id.
     /// </summary>
     public const string TrackSummaryFormat = "track:{0}:summary";

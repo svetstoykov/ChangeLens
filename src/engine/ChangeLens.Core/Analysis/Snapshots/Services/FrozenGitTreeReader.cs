@@ -3,6 +3,7 @@ using System.Text;
 using ChangeLens.Core.Analysis.Snapshots.Constants;
 using ChangeLens.Core.Analysis.Snapshots.Interfaces;
 using ChangeLens.Core.Analysis.Snapshots.Models;
+using ChangeLens.Core.Git.Helpers;
 using ChangeLens.Core.Git.Interfaces;
 using ChangeLens.Core.Git.Models;
 using ChangeLens.Core.Results.Models;
@@ -29,6 +30,12 @@ internal sealed class FrozenGitTreeReader : IFrozenGitTreeReader
     private readonly ILogger<FrozenGitTreeReader> _logger;
     private readonly HashSet<string> _manifestObjectIds;
     private readonly HashSet<string> _treeObjectIds = new(StringComparer.Ordinal);
+
+    private static readonly OperationError ReadOutputLimitError = OperationError.UnprocessableInput(
+        "Frozen Git output exceeded the configured bound.", SnapshotErrorCode.ReadFailed);
+
+    private static readonly OperationError HistoryOutputLimitError = OperationError.UnprocessableInput(
+        "Frozen Git history commit exceeded the configured path bound.", SnapshotErrorCode.ReadFailed);
 
     /// <summary>
     ///     Initializes a reader for one captured repository and snapshot manifest.
@@ -807,17 +814,11 @@ internal sealed class FrozenGitTreeReader : IFrozenGitTreeReader
         string.IsNullOrWhiteSpace(objectId) || objectId.All(static character => character == '0');
 
     private static bool IsObjectId(string value) =>
-        value.Length is 40 or 64 && value.All(static character => Uri.IsHexDigit(character));
+        GitObjectId.IsSupported(value);
 
     private static int TreeOutputBytes() => 128 * 1024 * 1024;
 
     private static int DiffOutputBytes() => 16 * 1024 * 1024;
 
     private static int HistoryOutputBytes() => 16 * 1024 * 1024;
-
-    private static readonly OperationError ReadOutputLimitError = OperationError.UnprocessableInput(
-        "Frozen Git output exceeded the configured bound.", SnapshotErrorCode.ReadFailed);
-
-    private static readonly OperationError HistoryOutputLimitError = OperationError.UnprocessableInput(
-        "Frozen Git history commit exceeded the configured path bound.", SnapshotErrorCode.ReadFailed);
 }

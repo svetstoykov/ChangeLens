@@ -1,10 +1,8 @@
 using ChangeLens.Core.Analysis.ChangeAnatomy.Helpers;
-using ChangeLens.Core.Analysis.ChangeAnatomy.Interfaces;
 using ChangeLens.Core.Analysis.ChangeAnatomy.Models;
 using ChangeLens.Core.Analysis.ChangeAnatomy.Services;
 using ChangeLens.Core.Analysis.Snapshots.Models;
 using ChangeLens.Core.Analysis.Snapshots.Services;
-using ChangeLens.Core.AnalysisRuns.Models;
 using ChangeLens.Core.Results.Models;
 using ChangeLens.Infrastructure.Git.Services;
 using ChangeLens.Infrastructure.IntegrationTests.Git.Support;
@@ -187,7 +185,7 @@ public sealed class ChangeAnatomyServiceIntegrationTests
         var head = repository.Revision;
         var zeroEntry = SnapshotManifestEntryFixtures.CreateEntry(repository, mergeBase, head, "a", "a", SnapshotChangeCategory.Modified);
         var capEntry = SnapshotManifestEntryFixtures.CreateEntry(repository, mergeBase, head, "cap.txt", "cap.txt", SnapshotChangeCategory.Modified);
-        var logger = new RecordingSnapshotLogger<ChangeAnatomyService>();
+        var logger = new RecordingLogger<ChangeAnatomyService>();
         var result = await AnalyzeAsync(
             repository,
             mergeBase,

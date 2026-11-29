@@ -1,5 +1,4 @@
 using ChangeLens.Infrastructure.AnalysisRuns.Persistence.Entities;
-using ChangeLens.Infrastructure.IntegrationTests.Support;
 using ChangeLens.Infrastructure.LocalState.Constants;
 using ChangeLens.Infrastructure.LocalState.Models;
 using ChangeLens.Infrastructure.LocalState.Persistence;

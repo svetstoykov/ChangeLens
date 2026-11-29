@@ -1,6 +1,5 @@
 using ChangeLens.Core.LocalState.Constants;
 using ChangeLens.Core.Preferences.Models;
-using ChangeLens.Infrastructure.IntegrationTests.Support;
 using ChangeLens.Infrastructure.LocalState.Models;
 using ChangeLens.Infrastructure.LocalState.Persistence;
 using ChangeLens.Infrastructure.LocalState.Services;
@@ -316,7 +315,7 @@ public sealed class SqliteLocalStateTests
         await File.WriteAllTextAsync(blockingFile, "occupied", TestContext.Current.CancellationToken);
         var paths = LocalStatePaths.Resolve(blockingFile);
         await using var context = CreateContext(paths);
-        var logger = new RecordingInfrastructureLogger<SqliteLocalStateInitializer>();
+        var logger = new RecordingLogger<SqliteLocalStateInitializer>();
         var initializer = new SqliteLocalStateInitializer(context, paths, logger);
 
         var result = await initializer.InitializeAsync(TestContext.Current.CancellationToken);

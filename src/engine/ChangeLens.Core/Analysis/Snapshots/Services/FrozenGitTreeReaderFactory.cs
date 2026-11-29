@@ -1,6 +1,7 @@
 using ChangeLens.Core.Analysis.Snapshots.Constants;
 using ChangeLens.Core.Analysis.Snapshots.Interfaces;
 using ChangeLens.Core.Analysis.Snapshots.Models;
+using ChangeLens.Core.Git.Helpers;
 using ChangeLens.Core.Git.Interfaces;
 using ChangeLens.Core.Results.Models;
 using Microsoft.Extensions.Logging;
@@ -76,5 +77,5 @@ public sealed class FrozenGitTreeReaderFactory(
         expectedLength is 40 or 64
         && !string.IsNullOrWhiteSpace(value)
         && value.Length == expectedLength
-        && value.All(static character => Uri.IsHexDigit(character));
+        && GitObjectId.IsSupported(value);
 }

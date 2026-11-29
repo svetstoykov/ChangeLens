@@ -42,9 +42,9 @@ public sealed class AnalysisPipelineCancellationTests
                 return instance;
             })));
         await host.StartAsync(TestContext.Current.CancellationToken);
-        await host.OpenRepositoryAsync(repository.Path);
-        var freshnessToken = await host.PrepareFreshnessTokenAsync(repository.Path, repository.DefaultTarget);
-        var runId = await host.StartAsync(repository.Path, repository.DefaultTarget, freshnessToken);
+        await host.OpenRepositoryAsync(repository.RootPath);
+        var freshnessToken = await host.PrepareFreshnessTokenAsync(repository.RootPath, repository.DefaultTarget);
+        var runId = await host.StartAsync(repository.RootPath, repository.DefaultTarget, freshnessToken);
 
         var binder = await resolved.Task.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
         await binder.Entered.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
@@ -73,9 +73,9 @@ public sealed class AnalysisPipelineCancellationTests
             services => services.Replace(ServiceDescriptor.Scoped<IModelCompletionClient>(_ => client)),
             AnalysisPipelineTestHost.ReviewDisabled);
         await host.StartAsync(TestContext.Current.CancellationToken);
-        await host.OpenRepositoryAsync(repository.Path);
-        var freshnessToken = await host.PrepareFreshnessTokenAsync(repository.Path, repository.DefaultTarget);
-        var runId = await host.StartAsync(repository.Path, repository.DefaultTarget, freshnessToken);
+        await host.OpenRepositoryAsync(repository.RootPath);
+        var freshnessToken = await host.PrepareFreshnessTokenAsync(repository.RootPath, repository.DefaultTarget);
+        var runId = await host.StartAsync(repository.RootPath, repository.DefaultTarget, freshnessToken);
 
         await client.Entered.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
         using var cancellation = await host.CancelAsync(runId);
@@ -110,9 +110,9 @@ public sealed class AnalysisPipelineCancellationTests
                 return instance;
             })));
         await host.StartAsync(TestContext.Current.CancellationToken);
-        await host.OpenRepositoryAsync(repository.Path);
-        var freshnessToken = await host.PrepareFreshnessTokenAsync(repository.Path, repository.DefaultTarget);
-        var runId = await host.StartAsync(repository.Path, repository.DefaultTarget, freshnessToken);
+        await host.OpenRepositoryAsync(repository.RootPath);
+        var freshnessToken = await host.PrepareFreshnessTokenAsync(repository.RootPath, repository.DefaultTarget);
+        var runId = await host.StartAsync(repository.RootPath, repository.DefaultTarget, freshnessToken);
 
         var heldCapture = await resolved.Task.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
         await heldCapture.Captured.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
@@ -120,7 +120,7 @@ public sealed class AnalysisPipelineCancellationTests
             manifestEntry => manifestEntry.Path.EndsWith(".txt", StringComparison.Ordinal)
                 && manifestEntry.HeadObjectId.Any(character => character != '0'));
         var objectPath = Path.Combine(
-            repository.Path, ".git", "objects", entry.HeadObjectId[..2], entry.HeadObjectId[2..]);
+            repository.RootPath, ".git", "objects", entry.HeadObjectId[..2], entry.HeadObjectId[2..]);
         Assert.True(
             File.Exists(objectPath),
             $"The captured object {entry.HeadObjectId} for {entry.Path} is not stored loose at {objectPath}; "
@@ -151,9 +151,9 @@ public sealed class AnalysisPipelineCancellationTests
             services => services.Replace(ServiceDescriptor.Scoped<IModelCompletionClient>(_ => client)),
             AnalysisPipelineTestHost.ReviewDisabled);
         await host.StartAsync(TestContext.Current.CancellationToken);
-        await host.OpenRepositoryAsync(repository.Path);
-        var freshnessToken = await host.PrepareFreshnessTokenAsync(repository.Path, repository.DefaultTarget);
-        var runId = await host.StartAsync(repository.Path, repository.DefaultTarget, freshnessToken);
+        await host.OpenRepositoryAsync(repository.RootPath);
+        var freshnessToken = await host.PrepareFreshnessTokenAsync(repository.RootPath, repository.DefaultTarget);
+        var runId = await host.StartAsync(repository.RootPath, repository.DefaultTarget, freshnessToken);
 
         using var terminal = await host.PollUntilTerminalAsync(runId, TimeSpan.FromSeconds(60));
 
@@ -174,11 +174,11 @@ public sealed class AnalysisPipelineCancellationTests
 
     private static async Task AssertRepositoryAcceptsAnotherRunAsync(
         AnalysisPipelineTestHost host,
-        ProtocolTemporaryGitRepository repository,
+        TemporaryGitRepository repository,
         string firstRunId)
     {
-        var freshnessToken = await host.PrepareFreshnessTokenAsync(repository.Path, repository.DefaultTarget);
-        var secondRunId = await host.StartAsync(repository.Path, repository.DefaultTarget, freshnessToken);
+        var freshnessToken = await host.PrepareFreshnessTokenAsync(repository.RootPath, repository.DefaultTarget);
+        var secondRunId = await host.StartAsync(repository.RootPath, repository.DefaultTarget, freshnessToken);
 
         Assert.NotEqual(firstRunId, secondRunId);
         using var cancellation = await host.CancelAsync(secondRunId);
@@ -247,18 +247,18 @@ public sealed class AnalysisPipelineCancellationTests
 
     private static string Text(JsonElement evidence) => evidence.GetProperty("text").GetString() ?? string.Empty;
 
-    private static ProtocolTemporaryGitRepository CreateCommittedChangeRepository()
+    private static TemporaryGitRepository CreateCommittedChangeRepository()
     {
-        var repository = new ProtocolTemporaryGitRepository();
-        repository.CommitFile("src/app.txt", "public static string Value()\n{\n    return \"original\";\n}\n");
+        var repository = TemporaryGitRepository.CreateUnborn();
+        repository.CommitFileToTarget("src/app.txt", "public static string Value()\n{\n    return \"original\";\n}\n");
         repository.CommitFileAtHead("src/app.txt", "public static string Value()\n{\n    return \"committed-marker\";\n}\n");
         return repository;
     }
 
-    private static ProtocolTemporaryGitRepository CreateMissingObjectRepository(string marker)
+    private static TemporaryGitRepository CreateMissingObjectRepository(string marker)
     {
-        var repository = new ProtocolTemporaryGitRepository();
-        repository.CommitFile("src/app.txt", "public static string Value()\n{\n    return \"original\";\n}\n");
+        var repository = TemporaryGitRepository.CreateUnborn();
+        repository.CommitFileToTarget("src/app.txt", "public static string Value()\n{\n    return \"original\";\n}\n");
         repository.CommitFileAtHead(
             "src/app.txt", $"public static string Value()\n{{\n    return \"{marker}\";\n}}\n");
         return repository;

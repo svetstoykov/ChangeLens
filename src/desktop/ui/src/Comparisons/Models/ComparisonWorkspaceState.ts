@@ -14,7 +14,6 @@ export interface ComparisonWorkspaceState {
   readonly preparedComparison: PreparedComparison | null;
   readonly freshness: ComparisonFreshnessState;
   readonly remoteBaseline: RemoteBaselineStatus;
-  readonly remoteBaselineRevision: string | null;
   readonly error: ActionError | null;
   readonly errorSource:
     | "discovery"

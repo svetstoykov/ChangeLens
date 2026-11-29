@@ -8,7 +8,6 @@ using ChangeLens.Core.Git.Models;
 using ChangeLens.Core.Repositories.Constants;
 using ChangeLens.Core.Results.Models;
 using ChangeLens.Infrastructure.Git.Services;
-using ChangeLens.Infrastructure.IntegrationTests.Support;
 using Microsoft.Extensions.Logging;
 using Xunit;
 
@@ -552,7 +551,7 @@ public sealed class GitCliCommandRunnerTests
     public async Task RunAsync_AndRunBinaryAsync_LogInformationOutcomeWithElapsedTimeAndDebugArguments()
     {
         var sensitivePath = "/Users/private/secret-git-workdir";
-        var logger = new RecordingInfrastructureLogger<GitCliCommandRunner>();
+        var logger = new RecordingLogger<GitCliCommandRunner>();
 
         var textResult = await RunInFixtureEnvironmentAsync(
             "success",
@@ -703,7 +702,7 @@ public sealed class GitCliCommandRunnerTests
         var deadline = Stopwatch.GetTimestamp() + (long)(Stopwatch.Frequency * 5);
         while (!File.Exists(path) && Stopwatch.GetTimestamp() < deadline)
         {
-            await Task.Delay(25);
+            await Task.Delay(25, TestContext.Current.CancellationToken);
         }
 
         var value = await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
@@ -726,7 +725,7 @@ public sealed class GitCliCommandRunnerTests
                 return;
             }
 
-            await Task.Delay(25);
+            await Task.Delay(25, TestContext.Current.CancellationToken);
         }
 
         Assert.Fail($"Process {processId} was not reaped within the allowed time.");

@@ -1,12 +1,16 @@
 use crate::engine_protocol::{ActionErrorDetail, ActionErrorKind, OperationErrorType};
 use serde::{Deserialize, Serialize};
 
+/// Represents a failed engine action as returned to the user interface.
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct EngineActionError {
+    /// Where the action failed.
     pub kind: ActionErrorKind,
+    /// The correlated request id, when the failure belongs to a sent request.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub request_id: Option<String>,
+    /// The ordered errors.
     pub errors: Vec<ActionErrorDetail>,
 }
 

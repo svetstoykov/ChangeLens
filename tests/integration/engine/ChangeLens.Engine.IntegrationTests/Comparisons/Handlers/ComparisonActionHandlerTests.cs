@@ -5,7 +5,6 @@ using ChangeLens.Core.Results.Models;
 using ChangeLens.Engine.Comparisons.Constants;
 using ChangeLens.Engine.Comparisons.Handlers;
 using ChangeLens.Engine.IntegrationTests.Comparisons.Handlers.Support;
-using ChangeLens.Engine.IntegrationTests.Protocol.Support;
 using ChangeLens.Engine.Protocol.Constants;
 using ChangeLens.Engine.Protocol.Interfaces;
 using ChangeLens.Engine.Protocol.Models;

@@ -3,56 +3,127 @@ namespace ChangeLens.Engine.Analysis.ReadingModel.Constants;
 /// <summary>Provides the closed protocol vocabularies of the published reading model and validation removals.</summary>
 internal static class ReadingModelProtocolConstants
 {
+    /// <summary>The <c>walk</c> track shape.</summary>
     internal const string ShapeWalk = "walk";
+
+    /// <summary>The <c>participantMap</c> track shape.</summary>
     internal const string ShapeParticipantMap = "participantMap";
+
+    /// <summary>The <c>purposeCards</c> track shape.</summary>
     internal const string ShapePurposeCards = "purposeCards";
+
+    /// <summary>The <c>participantList</c> track shape.</summary>
     internal const string ShapeParticipantList = "participantList";
 
+    /// <summary>The <c>unchecked</c> citation trust level.</summary>
     internal const string TrustUnchecked = "unchecked";
+
+    /// <summary>The <c>derived</c> citation trust level.</summary>
     internal const string TrustDerived = "derived";
+
+    /// <summary>The <c>checked</c> citation trust level.</summary>
     internal const string TrustChecked = "checked";
 
+    /// <summary>The <c>before</c> comparison side.</summary>
     internal const string SideBefore = "before";
+
+    /// <summary>The <c>after</c> comparison side.</summary>
     internal const string SideAfter = "after";
 
+    /// <summary>The <c>fileNotRead</c> limitation kind.</summary>
     internal const string LimitationFileNotRead = "fileNotRead";
+
+    /// <summary>The <c>fileNotQuoted</c> limitation kind.</summary>
     internal const string LimitationFileNotQuoted = "fileNotQuoted";
+
+    /// <summary>The <c>uncommittedWorkExcluded</c> limitation kind.</summary>
     internal const string LimitationUncommittedWorkExcluded = "uncommittedWorkExcluded";
 
+    /// <summary>The <c>checkerNotRun</c> assurance kind.</summary>
     internal const string AssuranceCheckerNotRun = "checkerNotRun";
+
+    /// <summary>The <c>checkerFailed</c> assurance kind.</summary>
     internal const string AssuranceCheckerFailed = "checkerFailed";
+
+    /// <summary>The <c>testsNotExecuted</c> assurance kind.</summary>
     internal const string AssuranceTestsNotExecuted = "testsNotExecuted";
+
+    /// <summary>The <c>buildNotExecuted</c> assurance kind.</summary>
     internal const string AssuranceBuildNotExecuted = "buildNotExecuted";
+
+    /// <summary>The <c>repositoryNotFullyRead</c> assurance kind.</summary>
     internal const string AssuranceRepositoryNotFullyRead = "repositoryNotFullyRead";
+
+    /// <summary>The <c>claimNotCited</c> assurance kind.</summary>
     internal const string AssuranceClaimNotCited = "claimNotCited";
+
+    /// <summary>The <c>duplicateClaimId</c> assurance kind.</summary>
     internal const string AssuranceDuplicateClaimId = "duplicateClaimId";
 
+    /// <summary>The <c>reviewNotRun</c> assurance kind.</summary>
     internal const string AssuranceReviewNotRun = "reviewNotRun";
+
+    /// <summary>The <c>reviewFailed</c> assurance kind.</summary>
     internal const string AssuranceReviewFailed = "reviewFailed";
+
+    /// <summary>The <c>reviewTooLarge</c> assurance kind.</summary>
     internal const string AssuranceReviewTooLarge = "reviewTooLarge";
 
+    /// <summary>The <c>critical</c> finding severity.</summary>
     internal const string SeverityCritical = "critical";
+
+    /// <summary>The <c>warning</c> finding severity.</summary>
     internal const string SeverityWarning = "warning";
+
+    /// <summary>The <c>info</c> finding severity.</summary>
     internal const string SeverityInfo = "info";
 
+    /// <summary>The <c>ran</c> review status.</summary>
     internal const string ReviewStatusRan = "ran";
+
+    /// <summary>The <c>notRun</c> review status.</summary>
     internal const string ReviewStatusNotRun = "notRun";
+
+    /// <summary>The <c>failed</c> review status.</summary>
     internal const string ReviewStatusFailed = "failed";
+
+    /// <summary>The <c>tooLarge</c> review status.</summary>
     internal const string ReviewStatusTooLarge = "tooLarge";
 
+    /// <summary>The <c>defectsToFix</c> review recommendation.</summary>
     internal const string RecommendationDefectsToFix = "defectsToFix";
+
+    /// <summary>The <c>issuesWorthAddressing</c> review recommendation.</summary>
     internal const string RecommendationIssuesWorthAddressing = "issuesWorthAddressing";
+
+    /// <summary>The <c>noDefectsFound</c> review recommendation.</summary>
     internal const string RecommendationNoDefectsFound = "noDefectsFound";
+
+    /// <summary>The <c>noDefectsConfirmed</c> review recommendation.</summary>
     internal const string RecommendationNoDefectsConfirmed = "noDefectsConfirmed";
 
+    /// <summary>The <c>fileNotRead</c> omission source kind.</summary>
     internal const string OmissionFileNotRead = "fileNotRead";
+
+    /// <summary>The <c>noEvidenceSelected</c> omission source kind.</summary>
     internal const string OmissionNoEvidenceSelected = "noEvidenceSelected";
+
+    /// <summary>The <c>policyExcluded</c> omission source kind.</summary>
     internal const string OmissionPolicyExcluded = "policyExcluded";
 
+    /// <summary>The <c>track</c> validation removal scope.</summary>
     internal const string RemovalScopeTrack = "track";
+
+    /// <summary>The <c>participant</c> validation removal scope.</summary>
     internal const string RemovalScopeParticipant = "participant";
+
+    /// <summary>The <c>relationship</c> validation removal scope.</summary>
     internal const string RemovalScopeRelationship = "relationship";
+
+    /// <summary>The <c>statement</c> validation removal scope.</summary>
     internal const string RemovalScopeStatement = "statement";
+
+    /// <summary>The <c>finding</c> validation removal scope.</summary>
     internal const string RemovalScopeFinding = "finding";
 
     /// <summary>The omission source kinds the protocol accepts.</summary>

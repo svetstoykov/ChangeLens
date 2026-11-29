@@ -20,6 +20,7 @@ public sealed record PublicationReview(ReadingReviewStatus Status, IReadOnlyList
     /// <summary>Creates the result of a review that ran from its finding validation outcome.</summary>
     /// <param name="validation">The finding validation outcome.</param>
     /// <returns>The review result carrying the validated findings and the withheld count.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="validation" /> is <see langword="null" />.</exception>
     public static PublicationReview Ran(FindingValidationOutcome validation)
     {
         ArgumentNullException.ThrowIfNull(validation);

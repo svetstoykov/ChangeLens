@@ -1,5 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
-import { normalizeActionError } from "../../Actions/Services/normalizeActionError";
+import { invokeAction } from "../../Actions/Services/invokeAction";
 import type { AnalysisClient } from "../Interfaces/AnalysisClient";
 import type { AnalysisGetActiveResult } from "../Models/AnalysisGetActiveResult";
 import type { AnalysisRunSummary } from "../Models/AnalysisRunSummary";
@@ -12,37 +11,25 @@ export class TauriAnalysisClient implements AnalysisClient {
     freshnessToken: string,
     changeContext: string | null,
   ): Promise<AnalysisStartResult> {
-    return invoke<AnalysisStartResult>("analysis_start", {
+    return invokeAction<AnalysisStartResult>("analysis_start", {
       path,
       target,
       freshnessToken,
       changeContext,
-    }).catch((error: unknown) => {
-      throw normalizeActionError(error);
     });
   }
 
   getActive(path: string): Promise<AnalysisGetActiveResult> {
-    return invoke<AnalysisGetActiveResult>("analysis_get_active", {
+    return invokeAction<AnalysisGetActiveResult>("analysis_get_active", {
       path,
-    }).catch((error: unknown) => {
-      throw normalizeActionError(error);
     });
   }
 
   pollRun(runId: string): Promise<AnalysisRunSummary> {
-    return invoke<AnalysisRunSummary>("analysis_poll_run", { runId }).catch(
-      (error: unknown) => {
-        throw normalizeActionError(error);
-      },
-    );
+    return invokeAction<AnalysisRunSummary>("analysis_poll_run", { runId });
   }
 
   cancel(runId: string): Promise<void> {
-    return invoke<void>("analysis_cancel", { runId }).catch(
-      (error: unknown) => {
-        throw normalizeActionError(error);
-      },
-    );
+    return invokeAction<void>("analysis_cancel", { runId });
   }
 }

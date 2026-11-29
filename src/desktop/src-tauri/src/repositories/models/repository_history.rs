@@ -1,5 +1,7 @@
 use crate::repositories::RepositoryDescriptor;
-use crate::repositories::models::validation::{deserialize_non_blank, deserialize_repository_id};
+use crate::repositories::models::validation::{
+    deserialize_non_blank, deserialize_optional_non_blank, deserialize_repository_id,
+};
 use serde::{Deserialize, Serialize};
 
 /// Represents startup repository restoration.
@@ -23,6 +25,7 @@ pub enum RepositoryRestoreResult {
         /// The current repository facts.
         repository: RepositoryDescriptor,
         /// The saved full comparison ref, when one exists.
+        #[serde(deserialize_with = "deserialize_optional_non_blank")]
         preferred_target: Option<String>,
     },
 }
@@ -75,19 +78,6 @@ where
 
 #[derive(Deserialize)]
 struct RepositoryIdValue(#[serde(deserialize_with = "deserialize_repository_id")] String);
-
-fn deserialize_optional_non_blank<'de, D>(deserializer: D) -> Result<Option<String>, D::Error>
-where
-    D: serde::Deserializer<'de>,
-{
-    let value = Option::<String>::deserialize(deserializer)?;
-    if value.as_deref().is_some_and(|item| item.trim().is_empty()) {
-        return Err(serde::de::Error::custom(
-            "the optional value must not be blank",
-        ));
-    }
-    Ok(value)
-}
 
 fn deserialize_recent_repositories<'de, D>(
     deserializer: D,

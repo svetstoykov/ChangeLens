@@ -1,8 +1,6 @@
-using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 using ChangeLens.Engine.IntegrationTests.Protocol.Support;
-using ChangeLens.Engine.IntegrationTests.Support;
 using Xunit;
 
 namespace ChangeLens.Engine.IntegrationTests.Protocol;
@@ -19,22 +17,22 @@ public sealed class ComparisonProtocolTests
     [Fact]
     public async Task EngineProcessesComparisonJourneySequentially()
     {
-        var temporaryRoot = CreateTemporaryRoot();
+        var temporaryRoot = ProtocolTestGit.CreateTemporaryRoot();
 
         try
         {
             var repositoryPath = InitializeReadyRepository(temporaryRoot);
-            using var engine = StartEngine();
+            await using var engine = ProtocolTestEngine.Start();
 
             await engine.StandardInput.WriteLineAsync(
                 CreateRequest(
                     "list-first",
                     "comparisons.listTargets",
                     new { path = repositoryPath }));
-            using var list = await ReadResponseAsync(engine);
+            using var list = await engine.ReadResponseAsync();
             AssertResultEnvelope(list.RootElement, "list-first");
             var page = list.RootElement.GetProperty("result");
-            AssertExactProperties(
+            ProtocolResponseAssertions.AssertExactProperties(
                 page,
                 "targets",
                 "suggestedTarget",
@@ -61,10 +59,10 @@ public sealed class ComparisonProtocolTests
                     "prepare-ready",
                     "comparisons.prepare",
                     new { path = repositoryPath, target = "refs/heads/topic" }));
-            using var prepare = await ReadResponseAsync(engine);
+            using var prepare = await engine.ReadResponseAsync();
             AssertResultEnvelope(prepare.RootElement, "prepare-ready");
             var prepared = prepare.RootElement.GetProperty("result");
-            AssertExactProperties(
+            ProtocolResponseAssertions.AssertExactProperties(
                 prepared,
                 "repository",
                 "target",
@@ -94,7 +92,7 @@ public sealed class ComparisonProtocolTests
                         target = "refs/heads/topic",
                         freshnessToken,
                     }));
-            using var freshness = await ReadResponseAsync(engine);
+            using var freshness = await engine.ReadResponseAsync();
             AssertResultEnvelope(freshness.RootElement, "fresh-current");
             Assert.Equal(
                 "current",
@@ -102,9 +100,9 @@ public sealed class ComparisonProtocolTests
 
             await engine.StandardInput.WriteLineAsync(
                 """{"protocolVersion":1,"requestId":"malformed","action":"comparisons.prepare","parameters":{"path":"/repo"}}""");
-            using var malformed = await ReadResponseAsync(engine);
+            using var malformed = await engine.ReadResponseAsync();
             Assert.Equal("malformed", malformed.RootElement.GetProperty("requestId").GetString());
-            Assert.Equal("protocol.invalidRequest", FirstErrorCode(malformed));
+            Assert.Equal("protocol.invalidRequest", ProtocolResponseAssertions.FirstErrorCode(malformed));
 
             await engine.StandardInput.WriteLineAsync(
                 CreateRequest(
@@ -116,8 +114,8 @@ public sealed class ComparisonProtocolTests
                         target = "refs/heads/topic",
                         freshnessToken = "invalid",
                     }));
-            using var recoverable = await ReadResponseAsync(engine);
-            Assert.Equal("comparison.invalidFreshnessToken", FirstErrorCode(recoverable));
+            using var recoverable = await engine.ReadResponseAsync();
+            Assert.Equal("comparison.invalidFreshnessToken", ProtocolResponseAssertions.FirstErrorCode(recoverable));
 
             await engine.StandardInput.WriteLineAsync(
                 CreateRequest(
@@ -125,8 +123,8 @@ public sealed class ComparisonProtocolTests
                     "comparisons.listTargets",
                     new { path = repositoryPath, query = "topic" }));
             engine.StandardInput.Close();
-            using var final = await ReadResponseAsync(engine);
-            await WaitForExitAsync(engine);
+            using var final = await engine.ReadResponseAsync();
+            await engine.WaitForExitAsync();
 
             AssertResultEnvelope(final.RootElement, "list-after-errors");
             Assert.Single(final.RootElement.GetProperty("result").GetProperty("targets").EnumerateArray());
@@ -137,7 +135,7 @@ public sealed class ComparisonProtocolTests
         }
         finally
         {
-            DeleteTemporaryRoot(temporaryRoot);
+            ProtocolTestGit.DeleteTemporaryRoot(temporaryRoot);
         }
     }
 
@@ -147,20 +145,20 @@ public sealed class ComparisonProtocolTests
     [Fact]
     public async Task EngineMapsEmptyAndStaleComparisonStates()
     {
-        var temporaryRoot = CreateTemporaryRoot();
+        var temporaryRoot = ProtocolTestGit.CreateTemporaryRoot();
 
         try
         {
             var repositoryPath = InitializeRepository(temporaryRoot, "empty repository");
-            RunGitChecked(["-C", repositoryPath, "branch", "same"]);
-            using var engine = StartEngine();
+            ProtocolTestGit.Run(["-C", repositoryPath, "branch", "same"]);
+            await using var engine = ProtocolTestEngine.Start();
 
             await engine.StandardInput.WriteLineAsync(
                 CreateRequest(
                     "prepare-empty",
                     "comparisons.prepare",
                     new { path = repositoryPath, target = "refs/heads/same" }));
-            using var preparedResponse = await ReadResponseAsync(engine);
+            using var preparedResponse = await engine.ReadResponseAsync();
             var prepared = preparedResponse.RootElement.GetProperty("result");
             Assert.Equal("empty", prepared.GetProperty("readiness").GetProperty("state").GetString());
             Assert.Equal(0, prepared.GetProperty("changedFileTotal").GetInt32());
@@ -181,8 +179,8 @@ public sealed class ComparisonProtocolTests
                         freshnessToken,
                     }));
             engine.StandardInput.Close();
-            using var freshness = await ReadResponseAsync(engine);
-            await WaitForExitAsync(engine);
+            using var freshness = await engine.ReadResponseAsync();
+            await engine.WaitForExitAsync();
 
             Assert.Equal(
                 "stale",
@@ -191,7 +189,7 @@ public sealed class ComparisonProtocolTests
         }
         finally
         {
-            DeleteTemporaryRoot(temporaryRoot);
+            ProtocolTestGit.DeleteTemporaryRoot(temporaryRoot);
         }
     }
 
@@ -201,28 +199,28 @@ public sealed class ComparisonProtocolTests
     [Fact]
     public async Task EngineMapsConflictsReadiness()
     {
-        var temporaryRoot = CreateTemporaryRoot();
+        var temporaryRoot = ProtocolTestGit.CreateTemporaryRoot();
 
         try
         {
             var repositoryPath = InitializeRepository(temporaryRoot, "conflict repository");
-            RunGitChecked(["-C", repositoryPath, "branch", "conflict-target"]);
-            RunGitChecked(["-C", repositoryPath, "checkout", "--quiet", "conflict-target"]);
+            ProtocolTestGit.Run(["-C", repositoryPath, "branch", "conflict-target"]);
+            ProtocolTestGit.Run(["-C", repositoryPath, "checkout", "--quiet", "conflict-target"]);
             await File.WriteAllTextAsync(
                 Path.Combine(repositoryPath, "fixture.txt"),
                 "target\n",
                 TestContext.Current.CancellationToken);
             CommitAll(repositoryPath, "target change");
-            RunGitChecked(["-C", repositoryPath, "checkout", "--quiet", "main"]);
+            ProtocolTestGit.Run(["-C", repositoryPath, "checkout", "--quiet", "main"]);
             await File.WriteAllTextAsync(
                 Path.Combine(repositoryPath, "fixture.txt"),
                 "current\n",
                 TestContext.Current.CancellationToken);
             CommitAll(repositoryPath, "current change");
-            RunGit(
+            ProtocolTestGit.Run(
                 ["-C", repositoryPath, "merge", "--no-edit", "conflict-target"],
                 expectedExitCode: 1);
-            using var engine = StartEngine();
+            await using var engine = ProtocolTestEngine.Start();
 
             await engine.StandardInput.WriteLineAsync(
                 CreateRequest(
@@ -230,18 +228,18 @@ public sealed class ComparisonProtocolTests
                     "comparisons.prepare",
                     new { path = repositoryPath, target = "refs/heads/conflict-target" }));
             engine.StandardInput.Close();
-            using var response = await ReadResponseAsync(engine);
-            await WaitForExitAsync(engine);
+            using var response = await engine.ReadResponseAsync();
+            await engine.WaitForExitAsync();
 
             var readiness = response.RootElement.GetProperty("result").GetProperty("readiness");
-            AssertExactProperties(readiness, "state", "conflictedFileCount");
+            ProtocolResponseAssertions.AssertExactProperties(readiness, "state", "conflictedFileCount");
             Assert.Equal("conflicts", readiness.GetProperty("state").GetString());
             Assert.Equal(1, readiness.GetProperty("conflictedFileCount").GetInt32());
             Assert.Equal(0, engine.ExitCode);
         }
         finally
         {
-            DeleteTemporaryRoot(temporaryRoot);
+            ProtocolTestGit.DeleteTemporaryRoot(temporaryRoot);
         }
     }
 
@@ -252,7 +250,7 @@ public sealed class ComparisonProtocolTests
     public async Task EngineReturnsStableComparisonValidationCodes()
     {
         var overlongQuery = new string('q', 257);
-        using var engine = StartEngine();
+        await using var engine = ProtocolTestEngine.Start();
         var requests = new[]
         {
             CreateRequest(
@@ -294,11 +292,11 @@ public sealed class ComparisonProtocolTests
 
         foreach (var expectedCode in expectedCodes)
         {
-            using var response = await ReadResponseAsync(engine);
-            Assert.Equal(expectedCode, FirstErrorCode(response));
+            using var response = await engine.ReadResponseAsync();
+            Assert.Equal(expectedCode, ProtocolResponseAssertions.FirstErrorCode(response));
         }
 
-        await WaitForExitAsync(engine);
+        await engine.WaitForExitAsync();
         Assert.Equal(0, engine.ExitCode);
     }
 
@@ -308,23 +306,23 @@ public sealed class ComparisonProtocolTests
     [Fact]
     public async Task EngineReturnsTargetsChangedAfterRepositoryMutation()
     {
-        var temporaryRoot = CreateTemporaryRoot();
+        var temporaryRoot = ProtocolTestGit.CreateTemporaryRoot();
 
         try
         {
             var repositoryPath = InitializeReadyRepository(temporaryRoot);
-            using var engine = StartEngine();
+            await using var engine = ProtocolTestEngine.Start();
 
             await engine.StandardInput.WriteLineAsync(
                 CreateRequest(
                     "targets-before-change",
                     "comparisons.listTargets",
                     new { path = repositoryPath }));
-            using var firstPage = await ReadResponseAsync(engine);
+            using var firstPage = await engine.ReadResponseAsync();
             var result = firstPage.RootElement.GetProperty("result");
             var cursor = result.GetProperty("targets")[0].GetProperty("fullName").GetString()!;
             var token = result.GetProperty("targetSetToken").GetString()!;
-            RunGitChecked(["-C", repositoryPath, "branch", "added-after-page"]);
+            ProtocolTestGit.Run(["-C", repositoryPath, "branch", "added-after-page"]);
 
             await engine.StandardInput.WriteLineAsync(
                 CreateRequest(
@@ -337,15 +335,15 @@ public sealed class ComparisonProtocolTests
                         targetSetToken = token,
                     }));
             engine.StandardInput.Close();
-            using var response = await ReadResponseAsync(engine);
-            await WaitForExitAsync(engine);
+            using var response = await engine.ReadResponseAsync();
+            await engine.WaitForExitAsync();
 
-            Assert.Equal("comparison.targetsChanged", FirstErrorCode(response));
+            Assert.Equal("comparison.targetsChanged", ProtocolResponseAssertions.FirstErrorCode(response));
             Assert.Equal(0, engine.ExitCode);
         }
         finally
         {
-            DeleteTemporaryRoot(temporaryRoot);
+            ProtocolTestGit.DeleteTemporaryRoot(temporaryRoot);
         }
     }
 
@@ -355,17 +353,17 @@ public sealed class ComparisonProtocolTests
     [Fact]
     public async Task EngineReturnsTargetUnavailableWhenRefDisappearsAfterDiscovery()
     {
-        var temporaryRoot = CreateTemporaryRoot();
+        var temporaryRoot = ProtocolTestGit.CreateTemporaryRoot();
 
         try
         {
             var repositoryPath = InitializeRepository(temporaryRoot, "vanishing target repository");
-            RunGitChecked(["-C", repositoryPath, "branch", "vanishing"]);
-            using var engine = StartEngine(
+            ProtocolTestGit.Run(["-C", repositoryPath, "branch", "vanishing"]);
+            await using var engine = ProtocolTestEngine.Start(
                 environment:
                     new Dictionary<string, string?>
                     {
-                        ["ChangeLens__Repositories__GitExecutable"] = GitFixtureExecutablePath,
+                        ["ChangeLens__Repositories__GitExecutable"] = ProtocolTestGit.FixtureExecutablePath,
                         ["CHANGELENS_GIT_FIXTURE_MODE"] = "proxy-delete-target-after-check",
                         ["CHANGELENS_GIT_FIXTURE_REPOSITORY"] = repositoryPath,
                         ["CHANGELENS_GIT_FIXTURE_TARGET"] = "refs/heads/vanishing",
@@ -377,15 +375,15 @@ public sealed class ComparisonProtocolTests
                     "comparisons.prepare",
                     new { path = repositoryPath, target = "refs/heads/vanishing" }));
             engine.StandardInput.Close();
-            using var response = await ReadResponseAsync(engine);
-            await WaitForExitAsync(engine);
+            using var response = await engine.ReadResponseAsync();
+            await engine.WaitForExitAsync();
 
-            Assert.Equal("comparison.targetUnavailable", FirstErrorCode(response));
+            Assert.Equal("comparison.targetUnavailable", ProtocolResponseAssertions.FirstErrorCode(response));
             Assert.Equal(0, engine.ExitCode);
         }
         finally
         {
-            DeleteTemporaryRoot(temporaryRoot);
+            ProtocolTestGit.DeleteTemporaryRoot(temporaryRoot);
         }
     }
 
@@ -395,18 +393,18 @@ public sealed class ComparisonProtocolTests
     [Fact]
     public async Task EngineReturnsUnrelatedHistoryForIndependentRoot()
     {
-        var temporaryRoot = CreateTemporaryRoot();
+        var temporaryRoot = ProtocolTestGit.CreateTemporaryRoot();
 
         try
         {
             var repositoryPath = InitializeRepository(temporaryRoot, "unrelated repository");
-            var tree = RunGitChecked(
+            var tree = ProtocolTestGit.Run(
                 ["-C", repositoryPath, "rev-parse", "HEAD^{tree}"]).Trim();
-            var unrelated = RunGitChecked(
+            var unrelated = ProtocolTestGit.Run(
                 ["-C", repositoryPath, "commit-tree", tree, "-m", "unrelated root"]).Trim();
-            RunGitChecked(
+            ProtocolTestGit.Run(
                 ["-C", repositoryPath, "update-ref", "refs/heads/unrelated", unrelated]);
-            using var engine = StartEngine();
+            await using var engine = ProtocolTestEngine.Start();
 
             await engine.StandardInput.WriteLineAsync(
                 CreateRequest(
@@ -414,15 +412,15 @@ public sealed class ComparisonProtocolTests
                     "comparisons.prepare",
                     new { path = repositoryPath, target = "refs/heads/unrelated" }));
             engine.StandardInput.Close();
-            using var response = await ReadResponseAsync(engine);
-            await WaitForExitAsync(engine);
+            using var response = await engine.ReadResponseAsync();
+            await engine.WaitForExitAsync();
 
-            Assert.Equal("comparison.unrelatedHistory", FirstErrorCode(response));
+            Assert.Equal("comparison.unrelatedHistory", ProtocolResponseAssertions.FirstErrorCode(response));
             Assert.Equal(0, engine.ExitCode);
         }
         finally
         {
-            DeleteTemporaryRoot(temporaryRoot);
+            ProtocolTestGit.DeleteTemporaryRoot(temporaryRoot);
         }
     }
 
@@ -432,19 +430,19 @@ public sealed class ComparisonProtocolTests
     [Fact]
     public async Task EngineReturnsAmbiguousBaseForCrissCrossHistory()
     {
-        var temporaryRoot = CreateTemporaryRoot();
+        var temporaryRoot = ProtocolTestGit.CreateTemporaryRoot();
 
         try
         {
             var repositoryPath = InitializeRepository(temporaryRoot, "ambiguous repository");
-            var root = RunGitChecked(["-C", repositoryPath, "rev-parse", "HEAD"]).Trim();
-            var tree = RunGitChecked(
+            var root = ProtocolTestGit.Run(["-C", repositoryPath, "rev-parse", "HEAD"]).Trim();
+            var tree = ProtocolTestGit.Run(
                 ["-C", repositoryPath, "rev-parse", "HEAD^{tree}"]).Trim();
-            var firstLeft = RunGitChecked(
+            var firstLeft = ProtocolTestGit.Run(
                 ["-C", repositoryPath, "commit-tree", tree, "-p", root, "-m", "first left"]).Trim();
-            var firstRight = RunGitChecked(
+            var firstRight = ProtocolTestGit.Run(
                 ["-C", repositoryPath, "commit-tree", tree, "-p", root, "-m", "first right"]).Trim();
-            var current = RunGitChecked(
+            var current = ProtocolTestGit.Run(
                 [
                     "-C",
                     repositoryPath,
@@ -457,7 +455,7 @@ public sealed class ComparisonProtocolTests
                     "-m",
                     "current merge",
                 ]).Trim();
-            var target = RunGitChecked(
+            var target = ProtocolTestGit.Run(
                 [
                     "-C",
                     repositoryPath,
@@ -470,10 +468,10 @@ public sealed class ComparisonProtocolTests
                     "-m",
                     "target merge",
                 ]).Trim();
-            RunGitChecked(["-C", repositoryPath, "update-ref", "refs/heads/main", current]);
-            RunGitChecked(["-C", repositoryPath, "update-ref", "refs/heads/ambiguous", target]);
-            RunGitChecked(["-C", repositoryPath, "reset", "--hard", "--quiet", "main"]);
-            using var engine = StartEngine();
+            ProtocolTestGit.Run(["-C", repositoryPath, "update-ref", "refs/heads/main", current]);
+            ProtocolTestGit.Run(["-C", repositoryPath, "update-ref", "refs/heads/ambiguous", target]);
+            ProtocolTestGit.Run(["-C", repositoryPath, "reset", "--hard", "--quiet", "main"]);
+            await using var engine = ProtocolTestEngine.Start();
 
             await engine.StandardInput.WriteLineAsync(
                 CreateRequest(
@@ -481,15 +479,15 @@ public sealed class ComparisonProtocolTests
                     "comparisons.prepare",
                     new { path = repositoryPath, target = "refs/heads/ambiguous" }));
             engine.StandardInput.Close();
-            using var response = await ReadResponseAsync(engine);
-            await WaitForExitAsync(engine);
+            using var response = await engine.ReadResponseAsync();
+            await engine.WaitForExitAsync();
 
-            Assert.Equal("comparison.ambiguousBase", FirstErrorCode(response));
+            Assert.Equal("comparison.ambiguousBase", ProtocolResponseAssertions.FirstErrorCode(response));
             Assert.Equal(0, engine.ExitCode);
         }
         finally
         {
-            DeleteTemporaryRoot(temporaryRoot);
+            ProtocolTestGit.DeleteTemporaryRoot(temporaryRoot);
         }
     }
 
@@ -499,19 +497,19 @@ public sealed class ComparisonProtocolTests
     [Fact]
     public async Task EngineReturnsChangedDuringPreparationForMidActionMutation()
     {
-        var temporaryRoot = CreateTemporaryRoot();
+        var temporaryRoot = ProtocolTestGit.CreateTemporaryRoot();
 
         try
         {
             var repositoryPath = InitializeRepository(temporaryRoot, "changing repository");
-            RunGitChecked(["-C", repositoryPath, "branch", "same"]);
+            ProtocolTestGit.Run(["-C", repositoryPath, "branch", "same"]);
             var stateFile = Path.Combine(temporaryRoot, "status-count.txt");
             var mutationFile = Path.Combine(repositoryPath, "changed-during-preparation.txt");
-            using var engine = StartEngine(
+            await using var engine = ProtocolTestEngine.Start(
                 environment:
                     new Dictionary<string, string?>
                     {
-                        ["ChangeLens__Repositories__GitExecutable"] = GitFixtureExecutablePath,
+                        ["ChangeLens__Repositories__GitExecutable"] = ProtocolTestGit.FixtureExecutablePath,
                         ["CHANGELENS_GIT_FIXTURE_MODE"] = "proxy-change-on-second-status",
                         ["CHANGELENS_GIT_FIXTURE_STATE_FILE"] = stateFile,
                         ["CHANGELENS_GIT_FIXTURE_MUTATION_FILE"] = mutationFile,
@@ -523,16 +521,16 @@ public sealed class ComparisonProtocolTests
                     "comparisons.prepare",
                     new { path = repositoryPath, target = "refs/heads/same" }));
             engine.StandardInput.Close();
-            using var response = await ReadResponseAsync(engine);
-            await WaitForExitAsync(engine);
+            using var response = await engine.ReadResponseAsync();
+            await engine.WaitForExitAsync();
 
-            Assert.Equal("comparison.changedDuringPreparation", FirstErrorCode(response));
+            Assert.Equal("comparison.changedDuringPreparation", ProtocolResponseAssertions.FirstErrorCode(response));
             Assert.True(File.Exists(mutationFile));
             Assert.Equal(0, engine.ExitCode);
         }
         finally
         {
-            DeleteTemporaryRoot(temporaryRoot);
+            ProtocolTestGit.DeleteTemporaryRoot(temporaryRoot);
         }
     }
 
@@ -549,17 +547,17 @@ public sealed class ComparisonProtocolTests
         string fixtureMode,
         string expectedCode)
     {
-        var temporaryRoot = CreateTemporaryRoot();
+        var temporaryRoot = ProtocolTestGit.CreateTemporaryRoot();
 
         try
         {
             var selectedPath = Directory.CreateDirectory(
                 Path.Combine(temporaryRoot, "selected")).FullName;
-            using var engine = StartEngine(
+            await using var engine = ProtocolTestEngine.Start(
                 environment:
                     new Dictionary<string, string?>
                     {
-                        ["ChangeLens__Repositories__GitExecutable"] = GitFixtureExecutablePath,
+                        ["ChangeLens__Repositories__GitExecutable"] = ProtocolTestGit.FixtureExecutablePath,
                         ["CHANGELENS_GIT_FIXTURE_MODE"] = fixtureMode,
                     });
 
@@ -569,15 +567,15 @@ public sealed class ComparisonProtocolTests
                     "comparisons.listTargets",
                     new { path = selectedPath }));
             engine.StandardInput.Close();
-            using var response = await ReadResponseAsync(engine);
-            await WaitForExitAsync(engine);
+            using var response = await engine.ReadResponseAsync();
+            await engine.WaitForExitAsync();
 
-            Assert.Equal(expectedCode, FirstErrorCode(response));
+            Assert.Equal(expectedCode, ProtocolResponseAssertions.FirstErrorCode(response));
             Assert.Equal(0, engine.ExitCode);
         }
         finally
         {
-            DeleteTemporaryRoot(temporaryRoot);
+            ProtocolTestGit.DeleteTemporaryRoot(temporaryRoot);
         }
     }
 
@@ -587,7 +585,7 @@ public sealed class ComparisonProtocolTests
     [Fact]
     public async Task EngineLogsComparisonOutcomeWithoutSensitiveContextOrStdoutPollution()
     {
-        var temporaryRoot = CreateTemporaryRoot();
+        var temporaryRoot = ProtocolTestGit.CreateTemporaryRoot();
         var logDirectory = Path.Combine(temporaryRoot, "logs");
         const string sensitivePath = "/sensitive/comparison/path";
         const string sensitiveQuery = "sensitive-query";
@@ -597,7 +595,7 @@ public sealed class ComparisonProtocolTests
 
         try
         {
-            using var engine = StartEngine(logDirectory, redirectStandardError: true);
+            await using var engine = ProtocolTestEngine.Start(logDirectory, redirectStandardError: true);
             var listRequest = CreateRequest(
                 "comparison-list-log-request",
                 "comparisons.listTargets",
@@ -619,9 +617,9 @@ public sealed class ComparisonProtocolTests
             await engine.StandardInput.WriteLineAsync(listRequest);
             await engine.StandardInput.WriteLineAsync(freshnessRequest);
             engine.StandardInput.Close();
-            var listResponseLine = await ReadResponseLineAsync(engine);
-            var freshnessResponseLine = await ReadResponseLineAsync(engine);
-            await WaitForExitAsync(engine);
+            var listResponseLine = await engine.ReadResponseLineAsync();
+            var freshnessResponseLine = await engine.ReadResponseLineAsync();
+            await engine.WaitForExitAsync();
             var remainingOutput = await engine.StandardOutput.ReadToEndAsync(
                 TestContext.Current.CancellationToken);
             var standardError = await engine.StandardError.ReadToEndAsync(
@@ -657,24 +655,17 @@ public sealed class ComparisonProtocolTests
         }
         finally
         {
-            DeleteTemporaryRoot(temporaryRoot);
+            ProtocolTestGit.DeleteTemporaryRoot(temporaryRoot);
         }
     }
-
-    private static string GitFixtureExecutablePath =>
-        Path.Combine(
-            AppContext.BaseDirectory,
-            OperatingSystem.IsWindows()
-                ? "ChangeLens.GitProcessFixture.exe"
-                : "ChangeLens.GitProcessFixture");
 
     private static string InitializeReadyRepository(string temporaryRoot)
     {
         var repositoryPath = InitializeRepository(temporaryRoot, "ready repository");
-        RunGitChecked(["-C", repositoryPath, "branch", "topic"]);
-        RunGitChecked(
+        ProtocolTestGit.Run(["-C", repositoryPath, "branch", "topic"]);
+        ProtocolTestGit.Run(
             ["-C", repositoryPath, "update-ref", "refs/remotes/origin/main", "HEAD"]);
-        RunGitChecked(
+        ProtocolTestGit.Run(
             [
                 "-C",
                 repositoryPath,
@@ -682,8 +673,8 @@ public sealed class ComparisonProtocolTests
                 "refs/remotes/origin/HEAD",
                 "refs/remotes/origin/main",
             ]);
-        RunGitChecked(["-C", repositoryPath, "config", "branch.main.remote", "origin"]);
-        RunGitChecked(["-C", repositoryPath, "config", "branch.main.merge", "refs/heads/main"]);
+        ProtocolTestGit.Run(["-C", repositoryPath, "config", "branch.main.remote", "origin"]);
+        ProtocolTestGit.Run(["-C", repositoryPath, "config", "branch.main.merge", "refs/heads/main"]);
         File.WriteAllText(Path.Combine(repositoryPath, "main.txt"), "current work\n");
         CommitAll(repositoryPath, "current work");
         return repositoryPath;
@@ -692,14 +683,14 @@ public sealed class ComparisonProtocolTests
     private static string InitializeRepository(string temporaryRoot, string directoryName)
     {
         var repositoryPath = Path.Combine(temporaryRoot, directoryName);
-        RunGitChecked(["init", "--initial-branch=main", repositoryPath]);
-        RunGitChecked(["-C", repositoryPath, "config", "user.name", "ChangeLens Test"]);
-        RunGitChecked(
+        ProtocolTestGit.Run(["init", "--initial-branch=main", repositoryPath]);
+        ProtocolTestGit.Run(["-C", repositoryPath, "config", "user.name", "ChangeLens Test"]);
+        ProtocolTestGit.Run(
             ["-C", repositoryPath, "config", "user.email", "changelens@example.invalid"]);
-        RunGitChecked(["-C", repositoryPath, "config", "commit.gpgSign", "false"]);
+        ProtocolTestGit.Run(["-C", repositoryPath, "config", "commit.gpgSign", "false"]);
         var hooksPath = Directory.CreateDirectory(
             Path.Combine(repositoryPath, ".change-lens-empty-hooks")).FullName;
-        RunGitChecked(["-C", repositoryPath, "config", "core.hooksPath", hooksPath]);
+        ProtocolTestGit.Run(["-C", repositoryPath, "config", "core.hooksPath", hooksPath]);
         File.WriteAllText(Path.Combine(repositoryPath, "fixture.txt"), "baseline\n");
         CommitAll(repositoryPath, "initial fixture");
         return repositoryPath;
@@ -707,8 +698,8 @@ public sealed class ComparisonProtocolTests
 
     private static void CommitAll(string repositoryPath, string message)
     {
-        RunGitChecked(["-C", repositoryPath, "add", "--all"]);
-        RunGitChecked(
+        ProtocolTestGit.Run(["-C", repositoryPath, "add", "--all"]);
+        ProtocolTestGit.Run(
             [
                 "-C",
                 repositoryPath,
@@ -732,19 +723,10 @@ public sealed class ComparisonProtocolTests
 
     private static void AssertResultEnvelope(JsonElement root, string requestId)
     {
-        AssertExactProperties(root, "protocolVersion", "type", "requestId", "result");
+        ProtocolResponseAssertions.AssertExactProperties(root, "protocolVersion", "type", "requestId", "result");
         Assert.Equal(1, root.GetProperty("protocolVersion").GetInt32());
         Assert.Equal("result", root.GetProperty("type").GetString());
         Assert.Equal(requestId, root.GetProperty("requestId").GetString());
-    }
-
-    private static void AssertExactProperties(JsonElement element, params string[] expectedNames)
-    {
-        var actualNames = element.EnumerateObject()
-            .Select(property => property.Name)
-            .Order(StringComparer.Ordinal)
-            .ToArray();
-        Assert.Equal(expectedNames.Order(StringComparer.Ordinal), actualNames);
     }
 
     /// <summary>
@@ -789,140 +771,5 @@ public sealed class ComparisonProtocolTests
         {
             Assert.DoesNotContain(value, log, StringComparison.Ordinal);
         }
-    }
-
-    private static string FirstErrorCode(JsonDocument response) =>
-        response.RootElement.GetProperty("errors")[0].GetProperty("code").GetString()!;
-
-    private static string CreateTemporaryRoot()
-    {
-        var path = Path.Combine(
-            Path.GetTempPath(),
-            "ChangeLens.Engine.IntegrationTests",
-            Guid.NewGuid().ToString("N"));
-        return Directory.CreateDirectory(path).FullName;
-    }
-
-    private static string RunGitChecked(IReadOnlyList<string> arguments) =>
-        RunGit(arguments, expectedExitCode: 0);
-
-    private static string RunGit(IReadOnlyList<string> arguments, int expectedExitCode)
-    {
-        var startInfo = new ProcessStartInfo("git")
-        {
-            CreateNoWindow = true,
-            RedirectStandardError = true,
-            RedirectStandardOutput = true,
-            UseShellExecute = false,
-        };
-
-        foreach (var argument in arguments)
-        {
-            startInfo.ArgumentList.Add(argument);
-        }
-
-        startInfo.Environment["GIT_OPTIONAL_LOCKS"] = "0";
-        startInfo.Environment["GIT_TERMINAL_PROMPT"] = "0";
-        startInfo.Environment["GCM_INTERACTIVE"] = "Never";
-        startInfo.Environment["GIT_PAGER"] = "cat";
-        startInfo.Environment["PAGER"] = "cat";
-        startInfo.Environment["LC_ALL"] = "C";
-        startInfo.Environment["LANG"] = "C";
-
-        using var process = Process.Start(startInfo)
-            ?? throw new InvalidOperationException("The controlled Git process could not be started.");
-        var standardOutputTask = process.StandardOutput.ReadToEndAsync();
-        var standardErrorTask = process.StandardError.ReadToEndAsync();
-
-        if (!process.WaitForExit((int)TimeSpan.FromSeconds(15).TotalMilliseconds))
-        {
-            process.Kill(entireProcessTree: true);
-            process.WaitForExit();
-            throw new TimeoutException("The controlled Git process exceeded its allowed time.");
-        }
-
-        var standardOutput = standardOutputTask.GetAwaiter().GetResult();
-        var standardError = standardErrorTask.GetAwaiter().GetResult();
-        if (process.ExitCode != expectedExitCode)
-        {
-            throw new InvalidOperationException(
-                string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"Controlled Git exited with {process.ExitCode}: {standardError}"));
-        }
-
-        return standardOutput;
-    }
-
-    private static void DeleteTemporaryRoot(string path)
-    {
-        if (Directory.Exists(path))
-        {
-            Directory.Delete(path, recursive: true);
-        }
-    }
-
-    private static async Task<JsonDocument> ReadResponseAsync(Process engine) =>
-        JsonDocument.Parse(await ReadResponseLineAsync(engine));
-
-    private static async Task<string> ReadResponseLineAsync(Process engine)
-    {
-        var responseLine = await engine.StandardOutput
-            .ReadLineAsync(TestContext.Current.CancellationToken)
-            .AsTask()
-            .WaitAsync(TimeSpan.FromSeconds(35), TestContext.Current.CancellationToken);
-
-        Assert.False(string.IsNullOrWhiteSpace(responseLine));
-        return responseLine;
-    }
-
-    private static Task WaitForExitAsync(Process engine) =>
-        engine.WaitForExitAsync(TestContext.Current.CancellationToken)
-            .WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
-
-    private static Process StartEngine(
-        string? logDirectory = null,
-        bool redirectStandardError = false,
-        IReadOnlyDictionary<string, string?>? environment = null)
-    {
-        var engineProject = Path.Combine(
-            RepositoryPaths.Root,
-            "src",
-            "engine",
-            "ChangeLens.Engine",
-            "ChangeLens.Engine.csproj");
-        var startInfo = new ProcessStartInfo("dotnet")
-        {
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = redirectStandardError,
-            UseShellExecute = false,
-        };
-        startInfo.Environment["ChangeLens__LocalState__Directory"] = Path.Combine(
-            Path.GetTempPath(),
-            "ChangeLens.Engine.IntegrationTests",
-            Guid.NewGuid().ToString("N"));
-
-        if (logDirectory is not null)
-        {
-            startInfo.Environment["ChangeLens__Logging__FileDirectory"] = logDirectory;
-            startInfo.Environment["Serilog__MinimumLevel__Default"] = "Debug";
-        }
-
-        if (environment is not null)
-        {
-            foreach (var (name, value) in environment)
-            {
-                startInfo.Environment[name] = value;
-            }
-        }
-
-        startInfo.ArgumentList.Add("run");
-        startInfo.ArgumentList.Add("--no-build");
-        startInfo.ArgumentList.Add("--project");
-        startInfo.ArgumentList.Add(engineProject);
-
-        return Process.Start(startInfo)
-            ?? throw new InvalidOperationException("The ChangeLens engine process could not be started.");
     }
 }

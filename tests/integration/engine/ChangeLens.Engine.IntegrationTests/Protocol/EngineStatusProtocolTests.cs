@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text.Json;
 using ChangeLens.Engine.IntegrationTests.Protocol.Support;
 using ChangeLens.Engine.IntegrationTests.Support;
@@ -27,10 +26,10 @@ public sealed class EngineStatusProtocolTests
             await File.ReadAllTextAsync(
                 FixturePath("engine-check-status.result.json"),
                 TestContext.Current.CancellationToken));
-        using var engine = StartEngine();
+        await using var engine = ProtocolTestEngine.Start();
 
         await engine.StandardInput.WriteLineAsync(JsonSerializer.Serialize(request.RootElement));
-        using var actual = await ReadResponseAsync(engine);
+        using var actual = await engine.ReadResponseAsync();
 
         Assert.True(JsonElement.DeepEquals(expected.RootElement, actual.RootElement));
     }
@@ -42,11 +41,11 @@ public sealed class EngineStatusProtocolTests
     [Fact]
     public async Task EngineExitsSuccessfullyWhenStandardInputCloses()
     {
-        using var engine = StartEngine();
+        await using var engine = ProtocolTestEngine.Start();
 
         engine.StandardInput.Close();
 
-        await WaitForExitAsync(engine);
+        await engine.WaitForExitAsync();
         Assert.Equal(0, engine.ExitCode);
     }
 
@@ -67,13 +66,13 @@ public sealed class EngineStatusProtocolTests
 
         try
         {
-            using var engine = StartEngine(
+            await using var engine = ProtocolTestEngine.Start(
                 environment: new Dictionary<string, string?>
                 {
                     ["ChangeLens__LocalState__Directory"] = blockingFilePath,
                 });
 
-            await WaitForExitAsync(engine);
+            await engine.WaitForExitAsync();
 
             Assert.Equal(1, engine.ExitCode);
             Assert.Equal(
@@ -102,13 +101,13 @@ public sealed class EngineStatusProtocolTests
 
         try
         {
-            using var engine = StartEngine(logDirectory, redirectStandardError: true);
+            await using var engine = ProtocolTestEngine.Start(logDirectory, redirectStandardError: true);
 
             await engine.StandardInput.WriteLineAsync(request);
             engine.StandardInput.Close();
 
-            var responseLine = await ReadResponseLineAsync(engine);
-            await WaitForExitAsync(engine);
+            var responseLine = await engine.ReadResponseLineAsync();
+            await engine.WaitForExitAsync();
             var remainingOutput = await engine.StandardOutput.ReadToEndAsync(
                 TestContext.Current.CancellationToken);
             var standardError = await engine.StandardError.ReadToEndAsync(
@@ -140,11 +139,11 @@ public sealed class EngineStatusProtocolTests
             await File.ReadAllTextAsync(
                 FixturePath("uncorrelated-error.response.json"),
                 TestContext.Current.CancellationToken));
-        using var engine = StartEngine();
+        await using var engine = ProtocolTestEngine.Start();
 
         await engine.StandardInput.WriteLineAsync(
             """{"protocolVersion":"1","requestId":"desktop-43","action":"engine.checkStatus"}""");
-        using var actual = await ReadResponseAsync(engine);
+        using var actual = await engine.ReadResponseAsync();
 
         Assert.True(JsonElement.DeepEquals(expected.RootElement, actual.RootElement));
     }
@@ -226,10 +225,10 @@ public sealed class EngineStatusProtocolTests
         string expectedType,
         string expectedCode)
     {
-        using var engine = StartEngine();
+        await using var engine = ProtocolTestEngine.Start();
 
         await engine.StandardInput.WriteLineAsync(request);
-        using var response = await ReadResponseAsync(engine);
+        using var response = await engine.ReadResponseAsync();
 
         var root = response.RootElement;
         Assert.Equal(1, root.GetProperty("protocolVersion").GetInt32());
@@ -250,11 +249,11 @@ public sealed class EngineStatusProtocolTests
     [InlineData("{}")]
     public async Task EngineProcessesStatusWithIgnoredParameters(string parametersJson)
     {
-        using var engine = StartEngine();
+        await using var engine = ProtocolTestEngine.Start();
 
         await engine.StandardInput.WriteLineAsync(
             $"{{\"protocolVersion\":1,\"requestId\":\"id\",\"action\":\"engine.checkStatus\",\"parameters\":{parametersJson}}}");
-        using var response = await ReadResponseAsync(engine);
+        using var response = await engine.ReadResponseAsync();
 
         var root = response.RootElement;
         Assert.Equal(1, root.GetProperty("protocolVersion").GetInt32());
@@ -270,18 +269,18 @@ public sealed class EngineStatusProtocolTests
     [Fact]
     public async Task EngineProcessesValidActionAfterRejectedInput()
     {
-        using var engine = StartEngine();
+        await using var engine = ProtocolTestEngine.Start();
 
         await engine.StandardInput.WriteLineAsync("not-json");
         await engine.StandardInput.WriteLineAsync(
             """{"protocolVersion":1,"requestId":"request-valid","action":"engine.checkStatus"}""");
         engine.StandardInput.Close();
 
-        using var first = await ReadResponseAsync(engine);
-        using var second = await ReadResponseAsync(engine);
-        await WaitForExitAsync(engine);
+        using var first = await engine.ReadResponseAsync();
+        using var second = await engine.ReadResponseAsync();
+        await engine.WaitForExitAsync();
 
-        Assert.Equal("protocol.invalidJson", FirstErrorCode(first));
+        Assert.Equal("protocol.invalidJson", ProtocolResponseAssertions.FirstErrorCode(first));
         Assert.Equal("request-valid", second.RootElement.GetProperty("requestId").GetString());
         Assert.Equal(JsonValueKind.Null, second.RootElement.GetProperty("result").ValueKind);
         Assert.Equal(0, engine.ExitCode);
@@ -294,7 +293,7 @@ public sealed class EngineStatusProtocolTests
     [Fact]
     public async Task EngineProcessesMultipleSequentialActions()
     {
-        using var engine = StartEngine();
+        await using var engine = ProtocolTestEngine.Start();
 
         await engine.StandardInput.WriteLineAsync(
             """{"protocolVersion":1,"requestId":"request-1","action":"engine.checkStatus"}""");
@@ -302,9 +301,9 @@ public sealed class EngineStatusProtocolTests
             """{"protocolVersion":1,"requestId":"request-2","action":"engine.checkStatus"}""");
         engine.StandardInput.Close();
 
-        using var first = await ReadResponseAsync(engine);
-        using var second = await ReadResponseAsync(engine);
-        await WaitForExitAsync(engine);
+        using var first = await engine.ReadResponseAsync();
+        using var second = await engine.ReadResponseAsync();
+        await engine.WaitForExitAsync();
 
         Assert.Equal("request-1", first.RootElement.GetProperty("requestId").GetString());
         Assert.Equal("request-2", second.RootElement.GetProperty("requestId").GetString());
@@ -325,73 +324,6 @@ public sealed class EngineStatusProtocolTests
         Assert.DoesNotContain(response, log, StringComparison.Ordinal);
     }
 
-    private static string FirstErrorCode(JsonDocument response) =>
-        response.RootElement.GetProperty("errors")[0].GetProperty("code").GetString()!;
-
     private static string FixturePath(string fileName) =>
         Path.Combine(RepositoryPaths.EngineProtocolV1, "fixtures", fileName);
-
-    private static async Task<JsonDocument> ReadResponseAsync(Process engine) =>
-        JsonDocument.Parse(await ReadResponseLineAsync(engine));
-
-    private static async Task<string> ReadResponseLineAsync(Process engine)
-    {
-        var responseLine = await engine.StandardOutput
-            .ReadLineAsync(TestContext.Current.CancellationToken)
-            .AsTask()
-            .WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
-
-        Assert.False(string.IsNullOrWhiteSpace(responseLine));
-        return responseLine;
-    }
-
-    private static Task WaitForExitAsync(Process engine) =>
-        engine.WaitForExitAsync(TestContext.Current.CancellationToken)
-            .WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
-
-    private static Process StartEngine(
-        string? logDirectory = null,
-        bool redirectStandardError = false,
-        IReadOnlyDictionary<string, string?>? environment = null)
-    {
-        var engineProject = Path.Combine(
-            RepositoryPaths.Root,
-            "src",
-            "engine",
-            "ChangeLens.Engine",
-            "ChangeLens.Engine.csproj");
-        var startInfo = new ProcessStartInfo("dotnet")
-        {
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = redirectStandardError,
-            UseShellExecute = false,
-        };
-        startInfo.Environment["ChangeLens__LocalState__Directory"] = Path.Combine(
-            Path.GetTempPath(),
-            "ChangeLens.Engine.IntegrationTests",
-            Guid.NewGuid().ToString("N"));
-
-        if (logDirectory is not null)
-        {
-            startInfo.Environment["ChangeLens__Logging__FileDirectory"] = logDirectory;
-            startInfo.Environment["Serilog__MinimumLevel__Default"] = "Debug";
-        }
-
-        if (environment is not null)
-        {
-            foreach (var (name, value) in environment)
-            {
-                startInfo.Environment[name] = value;
-            }
-        }
-
-        startInfo.ArgumentList.Add("run");
-        startInfo.ArgumentList.Add("--no-build");
-        startInfo.ArgumentList.Add("--project");
-        startInfo.ArgumentList.Add(engineProject);
-
-        return Process.Start(startInfo)
-            ?? throw new InvalidOperationException("The ChangeLens engine process could not be started.");
-    }
 }

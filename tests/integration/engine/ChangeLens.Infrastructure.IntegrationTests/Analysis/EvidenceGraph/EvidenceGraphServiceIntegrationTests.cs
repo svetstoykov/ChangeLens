@@ -311,6 +311,31 @@ public sealed class EvidenceGraphServiceIntegrationTests
     }
 
     /// <summary>
+    ///     Asynchronously counts a changed file over the configured blob bound as skipped content without failing the build.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task BuildAsync_OversizedChangedFileIsCountedAndDoesNotFail()
+    {
+        using var repository = new TemporaryGitRepository();
+        repository.CommitFile("payload.txt", "short\n", "seed payload");
+        var mergeBase = repository.Revision;
+
+        repository.CommitFile("payload.txt", new string('x', 256) + "\n", "grow payload");
+        var head = repository.Revision;
+        var entry = SnapshotManifestEntryFixtures.CreateEntry(
+            repository, mergeBase, head, "payload.txt", "payload.txt", SnapshotChangeCategory.Modified);
+
+        var result = await EvidenceGraphHarness.BuildAsync(
+            repository, mergeBase, head, [entry], readerOptions: new FrozenGitTreeReaderOptions { MaximumBlobBytes = 64 });
+
+        Assert.True(result.IsSuccess);
+        var graph = Assert.IsType<EvidenceGraphModel>(result.Data);
+        Assert.True(graph.Diagnostics.SkipReasons.TryGetValue("larger than the configured blob bound", out var count));
+        Assert.True(count >= 1);
+    }
+
+    /// <summary>
     ///     Asynchronously anchors a shared-identifier edge on the quoted identifier line even when a same-named
     ///     path stem appears more frequently in the changed file's anatomy keys.
     /// </summary>

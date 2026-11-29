@@ -21,6 +21,7 @@ internal static class ClaimVerdictApplier
     /// <param name="reply">The parsed checker reply.</param>
     /// <param name="binder">The binder used to screen corrections and resolve focus.</param>
     /// <returns>The checked model and deterministic summary.</returns>
+    /// <exception cref="ArgumentNullException">A reference argument is <see langword="null" />.</exception>
     internal static ClaimCheckingOutcome Apply(
         MentalModel model,
         IReadOnlyList<CheckerClaim> claims,
@@ -394,5 +395,4 @@ internal static class ClaimVerdictApplier
 
         return count;
     }
-
 }

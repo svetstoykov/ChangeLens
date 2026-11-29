@@ -8,10 +8,11 @@ namespace ChangeLens.Core.Analysis.Shared.Helpers;
 internal static class RelationshipKindGuidance
 {
     /// <summary>
-    ///     Appends one line per relationship kind with its meaning, where A is the `from` participant and B the `to`.
+    ///     Appends one line per relationship kind with its meaning, where A is the <c>from</c> participant and B the <c>to</c>.
     /// </summary>
     /// <param name="builder">The prompt builder to append to. Cannot be <see langword="null" />.</param>
     /// <param name="relationshipKinds">The closed relationship kinds, in prompt order. Cannot be <see langword="null" />.</param>
+    /// <exception cref="ArgumentNullException">A reference argument is <see langword="null" />.</exception>
     internal static void Append(StringBuilder builder, IReadOnlyList<string> relationshipKinds)
     {
         ArgumentNullException.ThrowIfNull(builder);

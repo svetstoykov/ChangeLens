@@ -1,9 +1,8 @@
 using ChangeLens.Core.Analysis.ChangeAnatomy.Models;
-using ChangeLens.Core.Analysis.EvidenceBinder.Constants;
 using ChangeLens.Core.Analysis.EvidenceBinder.Models;
-using ChangeLens.Core.Analysis.EvidenceGraph.Models;
 using ChangeLens.Core.Analysis.Shared.Constants;
 using ChangeLens.Core.Analysis.Snapshots.Models;
+using ChangeLens.Engine.IntegrationTests.Analysis.EvidenceBinder.Support;
 using EvidenceBinderModel = ChangeLens.Core.Analysis.EvidenceBinder.Models.EvidenceBinder;
 
 namespace ChangeLens.Engine.IntegrationTests.Analysis.FindingValidation.Support;
@@ -20,27 +19,7 @@ internal static class FindingValidationFixtureBinderBuilder
     /// <returns>A binder containing only controlled fixture data.</returns>
     internal static EvidenceBinderModel Create(params BinderEvidence[] evidence)
     {
-        var contract = new BinderContract(
-            CuratorContractConstants.RelationshipKinds,
-            CuratorContractConstants.TrackShapes,
-            new CuratorLimits(8, 8, 8, 8, 200, CuratorContractConstants.IdFormat));
-        return new EvidenceBinderModel(
-            new BinderComparison(
-                Guid.Empty,
-                "target",
-                "target-revision",
-                "head-revision",
-                "merge-base",
-                0,
-                new ExcludedUncommittedCounts(0, 0, 0, 0, 0)),
-            null,
-            [],
-            evidence,
-            [],
-            new BinderOrientation([]),
-            contract,
-            [],
-            new BinderDiagnostics(0, 0, 0, 0, false, [], evidence.Length, 0, 0, 0, 0, 0, 0, []));
+        return FixtureBinderBuilder.Create(evidence, []);
     }
 
     /// <summary>

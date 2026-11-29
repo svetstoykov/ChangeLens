@@ -1,6 +1,7 @@
 namespace ChangeLens.Core.Analysis.Publication.Models;
 
-/// <summary>Represents one published finding. Its citations are addressed by claim id <c>finding:{Id}</c>.</summary>
+/// <summary>Represents one published finding.</summary>
+/// <remarks>Its citations are addressed by claim id <c>finding:{Id}</c>.</remarks>
 /// <param name="Id">The finding identifier.</param>
 /// <param name="Severity">The finding severity.</param>
 /// <param name="Title">The short defect statement.</param>

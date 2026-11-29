@@ -1,9 +1,8 @@
 using ChangeLens.Core.Analysis.ChangeAnatomy.Models;
-using ChangeLens.Core.Analysis.EvidenceBinder.Constants;
 using ChangeLens.Core.Analysis.EvidenceBinder.Models;
 using ChangeLens.Core.Analysis.EvidenceGraph.Models;
-using ChangeLens.Core.Analysis.Shared.Constants;
 using ChangeLens.Core.Analysis.Snapshots.Models;
+using ChangeLens.Engine.IntegrationTests.Analysis.EvidenceBinder.Support;
 using EvidenceBinderModel = ChangeLens.Core.Analysis.EvidenceBinder.Models.EvidenceBinder;
 
 namespace ChangeLens.Engine.IntegrationTests.Analysis.DraftValidation.Support;
@@ -48,27 +47,6 @@ internal static class DraftValidationFixtureBinderBuilder
             MatchEdgeAnchor.Quoted,
             MatchEdgeAnchor.Quoted,
             1)).ToArray();
-        var contractLimits = limits ?? new CuratorLimits(8, 8, 8, 8, 200, CuratorContractConstants.IdFormat);
-        var contract = new BinderContract(
-            CuratorContractConstants.RelationshipKinds,
-            CuratorContractConstants.TrackShapes,
-            contractLimits);
-        return new EvidenceBinderModel(
-            new BinderComparison(
-                Guid.Empty,
-                "target",
-                "target-revision",
-                "head-revision",
-                "merge-base",
-                0,
-                new ExcludedUncommittedCounts(0, 0, 0, 0, 0)),
-            null,
-            [],
-            evidence,
-            matchEdges,
-            new BinderOrientation([]),
-            contract,
-            [],
-            new BinderDiagnostics(0, 0, 0, 0, false, [], evidence.Length, 0, 0, matchEdges.Length, 0, 0, 0, []));
+        return FixtureBinderBuilder.Create(evidence, matchEdges, limits);
     }
 }

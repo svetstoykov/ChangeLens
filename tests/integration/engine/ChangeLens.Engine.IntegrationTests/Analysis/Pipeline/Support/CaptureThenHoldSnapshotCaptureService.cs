@@ -32,11 +32,6 @@ internal sealed class CaptureThenHoldSnapshotCaptureService : ISnapshotCaptureSe
     /// </summary>
     internal SnapshotCapture? Capture { get; private set; }
 
-    /// <summary>
-    ///     Releases a held capture.
-    /// </summary>
-    internal void Release() => this._release.TrySetResult();
-
     /// <inheritdoc />
     public async Task<Result<SnapshotCapture>> CaptureAsync(SnapshotCaptureRequest request, CancellationToken cancellationToken)
     {
@@ -51,4 +46,9 @@ internal sealed class CaptureThenHoldSnapshotCaptureService : ISnapshotCaptureSe
         await this._release.Task.WaitAsync(cancellationToken);
         return result;
     }
+
+    /// <summary>
+    ///     Releases a held capture.
+    /// </summary>
+    internal void Release() => this._release.TrySetResult();
 }

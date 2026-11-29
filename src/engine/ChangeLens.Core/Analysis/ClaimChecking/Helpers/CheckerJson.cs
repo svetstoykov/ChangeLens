@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using System.Text.Json;
 using ChangeLens.Core.Analysis.ClaimChecking.Models;
 using ChangeLens.Core.Analysis.MentalModels.Models;
+using ChangeLens.Core.Analysis.Shared.Helpers;
 
 namespace ChangeLens.Core.Analysis.ClaimChecking.Helpers;
 
@@ -128,16 +129,16 @@ public static class CheckerJson
     {
         verdict = null!;
         if (entry.ValueKind != JsonValueKind.Object
-            || !TryGetString(entry, "claimId", out var claimId)
-            || !TryGetString(entry, "verdict", out var verdictName)
-            || !TryReadVerdictKind(verdictName!, out var kind)
-            || !TryGetOptionalString(entry, "correctedKind", out var correctedKind)
+            || !ModelReplyJsonReader.TryGetString(entry, "claimId", out var claimId)
+            || !ModelReplyJsonReader.TryGetString(entry, "verdict", out var verdictName)
+            || !TryReadVerdictKind(verdictName, out var kind)
+            || !ModelReplyJsonReader.TryGetOptionalString(entry, "correctedKind", out var correctedKind)
             || !TryReadFocus(entry, out var focus))
         {
             return false;
         }
 
-        verdict = new ClaimVerdict(claimId!, kind, correctedKind, focus);
+        verdict = new ClaimVerdict(claimId, kind, correctedKind, focus);
         return true;
     }
 
@@ -158,14 +159,14 @@ public static class CheckerJson
         foreach (var range in element.EnumerateArray())
         {
             if (range.ValueKind != JsonValueKind.Object
-                || !TryGetString(range, "nodeId", out var nodeId)
-                || !TryGetInt(range, "startLine", out var startLine)
-                || !TryGetInt(range, "endLine", out var endLine))
+                || !ModelReplyJsonReader.TryGetString(range, "nodeId", out var nodeId)
+                || !ModelReplyJsonReader.TryGetInt32(range, "startLine", out var startLine)
+                || !ModelReplyJsonReader.TryGetInt32(range, "endLine", out var endLine))
             {
                 return false;
             }
 
-            ranges.Add(new FocusRange(nodeId!, startLine, endLine));
+            ranges.Add(new FocusRange(nodeId, startLine, endLine));
         }
 
         focus = ranges;
@@ -185,34 +186,5 @@ public static class CheckerJson
 
         kind = default;
         return false;
-    }
-
-    private static bool TryGetString(JsonElement element, string name, out string? value)
-    {
-        value = element.TryGetProperty(name, out var property) && property.ValueKind == JsonValueKind.String ? property.GetString() : null;
-        return value is not null;
-    }
-
-    private static bool TryGetOptionalString(JsonElement element, string name, out string? value)
-    {
-        value = null;
-        if (!element.TryGetProperty(name, out var property) || property.ValueKind == JsonValueKind.Null)
-        {
-            return true;
-        }
-
-        if (property.ValueKind != JsonValueKind.String)
-        {
-            return false;
-        }
-
-        value = property.GetString();
-        return true;
-    }
-
-    private static bool TryGetInt(JsonElement element, string name, out int value)
-    {
-        value = 0;
-        return element.TryGetProperty(name, out var property) && property.ValueKind == JsonValueKind.Number && property.TryGetInt32(out value);
     }
 }

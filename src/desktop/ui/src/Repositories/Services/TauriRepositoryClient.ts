@@ -1,14 +1,9 @@
-import { invoke } from "@tauri-apps/api/core";
-import { normalizeActionError } from "../../Actions/Services/normalizeActionError";
+import { invokeAction } from "../../Actions/Services/invokeAction";
 import type { RepositoryClient } from "../Interfaces/RepositoryClient";
 import type { OpenedRepository } from "../Models/OpenedRepository";
 
 export class TauriRepositoryClient implements RepositoryClient {
   async openRepository(path: string): Promise<OpenedRepository> {
-    try {
-      return await invoke<OpenedRepository>("repository_open", { path });
-    } catch (error: unknown) {
-      throw normalizeActionError(error);
-    }
+    return invokeAction<OpenedRepository>("repository_open", { path });
   }
 }

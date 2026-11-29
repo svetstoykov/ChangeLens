@@ -1,11 +1,9 @@
-using System.Buffers;
 using System.Diagnostics;
-using System.Security.Cryptography;
-using System.Text;
 using ChangeLens.Core.Comparisons.Constants;
 using ChangeLens.Core.Comparisons.Helpers;
 using ChangeLens.Core.Comparisons.Interfaces;
 using ChangeLens.Core.Comparisons.Models;
+using ChangeLens.Core.Git.Helpers;
 using ChangeLens.Core.Git.Interfaces;
 using ChangeLens.Core.Git.Models;
 using ChangeLens.Core.Repositories.Models;
@@ -41,19 +39,6 @@ public sealed class GitComparisonTargetDiscovery(
     ILogger<GitComparisonTargetDiscovery> logger)
     : IGitComparisonTargetDiscovery
 {
-    private static readonly OperationError TimedOutError = OperationError.Timeout(
-        "Comparison inspection exceeded its allowed time.",
-        ComparisonErrorCode.TimedOut);
-
-    private static readonly OperationError TooLargeError = OperationError.UnprocessableInput(
-        "The comparison exceeds the supported local inspection limit.",
-        ComparisonErrorCode.TooLarge);
-
-    private static readonly OperationError InspectionFailedError =
-        OperationError.ExternalDependencyFailure(
-            "Git comparison inspection failed.",
-            ComparisonErrorCode.InspectionFailed);
-
     private static readonly OperationError TargetsChangedError = OperationError.Conflict(
         "Comparison targets changed. Reload the target list.",
         ComparisonErrorCode.TargetsChanged);
@@ -87,7 +72,7 @@ public sealed class GitComparisonTargetDiscovery(
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        var remaining = Remaining(startedAt, ComparisonLimits.TargetDiscoveryTimeout);
+        var remaining = GitActionBudget.Remaining(startedAt, ComparisonLimits.TargetDiscoveryTimeout);
         if (remaining <= TimeSpan.Zero)
         {
             return TimedOut();
@@ -103,7 +88,7 @@ public sealed class GitComparisonTargetDiscovery(
             var repositoryResult = await this._repositoryInspector.InspectAsync(
                 path,
                 remaining,
-                ComparisonErrors(),
+                ComparisonInspectionErrors.Policy(),
                 actionCancellation.Token);
             if (repositoryResult.IsFailure)
             {
@@ -145,7 +130,7 @@ public sealed class GitComparisonTargetDiscovery(
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        var remaining = Remaining(startedAt, totalBudget);
+        var remaining = GitActionBudget.Remaining(startedAt, totalBudget);
         if (remaining <= TimeSpan.Zero)
         {
             return TimedOut();
@@ -168,7 +153,7 @@ public sealed class GitComparisonTargetDiscovery(
                 remaining,
                 ComparisonLimits.MaximumFactOutputBytes,
                 ComparisonLimits.MaximumDiagnosticBytes,
-                ComparisonErrors()),
+                ComparisonInspectionErrors.Policy()),
             cancellationToken);
         if (commandResult.IsFailure)
         {
@@ -189,7 +174,7 @@ public sealed class GitComparisonTargetDiscovery(
             discovered.UnsupportedTargetCount);
 
         if (targetSetToken is not null &&
-            !TokensEqual(targetSetToken, token))
+            !ComparisonInputValidator.TokensEqual(targetSetToken, token))
         {
             this._logger.LogWarning("Comparison target set changed since the caller's cached token was issued.");
             return TargetsChangedError;
@@ -239,7 +224,7 @@ public sealed class GitComparisonTargetDiscovery(
     {
         if (query is not null &&
             (query.Contains('\0') ||
-             !HasAtMostScalars(query, ComparisonLimits.MaximumQueryScalars)))
+             !UnicodeScalars.HasAtMost(query, ComparisonLimits.MaximumQueryScalars)))
         {
             return Result.Fail(
                 OperationError.Validation(
@@ -248,8 +233,8 @@ public sealed class GitComparisonTargetDiscovery(
         }
 
         if ((after is null) != (targetSetToken is null) ||
-            after is not null && !IsValidCursor(after) ||
-            targetSetToken is not null && !IsValidToken(targetSetToken))
+            after is not null && !ComparisonInputValidator.IsValidCursor(after) ||
+            targetSetToken is not null && !ComparisonInputValidator.IsValidToken(targetSetToken))
         {
             return Result.Fail(InvalidPageError);
         }
@@ -274,7 +259,7 @@ public sealed class GitComparisonTargetDiscovery(
 
         foreach (var record in records)
         {
-            if (!HasAtMostScalars(record.FullName, ComparisonLimits.MaximumRefScalars))
+            if (!UnicodeScalars.HasAtMost(record.FullName, ComparisonLimits.MaximumRefScalars))
             {
                 unsupportedTargetCount++;
                 continue;
@@ -402,73 +387,5 @@ public sealed class GitComparisonTargetDiscovery(
         return -1;
     }
 
-    private static bool IsValidCursor(string value)
-    {
-        if (!HasAtMostScalars(value, ComparisonLimits.MaximumRefScalars) ||
-            !(value.StartsWith("refs/heads/", StringComparison.Ordinal) ||
-              value.StartsWith("refs/remotes/", StringComparison.Ordinal)) ||
-            value.EndsWith('/') ||
-            value.EndsWith('.') ||
-            value.Contains("..", StringComparison.Ordinal) ||
-            value.Contains("//", StringComparison.Ordinal) ||
-            value.Contains("@{", StringComparison.Ordinal) ||
-            value.Any(
-                character =>
-                    char.IsControl(character) ||
-                    character is ' ' or '~' or '^' or ':' or '?' or '*' or '[' or '\\'))
-        {
-            return false;
-        }
-
-        return value.Split('/').All(
-            component =>
-                component.Length > 0 &&
-                !component.StartsWith('.') &&
-                !component.EndsWith(".lock", StringComparison.Ordinal));
-    }
-
-    private static bool IsValidToken(string value) =>
-        value.Length == ComparisonLimits.FingerprintHexLength &&
-        value.All(character => character is >= '0' and <= '9' or >= 'a' and <= 'f');
-
-    private static bool TokensEqual(
-        string supplied,
-        string current) =>
-        CryptographicOperations.FixedTimeEquals(
-            Encoding.ASCII.GetBytes(supplied),
-            Encoding.ASCII.GetBytes(current));
-
-    private static bool HasAtMostScalars(
-        string value,
-        int maximum)
-    {
-        var remaining = value.AsSpan();
-        var count = 0;
-
-        while (!remaining.IsEmpty)
-        {
-            var status = Rune.DecodeFromUtf16(
-                remaining,
-                out _,
-                out var charactersConsumed);
-            if (status != OperationStatus.Done || ++count > maximum)
-            {
-                return false;
-            }
-
-            remaining = remaining[charactersConsumed..];
-        }
-
-        return true;
-    }
-
-    private static TimeSpan Remaining(
-        long startedAt,
-        TimeSpan totalBudget) =>
-        totalBudget - Stopwatch.GetElapsedTime(startedAt);
-
-    private static GitCommandErrorPolicy ComparisonErrors() =>
-        new(TimedOutError, TooLargeError, InspectionFailedError);
-
-    private static Result<ComparisonTargetSet> TimedOut() => TimedOutError;
+    private static Result<ComparisonTargetSet> TimedOut() => ComparisonInspectionErrors.TimedOut;
 }

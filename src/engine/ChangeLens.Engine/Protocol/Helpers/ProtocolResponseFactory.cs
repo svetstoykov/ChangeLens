@@ -14,7 +14,7 @@ internal static class ProtocolResponseFactory
     ///     Creates a correlated result response for a direct value.
     /// </summary>
     /// <typeparam name="T">The result payload type.</typeparam>
-    /// <param name="requestId">The request identifier, or <see langword="null" /> when the input was rejected.</param>
+    /// <param name="requestId">The request identifier. Cannot be <see langword="null" />.</param>
     /// <param name="value">The result payload.</param>
     /// <returns>A typed protocol result response.</returns>
     internal static ProtocolResultResponse<T> CreateWithValue<T>(string requestId, T value) =>
@@ -33,32 +33,32 @@ internal static class ProtocolResponseFactory
     /// <exception cref="ArgumentNullException">
     ///     <paramref name="result" /> is <see langword="null" />.
     /// </exception>
-    internal static ProtocolResponse FromResult(string? requestId, Result result)
+    internal static ProtocolResponse FromResult(string requestId, Result result)
     {
         ArgumentNullException.ThrowIfNull(result);
 
         return result.IsFailure
             ? CreateError(requestId, result.Errors)
-            : CreateWithValue<JsonElement?>(requestId!, null);
+            : CreateWithValue<JsonElement?>(requestId, null);
     }
 
     /// <summary>
     ///     Maps a typed Result to a correlated result or error response.
     /// </summary>
     /// <typeparam name="T">The result payload type.</typeparam>
-    /// <param name="requestId">The request identifier, or <see langword="null" /> when the input was rejected.</param>
+    /// <param name="requestId">The request identifier. Cannot be <see langword="null" />.</param>
     /// <param name="result">The capability result. Cannot be <see langword="null" />.</param>
     /// <returns>A typed result response on success; otherwise, an ordered error response.</returns>
     /// <exception cref="ArgumentNullException">
     ///     <paramref name="result" /> is <see langword="null" />.
     /// </exception>
-    internal static ProtocolResponse FromResult<T>(string? requestId, Result<T> result)
+    internal static ProtocolResponse FromResult<T>(string requestId, Result<T> result)
     {
         ArgumentNullException.ThrowIfNull(result);
 
         return result.IsFailure
             ? CreateError(requestId, result.Errors)
-            : CreateWithValue(requestId!, result.Data);
+            : CreateWithValue(requestId, result.Data);
     }
 
     /// <summary>

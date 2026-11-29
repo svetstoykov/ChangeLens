@@ -4,6 +4,7 @@ using ChangeLens.Core.Analysis.ChangeAnatomy.Models;
 using ChangeLens.Core.Analysis.Correspondence.Helpers;
 using ChangeLens.Core.Analysis.Correspondence.Interfaces;
 using ChangeLens.Core.Analysis.Correspondence.Models;
+using ChangeLens.Core.Analysis.Snapshots.Helpers;
 using ChangeLens.Core.Analysis.Snapshots.Interfaces;
 using ChangeLens.Core.Analysis.Snapshots.Models;
 using ChangeLens.Core.Results.Models;
@@ -46,6 +47,8 @@ public sealed class CorrespondenceRankingService(
     CorrespondenceOptions options,
     ILogger<CorrespondenceRankingService> logger) : ICorrespondenceRankingService
 {
+    private static readonly ChangeAnatomyKeyKind[] KeyKinds = Enum.GetValues<ChangeAnatomyKeyKind>();
+
     private readonly IFrozenGitTreeReaderFactory _readerFactory = readerFactory ?? throw new ArgumentNullException(nameof(readerFactory));
     private readonly ChangeAnatomyOptions _anatomyOptions = anatomyOptions ?? throw new ArgumentNullException(nameof(anatomyOptions));
     private readonly CorrespondenceOptions _options = options ?? throw new ArgumentNullException(nameof(options));
@@ -116,7 +119,7 @@ public sealed class CorrespondenceRankingService(
             cancellationToken.ThrowIfCancellationRequested();
             if (!blob.HasText)
             {
-                Count(skipReasons, blob.SkipReason is FrozenGitBlobSkipReason.Binary ? "binary content" : "larger than the configured blob bound");
+                Count(skipReasons, FrozenGitBlobSkipDescriptions.Describe(blob.SkipReason));
                 return;
             }
 
@@ -532,7 +535,7 @@ public sealed class CorrespondenceRankingService(
     {
         var strongest = ChangeAnatomyKeyKind.Identifier;
         var strongestWeight = double.NegativeInfinity;
-        foreach (var kind in Enum.GetValues<ChangeAnatomyKeyKind>())
+        foreach (var kind in KeyKinds)
         {
             if (!kinds.Contains(kind))
             {

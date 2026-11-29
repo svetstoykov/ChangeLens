@@ -1,13 +1,13 @@
-using System.Buffers;
 using System.Diagnostics;
-using System.Text;
 using ChangeLens.Core.Comparisons.Constants;
 using ChangeLens.Core.Comparisons.Helpers;
 using ChangeLens.Core.Comparisons.Interfaces;
 using ChangeLens.Core.Comparisons.Models;
 using ChangeLens.Core.Git.Constants;
+using ChangeLens.Core.Git.Helpers;
 using ChangeLens.Core.Git.Interfaces;
 using ChangeLens.Core.Git.Models;
+using ChangeLens.Core.Git.Parsers;
 using ChangeLens.Core.Repositories.Models;
 using ChangeLens.Core.Results.Models;
 using Microsoft.Extensions.Logging;
@@ -44,21 +44,6 @@ public sealed class GitComparisonPreparer(
     ILogger<GitComparisonPreparer> logger)
     : IGitComparisonPreparer
 {
-    private static readonly UTF8Encoding StrictUtf8 = new(false, true);
-
-    private static readonly OperationError TimedOutError = OperationError.Timeout(
-        "Comparison inspection exceeded its allowed time.",
-        ComparisonErrorCode.TimedOut);
-
-    private static readonly OperationError TooLargeError = OperationError.UnprocessableInput(
-        "The comparison exceeds the supported local inspection limit.",
-        ComparisonErrorCode.TooLarge);
-
-    private static readonly OperationError InspectionFailedError =
-        OperationError.ExternalDependencyFailure(
-            "Git comparison inspection failed.",
-            ComparisonErrorCode.InspectionFailed);
-
     private static readonly OperationError TargetInvalidError =
         OperationError.UnprocessableInput(
             "The selected comparison target is not supported.",
@@ -102,7 +87,7 @@ public sealed class GitComparisonPreparer(
     /// <inheritdoc />
     public async Task<Result<PreparedComparison>> PrepareAsync(string? path, string? target, CancellationToken cancellationToken)
     {
-        if (!IsApprovedTargetShape(target))
+        if (!ComparisonInputValidator.IsApprovedTargetShape(target))
         {
             this._logger.LogDebug("Rejected comparison preparation for target {Target}: target shape is not approved.", target);
             return TargetInvalidError;
@@ -163,9 +148,9 @@ public sealed class GitComparisonPreparer(
                 return TargetInvalidError;
             }
 
-            if (!HasQuietEmptyOutput(checkResult.Data))
+            if (!GitOutputText.IsQuiet(checkResult.Data, 0))
             {
-                return InspectionFailedError;
+                return ComparisonInspectionErrors.InspectionFailed;
             }
 
             var targetRevisionResult = await this.RunAsync(
@@ -185,7 +170,7 @@ public sealed class GitComparisonPreparer(
                 return TargetUnavailableError;
             }
 
-            var parsedTargetRevision = ParseSingleRevision(targetRevisionResult.Data);
+            var parsedTargetRevision = GitComparisonOutputParser.ParseSingleRevision(targetRevisionResult.Data);
             if (parsedTargetRevision.IsFailure)
             {
                 return Result.ErrorFromResult<PreparedComparison>(parsedTargetRevision);
@@ -228,7 +213,7 @@ public sealed class GitComparisonPreparer(
                 return Result.ErrorFromResult<PreparedComparison>(mergeBaseResult);
             }
 
-            if (IsQuietNoMergeBase(mergeBaseResult.Data!))
+            if (GitOutputText.IsQuiet(mergeBaseResult.Data!, 1))
             {
                 this._logger.LogWarning("Comparison preparation for target {Target} found no shared history with HEAD.", target);
                 return UnrelatedHistoryError;
@@ -332,7 +317,7 @@ public sealed class GitComparisonPreparer(
                 return Result.ErrorFromResult<PreparedComparison>(endingRevisionResult);
             }
 
-            var parsedEndingRevision = ParseSingleRevision(endingRevisionResult.Data!);
+            var parsedEndingRevision = GitComparisonOutputParser.ParseSingleRevision(endingRevisionResult.Data!);
             if (parsedEndingRevision.IsFailure)
             {
                 return Result.ErrorFromResult<PreparedComparison>(parsedEndingRevision);
@@ -348,9 +333,12 @@ public sealed class GitComparisonPreparer(
                 return Result.ErrorFromResult<PreparedComparison>(endingHeadResult);
             }
 
-            var parsedEndingHead = ParseHead(
+            var parsedEndingHead = GitOutputParser.ParseHead(
                 endingHeadResult.Data!,
-                parsedEndingRevision.Data!);
+                parsedEndingRevision.Data!,
+                ComparisonInspectionErrors.InspectionFailed,
+                ComparisonLimits.MaximumFactOutputBytes,
+                ComparisonLimits.MaximumDiagnosticBytes);
             if (parsedEndingHead.IsFailure)
             {
                 return Result.ErrorFromResult<PreparedComparison>(parsedEndingHead);
@@ -373,15 +361,15 @@ public sealed class GitComparisonPreparer(
 
             string? endingTargetRevision = null;
             if (endingTargetRevisionResult.Data!.ExitCode != 0 &&
-                !IsConfirmedMissingTarget(endingTargetRevisionResult.Data))
+                !GitOutputText.IsConfirmedMissingRevision(endingTargetRevisionResult.Data))
             {
-                return InspectionFailedError;
+                return ComparisonInspectionErrors.InspectionFailed;
             }
 
             if (endingTargetRevisionResult.Data.ExitCode == 0)
             {
                 var parsedEndingTargetRevision =
-                    ParseSingleRevision(endingTargetRevisionResult.Data);
+                    GitComparisonOutputParser.ParseSingleRevision(endingTargetRevisionResult.Data);
                 if (parsedEndingTargetRevision.IsFailure)
                 {
                     return Result.ErrorFromResult<PreparedComparison>(
@@ -456,7 +444,7 @@ public sealed class GitComparisonPreparer(
         {
             this._logger.LogWarning("Comparison preparation for target {Target} timed out after {ElapsedMilliseconds:0.000} ms.", target,
                 Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds);
-            return TimedOutError;
+            return ComparisonInspectionErrors.TimedOut;
         }
     }
 
@@ -476,13 +464,13 @@ public sealed class GitComparisonPreparer(
         long startedAt,
         CancellationToken cancellationToken)
     {
-        var remaining = Remaining(startedAt);
+        var remaining = GitActionBudget.Remaining(startedAt, ComparisonLimits.PreparationTimeout);
         return remaining <= TimeSpan.Zero
-            ? TimedOutError
+            ? ComparisonInspectionErrors.TimedOut
             : await this._repositoryInspector.InspectAsync(
                 path,
                 remaining,
-                ComparisonErrors(),
+                ComparisonInspectionErrors.Policy(),
                 cancellationToken);
     }
 
@@ -506,10 +494,10 @@ public sealed class GitComparisonPreparer(
         IReadOnlyList<string> subcommandArguments,
         CancellationToken cancellationToken)
     {
-        var remaining = Remaining(startedAt);
+        var remaining = GitActionBudget.Remaining(startedAt, ComparisonLimits.PreparationTimeout);
         if (remaining <= TimeSpan.Zero)
         {
-            return Task.FromResult<Result<GitCommandOutput>>(TimedOutError);
+            return Task.FromResult<Result<GitCommandOutput>>(ComparisonInspectionErrors.TimedOut);
         }
 
         return this._commandRunner.RunAsync(
@@ -518,63 +506,8 @@ public sealed class GitComparisonPreparer(
                 remaining,
                 ComparisonLimits.MaximumFactOutputBytes,
                 ComparisonLimits.MaximumDiagnosticBytes,
-                ComparisonErrors()),
+                ComparisonInspectionErrors.Policy()),
             cancellationToken);
-    }
-
-    /// <summary>
-    ///     Requires exactly one full revision from a successful quiet Git command.
-    /// </summary>
-    /// <param name="output">The captured Git output. Cannot be <see langword="null" />.</param>
-    /// <returns>The parsed revision or the stable comparison inspection failure.</returns>
-    private static Result<string> ParseSingleRevision(GitCommandOutput output)
-    {
-        var parsed = GitComparisonOutputParser.ParseMergeBases(output);
-        return parsed.IsSuccess && parsed.Data!.Count == 1
-            ? Result.Success<string>(parsed.Data[0])
-            : parsed.IsFailure
-                ? Result.ErrorFromResult<string>(parsed)
-                : InspectionFailedError;
-    }
-
-    /// <summary>
-    ///     Parses the ending attached or detached HEAD without exposing captured output.
-    /// </summary>
-    /// <param name="output">The captured symbolic-ref output. Cannot be <see langword="null" />.</param>
-    /// <param name="revision">
-    ///     The already parsed ending HEAD revision. Cannot be <see langword="null" /> or empty.
-    /// </param>
-    /// <returns>The typed ending HEAD or the stable comparison inspection failure.</returns>
-    private static Result<RepositoryHead> ParseHead(
-        GitCommandOutput output,
-        string revision)
-    {
-        if (!HasBoundedValidText(output.StandardOutput) ||
-            !HasBoundedValidDiagnostics(output.StandardError))
-        {
-            return InspectionFailedError;
-        }
-
-        if (output.ExitCode == 1 &&
-            output.StandardOutput.Length == 0 &&
-            output.StandardError.Length == 0)
-        {
-            return Result.Success<RepositoryHead>(new DetachedRepositoryHead(revision));
-        }
-
-        if (output.ExitCode != 0 || output.StandardError.Length != 0)
-        {
-            return InspectionFailedError;
-        }
-
-        var branchName = RemoveOneTerminalLineEnding(output.StandardOutput);
-        return branchName.Length > 0 &&
-               !string.IsNullOrWhiteSpace(branchName) &&
-               !branchName.Contains('\r') &&
-               !branchName.Contains('\n')
-            ? Result.Success<RepositoryHead>(
-                new BranchRepositoryHead(branchName, revision))
-            : InspectionFailedError;
     }
 
     /// <summary>
@@ -586,201 +519,6 @@ public sealed class GitComparisonPreparer(
     private static bool WorkingTreeFactsEqual(
         IReadOnlyList<GitWorkingTreeRecord> left,
         IReadOnlyList<GitWorkingTreeRecord> right) =>
-        CanonicalWorkingTree(left).SequenceEqual(CanonicalWorkingTree(right));
+        ComparisonFingerprint.CanonicalWorkingTree(left).SequenceEqual(ComparisonFingerprint.CanonicalWorkingTree(right));
 
-    /// <summary>
-    ///     Orders working-tree facts exactly as the comparison freshness fingerprint does.
-    /// </summary>
-    /// <param name="records">The parsed working-tree facts. Cannot be <see langword="null" />.</param>
-    /// <returns>The canonically ordered facts.</returns>
-    private static IEnumerable<GitWorkingTreeRecord> CanonicalWorkingTree(
-        IReadOnlyList<GitWorkingTreeRecord> records) =>
-        records
-            .OrderBy(record => record.Path, StringComparer.Ordinal)
-            .ThenBy(record => record.OriginalPath is null ? 0 : 1)
-            .ThenBy(record => record.OriginalPath, StringComparer.Ordinal)
-            .ThenBy(record => record.IsStaged)
-            .ThenBy(record => record.IsUnstaged)
-            .ThenBy(record => record.IsUntracked)
-            .ThenBy(record => record.IsConflicted)
-            .ThenBy(record => record.IsIgnored);
-
-    /// <summary>
-    ///     Validates the target namespace, ref shape, and Unicode bound before repository I/O.
-    /// </summary>
-    /// <param name="target">The supplied exact target.</param>
-    /// <returns><see langword="true" /> when the target can proceed to exact discovery and Git validation.</returns>
-    private static bool IsApprovedTargetShape(string? target)
-    {
-        if (string.IsNullOrWhiteSpace(target) ||
-            target.Contains('\0') ||
-            !HasAtMostScalars(target, ComparisonLimits.MaximumRefScalars) ||
-            target.EndsWith('/') ||
-            target.EndsWith('.') ||
-            target.Contains("..", StringComparison.Ordinal) ||
-            target.Contains("//", StringComparison.Ordinal) ||
-            target.Contains("@{", StringComparison.Ordinal) ||
-            target.Any(
-                character =>
-                    char.IsControl(character) ||
-                    character is ' ' or '~' or '^' or ':' or '?' or '*' or '[' or '\\') ||
-            target.Split('/').Any(
-                component =>
-                    component.Length == 0 ||
-                    component.StartsWith('.') ||
-                    component.EndsWith(".lock", StringComparison.Ordinal)))
-        {
-            return false;
-        }
-
-        if (target.StartsWith("refs/heads/", StringComparison.Ordinal))
-        {
-            return target.Length > "refs/heads/".Length;
-        }
-
-        if (!target.StartsWith("refs/remotes/", StringComparison.Ordinal))
-        {
-            return false;
-        }
-
-        var suffix = target["refs/remotes/".Length..];
-        return suffix.Contains('/') &&
-               !suffix.StartsWith('/') &&
-               !suffix.EndsWith('/');
-    }
-
-    /// <summary>
-    ///     Validates Unicode scalar encoding and a maximum scalar count.
-    /// </summary>
-    /// <param name="value">The value to inspect. Cannot be <see langword="null" />.</param>
-    /// <param name="maximum">The inclusive maximum number of Unicode scalars.</param>
-    /// <returns><see langword="true" /> when the value is valid and within the bound.</returns>
-    private static bool HasAtMostScalars(
-        string value,
-        int maximum)
-    {
-        var remaining = value.AsSpan();
-        var count = 0;
-
-        while (!remaining.IsEmpty)
-        {
-            var status = Rune.DecodeFromUtf16(
-                remaining,
-                out _,
-                out var charactersConsumed);
-            if (status != OperationStatus.Done || ++count > maximum)
-            {
-                return false;
-            }
-
-            remaining = remaining[charactersConsumed..];
-        }
-
-        return true;
-    }
-
-    /// <summary>
-    ///     Determines whether a command succeeded without producing either stream.
-    /// </summary>
-    /// <param name="output">The captured Git output. Cannot be <see langword="null" />.</param>
-    /// <returns><see langword="true" /> for exit code zero and two empty streams.</returns>
-    private static bool HasQuietEmptyOutput(GitCommandOutput output) =>
-        output.ExitCode == 0 &&
-        output.StandardOutput.Length == 0 &&
-        output.StandardError.Length == 0;
-
-    /// <summary>
-    ///     Recognizes only Git's quiet no-merge-base command outcome.
-    /// </summary>
-    /// <param name="output">The captured merge-base output. Cannot be <see langword="null" />.</param>
-    /// <returns><see langword="true" /> for exit code one and two empty streams.</returns>
-    private static bool IsQuietNoMergeBase(GitCommandOutput output) =>
-        output.ExitCode == 1 &&
-        output.StandardOutput.Length == 0 &&
-        output.StandardError.Length == 0;
-
-    /// <summary>
-    ///     Recognizes the reviewed C-locale diagnostic for an exact target that no longer exists.
-    /// </summary>
-    /// <param name="output">
-    ///     The captured ending target-resolution output. Cannot be <see langword="null" />.
-    /// </param>
-    /// <returns><see langword="true" /> only for the bounded, exact missing-revision outcome.</returns>
-    private static bool IsConfirmedMissingTarget(GitCommandOutput output)
-    {
-        if (output.ExitCode != 128 ||
-            output.StandardOutput.Length != 0 ||
-            !HasBoundedValidDiagnostics(output.StandardError))
-        {
-            return false;
-        }
-
-        var diagnostic = RemoveOneTerminalLineEnding(output.StandardError);
-        return diagnostic.Equals(
-            "fatal: Needed a single revision",
-            StringComparison.OrdinalIgnoreCase);
-    }
-
-    /// <summary>
-    ///     Validates decoded fact text against UTF-8 and the comparison fact bound.
-    /// </summary>
-    /// <param name="value">The decoded fact text. Cannot be <see langword="null" />.</param>
-    /// <returns><see langword="true" /> when the text is valid and bounded.</returns>
-    private static bool HasBoundedValidText(string value)
-    {
-        try
-        {
-            return StrictUtf8.GetByteCount(value) <=
-                   ComparisonLimits.MaximumFactOutputBytes;
-        }
-        catch (EncoderFallbackException)
-        {
-            return false;
-        }
-    }
-
-    /// <summary>
-    ///     Validates decoded diagnostic text against UTF-8 and the diagnostic bound.
-    /// </summary>
-    /// <param name="value">The decoded diagnostic text. Cannot be <see langword="null" />.</param>
-    /// <returns><see langword="true" /> when the text is valid and bounded.</returns>
-    private static bool HasBoundedValidDiagnostics(string value)
-    {
-        try
-        {
-            return StrictUtf8.GetByteCount(value) <=
-                   ComparisonLimits.MaximumDiagnosticBytes;
-        }
-        catch (EncoderFallbackException)
-        {
-            return false;
-        }
-    }
-
-    /// <summary>
-    ///     Removes one optional LF or CRLF while preserving every other character.
-    /// </summary>
-    /// <param name="value">The captured text. Cannot be <see langword="null" />.</param>
-    /// <returns>The text without one optional terminal line ending.</returns>
-    private static string RemoveOneTerminalLineEnding(string value) =>
-        value.EndsWith("\r\n", StringComparison.Ordinal)
-            ? value[..^2]
-            : value.EndsWith('\n')
-                ? value[..^1]
-                : value;
-
-    /// <summary>
-    ///     Calculates the time remaining in the single preparation budget.
-    /// </summary>
-    /// <param name="startedAt">The monotonic timestamp at which preparation began.</param>
-    /// <returns>The remaining duration, which can be nonpositive.</returns>
-    private static TimeSpan Remaining(long startedAt) =>
-        ComparisonLimits.PreparationTimeout - Stopwatch.GetElapsedTime(startedAt);
-
-    /// <summary>
-    ///     Creates the immutable terminal-error policy for one comparison command.
-    /// </summary>
-    /// <returns>The comparison timeout, output-limit, and inspection errors.</returns>
-    private static GitCommandErrorPolicy ComparisonErrors() =>
-        new(TimedOutError, TooLargeError, InspectionFailedError);
 }

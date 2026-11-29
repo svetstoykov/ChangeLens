@@ -1,13 +1,12 @@
 using System.Diagnostics;
 using System.Text.Json;
-using ChangeLens.Engine.IntegrationTests.Support;
 using Xunit.Sdk;
 using Xunit;
 
 namespace ChangeLens.Engine.IntegrationTests.Protocol.Support;
 
 /// <summary>
-///     Owns a real Engine child process for analysis protocol tests.
+///     Owns a real Engine child process for protocol tests and deletes its local state when disposed.
 /// </summary>
 internal sealed class ProtocolTestEngine : IAsyncDisposable
 {
@@ -23,43 +22,47 @@ internal sealed class ProtocolTestEngine : IAsyncDisposable
     /// <summary>Gets the owned Engine process for capacity sampling.</summary>
     public Process Process => this._process;
 
-    /// <summary>Starts a real Engine child process.</summary>
-    /// <param name="logDirectory">The directory for Engine logs.</param>
-    /// <returns>A task whose result owns the started Engine process.</returns>
-    public static Task<ProtocolTestEngine> StartAsync(string logDirectory)
+    /// <summary>Gets the Engine's redirected standard input.</summary>
+    public StreamWriter StandardInput => this._process.StandardInput;
+
+    /// <summary>Gets the Engine's redirected standard output.</summary>
+    public StreamReader StandardOutput => this._process.StandardOutput;
+
+    /// <summary>Gets the Engine's redirected standard error; available only when the Engine was started with it redirected.</summary>
+    public StreamReader StandardError => this._process.StandardError;
+
+    /// <summary>Gets the Engine process exit code after it exits.</summary>
+    public int ExitCode => this._process.ExitCode;
+
+    /// <summary>Asynchronously writes one raw protocol line to the Engine.</summary>
+    /// <param name="line">The line to write, which may be malformed on purpose.</param>
+    /// <returns>A task that represents the write.</returns>
+    public Task WriteLineAsync(string line) => this._process.StandardInput.WriteLineAsync(line);
+
+    /// <summary>Asynchronously reads and parses the next protocol response line.</summary>
+    /// <param name="timeout">The maximum wait, or <see langword="null" /> for 35 seconds.</param>
+    /// <returns>The parsed response.</returns>
+    public async Task<JsonDocument> ReadResponseAsync(TimeSpan? timeout = null) =>
+        JsonDocument.Parse(await this.ReadResponseLineAsync(timeout));
+
+    /// <summary>Asynchronously reads the next nonblank protocol response line.</summary>
+    /// <param name="timeout">The maximum wait, or <see langword="null" /> for 35 seconds.</param>
+    /// <returns>The raw response line.</returns>
+    public async Task<string> ReadResponseLineAsync(TimeSpan? timeout = null)
     {
-        var engineDll = System.IO.Path.Combine(
-            RepositoryPaths.Root,
-            "src",
-            "engine",
-            "ChangeLens.Engine",
-            "bin",
-            "Debug",
-            "net10.0",
-            "ChangeLens.Engine.dll");
-        if (!File.Exists(engineDll))
-        {
-            throw new InvalidOperationException("The built Engine DLL must exist before a protocol test starts.");
-        }
+        var responseLine = await this._process.StandardOutput.ReadLineAsync(TestContext.Current.CancellationToken)
+            .AsTask()
+            .WaitAsync(timeout ?? TimeSpan.FromSeconds(35), TestContext.Current.CancellationToken);
 
-        var localStateDirectory = new TemporaryDirectory();
-        var startInfo = new ProcessStartInfo("dotnet")
-        {
-            CreateNoWindow = true,
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            UseShellExecute = false,
-        };
-        startInfo.Environment["ChangeLens__LocalState__Directory"] = localStateDirectory.DirectoryPath;
-        startInfo.Environment["ChangeLens__Logging__FileDirectory"] = logDirectory;
-        startInfo.Environment["Serilog__MinimumLevel__Default"] = "Debug";
-        startInfo.Environment["ChangeLens__Analysis__ModelCompletion__ApiKeyFile"] =
-            Path.Combine(localStateDirectory.DirectoryPath, "missing-secrets.env");
-
-        startInfo.ArgumentList.Add(engineDll);
-        var process = Process.Start(startInfo) ?? throw new InvalidOperationException("The ChangeLens Engine process did not start.");
-        return Task.FromResult(new ProtocolTestEngine(process, localStateDirectory));
+        Assert.False(string.IsNullOrWhiteSpace(responseLine));
+        return responseLine;
     }
+
+    /// <summary>Asynchronously waits up to 10 seconds for the Engine to exit.</summary>
+    /// <returns>A task that represents the wait.</returns>
+    public Task WaitForExitAsync() =>
+        this._process.WaitForExitAsync(TestContext.Current.CancellationToken)
+            .WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
 
     /// <summary>Asynchronously sends one protocol request and reads its response.</summary>
     /// <param name="action">The protocol action.</param>
@@ -68,33 +71,6 @@ internal sealed class ProtocolTestEngine : IAsyncDisposable
     /// <returns>The parsed Engine response.</returns>
     public Task<JsonDocument> SendAsync(string action, string requestId, string parametersJson) =>
         this.SendAsync(action, requestId, parametersJson, TimeSpan.FromSeconds(35));
-
-    private async Task<JsonDocument> SendAsync(
-        string action,
-        string requestId,
-        string parametersJson,
-        TimeSpan responseTimeout)
-    {
-        using var parameters = JsonDocument.Parse(parametersJson);
-        var request = JsonSerializer.Serialize(
-            new
-            {
-                protocolVersion = 1,
-                requestId,
-                action,
-                parameters = parameters.RootElement,
-            });
-        await this._process.StandardInput.WriteLineAsync(request);
-        var response = await this._process.StandardOutput.ReadLineAsync(TestContext.Current.CancellationToken)
-            .AsTask()
-            .WaitAsync(responseTimeout, TestContext.Current.CancellationToken);
-        if (string.IsNullOrWhiteSpace(response))
-        {
-            throw new XunitException("The Engine returned no protocol response.");
-        }
-
-        return JsonDocument.Parse(response);
-    }
 
     /// <summary>Asynchronously records a repository through the real Engine before analysis acceptance.</summary>
     /// <param name="path">The repository path.</param>
@@ -202,4 +178,89 @@ internal sealed class ProtocolTestEngine : IAsyncDisposable
         }
     }
 
+    /// <summary>Starts a real Engine child process that logs at <c>Debug</c> into a caller-owned directory.</summary>
+    /// <param name="logDirectory">The directory for Engine logs.</param>
+    /// <returns>A task whose result owns the started Engine process.</returns>
+    public static Task<ProtocolTestEngine> StartAsync(string logDirectory) => Task.FromResult(Start(logDirectory));
+
+    /// <summary>Starts a real Engine child process isolated from developer configuration.</summary>
+    /// <remarks>
+    ///     The Engine runs from this test run's build output with the <c>Production</c> environment, its own temporary
+    ///     local-state directory, a missing API key file, and no inherited <c>ChangeLens__</c> settings. Without a log
+    ///     directory it logs at its default level into the temporary local-state directory.
+    /// </remarks>
+    /// <param name="logDirectory">The directory for <c>Debug</c> Engine logs, or <see langword="null" /> for the default level.</param>
+    /// <param name="redirectStandardError">Whether standard error is redirected for the test to read.</param>
+    /// <param name="environment">Extra environment variables applied last, or <see langword="null" />.</param>
+    /// <returns>The started Engine process owner.</returns>
+    public static ProtocolTestEngine Start(
+        string? logDirectory = null, bool redirectStandardError = false, IReadOnlyDictionary<string, string?>? environment = null)
+    {
+        var engineDll = Path.Combine(AppContext.BaseDirectory, "ChangeLens.Engine.dll");
+        if (!File.Exists(engineDll))
+        {
+            throw new InvalidOperationException("The built Engine DLL must exist before a protocol test starts.");
+        }
+
+        var localStateDirectory = new TemporaryDirectory();
+        var startInfo = new ProcessStartInfo("dotnet")
+        {
+            CreateNoWindow = true,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = redirectStandardError,
+            UseShellExecute = false,
+        };
+        foreach (var name in startInfo.Environment.Keys.Where(name => name.StartsWith("ChangeLens__", StringComparison.Ordinal)).ToArray())
+        {
+            startInfo.Environment.Remove(name);
+        }
+
+        startInfo.Environment["DOTNET_ENVIRONMENT"] = "Production";
+        startInfo.Environment["ChangeLens__LocalState__Directory"] = localStateDirectory.DirectoryPath;
+        startInfo.Environment["ChangeLens__Analysis__ModelCompletion__ApiKeyFile"] =
+            Path.Combine(localStateDirectory.DirectoryPath, "missing-secrets.env");
+        startInfo.Environment["ChangeLens__Logging__FileDirectory"] =
+            logDirectory ?? Path.Combine(localStateDirectory.DirectoryPath, "logs");
+        if (logDirectory is not null)
+        {
+            startInfo.Environment["Serilog__MinimumLevel__Default"] = "Debug";
+        }
+
+        foreach (var (name, value) in environment ?? new Dictionary<string, string?>())
+        {
+            startInfo.Environment[name] = value;
+        }
+
+        startInfo.ArgumentList.Add(engineDll);
+        var process = Process.Start(startInfo) ?? throw new InvalidOperationException("The ChangeLens Engine process did not start.");
+        return new ProtocolTestEngine(process, localStateDirectory);
+    }
+
+    private async Task<JsonDocument> SendAsync(
+        string action,
+        string requestId,
+        string parametersJson,
+        TimeSpan responseTimeout)
+    {
+        using var parameters = JsonDocument.Parse(parametersJson);
+        var request = JsonSerializer.Serialize(
+            new
+            {
+                protocolVersion = 1,
+                requestId,
+                action,
+                parameters = parameters.RootElement,
+            });
+        await this._process.StandardInput.WriteLineAsync(request);
+        var response = await this._process.StandardOutput.ReadLineAsync(TestContext.Current.CancellationToken)
+            .AsTask()
+            .WaitAsync(responseTimeout, TestContext.Current.CancellationToken);
+        if (string.IsNullOrWhiteSpace(response))
+        {
+            throw new XunitException("The Engine returned no protocol response.");
+        }
+
+        return JsonDocument.Parse(response);
+    }
 }

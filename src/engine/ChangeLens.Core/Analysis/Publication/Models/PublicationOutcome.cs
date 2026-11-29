@@ -1,5 +1,4 @@
 using ChangeLens.Core.Analysis.ClaimChecking.Models;
-using ChangeLens.Core.Analysis.EvidenceFrontier.Models;
 using EvidenceFrontierModel = ChangeLens.Core.Analysis.EvidenceFrontier.Models.EvidenceFrontier;
 
 namespace ChangeLens.Core.Analysis.Publication.Models;

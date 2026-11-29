@@ -4,7 +4,6 @@ using ChangeLens.Core.Git.Services;
 using ChangeLens.Infrastructure.Repositories.Services;
 using ChangeLens.Infrastructure.Git.Services;
 using ChangeLens.Infrastructure.IntegrationTests.Git.Support;
-using ChangeLens.Infrastructure.IntegrationTests.Support;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit.Sdk;
@@ -132,7 +131,7 @@ public sealed class GitComparisonTargetDiscoveryIntegrationTests
     {
         using var repository = new TemporaryGitRepository();
         repository.CreateLocalBranch("topic");
-        var logger = new RecordingInfrastructureLogger<GitComparisonTargetDiscovery>();
+        var logger = new RecordingLogger<GitComparisonTargetDiscovery>();
 
         var result = await ListWithoutMutationAsync(repository, logger);
 

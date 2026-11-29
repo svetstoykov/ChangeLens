@@ -1,15 +1,16 @@
 using System.Diagnostics;
 using System.Globalization;
-using System.Security.Cryptography;
-using System.Text;
 using ChangeLens.Core.Analysis.ChangeAnatomy.Helpers;
 using ChangeLens.Core.Analysis.ChangeAnatomy.Models;
 using ChangeLens.Core.Analysis.Correspondence.Models;
 using ChangeLens.Core.Analysis.EvidenceGraph.Helpers;
 using ChangeLens.Core.Analysis.EvidenceGraph.Interfaces;
 using ChangeLens.Core.Analysis.EvidenceGraph.Models;
+using ChangeLens.Core.Analysis.Shared.Helpers;
+using ChangeLens.Core.Analysis.Snapshots.Helpers;
 using ChangeLens.Core.Analysis.Snapshots.Interfaces;
 using ChangeLens.Core.Analysis.Snapshots.Models;
+using ChangeLens.Core.Git.Constants;
 using ChangeLens.Core.Results.Models;
 using Microsoft.Extensions.Logging;
 using ChangeAnatomyModel = ChangeLens.Core.Analysis.ChangeAnatomy.Models.ChangeAnatomy;
@@ -174,7 +175,7 @@ public sealed class EvidenceGraphService(
                 continue;
             }
 
-            if (entry.MergeBaseEntryMode == "160000" || entry.HeadEntryMode == "160000")
+            if (entry.MergeBaseEntryMode == GitEntryModeConstants.Gitlink || entry.HeadEntryMode == GitEntryModeConstants.Gitlink)
             {
                 continue;
             }
@@ -191,7 +192,7 @@ public sealed class EvidenceGraphService(
             var diff = diffResult.Data!;
             if (!diff.HasContent)
             {
-                EvidenceGraphBlobCache.Count(skipReasons, EvidenceGraphBlobCache.DescribeSkip(diff.SkipReason));
+                EvidenceGraphBlobCache.Count(skipReasons, FrozenGitBlobSkipDescriptions.Describe(diff.SkipReason));
                 continue;
             }
 
@@ -312,64 +313,6 @@ public sealed class EvidenceGraphService(
         return extended;
     }
 
-    private static (List<EvidenceNode> Nodes, Dictionary<string, EvidenceNode> ByPath) BuildManifestFacts(
-        SnapshotManifest snapshot, IReadOnlyDictionary<string, EvidenceGraphChangedFile> changedByPath)
-    {
-        var nodes = new List<EvidenceNode>();
-        var byPath = new Dictionary<string, EvidenceNode>(StringComparer.Ordinal);
-        foreach (var entry in snapshot.Entries)
-        {
-            if (ChangeAnatomyPathRules.ExclusionReason(entry.Path) is not null)
-            {
-                continue;
-            }
-
-            if (entry.OriginalPath is not null && ChangeAnatomyPathRules.ExclusionReason(entry.OriginalPath) is not null)
-            {
-                continue;
-            }
-
-            if (changedByPath.TryGetValue(entry.Path, out var file) && file.HasHunk)
-            {
-                continue;
-            }
-
-            var facts = DescribeFacts(entry);
-            if (facts.Count == 0)
-            {
-                continue;
-            }
-
-            var deleted = entry.Category is SnapshotChangeCategory.Deleted;
-            var text = $"manifest fact ({entry.Category}) — {string.Join("; ", facts)}";
-            var node = new EvidenceNode(
-                FactNodeId(nodes.Count + 1), entry.Path, deleted ? ChangeAnatomySide.Before : ChangeAnatomySide.After,
-                deleted ? entry.MergeBaseObjectId : entry.HeadObjectId, 0, 0, text, ContentHash(text), true,
-                [EvidenceNodeOrigin.Manifest], 0, false);
-            nodes.Add(node);
-            byPath[entry.Path] = node;
-        }
-
-        return (nodes, byPath);
-    }
-
-    private static List<string> DescribeFacts(SnapshotManifestEntry entry)
-    {
-        var facts = new List<string>();
-        if (entry.OriginalPath is not null && !entry.OriginalPath.Equals(entry.Path, StringComparison.Ordinal))
-        {
-            facts.Add($"path: {entry.OriginalPath} → {entry.Path}");
-        }
-
-        if (entry.Category is SnapshotChangeCategory.Modified or SnapshotChangeCategory.Renamed or SnapshotChangeCategory.TypeChanged
-            && !entry.MergeBaseEntryMode.Equals(entry.HeadEntryMode, StringComparison.Ordinal))
-        {
-            facts.Add($"mode: {entry.MergeBaseEntryMode} → {entry.HeadEntryMode}");
-        }
-
-        return facts;
-    }
-
     private async Task<CandidateWindowSet> CollectCandidateWindowsAsync(
         CorrespondenceRanking ranking, EvidenceGraphBlobCache blobs, CancellationToken cancellationToken)
     {
@@ -435,106 +378,6 @@ public sealed class EvidenceGraphService(
         }
 
         return new CandidateWindowSet(byIndex, allWindows, contributionsByIndex, withoutQuotableLine, null);
-    }
-
-    private static Dictionary<int, double> BuildLineContributions(CorrespondenceCandidate candidate)
-    {
-        var contributions = new Dictionary<int, double>();
-        foreach (var signal in candidate.Signals.OfType<SharedKeyCorrespondenceSignal>())
-        {
-            foreach (var line in signal.CandidateLines)
-            {
-                contributions[line] = contributions.GetValueOrDefault(line) + signal.Contribution;
-            }
-        }
-
-        return contributions;
-    }
-
-    private static (List<EvidenceGraphWindow> Windows, int MergeCount) SplitAndMerge(
-        IReadOnlyList<EvidenceGraphWindow> rawWindows, int maximumQuotedLines, int mergeGapLines)
-    {
-        var split = new List<EvidenceGraphWindow>();
-        foreach (var window in rawWindows)
-        {
-            SplitWindow(split, window, maximumQuotedLines);
-        }
-
-        var merged = new List<EvidenceGraphWindow>();
-        var mergeCount = 0;
-        foreach (var group in split.GroupBy(window => (window.Path, window.Side, window.ObjectId)))
-        {
-            EvidenceGraphWindow? last = null;
-            foreach (var window in group.OrderBy(candidate => candidate.Start))
-            {
-                if (last is not null
-                    && window.Start <= last.End + mergeGapLines
-                    && Math.Max(last.End, window.End) - last.Start + 1 <= maximumQuotedLines)
-                {
-                    last.Merge(window);
-                    mergeCount++;
-                    continue;
-                }
-
-                last = window;
-                merged.Add(window);
-            }
-        }
-
-        return (merged, mergeCount);
-    }
-
-    private static void SplitWindow(ICollection<EvidenceGraphWindow> target, EvidenceGraphWindow window, int maximumQuotedLines)
-    {
-        var length = window.Length;
-        if (length <= maximumQuotedLines)
-        {
-            target.Add(window);
-            return;
-        }
-
-        var chunkCount = (int)Math.Ceiling(length / (double)maximumQuotedLines);
-        for (var index = 0; index < chunkCount; index++)
-        {
-            var start = window.Start + (index * maximumQuotedLines);
-            var end = Math.Min(window.End, start + maximumQuotedLines - 1);
-            var chunkLength = end - start + 1;
-            var salience = window.Salience * chunkLength / length;
-            target.Add(new EvidenceGraphWindow(
-                window.Path, window.ChangedPath, window.Side, window.ObjectId, start, end, [.. window.Origins], salience, true));
-        }
-    }
-
-    private static Dictionary<int, List<EvidenceGraphWindow>> RegroupWindows(
-        IReadOnlyList<EvidenceGraphWindow> mergedWindows, IReadOnlyDictionary<string, EvidenceGraphChangedFile> changedByPath,
-        IReadOnlyDictionary<string, int> candidateIndexByPath, int candidateCount)
-    {
-        foreach (var file in changedByPath.Values)
-        {
-            file.Windows.Clear();
-        }
-
-        var candidateWindows = new Dictionary<int, List<EvidenceGraphWindow>>();
-        for (var index = 0; index < candidateCount; index++)
-        {
-            candidateWindows[index] = [];
-        }
-
-        foreach (var window in mergedWindows)
-        {
-            if (window.ChangedPath is not null && changedByPath.TryGetValue(window.ChangedPath, out var file))
-            {
-                file.Windows.Add(window);
-                continue;
-            }
-
-            if (window.ChangedPath is null && candidateIndexByPath.TryGetValue(window.Path, out var candidateIndex))
-            {
-                candidateWindows[candidateIndex].Add(window);
-            }
-        }
-
-        return candidateWindows;
     }
 
     private EvidenceGraphWindowSelection SelectWindows(
@@ -644,6 +487,185 @@ public sealed class EvidenceGraphService(
             [.. regularSelected, .. selectedHeads]);
     }
 
+    private void LogCompletion(EvidenceGraphDiagnostics diagnostics, long started)
+    {
+        var elapsed = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+        this._logger.LogInformation(
+            "Evidence graph built with {NodeCount} nodes, {ManifestFactNodeCount} manifest facts, and {EdgeCount} edges, " +
+            "dropping {DroppedWindowCount} windows and {DroppedEdgeCount} edges in {ElapsedMilliseconds:0.000} ms.",
+            diagnostics.NodeCount,
+            diagnostics.ManifestFactNodeCount,
+            diagnostics.EdgeCount,
+            diagnostics.DroppedWindowCount,
+            diagnostics.DroppedEdgeCount,
+            elapsed);
+        this._logger.LogDebug(
+            "Evidence graph budgets are {ChangedBudget} changed and {CandidateBudget} candidate quote-window slots; " +
+            "the kept-edge floor is {KeptEdgeContributionFloor} with a strongest per-pair drop of {MaxPairDroppedContribution}.",
+            diagnostics.ChangedBudget,
+            diagnostics.CandidateBudget,
+            diagnostics.KeptEdgeContributionFloor,
+            diagnostics.MaxPairDroppedContribution);
+    }
+
+    private static (List<EvidenceNode> Nodes, Dictionary<string, EvidenceNode> ByPath) BuildManifestFacts(
+        SnapshotManifest snapshot, IReadOnlyDictionary<string, EvidenceGraphChangedFile> changedByPath)
+    {
+        var nodes = new List<EvidenceNode>();
+        var byPath = new Dictionary<string, EvidenceNode>(StringComparer.Ordinal);
+        foreach (var entry in snapshot.Entries)
+        {
+            if (ChangeAnatomyPathRules.ExclusionReason(entry.Path) is not null)
+            {
+                continue;
+            }
+
+            if (entry.OriginalPath is not null && ChangeAnatomyPathRules.ExclusionReason(entry.OriginalPath) is not null)
+            {
+                continue;
+            }
+
+            if (changedByPath.TryGetValue(entry.Path, out var file) && file.HasHunk)
+            {
+                continue;
+            }
+
+            var facts = DescribeFacts(entry);
+            if (facts.Count == 0)
+            {
+                continue;
+            }
+
+            var deleted = entry.Category is SnapshotChangeCategory.Deleted;
+            var text = $"manifest fact ({entry.Category}) — {string.Join("; ", facts)}";
+            var node = new EvidenceNode(
+                FactNodeId(nodes.Count + 1), entry.Path, deleted ? ChangeAnatomySide.Before : ChangeAnatomySide.After,
+                deleted ? entry.MergeBaseObjectId : entry.HeadObjectId, 0, 0, text, TextContentHash.Compute(text), true,
+                [EvidenceNodeOrigin.Manifest], 0, false);
+            nodes.Add(node);
+            byPath[entry.Path] = node;
+        }
+
+        return (nodes, byPath);
+    }
+
+    private static List<string> DescribeFacts(SnapshotManifestEntry entry)
+    {
+        var facts = new List<string>();
+        if (entry.OriginalPath is not null && !entry.OriginalPath.Equals(entry.Path, StringComparison.Ordinal))
+        {
+            facts.Add($"path: {entry.OriginalPath} → {entry.Path}");
+        }
+
+        if (entry.Category is SnapshotChangeCategory.Modified or SnapshotChangeCategory.Renamed or SnapshotChangeCategory.TypeChanged
+            && !entry.MergeBaseEntryMode.Equals(entry.HeadEntryMode, StringComparison.Ordinal))
+        {
+            facts.Add($"mode: {entry.MergeBaseEntryMode} → {entry.HeadEntryMode}");
+        }
+
+        return facts;
+    }
+
+    private static Dictionary<int, double> BuildLineContributions(CorrespondenceCandidate candidate)
+    {
+        var contributions = new Dictionary<int, double>();
+        foreach (var signal in candidate.Signals.OfType<SharedKeyCorrespondenceSignal>())
+        {
+            foreach (var line in signal.CandidateLines)
+            {
+                contributions[line] = contributions.GetValueOrDefault(line) + signal.Contribution;
+            }
+        }
+
+        return contributions;
+    }
+
+    private static (List<EvidenceGraphWindow> Windows, int MergeCount) SplitAndMerge(
+        IReadOnlyList<EvidenceGraphWindow> rawWindows, int maximumQuotedLines, int mergeGapLines)
+    {
+        var split = new List<EvidenceGraphWindow>();
+        foreach (var window in rawWindows)
+        {
+            SplitWindow(split, window, maximumQuotedLines);
+        }
+
+        var merged = new List<EvidenceGraphWindow>();
+        var mergeCount = 0;
+        foreach (var group in split.GroupBy(window => (window.Path, window.Side, window.ObjectId)))
+        {
+            EvidenceGraphWindow? last = null;
+            foreach (var window in group.OrderBy(candidate => candidate.Start))
+            {
+                if (last is not null
+                    && window.Start <= last.End + mergeGapLines
+                    && Math.Max(last.End, window.End) - last.Start + 1 <= maximumQuotedLines)
+                {
+                    last.Merge(window);
+                    mergeCount++;
+                    continue;
+                }
+
+                last = window;
+                merged.Add(window);
+            }
+        }
+
+        return (merged, mergeCount);
+    }
+
+    private static void SplitWindow(ICollection<EvidenceGraphWindow> target, EvidenceGraphWindow window, int maximumQuotedLines)
+    {
+        var length = window.Length;
+        if (length <= maximumQuotedLines)
+        {
+            target.Add(window);
+            return;
+        }
+
+        var chunkCount = (int)Math.Ceiling(length / (double)maximumQuotedLines);
+        for (var index = 0; index < chunkCount; index++)
+        {
+            var start = window.Start + (index * maximumQuotedLines);
+            var end = Math.Min(window.End, start + maximumQuotedLines - 1);
+            var chunkLength = end - start + 1;
+            var salience = window.Salience * chunkLength / length;
+            target.Add(new EvidenceGraphWindow(
+                window.Path, window.ChangedPath, window.Side, window.ObjectId, start, end, [.. window.Origins], salience, true));
+        }
+    }
+
+    private static Dictionary<int, List<EvidenceGraphWindow>> RegroupWindows(
+        IReadOnlyList<EvidenceGraphWindow> mergedWindows, IReadOnlyDictionary<string, EvidenceGraphChangedFile> changedByPath,
+        IReadOnlyDictionary<string, int> candidateIndexByPath, int candidateCount)
+    {
+        foreach (var file in changedByPath.Values)
+        {
+            file.Windows.Clear();
+        }
+
+        var candidateWindows = new Dictionary<int, List<EvidenceGraphWindow>>();
+        for (var index = 0; index < candidateCount; index++)
+        {
+            candidateWindows[index] = [];
+        }
+
+        foreach (var window in mergedWindows)
+        {
+            if (window.ChangedPath is not null && changedByPath.TryGetValue(window.ChangedPath, out var file))
+            {
+                file.Windows.Add(window);
+                continue;
+            }
+
+            if (window.ChangedPath is null && candidateIndexByPath.TryGetValue(window.Path, out var candidateIndex))
+            {
+                candidateWindows[candidateIndex].Add(window);
+            }
+        }
+
+        return candidateWindows;
+    }
+
     private static List<EvidenceGraphWindow> Interleave(IReadOnlyList<EvidenceGraphWindow> windows)
     {
         var after = windows
@@ -726,7 +748,7 @@ public sealed class EvidenceGraphService(
             window.Start,
             window.End,
             text,
-            ContentHash(text),
+            TextContentHash.Compute(text),
             isChangedFile,
             origins,
             window.Salience,
@@ -1082,33 +1104,9 @@ public sealed class EvidenceGraphService(
         return new EvidenceGraphModel([], [], diagnostics);
     }
 
-    private void LogCompletion(EvidenceGraphDiagnostics diagnostics, long started)
-    {
-        var elapsed = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
-        this._logger.LogInformation(
-            "Evidence graph built with {NodeCount} nodes, {ManifestFactNodeCount} manifest facts, and {EdgeCount} edges, " +
-            "dropping {DroppedWindowCount} windows and {DroppedEdgeCount} edges in {ElapsedMilliseconds:0.000} ms.",
-            diagnostics.NodeCount,
-            diagnostics.ManifestFactNodeCount,
-            diagnostics.EdgeCount,
-            diagnostics.DroppedWindowCount,
-            diagnostics.DroppedEdgeCount,
-            elapsed);
-        this._logger.LogDebug(
-            "Evidence graph budgets are {ChangedBudget} changed and {CandidateBudget} candidate quote-window slots; " +
-            "the kept-edge floor is {KeptEdgeContributionFloor} with a strongest per-pair drop of {MaxPairDroppedContribution}.",
-            diagnostics.ChangedBudget,
-            diagnostics.CandidateBudget,
-            diagnostics.KeptEdgeContributionFloor,
-            diagnostics.MaxPairDroppedContribution);
-    }
-
     private static string FactNodeId(int ordinal) => "m" + ordinal.ToString(CultureInfo.InvariantCulture).PadLeft(3, '0');
 
     private static string WindowNodeId(int ordinal) => "n" + ordinal.ToString(CultureInfo.InvariantCulture).PadLeft(3, '0');
 
     private static string EdgeId(int ordinal) => "e" + ordinal.ToString(CultureInfo.InvariantCulture).PadLeft(3, '0');
-
-    private static string ContentHash(string text) =>
-        "sha256:" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
 }

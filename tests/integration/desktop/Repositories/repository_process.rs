@@ -1,11 +1,13 @@
+#[path = "../support/mod.rs"]
+mod support;
+
 use changelens_desktop_lib::engine_protocol::{ActionErrorKind, EngineClient, OperationErrorType};
 use changelens_desktop_lib::preferences::{ColorTheme, ColorThemePreferenceService};
 use changelens_desktop_lib::repositories::{RepositoryRestoreResult, RepositoryService};
 use std::fs;
-use std::path::{Path, PathBuf};
-use std::process::Command;
-use std::sync::OnceLock;
+use std::path::PathBuf;
 use std::time::{Duration, Instant, SystemTime};
+use support::fixture_engine_client;
 
 const REPOSITORY_PATH: &str = "/projects/change_lens";
 const BRANCH_RESULT_FIXTURE: &str = include_str!(concat!(
@@ -22,10 +24,10 @@ fn sends_the_exact_request_and_parses_the_branch_fixture() {
     let client = client_for_mode("repository-branch");
 
     let repository = client
-        .open_repository(REPOSITORY_PATH)
+        .open_repository_record(REPOSITORY_PATH)
         .expect("the canonical branch result must parse");
 
-    assert_repository_matches_fixture(repository, BRANCH_RESULT_FIXTURE);
+    assert_repository_matches_fixture(repository.repository, BRANCH_RESULT_FIXTURE);
 }
 
 #[test]
@@ -33,10 +35,10 @@ fn parses_the_detached_fixture() {
     let client = client_for_mode("repository-detached");
 
     let repository = client
-        .open_repository(REPOSITORY_PATH)
+        .open_repository_record(REPOSITORY_PATH)
         .expect("the canonical detached result must parse");
 
-    assert_repository_matches_fixture(repository, DETACHED_RESULT_FIXTURE);
+    assert_repository_matches_fixture(repository.repository, DETACHED_RESULT_FIXTURE);
 }
 
 #[test]
@@ -107,13 +109,13 @@ fn preserves_ordered_engine_errors_and_reuses_the_process() {
     let client = client_for_mode("repository-ordered-error-once");
 
     let first = client
-        .open_repository(REPOSITORY_PATH)
+        .open_repository_record(REPOSITORY_PATH)
         .expect_err("the fixture must return ordered errors first");
     let process_id = client
         .process_id_for_testing()
         .expect("an operation error must leave the fixture process available");
     client
-        .open_repository(REPOSITORY_PATH)
+        .open_repository_record(REPOSITORY_PATH)
         .expect("the same process must handle a later repository action");
 
     assert_eq!(client.process_id_for_testing(), Some(process_id));
@@ -150,11 +152,11 @@ fn invalid_typed_results_invalidate_the_process() {
         let client = client_for_mode(mode);
 
         let first = client
-            .open_repository(REPOSITORY_PATH)
+            .open_repository_record(REPOSITORY_PATH)
             .expect_err("the malformed success result must fail");
         assert_eq!(client.process_id_for_testing(), None);
         let second = client
-            .open_repository(REPOSITORY_PATH)
+            .open_repository_record(REPOSITORY_PATH)
             .expect_err("the later action must start a new fixture process and fail again");
 
         assert_invalid_response(&first, "desktop-1");
@@ -191,7 +193,7 @@ fn repository_timeout_is_not_replayed_and_a_later_action_restarts() {
     assert_eq!(client.process_id_for_testing(), None);
 
     client
-        .open_repository(REPOSITORY_PATH)
+        .open_repository_record(REPOSITORY_PATH)
         .expect("a later explicit action must start a fresh process");
     assert_eq!(request_log.request_count(), 2);
 }
@@ -222,38 +224,9 @@ fn client_for_mode(mode: &str) -> EngineClient {
 }
 
 fn client_for_mode_with_arguments(mode: &str, fixture_arguments: Vec<String>) -> EngineClient {
-    static FIXTURE_BUILD: OnceLock<()> = OnceLock::new();
-    FIXTURE_BUILD.get_or_init(|| build_dotnet_project(&fixture_project_path()));
     let mut arguments = vec![mode.to_owned()];
     arguments.extend(fixture_arguments);
-    EngineClient::with_engine_path_and_arguments(fixture_dll_path(), arguments)
-}
-
-fn fixture_dll_path() -> PathBuf {
-    fixture_project_path()
-        .parent()
-        .expect("the fixture project must have a parent directory")
-        .join("bin/Debug/net10.0/ChangeLens.EngineProtocolFixture.dll")
-}
-
-fn fixture_project_path() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join(
-        "../../../tests/integration/desktop/Fixtures/ChangeLens.EngineProtocolFixture/ChangeLens.EngineProtocolFixture.csproj",
-    )
-}
-
-fn build_dotnet_project(project: &Path) {
-    let build_status = Command::new("dotnet")
-        .arg("build")
-        .arg(project)
-        .arg("--nologo")
-        .status()
-        .expect("the dotnet CLI should build the fixture project");
-
-    assert!(
-        build_status.success(),
-        "the fixture project build should pass"
-    );
+    fixture_engine_client(arguments)
 }
 
 struct RequestLog {

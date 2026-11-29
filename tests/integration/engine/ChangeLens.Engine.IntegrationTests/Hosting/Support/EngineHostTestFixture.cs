@@ -3,31 +3,23 @@ using ChangeLens.Core.Analysis.Snapshots.Interfaces;
 using ChangeLens.Core.AnalysisRuns.Interfaces;
 using ChangeLens.Core.AnalysisRuns.Models;
 using ChangeLens.Core.Comparisons.Interfaces;
-using ChangeLens.Core.Git.Interfaces;
 using ChangeLens.Core.LocalState.Interfaces;
 using ChangeLens.Core.Repositories.Interfaces;
-using ChangeLens.Engine.Analysis.Extensions;
 using ChangeLens.Engine.Analysis.Pipeline.Interfaces;
-using ChangeLens.Engine.AnalysisRuns.Extensions;
 using ChangeLens.Engine.AnalysisRuns.Interfaces;
-using ChangeLens.Engine.Comparisons.Extensions;
 using ChangeLens.Engine.EngineStatus.Extensions;
 using ChangeLens.Engine.Hosting.Extensions;
 using ChangeLens.Engine.Hosting.Helpers;
 using ChangeLens.Engine.IntegrationTests.Analysis.Pipeline.Support;
 using ChangeLens.Engine.IntegrationTests.AnalysisRuns.Support;
-using ChangeLens.Engine.IntegrationTests.Support;
 using ChangeLens.Engine.Logging.Constants;
 using ChangeLens.Engine.Logging.Extensions;
 using ChangeLens.Engine.Preferences.Extensions;
 using ChangeLens.Engine.Protocol.Constants;
-using ChangeLens.Engine.Protocol.Extensions;
 using ChangeLens.Engine.Protocol.Interfaces;
 using ChangeLens.Engine.Protocol.Models;
 using ChangeLens.Engine.Protocol.Services;
-using ChangeLens.Engine.Repositories.Extensions;
 using ChangeLens.Infrastructure.AnalysisRuns.Services;
-using ChangeLens.Infrastructure.LocalState.Constants;
 using ChangeLens.Infrastructure.LocalState.Persistence;
 using ChangeLens.Infrastructure.Repositories.Services;
 using Microsoft.EntityFrameworkCore;
@@ -73,115 +65,11 @@ internal sealed class EngineHostTestFixture : IAsyncDisposable
     /// </summary>
     internal Guid RepositoryId => this._repositoryId;
 
-    /// <summary>
-    ///     Asynchronously creates an initialized engine host over a new temporary local-state directory.
-    /// </summary>
-    /// <returns>A task whose result contains the initialized hosting fixture.</returns>
-    internal static async Task<EngineHostTestFixture> CreateAsync()
+    /// <inheritdoc />
+    public async ValueTask DisposeAsync()
     {
-        return await CreateWithTemporaryDirectoryAsync(null);
-    }
-
-    /// <summary>
-    ///     Asynchronously creates an initialized engine host with a controlled committed snapshot capture service.
-    /// </summary>
-    /// <param name="snapshotCaptureService">The capture service to register. Cannot be <see langword="null" />.</param>
-    /// <returns>A task whose result contains the initialized hosting fixture.</returns>
-    internal static async Task<EngineHostTestFixture> CreateWithSnapshotCaptureAsync(ISnapshotCaptureService snapshotCaptureService)
-    {
-        ArgumentNullException.ThrowIfNull(snapshotCaptureService);
-        var temporaryDirectory = new TemporaryDirectory();
-        return await CreateAsync(temporaryDirectory.DirectoryPath, temporaryDirectory, snapshotCaptureService: snapshotCaptureService);
-    }
-
-    /// <summary>
-    ///     Asynchronously creates an initialized engine host that notifies a callback the instant a capture commit succeeds.
-    /// </summary>
-    /// <param name="snapshotCaptureService">The capture service to register. Cannot be <see langword="null" />.</param>
-    /// <param name="onCaptureCommitted">The callback invoked after the real store commits a capture. Cannot be <see langword="null" />.</param>
-    /// <returns>A task whose result contains the initialized hosting fixture.</returns>
-    internal static async Task<EngineHostTestFixture> CreateWithCaptureCommitObserverAsync(
-        ISnapshotCaptureService snapshotCaptureService,
-        Func<Guid, Task> onCaptureCommitted)
-    {
-        ArgumentNullException.ThrowIfNull(snapshotCaptureService);
-        ArgumentNullException.ThrowIfNull(onCaptureCommitted);
-        var temporaryDirectory = new TemporaryDirectory();
-        return await CreateAsync(temporaryDirectory.DirectoryPath, temporaryDirectory, snapshotCaptureService: snapshotCaptureService,
-            onCaptureCommitted: onCaptureCommitted);
-    }
-
-    /// <summary>
-    ///     Asynchronously creates an initialized engine host whose first pipeline invocation throws.
-    /// </summary>
-    /// <returns>A task whose result contains the initialized hosting fixture.</returns>
-    internal static async Task<EngineHostTestFixture> CreateFailingFirstRunAsync()
-    {
-        var invocationCount = 0;
-        return await CreateWithTemporaryDirectoryAsync(
-            pipelineRun: (_, _, _) =>
-            {
-                if (Interlocked.Increment(ref invocationCount) == 1)
-                {
-                    throw new InvalidOperationException("The controlled first pipeline invocation failed.");
-                }
-
-                return Task.CompletedTask;
-            },
-            completeSuccessfulRuns: true);
-    }
-
-    /// <summary>
-    ///     Asynchronously creates an initialized engine host whose pipeline blocks until released.
-    /// </summary>
-    /// <returns>A task whose result contains the initialized hosting fixture.</returns>
-    internal static async Task<EngineHostTestFixture> CreateBlockingPipelineAsync()
-    {
-        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var fixture = await CreateWithTemporaryDirectoryAsync(
-            (_, _, shutdownToken) => release.Task.WaitAsync(shutdownToken));
-        fixture._blockingPipelineRelease = release;
-        return fixture;
-    }
-
-    /// <summary>
-    ///     Asynchronously creates an initialized engine host whose pipeline observes user cancellation in flight.
-    /// </summary>
-    /// <returns>A task whose result contains the initialized hosting fixture.</returns>
-    internal static async Task<EngineHostTestFixture> CreateCancellationAwarePipelineAsync()
-    {
-        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var fixture = await CreateWithTemporaryDirectoryAsync(
-            async (_, userCancellationToken, _) =>
-            {
-                started.TrySetResult();
-                await Task.Delay(Timeout.InfiniteTimeSpan, userCancellationToken);
-            });
-        fixture._pipelineStarted = started;
-        return fixture;
-    }
-
-    /// <summary>
-    ///     Asynchronously creates an initialized engine host whose controlled pipeline completes successful runs.
-    /// </summary>
-    /// <returns>A task whose result contains the initialized hosting fixture.</returns>
-    internal static async Task<EngineHostTestFixture> CreateCompletingPipelineAsync()
-    {
-        return await CreateWithTemporaryDirectoryAsync((_, _, _) => Task.CompletedTask, completeSuccessfulRuns: true);
-    }
-
-    /// <summary>
-    ///     Asynchronously reopens the supplied fixture's local state through a new engine host.
-    /// </summary>
-    /// <param name="seedFixture">The fixture that seeded durable local state. Cannot be <see langword="null" />.</param>
-    /// <returns>A task whose result contains the re-opened hosting fixture.</returns>
-    internal static async Task<EngineHostTestFixture> ReopenAsync(EngineHostTestFixture seedFixture, Guid? expectedRecoveryRunId = null)
-    {
-        ArgumentNullException.ThrowIfNull(seedFixture);
-        var localStateDirectory = seedFixture._temporaryDirectory?.DirectoryPath
-            ?? throw new InvalidOperationException("Only an owning fixture can supply local state for reopening.");
-        await seedFixture.DisposeHostAsync();
-        return await CreateAsync(localStateDirectory, null, null, false, expectedRecoveryRunId);
+        await this.DisposeHostAsync();
+        this._temporaryDirectory?.Dispose();
     }
 
     /// <summary>
@@ -449,11 +337,173 @@ internal sealed class EngineHostTestFixture : IAsyncDisposable
     /// <returns>A task that represents the asynchronous operation.</returns>
     internal Task StopAsync(CancellationToken cancellationToken) => this.Host.StopAsync(cancellationToken);
 
-    /// <inheritdoc />
-    public async ValueTask DisposeAsync()
+    /// <summary>
+    ///     Asynchronously creates an initialized engine host over a new temporary local-state directory.
+    /// </summary>
+    /// <returns>A task whose result contains the initialized hosting fixture.</returns>
+    internal static async Task<EngineHostTestFixture> CreateAsync()
     {
-        await this.DisposeHostAsync();
-        this._temporaryDirectory?.Dispose();
+        return await CreateWithTemporaryDirectoryAsync(null);
+    }
+
+    /// <summary>
+    ///     Asynchronously creates an initialized engine host with a controlled committed snapshot capture service.
+    /// </summary>
+    /// <param name="snapshotCaptureService">The capture service to register. Cannot be <see langword="null" />.</param>
+    /// <returns>A task whose result contains the initialized hosting fixture.</returns>
+    internal static async Task<EngineHostTestFixture> CreateWithSnapshotCaptureAsync(ISnapshotCaptureService snapshotCaptureService)
+    {
+        ArgumentNullException.ThrowIfNull(snapshotCaptureService);
+        var temporaryDirectory = new TemporaryDirectory();
+        return await CreateAsync(temporaryDirectory.DirectoryPath, temporaryDirectory, snapshotCaptureService: snapshotCaptureService);
+    }
+
+    /// <summary>
+    ///     Asynchronously creates an initialized engine host that notifies a callback the instant a capture commit succeeds.
+    /// </summary>
+    /// <param name="snapshotCaptureService">The capture service to register. Cannot be <see langword="null" />.</param>
+    /// <param name="onCaptureCommitted">The callback invoked after the real store commits a capture. Cannot be <see langword="null" />.</param>
+    /// <returns>A task whose result contains the initialized hosting fixture.</returns>
+    internal static async Task<EngineHostTestFixture> CreateWithCaptureCommitObserverAsync(
+        ISnapshotCaptureService snapshotCaptureService,
+        Func<Guid, Task> onCaptureCommitted)
+    {
+        ArgumentNullException.ThrowIfNull(snapshotCaptureService);
+        ArgumentNullException.ThrowIfNull(onCaptureCommitted);
+        var temporaryDirectory = new TemporaryDirectory();
+        return await CreateAsync(temporaryDirectory.DirectoryPath, temporaryDirectory, snapshotCaptureService: snapshotCaptureService,
+            onCaptureCommitted: onCaptureCommitted);
+    }
+
+    /// <summary>
+    ///     Asynchronously creates an initialized engine host whose first pipeline invocation throws.
+    /// </summary>
+    /// <returns>A task whose result contains the initialized hosting fixture.</returns>
+    internal static async Task<EngineHostTestFixture> CreateFailingFirstRunAsync()
+    {
+        var invocationCount = 0;
+        return await CreateWithTemporaryDirectoryAsync(
+            pipelineRun: (_, _, _) =>
+            {
+                if (Interlocked.Increment(ref invocationCount) == 1)
+                {
+                    throw new InvalidOperationException("The controlled first pipeline invocation failed.");
+                }
+
+                return Task.CompletedTask;
+            },
+            completeSuccessfulRuns: true);
+    }
+
+    /// <summary>
+    ///     Asynchronously creates an initialized engine host whose pipeline blocks until released.
+    /// </summary>
+    /// <returns>A task whose result contains the initialized hosting fixture.</returns>
+    internal static async Task<EngineHostTestFixture> CreateBlockingPipelineAsync()
+    {
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var fixture = await CreateWithTemporaryDirectoryAsync(
+            (_, _, shutdownToken) => release.Task.WaitAsync(shutdownToken));
+        fixture._blockingPipelineRelease = release;
+        return fixture;
+    }
+
+    /// <summary>
+    ///     Asynchronously creates an initialized engine host whose pipeline observes user cancellation in flight.
+    /// </summary>
+    /// <returns>A task whose result contains the initialized hosting fixture.</returns>
+    internal static async Task<EngineHostTestFixture> CreateCancellationAwarePipelineAsync()
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var fixture = await CreateWithTemporaryDirectoryAsync(
+            async (_, userCancellationToken, _) =>
+            {
+                started.TrySetResult();
+                await Task.Delay(Timeout.InfiniteTimeSpan, userCancellationToken);
+            });
+        fixture._pipelineStarted = started;
+        return fixture;
+    }
+
+    /// <summary>
+    ///     Asynchronously creates an initialized engine host whose controlled pipeline completes successful runs.
+    /// </summary>
+    /// <returns>A task whose result contains the initialized hosting fixture.</returns>
+    internal static async Task<EngineHostTestFixture> CreateCompletingPipelineAsync()
+    {
+        return await CreateWithTemporaryDirectoryAsync((_, _, _) => Task.CompletedTask, completeSuccessfulRuns: true);
+    }
+
+    /// <summary>
+    ///     Asynchronously reopens the supplied fixture's local state through a new engine host.
+    /// </summary>
+    /// <param name="seedFixture">The fixture that seeded durable local state. Cannot be <see langword="null" />.</param>
+    /// <returns>A task whose result contains the re-opened hosting fixture.</returns>
+    internal static async Task<EngineHostTestFixture> ReopenAsync(EngineHostTestFixture seedFixture, Guid? expectedRecoveryRunId = null)
+    {
+        ArgumentNullException.ThrowIfNull(seedFixture);
+        var localStateDirectory = seedFixture._temporaryDirectory?.DirectoryPath
+            ?? throw new InvalidOperationException("Only an owning fixture can supply local state for reopening.");
+        await seedFixture.DisposeHostAsync();
+        return await CreateAsync(localStateDirectory, null, null, false, expectedRecoveryRunId);
+    }
+
+    private async Task<Guid> AcceptRunAsync(string repositoryName)
+    {
+        await this.EnsureRepositoryIsRecordedAsync(repositoryName);
+        await using var scope = this.Host.Services.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var coordinator = services.GetRequiredService<IAnalysisRunCoordinator>();
+        var canonicalPath = this.RepositoryPathFor(repositoryName);
+        var acceptanceResult = await coordinator.StartAsync(
+            canonicalPath,
+            "refs/heads/main",
+            new string('0', 64),
+            null,
+            TestContext.Current.CancellationToken);
+        Assert.True(acceptanceResult.IsSuccess);
+        Assert.Equal(AnalysisStartOutcomeKind.Accepted, acceptanceResult.Data!.Kind);
+
+        return acceptanceResult.Data.RunId!.Value;
+    }
+
+    private async Task<Guid> EnsureRepositoryIsRecordedAsync(string repositoryName)
+    {
+        await using var scope = this.Host.Services.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var historyStore = services.GetRequiredService<IRepositoryHistoryStore>();
+        var pathKeyProvider = services.GetRequiredService<ICanonicalRepositoryPathKeyProvider>();
+        var canonicalPath = this.RepositoryPathFor(repositoryName);
+        Directory.CreateDirectory(canonicalPath);
+        var historyResult = await historyStore.RecordOpenAsync(
+            canonicalPath,
+            pathKeyProvider.CreateKey(canonicalPath),
+            repositoryName,
+            TimeProvider.System.GetUtcNow().ToUnixTimeMilliseconds(),
+            TestContext.Current.CancellationToken);
+        Assert.True(historyResult.IsSuccess);
+        return historyResult.Data!.RepositoryId;
+    }
+
+    private string RepositoryPathFor(string repositoryName) =>
+        Path.Combine(Path.GetDirectoryName(this._repositoryPath)!, repositoryName);
+
+    private async Task InitializeLocalStateAsync()
+    {
+        await using var scope = this.Host.Services.CreateAsyncScope();
+        var initializer = scope.ServiceProvider.GetRequiredService<ILocalStateInitializer>();
+        var result = await initializer.InitializeAsync(TestContext.Current.CancellationToken);
+        Assert.True(result.IsSuccess);
+    }
+
+    private async Task DisposeHostAsync()
+    {
+        if (this._host is not null)
+        {
+            await this._host.StopAsync(CancellationToken.None);
+            this._host.Dispose();
+            this._host = null;
+        }
     }
 
     private static async Task<EngineHostTestFixture> CreateAsync(
@@ -467,28 +517,7 @@ internal sealed class EngineHostTestFixture : IAsyncDisposable
     {
         var resolvedDirectory = localStateDirectory ?? temporaryDirectory?.DirectoryPath
             ?? throw new ArgumentException("A local-state directory is required.", nameof(localStateDirectory));
-        var builder = Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder(
-            new HostApplicationBuilderSettings
-            {
-                ContentRootPath = AppContext.BaseDirectory,
-            });
-        builder.Configuration[LocalStateConstants.DirectoryConfigurationKey] = resolvedDirectory;
-        builder.Configuration[EngineLoggingConstants.FileDirectoryConfigurationKey] = Path.Combine(resolvedDirectory, "logs");
-
-        builder.ConfigureContainer(
-            new DefaultServiceProviderFactory(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true }),
-            static _ => { });
-        builder.AddEngineLogging();
-        builder.AddRuntimeServices();
-        builder.AddLocalStateServices();
-        builder.AddPreferenceServices();
-        builder.AddEngineStatusServices();
-        builder.AddRepositoryServices();
-        builder.AddComparisonServices();
-        builder.AddAnalysisServices();
-        builder.AddAnalysisRunServices();
-        builder.AddProtocolServices();
-        builder.AddActionHandlers();
+        var builder = EngineTestHostBuilder.CreateComposed(resolvedDirectory);
         IHost? host = null;
         var protocolTransport = new BlockingProtocolTransport(
             expectedRecoveryRunId is null
@@ -550,63 +579,5 @@ internal sealed class EngineHostTestFixture : IAsyncDisposable
     {
         var temporaryDirectory = new TemporaryDirectory();
         return CreateAsync(temporaryDirectory.DirectoryPath, temporaryDirectory, pipelineRun, completeSuccessfulRuns);
-    }
-
-    private async Task<Guid> AcceptRunAsync(string repositoryName)
-    {
-        await this.EnsureRepositoryIsRecordedAsync(repositoryName);
-        await using var scope = this.Host.Services.CreateAsyncScope();
-        var services = scope.ServiceProvider;
-        var coordinator = services.GetRequiredService<IAnalysisRunCoordinator>();
-        var canonicalPath = this.RepositoryPathFor(repositoryName);
-        var acceptanceResult = await coordinator.StartAsync(
-            canonicalPath,
-            "refs/heads/main",
-            new string('0', 64),
-            null,
-            TestContext.Current.CancellationToken);
-        Assert.True(acceptanceResult.IsSuccess);
-        Assert.Equal(AnalysisStartOutcomeKind.Accepted, acceptanceResult.Data!.Kind);
-
-        return acceptanceResult.Data.RunId!.Value;
-    }
-
-    private async Task<Guid> EnsureRepositoryIsRecordedAsync(string repositoryName)
-    {
-        await using var scope = this.Host.Services.CreateAsyncScope();
-        var services = scope.ServiceProvider;
-        var historyStore = services.GetRequiredService<IRepositoryHistoryStore>();
-        var pathKeyProvider = services.GetRequiredService<ICanonicalRepositoryPathKeyProvider>();
-        var canonicalPath = this.RepositoryPathFor(repositoryName);
-        Directory.CreateDirectory(canonicalPath);
-        var historyResult = await historyStore.RecordOpenAsync(
-            canonicalPath,
-            pathKeyProvider.CreateKey(canonicalPath),
-            repositoryName,
-            TimeProvider.System.GetUtcNow().ToUnixTimeMilliseconds(),
-            TestContext.Current.CancellationToken);
-        Assert.True(historyResult.IsSuccess);
-        return historyResult.Data!.RepositoryId;
-    }
-
-    private string RepositoryPathFor(string repositoryName) =>
-        Path.Combine(Path.GetDirectoryName(this._repositoryPath)!, repositoryName);
-
-    private async Task InitializeLocalStateAsync()
-    {
-        await using var scope = this.Host.Services.CreateAsyncScope();
-        var initializer = scope.ServiceProvider.GetRequiredService<ILocalStateInitializer>();
-        var result = await initializer.InitializeAsync(TestContext.Current.CancellationToken);
-        Assert.True(result.IsSuccess);
-    }
-
-    private async Task DisposeHostAsync()
-    {
-        if (this._host is not null)
-        {
-            await this._host.StopAsync(CancellationToken.None);
-            this._host.Dispose();
-            this._host = null;
-        }
     }
 }

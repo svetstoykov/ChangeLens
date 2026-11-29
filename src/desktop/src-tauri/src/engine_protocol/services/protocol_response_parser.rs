@@ -1,8 +1,7 @@
+use crate::engine_protocol::constants::CURRENT_PROTOCOL_VERSION;
 use crate::engine_protocol::services::report_engine_response_schema_mismatch;
 use crate::engine_protocol::{EngineActionError, EngineExchangeError, EngineResponse};
 use serde::de::DeserializeOwned;
-
-const CURRENT_PROTOCOL_VERSION: u32 = 1;
 
 pub(crate) fn parse_response<T: DeserializeOwned>(
     response_line: &str,

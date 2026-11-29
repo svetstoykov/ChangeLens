@@ -80,6 +80,7 @@ impl EngineProcess {
         parse_response(&response_line, action, request_id)
     }
 
+    #[cfg(feature = "test-support")]
     pub(crate) fn id(&self) -> u32 {
         self.child.id()
     }

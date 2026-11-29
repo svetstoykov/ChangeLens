@@ -215,9 +215,9 @@ public sealed class AnalysisPipelineReviewTests
         await using var host = await AnalysisPipelineTestHost.CreateAsync(
             services => services.Replace(ServiceDescriptor.Scoped<IModelCompletionClient>(_ => client)));
         await host.StartAsync(TestContext.Current.CancellationToken);
-        await host.OpenRepositoryAsync(repository.Path);
-        var freshnessToken = await host.PrepareFreshnessTokenAsync(repository.Path, repository.DefaultTarget);
-        var runId = await host.StartAsync(repository.Path, repository.DefaultTarget, freshnessToken);
+        await host.OpenRepositoryAsync(repository.RootPath);
+        var freshnessToken = await host.PrepareFreshnessTokenAsync(repository.RootPath, repository.DefaultTarget);
+        var runId = await host.StartAsync(repository.RootPath, repository.DefaultTarget, freshnessToken);
 
         await Task.WhenAll(curatorEntered.Task, reviewerEntered.Task).WaitAsync(Deadline, TestContext.Current.CancellationToken);
         using var cancellation = await host.CancelAsync(runId);
@@ -291,9 +291,9 @@ public sealed class AnalysisPipelineReviewTests
         await using var host = await AnalysisPipelineTestHost.CreateAsync(
             services => services.Replace(ServiceDescriptor.Scoped<IModelCompletionClient>(_ => client)));
         await host.StartAsync(TestContext.Current.CancellationToken);
-        await host.OpenRepositoryAsync(repository.Path);
-        var freshnessToken = await host.PrepareFreshnessTokenAsync(repository.Path, repository.DefaultTarget);
-        var runId = await host.StartAsync(repository.Path, repository.DefaultTarget, freshnessToken);
+        await host.OpenRepositoryAsync(repository.RootPath);
+        var freshnessToken = await host.PrepareFreshnessTokenAsync(repository.RootPath, repository.DefaultTarget);
+        var runId = await host.StartAsync(repository.RootPath, repository.DefaultTarget, freshnessToken);
 
         try
         {

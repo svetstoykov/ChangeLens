@@ -58,7 +58,13 @@ public static class CitationBuilder
         return citations;
     }
 
-    private static IEnumerable<Claimant> EnumerateClaimants(MentalModel model)
+    /// <summary>
+    ///     Enumerates every claim-bearing statement of a mental model in publication order: the thesis, then for each
+    ///     track its summary, ordered steps, purposes, relationships, and participants.
+    /// </summary>
+    /// <param name="model">The mental model. Cannot be <see langword="null" />.</param>
+    /// <returns>The claimants in publication order.</returns>
+    internal static IEnumerable<Claimant> EnumerateClaimants(MentalModel model)
     {
         if (model.Thesis is { } thesis)
         {

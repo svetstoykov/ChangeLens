@@ -21,7 +21,9 @@ public interface IClaimCheckingService
     /// <param name="validation">The validated draft and its measurements.</param>
     /// <param name="binder">The binder that supplied disclosed evidence.</param>
     /// <param name="cancellationToken">The cancellation token to observe.</param>
-    /// <returns>A task whose result contains the checked model and summary.</returns>
+    /// <returns>
+    ///     A task that represents the asynchronous operation. The task result contains the checked model and summary.
+    /// </returns>
     Task<Result<ClaimCheckingOutcome>> CheckAsync(
         DraftValidationOutcome validation,
         EvidenceBinderModel binder,

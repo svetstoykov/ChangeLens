@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { ActionError } from "./Actions/Models/ActionError";
-import { presentActionError } from "./Actions/Services/presentActionError";
+import { ActionAlert } from "./Actions/Components/ActionAlert";
 import { Icon } from "./Visuals/Components/Icon";
 import type { ColorTheme } from "./Visuals/Models/ColorTheme";
 
@@ -32,8 +32,6 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const nextTheme = colorTheme === "light" ? "dark" : "light";
-  const themeErrorPresentation =
-    themeError !== null ? presentActionError(themeError) : null;
 
   return (
     <div className="app-shell" data-has-repository={hasRepository}>
@@ -141,29 +139,14 @@ export function AppShell({
         />
       ) : null}
       <main className="app-main">
-        {themeErrorPresentation !== null ? (
-          <section className="action-alert theme-alert" role="alert">
-            <Icon name="warning" />
-            <div>
-              <strong>{themeErrorPresentation.title}</strong>
-              <ul>
-                {themeErrorPresentation.messages.map((message, index) => (
-                  <li
-                    key={`${themeError?.errors[index]?.code ?? "theme"}-${index}`}
-                  >
-                    {message}
-                  </li>
-                ))}
-              </ul>
-              {onDismissThemeError ? (
-                <div className="alert-actions">
-                  <button type="button" onClick={onDismissThemeError}>
-                    Dismiss
-                  </button>
-                </div>
-              ) : null}
-            </div>
-          </section>
+        {themeError !== null ? (
+          <ActionAlert error={themeError} className="action-alert theme-alert">
+            {onDismissThemeError ? (
+              <button type="button" onClick={onDismissThemeError}>
+                Dismiss
+              </button>
+            ) : null}
+          </ActionAlert>
         ) : null}
         {children}
       </main>

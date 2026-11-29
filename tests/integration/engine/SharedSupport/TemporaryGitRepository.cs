@@ -1,11 +1,10 @@
 using System.Diagnostics;
 using System.Globalization;
-using ChangeLens.Infrastructure.IntegrationTests.Support;
 
-namespace ChangeLens.Infrastructure.IntegrationTests.Git.Support;
+namespace ChangeLens.IntegrationTests.Support;
 
 /// <summary>
-///     Represents a controlled temporary Git repository used by infrastructure integration tests.
+///     Represents a controlled temporary Git repository used by integration tests.
 /// </summary>
 internal sealed class TemporaryGitRepository : IDisposable
 {
@@ -75,40 +74,22 @@ internal sealed class TemporaryGitRepository : IDisposable
     internal string RootPath { get; }
 
     /// <summary>
+    ///     Gets the comparison target created by <see cref="CommitFileToTarget" />.
+    /// </summary>
+    internal string DefaultTarget => "refs/heads/analysis-target";
+
+    /// <summary>
     ///     Gets the full committed HEAD object identifier.
     /// </summary>
     internal string Revision =>
         RunGitChecked(["-C", this.RootPath, "rev-parse", "--verify", "HEAD"]).StandardOutput.Trim();
 
     /// <summary>
-    ///     Creates a controlled bare repository.
+    ///     Deletes the repository fixture and all related worktrees and metadata.
     /// </summary>
-    /// <returns>A temporary bare repository.</returns>
-    internal static TemporaryGitRepository CreateBare() =>
-        new("bare-repository", objectFormat: null, bare: true, createInitialCommit: false);
-
-    /// <summary>
-    ///     Creates a controlled repository without a committed HEAD.
-    /// </summary>
-    /// <returns>A temporary unborn repository.</returns>
-    internal static TemporaryGitRepository CreateUnborn() =>
-        new("unborn-repository", objectFormat: null, bare: false, createInitialCommit: false);
-
-    /// <summary>
-    ///     Determines whether the installed Git supports the given object format.
-    /// </summary>
-    /// <param name="objectFormat">The object format to probe. Cannot be <see langword="null" /> or empty.</param>
-    /// <returns>
-    ///     <see langword="true" /> when Git initializes a repository with the format; otherwise,
-    ///     <see langword="false" />.
-    /// </returns>
-    internal static bool SupportsObjectFormat(string objectFormat)
+    public void Dispose()
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(objectFormat);
-        using var temporaryDirectory = new TemporaryDirectory();
-        var repositoryPath = Path.Combine(temporaryDirectory.DirectoryPath, "format-probe");
-        var output = RunGit(["init", $"--object-format={objectFormat}", repositoryPath]);
-        return output.ExitCode == 0;
+        this._temporaryDirectory.Dispose();
     }
 
     /// <summary>
@@ -247,40 +228,6 @@ internal sealed class TemporaryGitRepository : IDisposable
     }
 
     /// <summary>
-    ///     Pushes one new commit directly into a bare origin from an independent clone, simulating a colleague's
-    ///     push that the caller's own clone has not yet fetched.
-    /// </summary>
-    /// <param name="bareOrigin">The bare repository acting as the server. Cannot be <see langword="null" />.</param>
-    /// <param name="branchName">The branch pushed. Cannot be <see langword="null" /> or empty.</param>
-    /// <param name="relativePath">The repository-relative file path committed. Cannot be <see langword="null" /> or empty.</param>
-    /// <param name="content">The exact file content. Cannot be <see langword="null" />.</param>
-    /// <param name="message">The commit message. Cannot be <see langword="null" /> or empty.</param>
-    /// <returns>The full object identifier of the commit pushed to the bare origin.</returns>
-    internal static string PushBehindCallersBack(
-        TemporaryGitRepository bareOrigin,
-        string branchName,
-        string relativePath,
-        string content,
-        string message)
-    {
-        ArgumentNullException.ThrowIfNull(bareOrigin);
-        ArgumentException.ThrowIfNullOrWhiteSpace(branchName);
-        ArgumentException.ThrowIfNullOrWhiteSpace(relativePath);
-        ArgumentNullException.ThrowIfNull(content);
-        ArgumentException.ThrowIfNullOrWhiteSpace(message);
-
-        using var colleagueDirectory = new TemporaryDirectory();
-        var colleaguePath = Path.Combine(colleagueDirectory.DirectoryPath, "colleague-clone");
-        RunGitChecked(["clone", "--quiet", "--branch", branchName, bareOrigin.RootPath, colleaguePath]);
-        ConfigureRepository(colleaguePath);
-        File.WriteAllText(Path.Combine(colleaguePath, relativePath), content);
-        RunGitChecked(["-C", colleaguePath, "add", "--", relativePath]);
-        RunGitChecked(["-C", colleaguePath, "commit", "--quiet", "--no-gpg-sign", "-m", message]);
-        RunGitChecked(["-C", colleaguePath, "push", "--quiet", "origin", branchName]);
-        return RunGitChecked(["-C", colleaguePath, "rev-parse", "--verify", "HEAD"]).StandardOutput.Trim();
-    }
-
-    /// <summary>
     ///     Detaches HEAD at the current committed revision.
     /// </summary>
     internal void CheckoutDetached()
@@ -312,12 +259,68 @@ internal sealed class TemporaryGitRepository : IDisposable
         ArgumentException.ThrowIfNullOrWhiteSpace(relativePath);
         ArgumentNullException.ThrowIfNull(content);
         ArgumentException.ThrowIfNullOrWhiteSpace(message);
-        var filePath = Path.Combine(this.RootPath, relativePath);
+        var filePath = ResolveInside(this.RootPath, relativePath);
         Directory.CreateDirectory(Path.GetDirectoryName(filePath)!);
         File.WriteAllText(filePath, content);
         RunGitChecked(["-C", this.RootPath, "add", "--", relativePath]);
         RunGitChecked(
             ["-C", this.RootPath, "commit", "--quiet", "--no-gpg-sign", "-m", message]);
+    }
+
+    /// <summary>
+    ///     Commits one file and points the controlled comparison target at the new revision.
+    /// </summary>
+    /// <param name="relativePath">The repository-relative file path. Cannot be <see langword="null" /> or empty.</param>
+    /// <param name="content">The exact file content. Cannot be <see langword="null" />.</param>
+    internal void CommitFileToTarget(
+        string relativePath,
+        string content)
+    {
+        this.CommitFileAtHead(relativePath, content);
+        RunGitChecked(["-C", this.RootPath, "branch", "--force", "analysis-target", "HEAD"]);
+    }
+
+    /// <summary>
+    ///     Commits one file at HEAD without moving the comparison target.
+    /// </summary>
+    /// <param name="relativePath">The repository-relative file path. Cannot be <see langword="null" /> or empty.</param>
+    /// <param name="content">The exact file content. Cannot be <see langword="null" />.</param>
+    internal void CommitFileAtHead(
+        string relativePath,
+        string content) =>
+        this.CommitFile(relativePath, content, "protocol fixture");
+
+    /// <summary>
+    ///     Commits a binary file at HEAD without moving the comparison target.
+    /// </summary>
+    /// <param name="relativePath">The repository-relative file path. Cannot be <see langword="null" /> or empty.</param>
+    /// <param name="content">The raw file bytes. Cannot be <see langword="null" />.</param>
+    internal void CommitBinaryFileAtHead(
+        string relativePath,
+        byte[] content)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(relativePath);
+        ArgumentNullException.ThrowIfNull(content);
+        var filePath = ResolveInside(this.RootPath, relativePath);
+        Directory.CreateDirectory(Path.GetDirectoryName(filePath)!);
+        File.WriteAllBytes(filePath, content);
+        RunGitChecked(["-C", this.RootPath, "add", "--", relativePath]);
+        RunGitChecked(
+            ["-C", this.RootPath, "commit", "--quiet", "--no-gpg-sign", "-m", "protocol fixture"]);
+    }
+
+    /// <summary>
+    ///     Renames one tracked file and commits the rename at HEAD without moving the comparison target.
+    /// </summary>
+    /// <param name="fromRelativePath">The existing repository-relative file path. Cannot be <see langword="null" /> or empty.</param>
+    /// <param name="toRelativePath">The new repository-relative file path. Cannot be <see langword="null" /> or empty.</param>
+    internal void CommitRenameAtHead(
+        string fromRelativePath,
+        string toRelativePath)
+    {
+        this.Move(fromRelativePath, toRelativePath);
+        RunGitChecked(
+            ["-C", this.RootPath, "commit", "--quiet", "--no-gpg-sign", "-m", "protocol fixture"]);
     }
 
     /// <summary>
@@ -331,7 +334,7 @@ internal sealed class TemporaryGitRepository : IDisposable
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(relativePath);
         ArgumentNullException.ThrowIfNull(content);
-        var filePath = Path.Combine(this.RootPath, relativePath);
+        var filePath = ResolveInside(this.RootPath, relativePath);
         Directory.CreateDirectory(Path.GetDirectoryName(filePath)!);
         File.WriteAllText(filePath, content);
     }
@@ -381,7 +384,7 @@ internal sealed class TemporaryGitRepository : IDisposable
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(relativePath);
         ArgumentException.ThrowIfNullOrWhiteSpace(targetPath);
-        var filePath = Path.Combine(this.RootPath, relativePath);
+        var filePath = ResolveInside(this.RootPath, relativePath);
         File.Delete(filePath);
         File.CreateSymbolicLink(filePath, targetPath);
         this.Stage(relativePath);
@@ -502,6 +505,71 @@ internal sealed class TemporaryGitRepository : IDisposable
     }
 
     /// <summary>
+    ///     Creates a controlled bare repository.
+    /// </summary>
+    /// <returns>A temporary bare repository.</returns>
+    internal static TemporaryGitRepository CreateBare() =>
+        new("bare-repository", objectFormat: null, bare: true, createInitialCommit: false);
+
+    /// <summary>
+    ///     Creates a controlled repository without a committed HEAD.
+    /// </summary>
+    /// <returns>A temporary unborn repository.</returns>
+    internal static TemporaryGitRepository CreateUnborn() =>
+        new("unborn-repository", objectFormat: null, bare: false, createInitialCommit: false);
+
+    /// <summary>
+    ///     Determines whether the installed Git supports the given object format.
+    /// </summary>
+    /// <param name="objectFormat">The object format to probe. Cannot be <see langword="null" /> or empty.</param>
+    /// <returns>
+    ///     <see langword="true" /> when Git initializes a repository with the format; otherwise,
+    ///     <see langword="false" />.
+    /// </returns>
+    internal static bool SupportsObjectFormat(string objectFormat)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(objectFormat);
+        using var temporaryDirectory = new TemporaryDirectory();
+        var repositoryPath = Path.Combine(temporaryDirectory.DirectoryPath, "format-probe");
+        var output = RunGit(["init", $"--object-format={objectFormat}", repositoryPath]);
+        return output.ExitCode == 0;
+    }
+
+    /// <summary>
+    ///     Pushes one new commit directly into a bare origin from an independent clone, simulating a colleague's
+    ///     push that the caller's own clone has not yet fetched.
+    /// </summary>
+    /// <param name="bareOrigin">The bare repository acting as the server. Cannot be <see langword="null" />.</param>
+    /// <param name="branchName">The branch pushed. Cannot be <see langword="null" /> or empty.</param>
+    /// <param name="relativePath">The repository-relative file path committed. Cannot be <see langword="null" /> or empty.</param>
+    /// <param name="content">The exact file content. Cannot be <see langword="null" />.</param>
+    /// <param name="message">The commit message. Cannot be <see langword="null" /> or empty.</param>
+    /// <returns>The full object identifier of the commit pushed to the bare origin.</returns>
+    internal static string PushBehindCallersBack(
+        TemporaryGitRepository bareOrigin,
+        string branchName,
+        string relativePath,
+        string content,
+        string message)
+    {
+        ArgumentNullException.ThrowIfNull(bareOrigin);
+        ArgumentException.ThrowIfNullOrWhiteSpace(branchName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(relativePath);
+        ArgumentNullException.ThrowIfNull(content);
+        ArgumentException.ThrowIfNullOrWhiteSpace(message);
+
+        using var colleagueDirectory = new TemporaryDirectory();
+        var colleaguePath = Path.Combine(colleagueDirectory.DirectoryPath, "colleague-clone");
+        RunGitChecked(["clone", "--quiet", "--branch", branchName, bareOrigin.RootPath, colleaguePath]);
+        ConfigureRepository(colleaguePath);
+        File.WriteAllText(ResolveInside(colleaguePath, relativePath), content);
+        RunGitChecked(["-C", colleaguePath, "add", "--", relativePath]);
+        RunGitChecked(["-C", colleaguePath, "commit", "--quiet", "--no-gpg-sign", "-m", message]);
+        RunGitChecked(["-C", colleaguePath, "push", "--quiet", "origin", branchName]);
+        return RunGitChecked(["-C", colleaguePath, "rev-parse", "--verify", "HEAD"]).StandardOutput.Trim();
+    }
+
+    /// <summary>
     ///     Runs the installed Git executable directly with the given argument sequence.
     /// </summary>
     /// <param name="arguments">
@@ -551,12 +619,16 @@ internal sealed class TemporaryGitRepository : IDisposable
             standardErrorTask.GetAwaiter().GetResult());
     }
 
-    /// <summary>
-    ///     Deletes the repository fixture and all related worktrees and metadata.
-    /// </summary>
-    public void Dispose()
+    private static string ResolveInside(string rootPath, string relativePath)
     {
-        this._temporaryDirectory.Dispose();
+        var fullRootPath = Path.GetFullPath(rootPath);
+        var filePath = Path.GetFullPath(Path.Combine(fullRootPath, relativePath));
+        if (!filePath.StartsWith(fullRootPath + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException($"Fixture path '{relativePath}' resolves outside '{fullRootPath}'.");
+        }
+
+        return filePath;
     }
 
     private static void ConfigureRepository(string repositoryPath)

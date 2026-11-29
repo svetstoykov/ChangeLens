@@ -23,7 +23,7 @@ export function presentActionError(
 
   return {
     title: titlesByCode[firstError.code] ?? titlesByType[firstError.type],
-    messages: error.errors.map((detail) => detail.message),
+    entries: error.errors.map(({ code, message }) => ({ code, message })),
     requestId: error.requestId,
   };
 }

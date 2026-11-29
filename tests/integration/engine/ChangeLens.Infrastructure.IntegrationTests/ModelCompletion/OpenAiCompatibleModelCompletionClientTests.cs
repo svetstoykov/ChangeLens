@@ -6,7 +6,6 @@ using ChangeLens.Core.ModelCompletion.Interfaces;
 using ChangeLens.Core.ModelCompletion.Models;
 using ChangeLens.Core.Results.Models;
 using ChangeLens.Infrastructure.IntegrationTests.ModelCompletion.Support;
-using ChangeLens.Infrastructure.IntegrationTests.Support;
 using ChangeLens.Infrastructure.ModelCompletion.Constants;
 using ChangeLens.Infrastructure.ModelCompletion.Extensions;
 using ChangeLens.Infrastructure.ModelCompletion.Models;
@@ -271,7 +270,7 @@ public sealed class OpenAiCompatibleModelCompletionClientTests
             + "\"choices\":[{\"finish_reason\":\"length\",\"message\":{\"content\":\"Let me analyze\",\"reasoning\":\"abcd\"}}]}";
         await using var server = await LoopbackHttpServer.StartAsync((_, _) => Task.FromResult(SuccessResponseBody(body)));
         using var httpClient = new HttpClient();
-        var logger = new RecordingModelCompletionLogger<OpenAiCompatibleModelCompletionClient>();
+        var logger = new RecordingLogger<OpenAiCompatibleModelCompletionClient>();
         var client = CreateClient(httpClient, CreateOptions(server), logger);
 
         var result = await client.CompleteJsonAsync(CreateRequest(), CancellationToken.None);
@@ -294,7 +293,7 @@ public sealed class OpenAiCompatibleModelCompletionClientTests
             + "\"usage\":{\"completion_tokens\":48000,\"completion_tokens_details\":{\"reasoning_tokens\":48000}}}";
         await using var server = await LoopbackHttpServer.StartAsync((_, _) => Task.FromResult(SuccessResponseBody(body)));
         using var httpClient = new HttpClient();
-        var logger = new RecordingModelCompletionLogger<OpenAiCompatibleModelCompletionClient>();
+        var logger = new RecordingLogger<OpenAiCompatibleModelCompletionClient>();
         var client = CreateClient(httpClient, CreateOptions(server), logger);
 
         var result = await client.CompleteJsonAsync(CreateRequest(), CancellationToken.None);
@@ -317,7 +316,7 @@ public sealed class OpenAiCompatibleModelCompletionClientTests
             + "\"choices\":[{\"finish_reason\":\"stop\",\"message\":{\"content\":\"{}\"}}]}";
         await using var server = await LoopbackHttpServer.StartAsync((_, _) => Task.FromResult(SuccessResponseBody(body)));
         using var httpClient = new HttpClient();
-        var logger = new RecordingModelCompletionLogger<OpenAiCompatibleModelCompletionClient>();
+        var logger = new RecordingLogger<OpenAiCompatibleModelCompletionClient>();
         var client = CreateClient(httpClient, CreateOptions(server), logger);
 
         var result = await client.CompleteJsonAsync(CreateRequest(), CancellationToken.None);
@@ -439,7 +438,7 @@ public sealed class OpenAiCompatibleModelCompletionClientTests
         var requestReceived = CreateRequestReceivedSignal();
         await using var server = await StartBlockingServerAsync(requestReceived);
         using var httpClient = new HttpClient();
-        var logger = new RecordingModelCompletionLogger<OpenAiCompatibleModelCompletionClient>();
+        var logger = new RecordingLogger<OpenAiCompatibleModelCompletionClient>();
         var options = CreateOptions(server);
         options.RequestTimeout = TimeSpan.FromSeconds(10);
         var client = CreateClient(httpClient, options, logger);
@@ -606,7 +605,7 @@ public sealed class OpenAiCompatibleModelCompletionClientTests
         await using var server = await LoopbackHttpServer.StartAsync(
             (_, _) => Task.FromResult(SuccessResponse(responseSecret)));
         using var httpClient = new HttpClient();
-        var logger = new RecordingModelCompletionLogger<OpenAiCompatibleModelCompletionClient>();
+        var logger = new RecordingLogger<OpenAiCompatibleModelCompletionClient>();
         var client = CreateClient(httpClient, CreateOptions(server), logger);
 
         var result = await client.CompleteJsonAsync(
@@ -636,7 +635,7 @@ public sealed class OpenAiCompatibleModelCompletionClientTests
         const string responseSecret = "provider-response-source-secret";
         await using var server = await LoopbackHttpServer.StartAsync(
             (_, _) => Task.FromResult(SuccessResponse(responseSecret)));
-        using var loggerProvider = new RecordingModelCompletionLoggerProvider();
+        using var loggerProvider = new RecordingLoggerProvider();
         var services = new ServiceCollection();
         services.AddLogging(logging => logging.SetMinimumLevel(LogLevel.Trace).AddProvider(loggerProvider));
         services.Configure<ModelCompletionOptions>(options =>
@@ -694,7 +693,7 @@ public sealed class OpenAiCompatibleModelCompletionClientTests
     {
         await using var server = await LoopbackHttpServer.StartAsync((_, _) => Task.FromResult(new LoopbackHttpResponse(status, body)));
         using var httpClient = new HttpClient();
-        var logger = new RecordingModelCompletionLogger<OpenAiCompatibleModelCompletionClient>();
+        var logger = new RecordingLogger<OpenAiCompatibleModelCompletionClient>();
         var client = CreateClient(httpClient, CreateOptions(server), logger);
 
         var result = await client.CompleteJsonAsync(CreateRequest(), CancellationToken.None);
@@ -728,7 +727,7 @@ public sealed class OpenAiCompatibleModelCompletionClientTests
         });
         await using var server = await LoopbackHttpServer.StartAsync((_, _) => Task.FromResult(new LoopbackHttpResponse(400, body)));
         using var httpClient = new HttpClient();
-        var logger = new RecordingModelCompletionLogger<OpenAiCompatibleModelCompletionClient>();
+        var logger = new RecordingLogger<OpenAiCompatibleModelCompletionClient>();
         var client = CreateClient(httpClient, CreateOptions(server), logger);
 
         var result = await client.CompleteJsonAsync(CreateRequest(), CancellationToken.None);
@@ -761,7 +760,7 @@ public sealed class OpenAiCompatibleModelCompletionClientTests
     [Fact]
     public async Task CompleteJsonAsync_TransportAndJsonExceptionsLogAtDebug()
     {
-        var transportLogger = new RecordingInfrastructureLogger<OpenAiCompatibleModelCompletionClient>();
+        var transportLogger = new RecordingLogger<OpenAiCompatibleModelCompletionClient>();
         using var transportClient = new HttpClient(new ThrowingHttpMessageHandler(new HttpRequestException("loopback unreachable")));
         var transportResult = await new OpenAiCompatibleModelCompletionClient(
                 transportClient,
@@ -776,7 +775,7 @@ public sealed class OpenAiCompatibleModelCompletionClientTests
 
         await using var server = await LoopbackHttpServer.StartAsync((_, _) => Task.FromResult(SuccessResponseBody("{not-json")));
         using var jsonHttpClient = new HttpClient();
-        var jsonLogger = new RecordingInfrastructureLogger<OpenAiCompatibleModelCompletionClient>();
+        var jsonLogger = new RecordingLogger<OpenAiCompatibleModelCompletionClient>();
         var jsonResult = await new OpenAiCompatibleModelCompletionClient(
                 jsonHttpClient,
                 Options.Create(CreateOptions(server)),
@@ -817,7 +816,7 @@ public sealed class OpenAiCompatibleModelCompletionClientTests
     private static OpenAiCompatibleModelCompletionClient CreateClient(
         HttpClient httpClient,
         ModelCompletionOptions options,
-        RecordingModelCompletionLogger<OpenAiCompatibleModelCompletionClient>? logger = null) =>
+        RecordingLogger<OpenAiCompatibleModelCompletionClient>? logger = null) =>
         new(httpClient, Options.Create(options),
             logger is null ? NullLogger<OpenAiCompatibleModelCompletionClient>.Instance : logger);
 

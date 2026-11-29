@@ -1,6 +1,5 @@
 using ChangeLens.Core.LocalState.Constants;
 using ChangeLens.Infrastructure.EngineStatus.Services;
-using ChangeLens.Infrastructure.IntegrationTests.Support;
 using ChangeLens.Infrastructure.LocalState.Constants;
 using ChangeLens.Infrastructure.LocalState.Models;
 using ChangeLens.Infrastructure.LocalState.Persistence;
@@ -31,7 +30,7 @@ public sealed class EngineStatusServiceTests
         var cancellationToken = TestContext.Current.CancellationToken;
         Assert.True((await initializer.InitializeAsync(cancellationToken)).IsSuccess);
 
-        var logger = new RecordingInfrastructureLogger<EngineStatusService>();
+        var logger = new RecordingLogger<EngineStatusService>();
         var service = new EngineStatusService(context, logger);
 
         var healthy = await service.CheckStatusAsync(cancellationToken);

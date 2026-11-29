@@ -17,12 +17,18 @@ namespace ChangeLens.Engine.AnalysisRuns.Handlers;
 /// <summary>
 ///     Handles the action that polls the current summary of one analysis run.
 /// </summary>
+/// <remarks>
+///     The host registers this handler as scoped.
+/// </remarks>
+/// <param name="coordinator">The analysis-run coordinator. Cannot be <see langword="null" />.</param>
+/// <param name="protocolSerializer">The strict engine protocol serializer. Cannot be <see langword="null" />.</param>
 internal sealed class AnalysisPollRunHandler(IAnalysisRunCoordinator coordinator, IEngineProtocolSerializer protocolSerializer) : IActionHandler
 {
     private static readonly OperationError UnreadableReadingModel = OperationError.InternalError(
         "The stored reading model of the completed run is not readable.", AnalysisProtocolErrorCode.UnreadableReadingModel);
 
     /// <summary>Gets the protocol action handled by this instance.</summary>
+    /// <inheritdoc />
     public static string Action => AnalysisActionConstants.PollRunAction;
 
     /// <inheritdoc />

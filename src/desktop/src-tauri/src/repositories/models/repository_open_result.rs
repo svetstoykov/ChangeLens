@@ -1,5 +1,7 @@
 use crate::repositories::RepositoryDescriptor;
-use crate::repositories::models::validation::deserialize_repository_id;
+use crate::repositories::models::validation::{
+    deserialize_optional_non_blank, deserialize_repository_id,
+};
 use serde::{Deserialize, Serialize};
 
 /// Represents a successfully opened and retained repository.
@@ -12,6 +14,7 @@ pub struct RepositoryOpenResult {
     /// The current repository facts.
     pub repository: RepositoryDescriptor,
     /// The saved full comparison ref, when one exists.
+    #[serde(deserialize_with = "deserialize_optional_non_blank")]
     pub preferred_target: Option<String>,
 }
 

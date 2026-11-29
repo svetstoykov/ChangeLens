@@ -2,12 +2,12 @@ using ChangeLens.Core.Analysis.EvidenceBinder.Helpers;
 using ChangeLens.Core.Analysis.Review.Helpers;
 using ChangeLens.Core.Analysis.Review.Interfaces;
 using ChangeLens.Core.Analysis.Review.Models;
+using ChangeLens.Core.Analysis.Shared.Helpers;
 using ChangeLens.Core.ModelCompletion.Interfaces;
 using ChangeLens.Core.ModelCompletion.Models;
 using ChangeLens.Core.Results.Models;
 using Microsoft.Extensions.Logging;
 using EvidenceBinderModel = ChangeLens.Core.Analysis.EvidenceBinder.Models.EvidenceBinder;
-using ModelCompletionModel = ChangeLens.Core.ModelCompletion.Models.ModelCompletion;
 
 namespace ChangeLens.Core.Analysis.Review.Services;
 
@@ -26,6 +26,7 @@ public sealed class ReviewerService : IReviewerService
     /// <param name="completionClient">The provider-neutral completion client. Cannot be <see langword="null" />.</param>
     /// <param name="options">The reviewer call limits. Cannot be <see langword="null" />.</param>
     /// <param name="logger">The logger for completion outcomes. Cannot be <see langword="null" />.</param>
+    /// <exception cref="ArgumentNullException">A reference argument is <see langword="null" />.</exception>
     public ReviewerService(IModelCompletionClient completionClient, ReviewerOptions options, ILogger<ReviewerService> logger)
     {
         ArgumentNullException.ThrowIfNull(completionClient);
@@ -46,55 +47,19 @@ public sealed class ReviewerService : IReviewerService
         var userMessage = EvidenceBinderJson.SerializePayload(binder);
         var request = new ModelCompletionRequest(
             systemMessage, userMessage, this._options.MaximumOutputTokens, this._options.ReasoningEffort, this._options.Model);
-        var completionResult = await this._completionClient.CompleteJsonAsync(request, cancellationToken);
-        if (completionResult.IsFailure)
+        var callResult = await SingleCallDraftCompletion.CompleteAsync<ReviewerDraft>(
+            this._completionClient, request, this._options.MaximumOutputCharacters, ReviewerDraftJson.TryParse, ReviewerDraftJson.EmptyDraft,
+            "Reviewer", this._logger, cancellationToken);
+        if (callResult.IsFailure)
         {
-            return Result.ErrorFromResult<ReviewerOutcome>(completionResult);
+            return Result.ErrorFromResult<ReviewerOutcome>(callResult);
         }
 
-        var completion = completionResult.Data
-            ?? throw new InvalidOperationException("A successful model completion result must contain a completion.");
-        var inputCharacters = checked(systemMessage.Length + userMessage.Length);
-        var outputCharacters = completion.Text.Length;
-        ReviewerDraft draft;
-        string? parseFailureReason;
-        if (outputCharacters > this._options.MaximumOutputCharacters)
-        {
-            draft = ReviewerDraftJson.EmptyDraft();
-            parseFailureReason = "The completion exceeds the configured output-character limit.";
-        }
-        else if (!ReviewerDraftJson.TryParse(completion.Text, out draft, out parseFailureReason))
-        {
-            parseFailureReason ??= "The completion could not be parsed as a reviewer draft.";
-        }
-
-        if (parseFailureReason is not null && completion.StoppedAtOutputLimit)
-        {
-            parseFailureReason = $"The provider cut the completion off at the output-token limit. {parseFailureReason}";
-        }
-
+        var call = callResult.Data ?? throw new InvalidOperationException("A successful reviewer call result must contain its draft.");
+        var completion = call.Completion;
         var diagnostics = new ReviewerDiagnostics(
-            completion.Model, completion.LatencyMilliseconds, inputCharacters, outputCharacters, completion.InputTokens, completion.OutputTokens,
-            completion.CachedInputTokens, completion.ReasoningTokens, parseFailureReason);
-        this.LogOutcome(completion, diagnostics);
-        return Result.Success(new ReviewerOutcome(draft, diagnostics));
-    }
-
-    private void LogOutcome(ModelCompletionModel completion, ReviewerDiagnostics diagnostics)
-    {
-        this._logger.LogInformation(
-            "Reviewer completion {Outcome} from model {Model} in {LatencyMilliseconds:0.000} ms with {InputCharacters} input characters, "
-            + "{OutputCharacters} output characters, input tokens {InputTokens}, output tokens {OutputTokens}, cached input tokens "
-            + "{CachedInputTokens}, and reasoning tokens {ReasoningTokens}.",
-            diagnostics.ParseFailureReason is null ? "parsed" : "parseFailed", completion.Model, completion.LatencyMilliseconds,
-            diagnostics.InputCharacters, diagnostics.OutputCharacters, completion.InputTokens, completion.OutputTokens, completion.CachedInputTokens,
-            completion.ReasoningTokens);
-
-        if (diagnostics.ParseFailureReason is not null)
-        {
-            this._logger.LogWarning(
-                "Reviewer completion was recorded as a parse failure: {Reason}; output characters {OutputCharacters}.",
-                diagnostics.ParseFailureReason, diagnostics.OutputCharacters);
-        }
+            completion.Model, completion.LatencyMilliseconds, call.InputCharacters, call.OutputCharacters, completion.InputTokens,
+            completion.OutputTokens, completion.CachedInputTokens, completion.ReasoningTokens, call.ParseFailureReason);
+        return Result.Success(new ReviewerOutcome(call.Draft, diagnostics));
     }
 }

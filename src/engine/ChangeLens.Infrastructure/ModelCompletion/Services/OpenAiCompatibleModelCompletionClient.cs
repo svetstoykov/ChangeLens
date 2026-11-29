@@ -256,6 +256,45 @@ public sealed class OpenAiCompatibleModelCompletionClient : IModelCompletionClie
         }
     }
 
+    // Unknown orderings and blank names are dropped, so a misconfigured value leaves OpenRouter's default routing in place.
+    private OpenRouterProviderPreferences? CreateProviderPreferences()
+    {
+        var sort = this._options.OpenRouterSort?.Trim().ToLowerInvariant();
+        sort = OpenRouterRoutingConstants.Sorts.Contains(sort) ? sort : null;
+        string[] ignore = [.. this._options.OpenRouterIgnore.Select(name => name.Trim()).Where(name => name.Length > 0)];
+        return sort is null && ignore.Length == 0 ? null : new OpenRouterProviderPreferences(sort, ignore.Length == 0 ? null : ignore);
+    }
+
+    private Result<ModelCompletionModel> FinishFailure(
+        OperationError error,
+        long startedAt,
+        int? statusCode,
+        string outcome,
+        ParsedModelCompletion? envelope = null)
+    {
+        this.LogOutcome(startedAt, outcome, error.Code, statusCode, envelope, error.Message);
+        return Result.Fail<ModelCompletionModel>(error);
+    }
+
+    private void LogOutcome(
+        long startedAt,
+        string outcome,
+        string? errorCode,
+        int? statusCode,
+        ParsedModelCompletion? envelope,
+        string? failureDetail = null)
+    {
+        this._logger.LogInformation(
+            "Model completion attempt finished with outcome {Outcome}, error code {ErrorCode}, HTTP status {StatusCode}, "
+            + "elapsed {ElapsedMilliseconds:0.000} ms, finish reason {FinishReason}, upstream {Upstream}, generation {GenerationId}, "
+            + "input tokens {InputTokens}, output tokens {OutputTokens}, cached input tokens {CachedInputTokens}, "
+            + "reasoning tokens {ReasoningTokens}, reply characters {ReplyCharacters}, reasoning characters {ReasoningCharacters}, "
+            + "failure detail {FailureDetail}.",
+            outcome, errorCode, statusCode, Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds, envelope?.FinishReason,
+            envelope?.Upstream, envelope?.GenerationId, envelope?.InputTokens, envelope?.OutputTokens, envelope?.CachedInputTokens,
+            envelope?.ReasoningTokens, envelope?.Text?.Length, envelope?.ReasoningCharacters, failureDetail);
+    }
+
     // Only recognized fields become diagnostics. Arbitrary provider prose and metadata may echo source text or credentials.
     private static OperationError? TryParseProviderError(
         string? body,
@@ -542,44 +581,4 @@ public sealed class OpenAiCompatibleModelCompletionClient : IModelCompletionClie
 
         return ReadNullableInt(child, propertyName);
     }
-
-    // Unknown orderings and blank names are dropped, so a misconfigured value leaves OpenRouter's default routing in place.
-    private OpenRouterProviderPreferences? CreateProviderPreferences()
-    {
-        var sort = this._options.OpenRouterSort?.Trim().ToLowerInvariant();
-        sort = OpenRouterRoutingConstants.Sorts.Contains(sort) ? sort : null;
-        string[] ignore = [.. this._options.OpenRouterIgnore.Select(name => name.Trim()).Where(name => name.Length > 0)];
-        return sort is null && ignore.Length == 0 ? null : new OpenRouterProviderPreferences(sort, ignore.Length == 0 ? null : ignore);
-    }
-
-    private Result<ModelCompletionModel> FinishFailure(
-        OperationError error,
-        long startedAt,
-        int? statusCode,
-        string outcome,
-        ParsedModelCompletion? envelope = null)
-    {
-        this.LogOutcome(startedAt, outcome, error.Code, statusCode, envelope, error.Message);
-        return Result.Fail<ModelCompletionModel>(error);
-    }
-
-    private void LogOutcome(
-        long startedAt,
-        string outcome,
-        string? errorCode,
-        int? statusCode,
-        ParsedModelCompletion? envelope,
-        string? failureDetail = null)
-    {
-        this._logger.LogInformation(
-            "Model completion attempt finished with outcome {Outcome}, error code {ErrorCode}, HTTP status {StatusCode}, "
-            + "elapsed {ElapsedMilliseconds:0.000} ms, finish reason {FinishReason}, upstream {Upstream}, generation {GenerationId}, "
-            + "input tokens {InputTokens}, output tokens {OutputTokens}, cached input tokens {CachedInputTokens}, "
-            + "reasoning tokens {ReasoningTokens}, reply characters {ReplyCharacters}, reasoning characters {ReasoningCharacters}, "
-            + "failure detail {FailureDetail}.",
-            outcome, errorCode, statusCode, Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds, envelope?.FinishReason,
-            envelope?.Upstream, envelope?.GenerationId, envelope?.InputTokens, envelope?.OutputTokens, envelope?.CachedInputTokens,
-            envelope?.ReasoningTokens, envelope?.Text?.Length, envelope?.ReasoningCharacters, failureDetail);
-    }
-
 }

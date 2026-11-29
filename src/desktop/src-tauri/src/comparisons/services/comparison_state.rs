@@ -11,7 +11,13 @@ impl ComparisonState {
     }
 
     /// Returns the configured comparison service.
-    pub fn service(&self) -> Arc<dyn ComparisonService> {
+    pub(crate) fn service(&self) -> Arc<dyn ComparisonService> {
         Arc::clone(&self.0)
+    }
+
+    /// Returns the configured comparison service to integration tests.
+    #[cfg(feature = "test-support")]
+    pub fn service_for_testing(&self) -> Arc<dyn ComparisonService> {
+        self.service()
     }
 }

@@ -18,7 +18,6 @@ using ChangeLens.Core.ModelCompletion.Models;
 using ChangeLens.Core.Results.Models;
 using ChangeLens.Engine.IntegrationTests.Analysis.Pipeline.Support;
 using ChangeLens.Engine.IntegrationTests.Analysis.Publication.Support;
-using ChangeLens.Engine.IntegrationTests.Protocol.Support;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging;
 using Xunit;

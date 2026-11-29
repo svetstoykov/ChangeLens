@@ -1,5 +1,3 @@
-using ChangeLens.Core.Repositories.Models;
-
 namespace ChangeLens.Core.Repositories.Models;
 
 /// <summary>

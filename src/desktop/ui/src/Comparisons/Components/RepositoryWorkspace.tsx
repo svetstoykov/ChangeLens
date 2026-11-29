@@ -5,12 +5,13 @@ import type { ComparisonClient } from "../Interfaces/ComparisonClient";
 import { useComparisonController } from "../Hooks/useComparisonController";
 import type { RepositoryDescriptor } from "../../Repositories/Models/RepositoryDescriptor";
 import type { ActionError } from "../../Actions/Models/ActionError";
-import { presentActionError } from "../../Actions/Services/presentActionError";
+import { ActionAlert } from "../../Actions/Components/ActionAlert";
 import { ComparisonSummary } from "./ComparisonSummary";
 import { FreshnessControl } from "./FreshnessControl";
 import { TargetCombobox } from "./TargetCombobox";
 import { Icon } from "../../Visuals/Components/Icon";
 import type { AnalysisStartBlockedReason } from "../../Analysis/Models/AnalysisStartBlockedReason";
+import { comparisonErrorCodes } from "../Constants/comparisonErrorCodes";
 
 interface RepositoryWorkspaceProps {
   readonly repository: RepositoryDescriptor;
@@ -42,20 +43,17 @@ export function RepositoryWorkspace({
     onRepositoryRefreshed,
   });
   const { state } = controller;
-  const error = state.error ? presentActionError(state.error) : null;
   const errorCode = state.error?.errors[0].code;
   const canRetryError =
-    errorCode === "comparison.timedOut" ||
-    errorCode === "comparison.inspectionFailed";
+    errorCode === comparisonErrorCodes.timedOut ||
+    errorCode === comparisonErrorCodes.inspectionFailed;
   const discoveryFailed =
     state.errorSource === "discovery" &&
-    errorCode !== "comparison.invalidTargetQuery";
+    errorCode !== comparisonErrorCodes.invalidTargetQuery;
   const isTargetError =
     state.errorSource === "discovery" || state.errorSource === "preparation";
   const headName =
     repository.head.kind === "branch" ? repository.head.name : "Detached HEAD";
-  const analysisErrorPresentation =
-    analysisError !== null ? presentActionError(analysisError) : null;
   const preparedComparison = state.preparedComparison;
   const startBlockedReason: AnalysisStartBlockedReason | null =
     preparedComparison === null ||
@@ -70,49 +68,34 @@ export function RepositoryWorkspace({
           ? "noCommittedChanges"
           : null;
 
-  const comparisonAlert = error ? (
-    <section className="action-alert" role="alert">
-      <Icon name="warning" />
-      <div>
-        <strong>{error.title}</strong>
-        <ul>
-          {error.messages.map((message, index) => (
-            <li
-              key={`${state.error?.errors[index]?.code ?? "comparison"}-${index}`}
-            >
-              {message}
-            </li>
-          ))}
-        </ul>
-        <div className="alert-actions">
-          {errorCode === "comparison.invalidTargetQuery" ? (
-            <button type="button" onClick={controller.resetSearch}>
-              Reset search
-            </button>
-          ) : null}
-          {discoveryFailed ? (
-            <button type="button" onClick={controller.retryDiscovery}>
-              Retry loading targets
-            </button>
-          ) : null}
-          {canRetryError && state.errorSource === "preparation" ? (
-            <button type="button" onClick={controller.retryPreparation}>
-              Retry preparation
-            </button>
-          ) : null}
-          {canRetryError && state.errorSource === "refresh" ? (
-            <button type="button" onClick={controller.refresh}>
-              Retry refresh
-            </button>
-          ) : null}
-          {canRetryError && state.errorSource === "remoteBaseline" ? (
-            <button type="button" onClick={controller.refreshRemoteBaseline}>
-              Retry refresh
-            </button>
-          ) : null}
-        </div>
-      </div>
-    </section>
+  const comparisonAlert = state.error ? (
+    <ActionAlert error={state.error}>
+      {errorCode === comparisonErrorCodes.invalidTargetQuery ? (
+        <button type="button" onClick={controller.resetSearch}>
+          Reset search
+        </button>
+      ) : null}
+      {discoveryFailed ? (
+        <button type="button" onClick={controller.retryDiscovery}>
+          Retry loading targets
+        </button>
+      ) : null}
+      {canRetryError && state.errorSource === "preparation" ? (
+        <button type="button" onClick={controller.retryPreparation}>
+          Retry preparation
+        </button>
+      ) : null}
+      {canRetryError && state.errorSource === "refresh" ? (
+        <button type="button" onClick={controller.refresh}>
+          Retry refresh
+        </button>
+      ) : null}
+      {canRetryError && state.errorSource === "remoteBaseline" ? (
+        <button type="button" onClick={controller.refreshRemoteBaseline}>
+          Retry refresh
+        </button>
+      ) : null}
+    </ActionAlert>
   ) : null;
 
   async function startAnalysis(changeContext: string | null): Promise<void> {
@@ -172,27 +155,12 @@ export function RepositoryWorkspace({
             onLoadMore={controller.loadMore}
           />
           {isTargetError ? null : comparisonAlert}
-          {analysisErrorPresentation ? (
-            <section className="action-alert" role="alert">
-              <Icon name="warning" />
-              <div>
-                <strong>{analysisErrorPresentation.title}</strong>
-                <ul>
-                  {analysisErrorPresentation.messages.map((message, index) => (
-                    <li
-                      key={`${analysisError?.errors[index]?.code ?? "analysis"}-${index}`}
-                    >
-                      {message}
-                    </li>
-                  ))}
-                </ul>
-                <div className="alert-actions">
-                  <button type="button" onClick={onDismissAnalysisError}>
-                    Dismiss
-                  </button>
-                </div>
-              </div>
-            </section>
+          {analysisError !== null ? (
+            <ActionAlert error={analysisError}>
+              <button type="button" onClick={onDismissAnalysisError}>
+                Dismiss
+              </button>
+            </ActionAlert>
           ) : null}
           <AnalysisStartControl
             blockedReason={startBlockedReason}

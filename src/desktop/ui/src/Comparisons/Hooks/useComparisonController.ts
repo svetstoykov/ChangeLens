@@ -5,6 +5,8 @@ import type { RepositoryDescriptor } from "../../Repositories/Models/RepositoryD
 import type { ComparisonClient } from "../Interfaces/ComparisonClient";
 import type { ComparisonWorkspaceState } from "../Models/ComparisonWorkspaceState";
 import type { ComparisonTarget } from "../Models/ComparisonTarget";
+import { comparisonErrorCodes } from "../Constants/comparisonErrorCodes";
+import { findExactTarget } from "../Services/findExactTarget";
 
 interface UseComparisonControllerOptions {
   readonly repository: RepositoryDescriptor;
@@ -33,7 +35,6 @@ const initialState: ComparisonWorkspaceState = {
   preparedComparison: null,
   freshness: "unknown",
   remoteBaseline: "idle",
-  remoteBaselineRevision: null,
   error: null,
   errorSource: null,
   query: "",
@@ -150,7 +151,6 @@ export function useComparisonController({
         updateState((current) => ({
           ...current,
           remoteBaseline: "idle",
-          remoteBaselineRevision: null,
         }));
         return;
       }
@@ -167,8 +167,6 @@ export function useComparisonController({
         updateState((current) => ({
           ...current,
           remoteBaseline: result.state === "noRemote" ? "idle" : result.state,
-          remoteBaselineRevision:
-            result.state === "noRemote" ? null : result.remoteRevision,
         }));
       } catch {
         if (remoteBaselineEpoch !== remoteBaselineEpochRef.current) return;
@@ -249,8 +247,8 @@ export function useComparisonController({
           if (
             appendPage &&
             allowContinuationRecovery &&
-            (code === "comparison.invalidTargetPage" ||
-              code === "comparison.targetsChanged")
+            (code === comparisonErrorCodes.invalidTargetPage ||
+              code === comparisonErrorCodes.targetsChanged)
           ) {
             updateState((current) => ({
               ...current,
@@ -307,24 +305,13 @@ export function useComparisonController({
     } else {
       void (async () => {
         try {
-          let after: string | undefined;
-          let targetSetToken: string | undefined;
-          let exactTarget: ComparisonTarget | undefined;
-          const query = preferredTarget.split("/").at(-1) ?? preferredTarget;
-          do {
-            const page = await comparisonClient.listTargets({
-              path: repository.canonicalPath,
-              query,
-              ...(after === undefined ? {} : { after }),
-              ...(targetSetToken === undefined ? {} : { targetSetToken }),
-            });
-            if (!isRestorationCurrent()) return;
-            exactTarget = page.targets.find(
-              (target) => target.fullName === preferredTarget,
-            );
-            after = page.nextCursor ?? undefined;
-            targetSetToken = page.targetSetToken;
-          } while (exactTarget === undefined && after !== undefined);
+          const exactTarget = await findExactTarget(
+            comparisonClient,
+            repository.canonicalPath,
+            preferredTarget.split("/").at(-1) ?? preferredTarget,
+            preferredTarget,
+            isRestorationCurrent,
+          );
 
           if (!isRestorationCurrent()) return;
           expectedDiscoveryEpoch += 1;
@@ -346,7 +333,7 @@ export function useComparisonController({
               error: new ActionError("operation", [
                 {
                   type: "NotFound",
-                  code: "comparison.targetUnavailable",
+                  code: comparisonErrorCodes.targetUnavailable,
                   message:
                     "The saved comparison target is unavailable. Choose another target.",
                 },
@@ -512,23 +499,14 @@ export function useComparisonController({
       target: ComparisonTarget,
       refreshEpoch: number,
     ): Promise<boolean> => {
-      let after: string | undefined;
-      let targetSetToken: string | undefined;
-      let exactTarget: ComparisonTarget | undefined;
-      do {
-        const page = await comparisonClient.listTargets({
-          path: repository.canonicalPath,
-          query: target.name,
-          ...(after === undefined ? {} : { after }),
-          ...(targetSetToken === undefined ? {} : { targetSetToken }),
-        });
-        if (refreshEpoch !== refreshEpochRef.current) return false;
-        exactTarget = page.targets.find(
-          (item) => item.fullName === target.fullName,
-        );
-        after = page.nextCursor ?? undefined;
-        targetSetToken = page.targetSetToken;
-      } while (exactTarget === undefined && after !== undefined);
+      const exactTarget = await findExactTarget(
+        comparisonClient,
+        repository.canonicalPath,
+        target.name,
+        target.fullName,
+        () => refreshEpoch === refreshEpochRef.current,
+      );
+      if (refreshEpoch !== refreshEpochRef.current) return false;
 
       if (exactTarget === undefined) {
         updateState((current) => ({
@@ -550,7 +528,7 @@ export function useComparisonController({
     [comparisonClient, prepare, repository.canonicalPath, updateState],
   );
 
-  const refresh = useCallback(async () => {
+  async function refresh(): Promise<void> {
     const target = stateRef.current.selectedTarget;
     if (target === null) return;
 
@@ -578,9 +556,9 @@ export function useComparisonController({
         isRefreshing: false,
       }));
     }
-  }, [findExactTargetAndPrepare, updateState]);
+  }
 
-  const refreshRemoteBaseline = useCallback(async () => {
+  async function refreshRemoteBaseline(): Promise<void> {
     const target = stateRef.current.selectedTarget;
     if (target === null || target.kind !== "remoteTracking") return;
 
@@ -624,12 +602,7 @@ export function useComparisonController({
         isRefreshing: false,
       }));
     }
-  }, [
-    comparisonClient,
-    findExactTargetAndPrepare,
-    repository.canonicalPath,
-    updateState,
-  ]);
+  }
 
   const cancelRemoteBaselineRefresh = useCallback(() => {
     refreshEpochRef.current += 1;

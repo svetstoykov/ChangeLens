@@ -17,6 +17,9 @@ internal sealed class CorrespondenceIndexedKeyCollector
     /// </summary>
     /// <param name="maximumKeys">The maximum distinct keys to retain. Must be positive.</param>
     /// <param name="maximumOccurrencesPerKey">The maximum distinct lines to retain per key. Must be positive.</param>
+    /// <exception cref="ArgumentOutOfRangeException">
+    ///     <paramref name="maximumKeys" /> or <paramref name="maximumOccurrencesPerKey" /> is zero or negative.
+    /// </exception>
     internal CorrespondenceIndexedKeyCollector(int maximumKeys, int maximumOccurrencesPerKey)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumKeys);
@@ -37,6 +40,7 @@ internal sealed class CorrespondenceIndexedKeyCollector
     /// <param name="kind">The key kind.</param>
     /// <param name="lineNumber">The one-based source line, or <see langword="null" /> for a path key.</param>
     /// <param name="original">The original spelling retained by the tokenizer.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="normalized" /> is <see langword="null" />.</exception>
     internal void Add(string normalized, ChangeAnatomyKeyKind kind, int? lineNumber, string original)
     {
         ArgumentNullException.ThrowIfNull(normalized);

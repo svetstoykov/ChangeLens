@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using ChangeLens.Core.Analysis.EvidenceBinder.Models;
 using ChangeLens.Core.Analysis.Shared.Helpers;
@@ -51,27 +52,6 @@ public static class CuratorSystemMessage
         changed  true if the participant appears in a changedFile path; false if it is context only.
         A participant with no evidence node is a name with no citation — never emit one.
         """;
-
-    private static readonly IReadOnlyList<string> Rules =
-    [
-        "Explain this committed change using only the quoted text in evidence[].",
-        "orientation, changedFiles, developerContext, and omissions direct attention. They prove nothing about behavior.",
-        "Every statement and every relationship must cite evidence[].nodeId values that appear in this binder.",
-        "A relationship must cite at least one evidence node held by its from participant and at least one held by its to participant. "
-        + "Repeat a shared endpoint's node id on every relationship that touches it — citing it once does not carry to the rest.",
-        "Use only the relationship kinds listed above, and only when the quotes show that kind in that direction.",
-        "A supersedes relationship additionally requires a matchEdges chain linking the two participants' evidence.",
-        "Never invent a path, a line number, a node ID, a participant, or a causal link.",
-        "Omit whatever the quotes do not show. A short supported model is the goal; a complete speculative one is a failure.",
-        "Call something added, new, introduced, or gained only when no Before quote shows it. When a Before quote shows the same declaration, "
-        + "say what changed between the Before and After quotes and cite both. This applies to the thesis too.",
-        "Reproduce code exactly as quoted. A literal you put in double quotes must match a cited quote character for character, "
-        + "including its punctuation; shorten with prose, never by altering the literal.",
-        "A statement about all, every, each, only, none, or never must hold for every quoted item it covers, and a list of the values "
-        + "or cases a condition accepts must name each one the quotes show. When one quoted item differs, name it as the exception or "
-        + "narrow the statement.",
-        "List every binder node you deliberately did not use in droppedNodeIds.",
-    ];
 
     private const string OutputSchema = """
         {
@@ -185,6 +165,27 @@ public static class CuratorSystemMessage
         — the shape follows whichever field actually carries the story.
         """;
 
+    private static readonly IReadOnlyList<string> Rules =
+    [
+        "Explain this committed change using only the quoted text in evidence[].",
+        "orientation, changedFiles, developerContext, and omissions direct attention. They prove nothing about behavior.",
+        "Every statement and every relationship must cite evidence[].nodeId values that appear in this binder.",
+        "A relationship must cite at least one evidence node held by its from participant and at least one held by its to participant. "
+        + "Repeat a shared endpoint's node id on every relationship that touches it — citing it once does not carry to the rest.",
+        "Use only the relationship kinds listed above, and only when the quotes show that kind in that direction.",
+        "A supersedes relationship additionally requires a matchEdges chain linking the two participants' evidence.",
+        "Never invent a path, a line number, a node ID, a participant, or a causal link.",
+        "Omit whatever the quotes do not show. A short supported model is the goal; a complete speculative one is a failure.",
+        "Call something added, new, introduced, or gained only when no Before quote shows it. When a Before quote shows the same declaration, "
+        + "say what changed between the Before and After quotes and cite both. This applies to the thesis too.",
+        "Reproduce code exactly as quoted. A literal you put in double quotes must match a cited quote character for character, "
+        + "including its punctuation; shorten with prose, never by altering the literal.",
+        "A statement about all, every, each, only, none, or never must hold for every quoted item it covers, and a list of the values "
+        + "or cases a condition accepts must name each one the quotes show. When one quoted item differs, name it as the exception or "
+        + "narrow the statement.",
+        "List every binder node you deliberately did not use in droppedNodeIds.",
+    ];
+
     /// <summary>
     ///     Renders the system instruction from the binder contract.
     /// </summary>
@@ -238,18 +239,19 @@ public static class CuratorSystemMessage
         builder.AppendLine("RULES");
         for (var index = 0; index < Rules.Count; index++)
         {
-            builder.Append(index + 1).Append(". ").AppendLine(Rules[index]);
+            builder.Append(CultureInfo.InvariantCulture, $"{index + 1}. ").AppendLine(Rules[index]);
         }
 
+        var limits = contract.Limits;
         builder.AppendLine();
         builder.AppendLine("LIMITS — anything past these is discarded before it is read.");
-        builder.Append("  tracks                        at most ").AppendLine(contract.Limits.MaximumTracks.ToString());
-        builder.Append("  participants per track        at most ").AppendLine(contract.Limits.MaximumParticipantsPerTrack.ToString());
-        builder.Append("  relationships per track       at most ").AppendLine(contract.Limits.MaximumRelationshipsPerTrack.ToString());
-        builder.Append("  orderedSteps, purposes        at most ").Append(contract.Limits.MaximumItemsPerTrack + " each");
+        builder.AppendLine(CultureInfo.InvariantCulture, $"  tracks                        at most {limits.MaximumTracks}");
+        builder.AppendLine(CultureInfo.InvariantCulture, $"  participants per track        at most {limits.MaximumParticipantsPerTrack}");
+        builder.AppendLine(CultureInfo.InvariantCulture, $"  relationships per track       at most {limits.MaximumRelationshipsPerTrack}");
+        builder.Append(CultureInfo.InvariantCulture, $"  orderedSteps, purposes        at most {limits.MaximumItemsPerTrack} each");
         builder.AppendLine();
-        builder.Append("  statements, explanations      at most ").Append(contract.Limits.MaximumStatementCharacters).AppendLine(" characters");
-        builder.Append("  every id                      ").AppendLine(contract.Limits.IdFormat);
+        builder.AppendLine(CultureInfo.InvariantCulture, $"  statements, explanations      at most {limits.MaximumStatementCharacters} characters");
+        builder.Append("  every id                      ").AppendLine(limits.IdFormat);
         builder.AppendLine();
         builder.AppendLine("OUTPUT");
         builder.AppendLine("Return exactly one JSON object. No markdown fence, no prose before or after it. Shape:");

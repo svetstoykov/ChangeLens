@@ -5,11 +5,12 @@ import type {
 } from "../Models/ActionErrorDetail";
 import { isActionErrorKind } from "../Models/ActionErrorKind";
 import { isOperationErrorType } from "../Models/OperationErrorType";
+import { actionErrorCodes } from "../Constants/actionErrorCodes";
 
 const unexpectedErrors: ActionErrorDetails = [
   {
     type: "InternalError",
-    code: "desktop.unexpectedFailure",
+    code: actionErrorCodes.unexpectedFailure,
     message: "The desktop action failed unexpectedly.",
   },
 ];

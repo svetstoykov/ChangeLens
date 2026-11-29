@@ -9,7 +9,6 @@ using ChangeLens.Core.Analysis.EvidenceGraph.Models;
 using ChangeLens.Core.Analysis.Snapshots.Models;
 using ChangeLens.Core.AnalysisRuns.Models;
 using ChangeLens.Engine.IntegrationTests.Analysis.EvidenceBinder.Support;
-using ChangeLens.Engine.IntegrationTests.Protocol.Support;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -286,6 +285,25 @@ public sealed class EvidenceBinderServiceTests
         Assert.Equal("src", directory.Path);
         Assert.Equal(["src/consumer.cs"], directory.Paths);
         Assert.Equal(1, binder.Diagnostics.OrientationPathCount);
+    }
+
+    [Fact]
+    public void OrientationKeepsABackslashInAFileNameInsideItsDirectory()
+    {
+        var changed = Node("changed", "src/sibling.cs", ChangeAnatomySide.After, true, EvidenceNodeOrigin.ChangedHunk, "changed quote");
+        var request = Request(
+            Policy([changed], [Decision(changed)], []),
+            new SnapshotManifestEntry("src/sibling.cs", null, SnapshotChangeCategory.Modified, "100644", "100644", Blob('a'), Blob('b')),
+            ["src/foo\\bar.cs", "src/sibling.cs"],
+            null);
+
+        var result = Service(new EvidenceBinderOptions()).Assemble(request, CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        var binder = Assert.IsType<EvidenceBinderModel>(result.Data);
+        var directory = Assert.Single(binder.Orientation.Directories);
+        Assert.Equal("src", directory.Path);
+        Assert.Equal(["src/foo\\bar.cs", "src/sibling.cs"], directory.Paths);
     }
 
     [Fact]

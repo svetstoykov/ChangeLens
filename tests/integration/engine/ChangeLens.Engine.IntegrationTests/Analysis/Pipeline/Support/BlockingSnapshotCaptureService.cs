@@ -22,9 +22,6 @@ internal sealed class BlockingSnapshotCaptureService : ISnapshotCaptureService
     /// <summary>Gets a task that completes once capture has been entered.</summary>
     internal Task Entered => this._entered.Task;
 
-    /// <summary>Releases a blocked capture.</summary>
-    internal void Release() => this._release.TrySetResult();
-
     /// <inheritdoc />
     public async Task<Result<SnapshotCapture>> CaptureAsync(SnapshotCaptureRequest request, CancellationToken cancellationToken)
     {
@@ -32,4 +29,7 @@ internal sealed class BlockingSnapshotCaptureService : ISnapshotCaptureService
         await this._release.Task.WaitAsync(cancellationToken);
         return this.OutcomeFactory?.Invoke(request) ?? this.Outcome;
     }
+
+    /// <summary>Releases a blocked capture.</summary>
+    internal void Release() => this._release.TrySetResult();
 }

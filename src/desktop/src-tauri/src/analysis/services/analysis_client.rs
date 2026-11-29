@@ -10,7 +10,6 @@ use crate::analysis::{
     AnalysisGetActiveResult, AnalysisRunSummary, AnalysisService, AnalysisStartResult,
 };
 use crate::engine_protocol::{EngineActionError, EngineClient};
-use serde::Deserialize;
 use std::time::Duration;
 
 impl AnalysisService for EngineClient {
@@ -47,12 +46,11 @@ impl AnalysisService for EngineClient {
     }
 
     fn cancel(&self, run_id: &str) -> Result<(), EngineActionError> {
-        self.execute_action::<_, NullResult>(
+        self.execute_action::<_, ()>(
             ANALYSIS_CANCEL_ACTION,
             Some(AnalysisCancelParameters { run_id }),
             ANALYSIS_OBSERVATION_RESPONSE_TIMEOUT,
         )
-        .map(|_| ())
     }
 }
 
@@ -77,7 +75,8 @@ impl EngineClient {
         )
     }
 
-    #[doc(hidden)]
+    /// Starts an analysis run with an explicit `response_timeout`.
+    #[cfg(feature = "test-support")]
     pub fn start_with_timeout_for_testing(
         &self,
         path: &str,
@@ -95,9 +94,6 @@ impl EngineClient {
         )
     }
 }
-
-#[derive(Deserialize)]
-struct NullResult;
 
 #[cfg(test)]
 mod tests {
@@ -134,6 +130,78 @@ mod tests {
         assert_eq!(
             serde_json::to_string(&cancel).unwrap(),
             r#"{"runId":"0198a1b2-3c4d-4e5f-8a9b-0123456789ab"}"#
+        );
+    }
+}
+
+#[cfg(test)]
+mod request_fixture_tests {
+    use crate::analysis::constants::{
+        ANALYSIS_CANCEL_ACTION, ANALYSIS_GET_ACTIVE_ACTION, ANALYSIS_POLL_RUN_ACTION,
+        ANALYSIS_START_ACTION,
+    };
+    use crate::analysis::models::{
+        AnalysisCancelParameters, AnalysisGetActiveParameters, AnalysisPollRunParameters,
+        AnalysisStartParameters,
+    };
+    use crate::engine_protocol::assert_matches_request_fixture;
+
+    #[test]
+    fn start_request_matches_shared_fixture() {
+        assert_matches_request_fixture(
+            include_str!(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../../contracts/engine-protocol/v1/fixtures/analysis-start.request.json"
+            )),
+            ANALYSIS_START_ACTION,
+            Some(AnalysisStartParameters {
+                path: "/projects/change_lens",
+                target: "refs/heads/feature/comparison",
+                freshness_token: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                change_context: None,
+            }),
+        );
+    }
+
+    #[test]
+    fn get_active_request_matches_shared_fixture() {
+        assert_matches_request_fixture(
+            include_str!(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../../contracts/engine-protocol/v1/fixtures/analysis-get-active.request.json"
+            )),
+            ANALYSIS_GET_ACTIVE_ACTION,
+            Some(AnalysisGetActiveParameters {
+                path: "/projects/change_lens",
+            }),
+        );
+    }
+
+    #[test]
+    fn poll_run_request_matches_shared_fixture() {
+        assert_matches_request_fixture(
+            include_str!(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../../contracts/engine-protocol/v1/fixtures/analysis-poll-run.request.json"
+            )),
+            ANALYSIS_POLL_RUN_ACTION,
+            Some(AnalysisPollRunParameters {
+                run_id: "0198a1b2-3c4d-4e5f-8a9b-0123456789ab",
+            }),
+        );
+    }
+
+    #[test]
+    fn cancel_request_matches_shared_fixture() {
+        assert_matches_request_fixture(
+            include_str!(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../../contracts/engine-protocol/v1/fixtures/analysis-cancel.request.json"
+            )),
+            ANALYSIS_CANCEL_ACTION,
+            Some(AnalysisCancelParameters {
+                run_id: "0198a1b2-3c4d-4e5f-8a9b-0123456789ab",
+            }),
         );
     }
 }

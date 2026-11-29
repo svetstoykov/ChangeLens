@@ -16,6 +16,9 @@ internal sealed class ChangeAnatomyKeyCollector
     /// </summary>
     /// <param name="maximumKeys">The maximum distinct keys to retain. Must be positive.</param>
     /// <param name="maximumOccurrencesPerKey">The maximum occurrences to retain per key. Must be positive.</param>
+    /// <exception cref="ArgumentOutOfRangeException">
+    ///     <paramref name="maximumKeys" /> or <paramref name="maximumOccurrencesPerKey" /> is zero or negative.
+    /// </exception>
     internal ChangeAnatomyKeyCollector(int maximumKeys, int maximumOccurrencesPerKey)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumKeys);
@@ -37,6 +40,7 @@ internal sealed class ChangeAnatomyKeyCollector
     /// <param name="side">The comparison side.</param>
     /// <param name="lineNumber">The changed line number, or <see langword="null" /> for a path key.</param>
     /// <param name="original">The original spelling. Cannot be <see langword="null" />.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="normalized" /> or <paramref name="original" /> is <see langword="null" />.</exception>
     internal void Add(string normalized, ChangeAnatomyKeyKind kind, ChangeAnatomySide side, int? lineNumber, string original)
     {
         ArgumentNullException.ThrowIfNull(normalized);

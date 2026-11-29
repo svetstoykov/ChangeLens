@@ -1,6 +1,7 @@
 import type { RefObject } from "react";
 import type { ActionError } from "../../Actions/Models/ActionError";
-import { presentActionError } from "../../Actions/Services/presentActionError";
+import { ActionAlert } from "../../Actions/Components/ActionAlert";
+import { repositoryErrorTitles } from "../Constants/repositoryErrorTitles";
 import { Icon } from "../../Visuals/Components/Icon";
 import type { RecentRepository } from "../Models/RecentRepository";
 
@@ -25,7 +26,6 @@ export function RepositoriesDestination({
   onRemove,
   onChooseAnother,
 }: RepositoriesDestinationProps) {
-  const presentation = error ? presentActionError(error) : null;
   const isBusy = busyRepositoryId !== null;
 
   return (
@@ -54,20 +54,8 @@ export function RepositoriesDestination({
           Choose another repository
         </button>
       </header>
-      {presentation ? (
-        <section className="action-alert" role="alert">
-          <Icon name="warning" />
-          <div>
-            <strong>{presentation.title}</strong>
-            <ul>
-              {presentation.messages.map((message, index) => (
-                <li key={`${error?.errors[index]?.code ?? "history"}-${index}`}>
-                  {message}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
+      {error !== null ? (
+        <ActionAlert error={error} titlesByCode={repositoryErrorTitles} />
       ) : null}
       {repositories.length === 0 ? (
         <section className="application-state">
@@ -96,7 +84,9 @@ export function RepositoriesDestination({
                     ).toLocaleString()}
                   </small>
                   {repository.preferredTarget ? (
-                    <code>Preferred target: {repository.preferredTarget}</code>
+                    <small>
+                      Preferred target <code>{repository.preferredTarget}</code>
+                    </small>
                   ) : null}
                 </div>
                 <div className="repository-history-actions">

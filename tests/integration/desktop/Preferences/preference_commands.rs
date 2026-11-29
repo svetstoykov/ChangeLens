@@ -1,92 +1,21 @@
+#[path = "../support/mod.rs"]
+mod support;
+
 use changelens_desktop_lib::analysis::AnalysisState;
-use changelens_desktop_lib::comparisons::{
-    ComparisonFreshness, ComparisonRefreshRemoteBaselineResult, ComparisonRemoteBaseline,
-    ComparisonService, ComparisonState, ComparisonTargetPage, PreparedComparison,
-};
-use changelens_desktop_lib::configure_desktop_with_preferences;
+use changelens_desktop_lib::comparisons::ComparisonState;
+use changelens_desktop_lib::configure_desktop;
 use changelens_desktop_lib::engine_protocol::{EngineActionError, EngineClient};
-use changelens_desktop_lib::engine_status::{EngineStatusService, EngineStatusState};
+use changelens_desktop_lib::engine_status::EngineStatusState;
 use changelens_desktop_lib::preferences::{
     ColorTheme, ColorThemePreference, ColorThemePreferenceService, PreferenceState,
 };
-use changelens_desktop_lib::repositories::{
-    RepositoryDescriptor, RepositoryFolderPicker, RepositoryFolderPickerState, RepositoryService,
-    RepositoryState,
-};
-use raw_window_handle::HasWindowHandle;
-use std::path::PathBuf;
+use changelens_desktop_lib::repositories::{RepositoryFolderPickerState, RepositoryState};
 use std::sync::{Arc, Mutex};
+use support::{
+    UnusedComparisonService, UnusedEngineStatusService, UnusedRepositoryFolderPicker,
+    UnusedRepositoryService,
+};
 use tauri::test::{INVOKE_KEY, get_ipc_response, mock_builder, mock_context, noop_assets};
-
-struct UnusedEngineStatusService;
-
-impl EngineStatusService for UnusedEngineStatusService {
-    fn check_status(&self) -> Result<(), EngineActionError> {
-        unreachable!("the preference command test does not check engine status")
-    }
-}
-
-struct UnusedRepositoryFolderPicker;
-
-impl RepositoryFolderPicker for UnusedRepositoryFolderPicker {
-    fn select_folder(
-        &self,
-        _owner: &dyn HasWindowHandle,
-    ) -> Result<Option<PathBuf>, EngineActionError> {
-        unreachable!("the preference command test does not open a folder picker")
-    }
-}
-
-struct UnusedRepositoryService;
-
-impl RepositoryService for UnusedRepositoryService {
-    fn open_repository(&self, _path: &str) -> Result<RepositoryDescriptor, EngineActionError> {
-        unreachable!("the preference command test does not open repositories")
-    }
-}
-
-struct UnusedComparisonService;
-
-impl ComparisonService for UnusedComparisonService {
-    fn list_targets(
-        &self,
-        _path: &str,
-        _query: Option<&str>,
-        _after: Option<&str>,
-        _target_set_token: Option<&str>,
-    ) -> Result<ComparisonTargetPage, EngineActionError> {
-        unreachable!("the preference command test does not list comparison targets")
-    }
-
-    fn prepare(&self, _path: &str, _target: &str) -> Result<PreparedComparison, EngineActionError> {
-        unreachable!("the preference command test does not prepare comparisons")
-    }
-
-    fn check_freshness(
-        &self,
-        _path: &str,
-        _target: &str,
-        _freshness_token: &str,
-    ) -> Result<ComparisonFreshness, EngineActionError> {
-        unreachable!("the preference command test does not check comparison freshness")
-    }
-
-    fn check_remote_baseline(
-        &self,
-        _path: &str,
-        _target: &str,
-    ) -> Result<ComparisonRemoteBaseline, EngineActionError> {
-        unreachable!("the preference command test does not check the remote baseline")
-    }
-
-    fn refresh_remote_baseline(
-        &self,
-        _path: &str,
-        _target: &str,
-    ) -> Result<ComparisonRefreshRemoteBaselineResult, EngineActionError> {
-        unreachable!("the preference command test does not refresh the remote baseline")
-    }
-}
 
 struct FixedColorThemePreferenceService {
     set_themes: Arc<Mutex<Vec<ColorTheme>>>,
@@ -144,7 +73,7 @@ fn invoke_preference_command(
     body: tauri::ipc::InvokeBody,
     preference_service: Arc<dyn ColorThemePreferenceService>,
 ) -> Result<serde_json::Value, serde_json::Value> {
-    let app = configure_desktop_with_preferences(
+    let app = configure_desktop(
         mock_builder(),
         EngineStatusState::new(Arc::new(UnusedEngineStatusService)),
         RepositoryState::new(Arc::new(UnusedRepositoryService)),

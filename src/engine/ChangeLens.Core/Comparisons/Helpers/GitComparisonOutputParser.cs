@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Globalization;
 using System.Text;
 using ChangeLens.Core.Comparisons.Constants;
+using ChangeLens.Core.Git.Helpers;
 using ChangeLens.Core.Git.Models;
 using ChangeLens.Core.Results.Models;
 
@@ -17,22 +18,8 @@ internal static class GitComparisonOutputParser
     /// </summary>
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
 
-    /// <summary>
-    ///     The single error returned whenever Git output does not match the reviewed grammar.
-    /// </summary>
-    private static readonly OperationError InspectionFailed =
-        OperationError.ExternalDependencyFailure(
-            "Git comparison inspection failed.",
-            ComparisonErrorCode.InspectionFailed);
-
-    private static readonly SearchValues<char> LowercaseHex =
-        SearchValues.Create("0123456789abcdef");
-
     private static readonly SearchValues<char> AsciiDigits =
         SearchValues.Create("0123456789");
-
-    private static readonly SearchValues<char> ForbiddenReferenceCharacters =
-        SearchValues.Create(" ~^:?*[\\");
 
     /// <summary>
     ///     Parses reference facts emitted by the approved comparison-target discovery format.
@@ -54,7 +41,7 @@ internal static class GitComparisonOutputParser
 
         if (!IsSuccessfulQuietOutput(output))
         {
-            return InspectionFailed;
+            return ComparisonInspectionErrors.InspectionFailed;
         }
 
         var text = output.StandardOutput;
@@ -67,7 +54,7 @@ internal static class GitComparisonOutputParser
 
         if (!text.EndsWith('\n') || text.Contains('\r'))
         {
-            return InspectionFailed;
+            return ComparisonInspectionErrors.InspectionFailed;
         }
 
         var records = new List<GitComparisonTargetRecord>();
@@ -79,7 +66,7 @@ internal static class GitComparisonOutputParser
             if (!TryParseTargetRecord(line, out var record, out var fullName) ||
                 !seenFullNames.Add(fullName))
             {
-                return InspectionFailed;
+                return ComparisonInspectionErrors.InspectionFailed;
             }
 
             records.Add(record);
@@ -105,7 +92,7 @@ internal static class GitComparisonOutputParser
 
         if (!IsSuccessfulQuietOutput(output))
         {
-            return InspectionFailed;
+            return ComparisonInspectionErrors.InspectionFailed;
         }
 
         var text = output.StandardOutput;
@@ -117,7 +104,7 @@ internal static class GitComparisonOutputParser
 
         if (text.Contains('\r'))
         {
-            return InspectionFailed;
+            return ComparisonInspectionErrors.InspectionFailed;
         }
 
         var span = text.EndsWith('\n') ? text.AsSpan()[..^1] : text.AsSpan();
@@ -130,7 +117,7 @@ internal static class GitComparisonOutputParser
 
             if (!IsSupportedObjectId(line))
             {
-                return InspectionFailed;
+                return ComparisonInspectionErrors.InspectionFailed;
             }
 
             revisions.Add(line.ToString());
@@ -144,6 +131,22 @@ internal static class GitComparisonOutputParser
         }
 
         return Result.Success<IReadOnlyList<string>>(revisions);
+    }
+
+    /// <summary>
+    ///     Requires exactly one full revision from a successful quiet Git command.
+    /// </summary>
+    /// <param name="output">The captured Git output. Cannot be <see langword="null" />.</param>
+    /// <returns>The parsed revision or the stable comparison inspection failure.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="output" /> is <see langword="null" />.</exception>
+    internal static Result<string> ParseSingleRevision(GitCommandOutput output)
+    {
+        var parsed = ParseMergeBases(output);
+        return parsed.IsSuccess && parsed.Data!.Count == 1
+            ? Result.Success<string>(parsed.Data[0])
+            : parsed.IsFailure
+                ? Result.ErrorFromResult<string>(parsed)
+                : ComparisonInspectionErrors.InspectionFailed;
     }
 
     /// <summary>
@@ -165,7 +168,7 @@ internal static class GitComparisonOutputParser
 
         if (!IsSuccessfulQuietOutput(output) || output.StandardOutput.Contains('\r'))
         {
-            return InspectionFailed;
+            return ComparisonInspectionErrors.InspectionFailed;
         }
 
         var text = output.StandardOutput;
@@ -173,7 +176,7 @@ internal static class GitComparisonOutputParser
 
         if (line.Contains('\n'))
         {
-            return InspectionFailed;
+            return ComparisonInspectionErrors.InspectionFailed;
         }
 
         var separator = line.IndexOf('\t');
@@ -182,7 +185,7 @@ internal static class GitComparisonOutputParser
             !TryParseCanonicalCount(line[..separator], out var targetOnly) ||
             !TryParseCanonicalCount(line[(separator + 1)..], out var currentWork))
         {
-            return InspectionFailed;
+            return ComparisonInspectionErrors.InspectionFailed;
         }
 
         return Result.Success((TargetOnly: targetOnly, CurrentWork: currentWork));
@@ -209,7 +212,7 @@ internal static class GitComparisonOutputParser
 
         if (!IsSuccessfulQuietOutput(output))
         {
-            return InspectionFailed;
+            return ComparisonInspectionErrors.InspectionFailed;
         }
 
         var records = new List<GitComparisonFileRecord>();
@@ -219,14 +222,14 @@ internal static class GitComparisonOutputParser
         {
             if (!reader.TryReadNulField(out var header) || !TryParseRawHeader(header, out var parsed))
             {
-                return InspectionFailed;
+                return ComparisonInspectionErrors.InspectionFailed;
             }
 
             if (parsed.Status != GitRawDiffStatus.Renamed)
             {
                 if (!reader.TryReadNulField(out var path) || path.IsEmpty)
                 {
-                    return InspectionFailed;
+                    return ComparisonInspectionErrors.InspectionFailed;
                 }
 
                 records.Add(new GitComparisonFileRecord(path.ToString(), null, parsed.SourceMode, parsed.TargetMode,
@@ -239,7 +242,7 @@ internal static class GitComparisonOutputParser
                 !reader.TryReadNulField(out var currentPath) ||
                 currentPath.IsEmpty)
             {
-                return InspectionFailed;
+                return ComparisonInspectionErrors.InspectionFailed;
             }
 
             records.Add(new GitComparisonFileRecord(currentPath.ToString(), originalPath.ToString(), parsed.SourceMode,
@@ -272,7 +275,7 @@ internal static class GitComparisonOutputParser
 
         if (!IsSuccessfulQuietOutput(output))
         {
-            return InspectionFailed;
+            return ComparisonInspectionErrors.InspectionFailed;
         }
 
         var records = new List<GitWorkingTreeRecord>();
@@ -284,7 +287,7 @@ internal static class GitComparisonOutputParser
                 entry.Length < 3 ||
                 !TryParseWorkingTreeEntry(entry, ref reader, out var record))
             {
-                return InspectionFailed;
+                return ComparisonInspectionErrors.InspectionFailed;
             }
 
             records.Add(record);
@@ -875,8 +878,7 @@ internal static class GitComparisonOutputParser
         AreCompatibleObjectIds(second, third);
 
     private static bool IsSupportedObjectId(ReadOnlySpan<char> value) =>
-        value.Length is 40 or 64 &&
-        !value.ContainsAnyExcept(LowercaseHex);
+        GitObjectId.IsSupported(value);
 
     private static bool IsZeroObjectId(ReadOnlySpan<char> value) =>
         !value.IsEmpty && !value.ContainsAnyExcept('0');
@@ -961,37 +963,7 @@ internal static class GitComparisonOutputParser
     private static bool IsValidFullReference(ReadOnlySpan<char> value)
     {
         const string prefix = "refs/";
-
-        if (!value.StartsWith(prefix, StringComparison.Ordinal) ||
-            value.Length == prefix.Length ||
-            value[^1] is '/' or '.' ||
-            value.ContainsAny(ForbiddenReferenceCharacters) ||
-            !IsFreeOfControlCharacters(value) ||
-            value.Contains("..", StringComparison.Ordinal) ||
-            value.Contains("//", StringComparison.Ordinal) ||
-            value.Contains("@{", StringComparison.Ordinal))
-        {
-            return false;
-        }
-
-        var remaining = value;
-
-        while (!remaining.IsEmpty)
-        {
-            var separator = remaining.IndexOf('/');
-            var component = separator < 0 ? remaining : remaining[..separator];
-
-            if (component.IsEmpty ||
-                component[0] == '.' ||
-                component.EndsWith(".lock", StringComparison.Ordinal))
-            {
-                return false;
-            }
-
-            remaining = separator < 0 ? default : remaining[(separator + 1)..];
-        }
-
-        return true;
+        return value.StartsWith(prefix, StringComparison.Ordinal) && value.Length > prefix.Length && GitReferenceName.HasValidShape(value);
     }
 
     /// <summary>
@@ -1018,65 +990,4 @@ internal static class GitComparisonOutputParser
 
     private static string? NullWhenEmpty(ReadOnlySpan<char> value) =>
         value.IsEmpty ? null : value.ToString();
-
-    /// <summary>
-    ///     Walks delimited Git output without allocating intermediate strings.
-    /// </summary>
-    private ref struct GitFieldReader
-    {
-        private readonly ReadOnlySpan<char> _text;
-        private int _position;
-
-        internal GitFieldReader(ReadOnlySpan<char> text)
-        {
-            this._text = text;
-            this._position = 0;
-        }
-
-        /// <summary>
-        ///     Gets a value indicating whether every character has been consumed.
-        /// </summary>
-        internal readonly bool IsAtEnd => this._position >= this._text.Length;
-
-        /// <summary>
-        ///     Gets the unconsumed remainder, which is how trailing fields that may contain the
-        ///     delimiter are read.
-        /// </summary>
-        internal readonly ReadOnlySpan<char> Remainder => this._text[this._position..];
-
-        /// <summary>
-        ///     Reads the text up to the next delimiter and consumes the delimiter.
-        /// </summary>
-        /// <param name="delimiter">The delimiter that terminates the field.</param>
-        /// <param name="field">The field text, excluding the delimiter.</param>
-        /// <returns><see langword="false" /> when no delimiter remains.</returns>
-        internal bool TryRead(char delimiter, out ReadOnlySpan<char> field)
-        {
-            var offset = this.Remainder.IndexOf(delimiter);
-            if (offset < 0)
-            {
-                field = default;
-                return false;
-            }
-
-            field = this._text.Slice(this._position, offset);
-            this._position += offset + 1;
-            return true;
-        }
-
-        /// <summary>
-        ///     Reads a NUL-terminated field.
-        /// </summary>
-        /// <param name="field">The field text, excluding the terminator.</param>
-        /// <returns><see langword="false" /> when no terminator remains.</returns>
-        internal bool TryReadNulField(out ReadOnlySpan<char> field) => this.TryRead('\0', out field);
-
-        /// <summary>
-        ///     Reads a nonempty space-terminated field.
-        /// </summary>
-        /// <param name="field">The field text, excluding the separating space.</param>
-        /// <returns><see langword="false" /> when the field is missing or empty.</returns>
-        internal bool TryReadWord(out ReadOnlySpan<char> field) =>
-            this.TryRead(' ', out field) && !field.IsEmpty;
-    }
 }

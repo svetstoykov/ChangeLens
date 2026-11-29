@@ -27,7 +27,7 @@ export function ComparisonSummary({
   if (preparedComparison === null) {
     return (
       <section
-        className="comparison-summary comparison-summary-empty"
+        className="comparison-summary"
         aria-labelledby="comparison-summary-heading"
       >
         <SummaryHeading />
@@ -282,7 +282,7 @@ function describeRemoteBaselineStatus(
         title: "Fetching the remote baseline",
         detail: "is being updated from its remote.",
       };
-    default:
+    case "unreachable":
       return {
         icon: "warning",
         title: "Remote baseline check failed",
@@ -328,35 +328,39 @@ function Readiness({
       />
     );
   }
-  if (readiness.state === "empty") {
-    return (
-      <ReadinessStatus
-        state="empty"
-        icon="info"
-        title="No changes to analyze"
-        text="The current work matches the selected baseline."
-      />
-    );
+  switch (readiness.state) {
+    case "empty":
+      return (
+        <ReadinessStatus
+          state="empty"
+          icon="info"
+          title="No changes to analyze"
+          text="The current work matches the selected baseline."
+        />
+      );
+    case "conflicts":
+      return (
+        <ReadinessStatus
+          state="conflicts"
+          icon="conflict"
+          title="Conflicts need attention"
+          text="Resolve them outside ChangeLens, then refresh."
+        />
+      );
+    case "ready":
+      return (
+        <ReadinessStatus
+          state="ready"
+          icon="check"
+          title="Ready to analyze"
+          text="The comparison is current and conflict-free."
+        />
+      );
   }
-  if (readiness.state === "conflicts") {
-    return (
-      <ReadinessStatus
-        state="conflicts"
-        icon="conflict"
-        title="Conflicts need attention"
-        text="Resolve them outside ChangeLens, then refresh."
-      />
-    );
-  }
-  return (
-    <ReadinessStatus
-      state="ready"
-      icon="check"
-      title="Ready to analyze"
-      text="The comparison is current and conflict-free."
-    />
-  );
 }
+
+type ReadinessDisplayState =
+  ComparisonFreshnessState | ComparisonReadiness["state"];
 
 function ReadinessStatus({
   state,
@@ -364,7 +368,7 @@ function ReadinessStatus({
   title,
   text,
 }: {
-  readonly state: string;
+  readonly state: ReadinessDisplayState;
   readonly icon: IconName;
   readonly title: string;
   readonly text: string;

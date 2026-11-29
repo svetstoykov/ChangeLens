@@ -6,7 +6,6 @@ using ChangeLens.Core.Analysis.EvidenceBinder.Models;
 using ChangeLens.Core.Analysis.Shared.Constants;
 using ChangeLens.Core.Analysis.Shared.Models;
 using ChangeLens.Engine.IntegrationTests.Analysis.DraftValidation.Support;
-using ChangeLens.Engine.IntegrationTests.Protocol.Support;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;

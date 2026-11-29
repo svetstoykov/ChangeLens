@@ -6,21 +6,6 @@ namespace ChangeLens.Core.Comparisons.Constants;
 internal static class ComparisonLimits
 {
     /// <summary>
-    ///     Gets the total budget for comparison-target discovery.
-    /// </summary>
-    internal static readonly TimeSpan TargetDiscoveryTimeout = TimeSpan.FromSeconds(10);
-
-    /// <summary>
-    ///     Gets the total budget for comparison preparation.
-    /// </summary>
-    internal static readonly TimeSpan PreparationTimeout = TimeSpan.FromSeconds(30);
-
-    /// <summary>
-    ///     Gets the total budget for comparison freshness inspection.
-    /// </summary>
-    internal static readonly TimeSpan FreshnessTimeout = TimeSpan.FromSeconds(10);
-
-    /// <summary>
     ///     Defines the maximum standard-output size for a comparison fact command.
     /// </summary>
     internal const int MaximumFactOutputBytes = 8 * 1024 * 1024;
@@ -54,4 +39,19 @@ internal static class ComparisonLimits
     ///     Defines the rename-similarity threshold used for comparison facts.
     /// </summary>
     internal const int RenameSimilarityPercent = 50;
+
+    /// <summary>
+    ///     Gets the total budget for comparison-target discovery.
+    /// </summary>
+    internal static readonly TimeSpan TargetDiscoveryTimeout = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    ///     Gets the total budget for comparison preparation.
+    /// </summary>
+    internal static readonly TimeSpan PreparationTimeout = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    ///     Gets the total budget for comparison freshness inspection.
+    /// </summary>
+    internal static readonly TimeSpan FreshnessTimeout = TimeSpan.FromSeconds(10);
 }

@@ -2,12 +2,12 @@ using ChangeLens.Core.Analysis.Curation.Helpers;
 using ChangeLens.Core.Analysis.Curation.Interfaces;
 using ChangeLens.Core.Analysis.Curation.Models;
 using ChangeLens.Core.Analysis.EvidenceBinder.Helpers;
+using ChangeLens.Core.Analysis.Shared.Helpers;
 using ChangeLens.Core.ModelCompletion.Interfaces;
 using ChangeLens.Core.ModelCompletion.Models;
 using ChangeLens.Core.Results.Models;
 using Microsoft.Extensions.Logging;
 using EvidenceBinderModel = ChangeLens.Core.Analysis.EvidenceBinder.Models.EvidenceBinder;
-using ModelCompletionModel = ChangeLens.Core.ModelCompletion.Models.ModelCompletion;
 
 namespace ChangeLens.Core.Analysis.Curation.Services;
 
@@ -26,6 +26,7 @@ public sealed class CuratorService : ICuratorService
     /// <param name="completionClient">The provider-neutral completion client. Cannot be <see langword="null" />.</param>
     /// <param name="options">The curator call limits. Cannot be <see langword="null" />.</param>
     /// <param name="logger">The logger for completion outcomes. Cannot be <see langword="null" />.</param>
+    /// <exception cref="ArgumentNullException">A reference argument is <see langword="null" />.</exception>
     public CuratorService(
         IModelCompletionClient completionClient,
         CuratorOptions options,
@@ -47,77 +48,21 @@ public sealed class CuratorService : ICuratorService
 
         var systemMessage = CuratorSystemMessage.Render(binder);
         var userMessage = EvidenceBinderJson.SerializePayload(binder);
-        var request = new ModelCompletionRequest(
-            systemMessage,
-            userMessage,
-            this._options.MaximumOutputTokens,
-            this._options.ReasoningEffort);
-        var completionResult = await this._completionClient.CompleteJsonAsync(request, cancellationToken);
-        if (completionResult.IsFailure)
+        var request = new ModelCompletionRequest(systemMessage, userMessage, this._options.MaximumOutputTokens, this._options.ReasoningEffort);
+        var callResult = await SingleCallDraftCompletion.CompleteAsync<MentalModelDraft>(
+            this._completionClient, request, this._options.MaximumOutputCharacters, CuratorDraftJson.TryParse, CuratorDraftJson.EmptyDraft,
+            "Curator", this._logger, cancellationToken);
+        if (callResult.IsFailure)
         {
-            return Result.ErrorFromResult<CuratorOutcome>(completionResult);
+            return Result.ErrorFromResult<CuratorOutcome>(callResult);
         }
 
-        var completion = completionResult.Data
-            ?? throw new InvalidOperationException("A successful model completion result must contain a completion.");
-        var inputCharacters = checked(systemMessage.Length + userMessage.Length);
-        var outputCharacters = completion.Text.Length;
-        MentalModelDraft draft;
-        string? parseFailureReason;
-        if (outputCharacters > this._options.MaximumOutputCharacters)
-        {
-            draft = CuratorDraftJson.EmptyDraft();
-            parseFailureReason = "The completion exceeds the configured output-character limit.";
-        }
-        else if (!CuratorDraftJson.TryParse(completion.Text, out draft, out parseFailureReason))
-        {
-            parseFailureReason ??= "The completion could not be parsed as a curator draft.";
-        }
-
-        if (parseFailureReason is not null && completion.StoppedAtOutputLimit)
-        {
-            parseFailureReason = $"The provider cut the completion off at the output-token limit. {parseFailureReason}";
-        }
-
+        var call = callResult.Data ?? throw new InvalidOperationException("A successful curator call result must contain its draft.");
+        var completion = call.Completion;
         var diagnostics = new CuratorDiagnostics(
-            completion.Model,
-            completion.LatencyMilliseconds,
-            inputCharacters,
-            outputCharacters,
-            completion.InputTokens,
-            completion.OutputTokens,
-            completion.CachedInputTokens,
-            completion.ReasoningTokens,
-            parseFailureReason,
-            draft.DroppedNodeIds,
-            completion.Text,
-            systemMessage);
-        this.LogOutcome(completion, diagnostics);
-        return Result.Success(new CuratorOutcome(draft, diagnostics));
-    }
-
-    private void LogOutcome(ModelCompletionModel completion, CuratorDiagnostics diagnostics)
-    {
-        this._logger.LogInformation(
-            "Curator completion {Outcome} from model {Model} in {LatencyMilliseconds:0.000} ms with {InputCharacters} input characters, "
-            + "{OutputCharacters} output characters, input tokens {InputTokens}, output tokens {OutputTokens}, cached input tokens "
-            + "{CachedInputTokens}, and reasoning tokens {ReasoningTokens}.",
-            diagnostics.ParseFailureReason is null ? "parsed" : "parseFailed",
-            completion.Model,
-            completion.LatencyMilliseconds,
-            diagnostics.InputCharacters,
-            diagnostics.OutputCharacters,
-            completion.InputTokens,
-            completion.OutputTokens,
-            completion.CachedInputTokens,
-            completion.ReasoningTokens);
-
-        if (diagnostics.ParseFailureReason is not null)
-        {
-            this._logger.LogWarning(
-                "Curator completion was recorded as a parse failure: {Reason}; output characters {OutputCharacters}.",
-                diagnostics.ParseFailureReason,
-                diagnostics.OutputCharacters);
-        }
+            completion.Model, completion.LatencyMilliseconds, call.InputCharacters, call.OutputCharacters, completion.InputTokens,
+            completion.OutputTokens, completion.CachedInputTokens, completion.ReasoningTokens, call.ParseFailureReason, call.Draft.DroppedNodeIds,
+            completion.Text, systemMessage);
+        return Result.Success(new CuratorOutcome(call.Draft, diagnostics));
     }
 }

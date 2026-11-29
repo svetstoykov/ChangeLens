@@ -4,6 +4,7 @@ using ChangeLens.Core.Analysis.FindingValidation.Constants;
 using ChangeLens.Core.Analysis.FindingValidation.Interfaces;
 using ChangeLens.Core.Analysis.FindingValidation.Models;
 using ChangeLens.Core.Analysis.Review.Models;
+using ChangeLens.Core.Analysis.Shared.Helpers;
 using ChangeLens.Core.Analysis.Shared.Models;
 using Microsoft.Extensions.Logging;
 using EvidenceBinderModel = ChangeLens.Core.Analysis.EvidenceBinder.Models.EvidenceBinder;
@@ -26,6 +27,7 @@ public sealed class FindingValidationService : IFindingValidationService
     ///     Initializes a new instance of the <see cref="FindingValidationService" /> class.
     /// </summary>
     /// <param name="logger">The logger for validation outcomes. Cannot be <see langword="null" />.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="logger" /> is <see langword="null" />.</exception>
     public FindingValidationService(ILogger<FindingValidationService> logger)
     {
         ArgumentNullException.ThrowIfNull(logger);
@@ -50,7 +52,7 @@ public sealed class FindingValidationService : IFindingValidationService
         {
             cancellationToken.ThrowIfCancellationRequested();
             var finding = incoming[index];
-            var hasWellFormedId = finding is not null && ValidIdentifier(finding.Id);
+            var hasWellFormedId = finding is not null && DraftFieldValidator.ValidIdentifier(finding.Id);
             var id = hasWellFormedId ? finding!.Id : $"findings[{index}]";
             var uniqueId = hasWellFormedId && reservedIds.Add(finding!.Id);
 
@@ -129,19 +131,11 @@ public sealed class FindingValidationService : IFindingValidationService
     private static bool HasValidFields(ReviewerFinding? finding, int maximumStatementCharacters) =>
         finding is not null
         && AllowedSeverities.Contains(finding.Severity)
-        && ValidText(finding.Title, FindingValidationConstants.MaximumTitleCharacters)
-        && ValidText(finding.Trigger, maximumStatementCharacters)
-        && ValidText(finding.Impact, maximumStatementCharacters)
-        && ValidText(finding.Fix, maximumStatementCharacters)
+        && DraftFieldValidator.ValidText(finding.Title, FindingValidationConstants.MaximumTitleCharacters)
+        && DraftFieldValidator.ValidText(finding.Trigger, maximumStatementCharacters)
+        && DraftFieldValidator.ValidText(finding.Impact, maximumStatementCharacters)
+        && DraftFieldValidator.ValidText(finding.Fix, maximumStatementCharacters)
         && finding.EvidenceNodeIds is { Count: > 0 };
-
-    private static bool ValidText(string? value, int maximumCharacters) =>
-        !string.IsNullOrWhiteSpace(value) && value.Length <= maximumCharacters;
-
-    private static bool ValidIdentifier(string? value) =>
-        !string.IsNullOrWhiteSpace(value)
-        && value.Length <= FindingValidationConstants.MaximumIdCharacters
-        && value.All(character => char.IsLetterOrDigit(character) || character is '-' or '_' or '.');
 
     private static bool HasSourceLineRange(BinderEvidence evidence) => evidence.StartLine > 0 && evidence.EndLine >= evidence.StartLine;
 

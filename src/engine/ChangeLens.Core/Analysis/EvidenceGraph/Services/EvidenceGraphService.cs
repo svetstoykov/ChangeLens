@@ -7,6 +7,7 @@ using ChangeLens.Core.Analysis.EvidenceGraph.Helpers;
 using ChangeLens.Core.Analysis.EvidenceGraph.Interfaces;
 using ChangeLens.Core.Analysis.EvidenceGraph.Models;
 using ChangeLens.Core.Analysis.Shared.Helpers;
+using ChangeLens.Core.Analysis.Snapshots.Helpers;
 using ChangeLens.Core.Analysis.Snapshots.Interfaces;
 using ChangeLens.Core.Analysis.Snapshots.Models;
 using ChangeLens.Core.Git.Constants;
@@ -191,7 +192,7 @@ public sealed class EvidenceGraphService(
             var diff = diffResult.Data!;
             if (!diff.HasContent)
             {
-                EvidenceGraphBlobCache.Count(skipReasons, EvidenceGraphBlobCache.DescribeSkip(diff.SkipReason));
+                EvidenceGraphBlobCache.Count(skipReasons, FrozenGitBlobSkipDescriptions.Describe(diff.SkipReason));
                 continue;
             }
 

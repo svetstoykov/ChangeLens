@@ -3,6 +3,7 @@ using System.Text;
 using ChangeLens.Core.Analysis.Snapshots.Constants;
 using ChangeLens.Core.Analysis.Snapshots.Interfaces;
 using ChangeLens.Core.Analysis.Snapshots.Models;
+using ChangeLens.Core.Git.Helpers;
 using ChangeLens.Core.Git.Interfaces;
 using ChangeLens.Core.Git.Models;
 using ChangeLens.Core.Results.Models;
@@ -813,7 +814,7 @@ internal sealed class FrozenGitTreeReader : IFrozenGitTreeReader
         string.IsNullOrWhiteSpace(objectId) || objectId.All(static character => character == '0');
 
     private static bool IsObjectId(string value) =>
-        value.Length is 40 or 64 && value.All(static character => Uri.IsHexDigit(character));
+        GitObjectId.IsSupported(value);
 
     private static int TreeOutputBytes() => 128 * 1024 * 1024;
 

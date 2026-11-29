@@ -1,3 +1,5 @@
+using ChangeLens.Core.Git.Helpers;
+
 namespace ChangeLens.Core.Analysis.ChangeAnatomy.Models;
 
 /// <summary>
@@ -34,7 +36,7 @@ internal struct ChangeAnatomyLexicalState
     internal static ChangeAnatomyLexicalState ForPath(string path)
     {
         ArgumentNullException.ThrowIfNull(path);
-        var slash = path.LastIndexOfAny(['/', '\\']);
+        var slash = RepositoryRelativePath.LastSeparatorIndex(path);
         var name = slash < 0 ? path.AsSpan() : path.AsSpan(slash + 1);
         var dot = name.LastIndexOf('.');
         var extension = dot > 0 ? name[(dot + 1)..] : ReadOnlySpan<char>.Empty;

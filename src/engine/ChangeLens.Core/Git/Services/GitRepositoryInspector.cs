@@ -266,7 +266,7 @@ public sealed class GitRepositoryInspector(
         IReadOnlyList<string> arguments,
         CancellationToken cancellationToken)
     {
-        var remaining = totalBudget - Stopwatch.GetElapsedTime(startedAt);
+        var remaining = GitActionBudget.Remaining(startedAt, totalBudget);
         if (remaining <= TimeSpan.Zero)
         {
             return Task.FromResult<Result<GitCommandOutput>>(errorPolicy.TimedOut);

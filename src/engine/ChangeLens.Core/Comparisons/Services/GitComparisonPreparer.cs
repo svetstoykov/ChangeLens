@@ -7,6 +7,7 @@ using ChangeLens.Core.Git.Constants;
 using ChangeLens.Core.Git.Helpers;
 using ChangeLens.Core.Git.Interfaces;
 using ChangeLens.Core.Git.Models;
+using ChangeLens.Core.Git.Parsers;
 using ChangeLens.Core.Repositories.Models;
 using ChangeLens.Core.Results.Models;
 using Microsoft.Extensions.Logging;
@@ -332,9 +333,12 @@ public sealed class GitComparisonPreparer(
                 return Result.ErrorFromResult<PreparedComparison>(endingHeadResult);
             }
 
-            var parsedEndingHead = ParseHead(
+            var parsedEndingHead = GitOutputParser.ParseHead(
                 endingHeadResult.Data!,
-                parsedEndingRevision.Data!);
+                parsedEndingRevision.Data!,
+                ComparisonInspectionErrors.InspectionFailed,
+                ComparisonLimits.MaximumFactOutputBytes,
+                ComparisonLimits.MaximumDiagnosticBytes);
             if (parsedEndingHead.IsFailure)
             {
                 return Result.ErrorFromResult<PreparedComparison>(parsedEndingHead);
@@ -460,7 +464,7 @@ public sealed class GitComparisonPreparer(
         long startedAt,
         CancellationToken cancellationToken)
     {
-        var remaining = Remaining(startedAt);
+        var remaining = GitActionBudget.Remaining(startedAt, ComparisonLimits.PreparationTimeout);
         return remaining <= TimeSpan.Zero
             ? ComparisonInspectionErrors.TimedOut
             : await this._repositoryInspector.InspectAsync(
@@ -490,7 +494,7 @@ public sealed class GitComparisonPreparer(
         IReadOnlyList<string> subcommandArguments,
         CancellationToken cancellationToken)
     {
-        var remaining = Remaining(startedAt);
+        var remaining = GitActionBudget.Remaining(startedAt, ComparisonLimits.PreparationTimeout);
         if (remaining <= TimeSpan.Zero)
         {
             return Task.FromResult<Result<GitCommandOutput>>(ComparisonInspectionErrors.TimedOut);
@@ -507,46 +511,6 @@ public sealed class GitComparisonPreparer(
     }
 
     /// <summary>
-    ///     Parses the ending attached or detached HEAD without exposing captured output.
-    /// </summary>
-    /// <param name="output">The captured symbolic-ref output. Cannot be <see langword="null" />.</param>
-    /// <param name="revision">
-    ///     The already parsed ending HEAD revision. Cannot be <see langword="null" /> or empty.
-    /// </param>
-    /// <returns>The typed ending HEAD or the stable comparison inspection failure.</returns>
-    private static Result<RepositoryHead> ParseHead(
-        GitCommandOutput output,
-        string revision)
-    {
-        if (!GitOutputText.HasValidUtf8WithinBytes(output.StandardOutput, ComparisonLimits.MaximumFactOutputBytes) ||
-            !GitOutputText.HasValidUtf8WithinBytes(output.StandardError, ComparisonLimits.MaximumDiagnosticBytes))
-        {
-            return ComparisonInspectionErrors.InspectionFailed;
-        }
-
-        if (output.ExitCode == 1 &&
-            output.StandardOutput.Length == 0 &&
-            output.StandardError.Length == 0)
-        {
-            return Result.Success<RepositoryHead>(new DetachedRepositoryHead(revision));
-        }
-
-        if (output.ExitCode != 0 || output.StandardError.Length != 0)
-        {
-            return ComparisonInspectionErrors.InspectionFailed;
-        }
-
-        var branchName = GitOutputText.RemoveOneTerminalLineEnding(output.StandardOutput);
-        return branchName.Length > 0 &&
-               !string.IsNullOrWhiteSpace(branchName) &&
-               !branchName.Contains('\r') &&
-               !branchName.Contains('\n')
-            ? Result.Success<RepositoryHead>(
-                new BranchRepositoryHead(branchName, revision))
-            : ComparisonInspectionErrors.InspectionFailed;
-    }
-
-    /// <summary>
     ///     Compares working-tree facts after applying the canonical freshness ordering.
     /// </summary>
     /// <param name="left">The beginning working-tree facts. Cannot be <see langword="null" />.</param>
@@ -557,11 +521,4 @@ public sealed class GitComparisonPreparer(
         IReadOnlyList<GitWorkingTreeRecord> right) =>
         ComparisonFingerprint.CanonicalWorkingTree(left).SequenceEqual(ComparisonFingerprint.CanonicalWorkingTree(right));
 
-    /// <summary>
-    ///     Calculates the time remaining in the single preparation budget.
-    /// </summary>
-    /// <param name="startedAt">The monotonic timestamp at which preparation began.</param>
-    /// <returns>The remaining duration, which can be nonpositive.</returns>
-    private static TimeSpan Remaining(long startedAt) =>
-        ComparisonLimits.PreparationTimeout - Stopwatch.GetElapsedTime(startedAt);
 }

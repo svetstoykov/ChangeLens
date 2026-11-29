@@ -1,5 +1,6 @@
 using System.Text;
 using ChangeLens.Core.Git.Constants;
+using ChangeLens.Core.Git.Helpers;
 using ChangeLens.Core.Git.Models;
 using ChangeLens.Core.Repositories.Constants;
 using ChangeLens.Core.Repositories.Models;
@@ -128,7 +129,8 @@ internal static class GitOutputParser
     }
 
     /// <summary>
-    ///     Parses an attached branch or detached HEAD state from symbolic-ref output.
+    ///     Parses an attached branch or detached HEAD state from symbolic-ref output using the repository
+    ///     inspection failure and stream bounds.
     /// </summary>
     /// <param name="output">The captured symbolic-ref output. Cannot be <see langword="null" />.</param>
     /// <param name="revision">
@@ -140,27 +142,46 @@ internal static class GitOutputParser
     /// </exception>
     internal static Result<RepositoryHead> ParseHead(
         GitCommandOutput output,
-        string revision)
+        string revision) =>
+        ParseHead(
+            output,
+            revision,
+            InspectionFailedError,
+            GitInspectionConstants.MaximumStreamBytes,
+            GitInspectionConstants.MaximumStreamBytes);
+
+    /// <summary>
+    ///     Parses an attached branch or detached HEAD state from symbolic-ref output.
+    /// </summary>
+    /// <param name="output">The captured symbolic-ref output. Cannot be <see langword="null" />.</param>
+    /// <param name="revision">
+    ///     The previously parsed full object identifier. Cannot be <see langword="null" /> or empty.
+    /// </param>
+    /// <param name="inspectionFailure">
+    ///     The failure returned when the output does not match the expected grammar. Cannot be
+    ///     <see langword="null" />.
+    /// </param>
+    /// <param name="maximumStandardOutputBytes">The inclusive maximum UTF-8 byte count of standard output.</param>
+    /// <param name="maximumStandardErrorBytes">The inclusive maximum UTF-8 byte count of standard error.</param>
+    /// <returns>A result containing the typed repository HEAD state on success.</returns>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="output" /> or <paramref name="inspectionFailure" /> is <see langword="null" />.
+    /// </exception>
+    internal static Result<RepositoryHead> ParseHead(
+        GitCommandOutput output,
+        string revision,
+        OperationError inspectionFailure,
+        int maximumStandardOutputBytes,
+        int maximumStandardErrorBytes)
     {
         ArgumentNullException.ThrowIfNull(output);
+        ArgumentNullException.ThrowIfNull(inspectionFailure);
 
-        var lineResult = ParseSingleLine(output);
-        if (lineResult.IsFailure)
+        if (!GitOutputText.HasValidUtf8WithinBytes(output.StandardOutput, maximumStandardOutputBytes) ||
+            !GitOutputText.HasValidUtf8WithinBytes(output.StandardError, maximumStandardErrorBytes) ||
+            !IsSupportedObjectId(revision))
         {
-            return Result.ErrorFromResult<RepositoryHead>(lineResult);
-        }
-
-        if (!IsSupportedObjectId(revision))
-        {
-            return InspectionFailedError;
-        }
-
-        if (output.ExitCode == 0 &&
-            output.StandardError.Length == 0 &&
-            !string.IsNullOrWhiteSpace(lineResult.Data))
-        {
-            return Result.Success<RepositoryHead>(
-                new BranchRepositoryHead(lineResult.Data!, revision));
+            return inspectionFailure;
         }
 
         if (output.ExitCode == 1 &&
@@ -170,7 +191,17 @@ internal static class GitOutputParser
             return Result.Success<RepositoryHead>(new DetachedRepositoryHead(revision));
         }
 
-        return InspectionFailedError;
+        if (output.ExitCode != 0 || output.StandardError.Length != 0)
+        {
+            return inspectionFailure;
+        }
+
+        var branchName = GitOutputText.RemoveOneTerminalLineEnding(output.StandardOutput);
+        return !string.IsNullOrWhiteSpace(branchName) &&
+               !branchName.Contains('\r') &&
+               !branchName.Contains('\n')
+            ? Result.Success<RepositoryHead>(new BranchRepositoryHead(branchName, revision))
+            : inspectionFailure;
     }
 
     /// <summary>
@@ -380,8 +411,7 @@ internal static class GitOutputParser
     ///     <see langword="false" />.
     /// </returns>
     private static bool IsSupportedObjectId(string? value) =>
-        value is { Length: 40 or 64 } &&
-        value.All(character => character is >= '0' and <= '9' or >= 'a' and <= 'f');
+        value is not null && GitObjectId.IsSupported(value);
 
     /// <summary>
     ///     Creates a safe generic repository inspection failure.

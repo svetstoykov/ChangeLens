@@ -226,7 +226,7 @@ public sealed class GitSnapshotCaptureService(
     private Task<Result<GitCommandOutput>> RunAsync(
         string canonicalPath, long startedAt, IReadOnlyList<string> subcommandArguments, CancellationToken cancellationToken)
     {
-        var remaining = Remaining(startedAt);
+        var remaining = GitActionBudget.Remaining(startedAt, SnapshotLimits.CaptureTimeout);
         if (remaining <= TimeSpan.Zero)
         {
             return Task.FromResult<Result<GitCommandOutput>>(TimedOutError);
@@ -288,13 +288,6 @@ public sealed class GitSnapshotCaptureService(
         GitRawDiffStatus.Renamed => SnapshotChangeCategory.Renamed,
         _ => throw new ArgumentOutOfRangeException(nameof(status), status, "The raw diff status is not supported."),
     };
-
-    /// <summary>
-    ///     Calculates the time remaining in the single capture budget.
-    /// </summary>
-    /// <param name="startedAt">The monotonic timestamp at which capture began.</param>
-    /// <returns>The remaining duration, which can be nonpositive.</returns>
-    private static TimeSpan Remaining(long startedAt) => SnapshotLimits.CaptureTimeout - Stopwatch.GetElapsedTime(startedAt);
 
     /// <summary>
     ///     Creates the immutable terminal-error policy for one capture command.

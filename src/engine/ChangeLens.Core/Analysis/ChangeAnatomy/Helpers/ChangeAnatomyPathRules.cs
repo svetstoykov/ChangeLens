@@ -1,3 +1,5 @@
+using ChangeLens.Core.Git.Helpers;
+
 namespace ChangeLens.Core.Analysis.ChangeAnatomy.Helpers;
 
 /// <summary>
@@ -45,7 +47,7 @@ public static class ChangeAnatomyPathRules
     public static string? ExclusionReason(string path)
     {
         ArgumentNullException.ThrowIfNull(path);
-        var segments = path.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries);
+        var segments = RepositoryRelativePath.Segments(path);
         if (segments.Length == 0)
         {
             return "empty path";

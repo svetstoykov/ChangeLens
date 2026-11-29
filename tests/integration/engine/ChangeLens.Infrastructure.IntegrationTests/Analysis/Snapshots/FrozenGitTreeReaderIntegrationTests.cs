@@ -406,6 +406,7 @@ public sealed class FrozenGitTreeReaderIntegrationTests
     [InlineData("--no-replace-objects")]
     [InlineData("000000000000000000000000000000000000000")]
     [InlineData("00000000000000000000000000000000000000000")]
+    [InlineData("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")]
     public void Open_InvalidManifestObjectIdentity_ReturnsValidationFailure(string invalidObjectId)
     {
         using var repository = new TemporaryGitRepository();

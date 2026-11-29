@@ -4,6 +4,7 @@ using ChangeLens.Core.Analysis.ChangeAnatomy.Models;
 using ChangeLens.Core.Analysis.Correspondence.Helpers;
 using ChangeLens.Core.Analysis.Correspondence.Interfaces;
 using ChangeLens.Core.Analysis.Correspondence.Models;
+using ChangeLens.Core.Analysis.Snapshots.Helpers;
 using ChangeLens.Core.Analysis.Snapshots.Interfaces;
 using ChangeLens.Core.Analysis.Snapshots.Models;
 using ChangeLens.Core.Results.Models;
@@ -118,7 +119,7 @@ public sealed class CorrespondenceRankingService(
             cancellationToken.ThrowIfCancellationRequested();
             if (!blob.HasText)
             {
-                Count(skipReasons, blob.SkipReason is FrozenGitBlobSkipReason.Binary ? "binary content" : "larger than the configured blob bound");
+                Count(skipReasons, FrozenGitBlobSkipDescriptions.Describe(blob.SkipReason));
                 return;
             }
 

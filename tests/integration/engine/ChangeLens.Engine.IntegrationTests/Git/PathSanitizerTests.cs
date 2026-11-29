@@ -141,4 +141,34 @@ public sealed class PathSanitizerTests
         Assert.Throws<ArgumentException>(() => PathSanitizer.ToRepositoryRelativePath(string.Empty, Repository));
         Assert.Throws<ArgumentException>(() => PathSanitizer.RedactHomeDirectory(string.Empty));
     }
+
+    /// <summary>
+    ///     Treats a path that is not fully qualified as outside the repository instead of resolving it against
+    ///     the current directory.
+    /// </summary>
+    [Theory]
+    [InlineData("relative/file.txt")]
+    [InlineData("../acme-corp-payroll/file.txt")]
+    [InlineData("\\file.txt")]
+    [InlineData("C:file.txt")]
+    public void ToRepositoryRelativePathNotFullyQualifiedReturnsPlaceholder(string path)
+    {
+        var result = PathSanitizer.ToRepositoryRelativePath(path, Repository);
+
+        Assert.Equal("<path outside repository>", result);
+    }
+
+    /// <summary>
+    ///     Returns a path that is not fully qualified unchanged instead of resolving it against the current
+    ///     directory.
+    /// </summary>
+    [Theory]
+    [InlineData("relative/file.txt")]
+    [InlineData("~/file.txt")]
+    [InlineData("\\file.txt")]
+    [InlineData("C:file.txt")]
+    public void RedactHomeDirectoryNotFullyQualifiedReturnsUnchanged(string path)
+    {
+        Assert.Equal(path, PathSanitizer.RedactHomeDirectory(path));
+    }
 }

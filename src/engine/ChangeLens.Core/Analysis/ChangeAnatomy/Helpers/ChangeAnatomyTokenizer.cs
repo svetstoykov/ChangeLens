@@ -1,5 +1,6 @@
 using System.Buffers;
 using ChangeLens.Core.Analysis.ChangeAnatomy.Models;
+using ChangeLens.Core.Git.Helpers;
 
 namespace ChangeLens.Core.Analysis.ChangeAnatomy.Helpers;
 
@@ -43,7 +44,7 @@ internal sealed class ChangeAnatomyTokenizer
         var remaining = path.AsSpan();
         while (!remaining.IsEmpty)
         {
-            var separator = remaining.IndexOfAny('/', '\\');
+            var separator = RepositoryRelativePath.FirstSeparatorIndex(remaining);
             var segment = separator < 0 ? StripExtension(remaining) : remaining[..separator];
             remaining = separator < 0 ? ReadOnlySpan<char>.Empty : remaining[(separator + 1)..];
             if (segment.IsEmpty)

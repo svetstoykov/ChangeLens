@@ -2,6 +2,7 @@ using System.Diagnostics;
 using ChangeLens.Core.Analysis.ChangeAnatomy.Helpers;
 using ChangeLens.Core.Analysis.ChangeAnatomy.Interfaces;
 using ChangeLens.Core.Analysis.ChangeAnatomy.Models;
+using ChangeLens.Core.Analysis.Snapshots.Helpers;
 using ChangeLens.Core.Analysis.Snapshots.Interfaces;
 using ChangeLens.Core.Analysis.Snapshots.Models;
 using ChangeLens.Core.Git.Constants;
@@ -129,7 +130,7 @@ public sealed class ChangeAnatomyService(
         var diff = diffResult.Data!;
         if (!diff.HasContent)
         {
-            return Skipped(entry, DescribeBlobSkip(diff.SkipReason));
+            return Skipped(entry, FrozenGitBlobSkipDescriptions.Describe(diff.SkipReason));
         }
 
         var collector = new ChangeAnatomyKeyCollector(this._options.MaximumKeysPerFile, this._options.MaximumOccurrencesPerKey);
@@ -207,7 +208,7 @@ public sealed class ChangeAnatomyService(
         var blob = blobResult.Data!;
         if (!blob.HasText)
         {
-            return DescribeBlobSkip(blob.SkipReason);
+            return FrozenGitBlobSkipDescriptions.Describe(blob.SkipReason);
         }
 
         var changedLineNumbers = changedLines.Select(line => line.LineNumber).ToHashSet();
@@ -231,13 +232,6 @@ public sealed class ChangeAnatomyService(
 
     private static Result<ChangedFileAnatomy> Skipped(SnapshotManifestEntry entry, string reason) =>
         new ChangedFileAnatomy(entry.Path, entry.OriginalPath, entry.Category, [], false, reason);
-
-    private static string DescribeBlobSkip(FrozenGitBlobSkipReason reason) => reason switch
-    {
-        FrozenGitBlobSkipReason.Binary => "binary content",
-        FrozenGitBlobSkipReason.TooLarge => "larger than the configured blob bound",
-        _ => "unreadable content",
-    };
 
     private static ChangeAnatomyDiagnostics Summarize(IReadOnlyList<ChangedFileAnatomy> files)
     {

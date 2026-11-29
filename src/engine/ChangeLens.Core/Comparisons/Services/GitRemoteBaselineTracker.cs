@@ -316,7 +316,7 @@ public sealed class GitRemoteBaselineTracker(
         TimeSpan totalBudget,
         CancellationToken cancellationToken)
     {
-        var remaining = Remaining(startedAt, totalBudget);
+        var remaining = GitActionBudget.Remaining(startedAt, totalBudget);
         return remaining <= TimeSpan.Zero
             ? TimedOutError()
             : await this._repositoryInspector.InspectAsync(
@@ -378,7 +378,7 @@ public sealed class GitRemoteBaselineTracker(
         IReadOnlyList<string> subcommandArguments,
         CancellationToken cancellationToken)
     {
-        var remaining = Remaining(startedAt, totalBudget);
+        var remaining = GitActionBudget.Remaining(startedAt, totalBudget);
         if (remaining <= TimeSpan.Zero)
         {
             return Task.FromResult<Result<GitCommandOutput>>(TimedOutError());
@@ -394,15 +394,6 @@ public sealed class GitRemoteBaselineTracker(
                 ErrorPolicy()),
             cancellationToken);
     }
-
-    /// <summary>
-    ///     Calculates the time remaining in the owning action's shared budget.
-    /// </summary>
-    /// <param name="startedAt">The monotonic timestamp at which the owning action began.</param>
-    /// <param name="totalBudget">The total time allowed for the owning action.</param>
-    /// <returns>The remaining duration, which can be nonpositive.</returns>
-    private static TimeSpan Remaining(long startedAt, TimeSpan totalBudget) =>
-        totalBudget - Stopwatch.GetElapsedTime(startedAt);
 
     /// <summary>
     ///     Validates the remote-tracking target namespace, ref shape, and Unicode bound before repository I/O.

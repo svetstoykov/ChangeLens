@@ -1,3 +1,4 @@
+using ChangeLens.Core.Analysis.Snapshots.Helpers;
 using ChangeLens.Core.Analysis.Snapshots.Interfaces;
 using ChangeLens.Core.Analysis.Snapshots.Models;
 using ChangeLens.Core.Results.Models;
@@ -48,7 +49,7 @@ internal sealed class EvidenceGraphBlobCache
         this._blobs[objectId] = blob;
         if (!blob.HasText && this._countedSkips.Add(objectId))
         {
-            Count(this._skipReasons, DescribeSkip(blob.SkipReason));
+            Count(this._skipReasons, FrozenGitBlobSkipDescriptions.Describe(blob.SkipReason));
         }
 
         return blob;
@@ -60,14 +61,6 @@ internal sealed class EvidenceGraphBlobCache
     /// <param name="objectId">The captured blob object identifier. Cannot be <see langword="null" />.</param>
     /// <returns>The cached blob.</returns>
     internal FrozenGitBlob Get(string objectId) => this._blobs[objectId];
-
-    /// <summary>
-    ///     Returns the short skip reason for a content skip.
-    /// </summary>
-    /// <param name="reason">The frozen-read skip reason.</param>
-    /// <returns>The short skip reason recorded in the graph diagnostics.</returns>
-    internal static string DescribeSkip(FrozenGitBlobSkipReason reason) =>
-        reason is FrozenGitBlobSkipReason.TooLarge ? "oversized content" : "binary content";
 
     /// <summary>
     ///     Increments a count in a skip-reason dictionary.

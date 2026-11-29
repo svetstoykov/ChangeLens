@@ -18,9 +18,6 @@ internal static class GitComparisonOutputParser
     /// </summary>
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
 
-    private static readonly SearchValues<char> LowercaseHex =
-        SearchValues.Create("0123456789abcdef");
-
     private static readonly SearchValues<char> AsciiDigits =
         SearchValues.Create("0123456789");
 
@@ -881,8 +878,7 @@ internal static class GitComparisonOutputParser
         AreCompatibleObjectIds(second, third);
 
     private static bool IsSupportedObjectId(ReadOnlySpan<char> value) =>
-        value.Length is 40 or 64 &&
-        !value.ContainsAnyExcept(LowercaseHex);
+        GitObjectId.IsSupported(value);
 
     private static bool IsZeroObjectId(ReadOnlySpan<char> value) =>
         !value.IsEmpty && !value.ContainsAnyExcept('0');

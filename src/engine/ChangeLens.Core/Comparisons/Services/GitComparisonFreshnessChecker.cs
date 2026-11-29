@@ -219,7 +219,7 @@ public sealed class GitComparisonFreshnessChecker(
         long startedAt,
         CancellationToken cancellationToken)
     {
-        var remaining = Remaining(startedAt);
+        var remaining = GitActionBudget.Remaining(startedAt, ComparisonLimits.FreshnessTimeout);
         return remaining <= TimeSpan.Zero
             ? ComparisonInspectionErrors.TimedOut
             : await this._repositoryInspector.InspectAsync(
@@ -249,7 +249,7 @@ public sealed class GitComparisonFreshnessChecker(
         IReadOnlyList<string> subcommandArguments,
         CancellationToken cancellationToken)
     {
-        var remaining = Remaining(startedAt);
+        var remaining = GitActionBudget.Remaining(startedAt, ComparisonLimits.FreshnessTimeout);
         if (remaining <= TimeSpan.Zero)
         {
             return Task.FromResult<Result<GitCommandOutput>>(ComparisonInspectionErrors.TimedOut);
@@ -265,11 +265,4 @@ public sealed class GitComparisonFreshnessChecker(
             cancellationToken);
     }
 
-    /// <summary>
-    ///     Calculates the time remaining in the single freshness budget.
-    /// </summary>
-    /// <param name="startedAt">The monotonic timestamp at which freshness checking began.</param>
-    /// <returns>The remaining duration, which can be nonpositive.</returns>
-    private static TimeSpan Remaining(long startedAt) =>
-        ComparisonLimits.FreshnessTimeout - Stopwatch.GetElapsedTime(startedAt);
 }

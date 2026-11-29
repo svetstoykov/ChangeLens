@@ -72,7 +72,7 @@ public sealed class GitComparisonTargetDiscovery(
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        var remaining = Remaining(startedAt, ComparisonLimits.TargetDiscoveryTimeout);
+        var remaining = GitActionBudget.Remaining(startedAt, ComparisonLimits.TargetDiscoveryTimeout);
         if (remaining <= TimeSpan.Zero)
         {
             return TimedOut();
@@ -130,7 +130,7 @@ public sealed class GitComparisonTargetDiscovery(
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        var remaining = Remaining(startedAt, totalBudget);
+        var remaining = GitActionBudget.Remaining(startedAt, totalBudget);
         if (remaining <= TimeSpan.Zero)
         {
             return TimedOut();
@@ -386,11 +386,6 @@ public sealed class GitComparisonTargetDiscovery(
 
         return -1;
     }
-
-    private static TimeSpan Remaining(
-        long startedAt,
-        TimeSpan totalBudget) =>
-        totalBudget - Stopwatch.GetElapsedTime(startedAt);
 
     private static Result<ComparisonTargetSet> TimedOut() => ComparisonInspectionErrors.TimedOut;
 }

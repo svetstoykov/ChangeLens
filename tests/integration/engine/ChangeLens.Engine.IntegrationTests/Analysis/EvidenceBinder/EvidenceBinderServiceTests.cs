@@ -288,6 +288,25 @@ public sealed class EvidenceBinderServiceTests
     }
 
     [Fact]
+    public void OrientationKeepsABackslashInAFileNameInsideItsDirectory()
+    {
+        var changed = Node("changed", "src/sibling.cs", ChangeAnatomySide.After, true, EvidenceNodeOrigin.ChangedHunk, "changed quote");
+        var request = Request(
+            Policy([changed], [Decision(changed)], []),
+            new SnapshotManifestEntry("src/sibling.cs", null, SnapshotChangeCategory.Modified, "100644", "100644", Blob('a'), Blob('b')),
+            ["src/foo\\bar.cs", "src/sibling.cs"],
+            null);
+
+        var result = Service(new EvidenceBinderOptions()).Assemble(request, CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        var binder = Assert.IsType<EvidenceBinderModel>(result.Data);
+        var directory = Assert.Single(binder.Orientation.Directories);
+        Assert.Equal("src", directory.Path);
+        Assert.Equal(["src/foo\\bar.cs", "src/sibling.cs"], directory.Paths);
+    }
+
+    [Fact]
     public void IrreducibleMandatoryContentFailsTheHardBudget()
     {
         var node = Node("changed", "changed.cs", ChangeAnatomySide.After, true, EvidenceNodeOrigin.ChangedHunk, "quote");

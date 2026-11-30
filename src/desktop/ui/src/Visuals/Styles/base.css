@@ -1,0 +1,469 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-width: 320px;
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--canvas);
+  font-size: 14px;
+  line-height: 1.43;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button,
+input,
+textarea {
+  color: var(--text);
+}
+
+button {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    color 140ms ease,
+    transform 140ms ease;
+}
+
+button:hover:not(:disabled, [aria-disabled="true"]) {
+  border-color: var(--accent);
+  background: var(--surface-hover);
+  color: var(--accent-strong);
+}
+
+button:active:not(:disabled, [aria-disabled="true"]) {
+  transform: translateY(1px);
+}
+
+button:disabled,
+button[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.52;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+[role="option"]:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.primary-button {
+  border-color: var(--accent-fill);
+  background: var(--accent-fill);
+  color: #ffffff;
+}
+
+.primary-button:hover:not(:disabled, [aria-disabled="true"]) {
+  border-color: var(--accent-fill-hover);
+  background: var(--accent-fill-hover);
+  color: #ffffff;
+}
+
+.secondary-button {
+  background: transparent;
+}
+
+input,
+textarea {
+  width: 100%;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+input:hover,
+textarea:hover {
+  border-color: var(--accent);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-tertiary);
+}
+
+textarea {
+  min-height: 180px;
+  padding: 14px 16px;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+code {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.9em;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+p,
+dl,
+dd {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  color: var(--text);
+  line-height: 1.2;
+}
+
+h1 {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+h2 {
+  font-size: clamp(28px, 3vw, 32px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+h3 {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.icon {
+  display: block;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--accent);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.075em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.eyebrow .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.workspace-hero {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(280px, 1fr) minmax(320px, 0.9fr);
+  align-items: end;
+  gap: 24px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.workspace-heading {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+}
+
+.workspace-description {
+  max-width: 620px;
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.workspace-repository {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface-subtle);
+}
+
+.workspace-repository-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  grid-row: 1 / 3;
+  place-items: center;
+  border-radius: var(--radius-control);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.workspace-repository-icon .icon {
+  width: 19px;
+  height: 19px;
+}
+
+.workspace-repository-copy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.workspace-repository-copy strong {
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace-repository-copy code {
+  overflow: hidden;
+  color: var(--text-tertiary);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace-head {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+}
+
+.workspace-head .icon {
+  width: 14px;
+  height: 14px;
+  color: var(--accent);
+}
+
+.workspace-head code {
+  overflow: hidden;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.target-combobox,
+.change-context,
+.comparison-summary,
+.freshness-control {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+
+.target-combobox,
+.change-context,
+.comparison-summary {
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+}
+
+.setup-card-heading {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+
+.setup-card-heading > div {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+
+.setup-card-heading .section-description,
+.setup-card-heading > div > p:last-child {
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.step-number {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: var(--radius-control);
+  background: var(--accent-fill);
+  color: #ffffff;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.field-label {
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.inline-progress .icon,
+.workspace-progress .icon,
+.picker-progress > .icon,
+.repository-picker-actions .primary-button:disabled .icon,
+.analysis-start-actions .primary-button[data-starting="true"] .icon {
+  animation: icon-spin 1s linear infinite;
+}
+
+.workspace-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-panel);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.workspace-progress .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.summary-heading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 11px;
+}
+
+.summary-heading-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: var(--radius-control);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.summary-heading-icon .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.summary-heading > div {
+  display: grid;
+  gap: 3px;
+}
+
+.fact-note {
+  color: var(--text-tertiary);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+@keyframes icon-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (max-width: 1180px) {
+  .workspace-hero {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 16px;
+  }
+
+  .workspace-repository {
+    width: 100%;
+  }
+}
+
+@media (max-width: 760px) {
+  .workspace-hero {
+    gap: 16px;
+    padding-bottom: 22px;
+  }
+}
+
+@media (max-width: 620px) {
+  .target-combobox,
+  .change-context,
+  .comparison-summary {
+    padding: 18px;
+    border-radius: var(--radius-panel);
+  }
+
+  .setup-card-heading {
+    gap: 11px;
+  }
+
+  .workspace-description {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 460px) {
+  .workspace-repository {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .workspace-head {
+    grid-column: 1 / -1;
+    padding-left: 2px;
+  }
+
+  .setup-card-heading {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .step-number {
+    width: 27px;
+    height: 27px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

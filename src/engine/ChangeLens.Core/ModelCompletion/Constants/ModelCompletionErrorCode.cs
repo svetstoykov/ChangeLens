@@ -23,6 +23,9 @@ public static class ModelCompletionErrorCode
     /// <summary>Identifies a provider response that does not contain one usable completion.</summary>
     public const string MalformedResponse = "modelCompletion.malformedResponse";
 
+    /// <summary>Identifies a provider response whose completion is blank without having reached the output-token limit.</summary>
+    public const string EmptyReply = "modelCompletion.emptyReply";
+
     /// <summary>Identifies a provider request that exceeded its configured timeout.</summary>
     public const string Timeout = "modelCompletion.timeout";
 }

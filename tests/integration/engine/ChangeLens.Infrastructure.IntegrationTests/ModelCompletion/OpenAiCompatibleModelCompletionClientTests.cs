@@ -237,16 +237,13 @@ public sealed class OpenAiCompatibleModelCompletionClientTests
     }
 
     /// <summary>
-    ///     Asynchronously rejects malformed completion envelopes and empty content.
+    ///     Asynchronously rejects malformed completion envelopes.
     /// </summary>
     /// <param name="responseBody">The malformed provider response.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
     [Theory]
     [InlineData("not json")]
     [InlineData("{\"choices\":[]}")]
-    [InlineData("{\"choices\":[{\"message\":{\"content\":null}}]}")]
-    [InlineData("{\"choices\":[{\"message\":{\"content\":\"\"}}]}")]
-    [InlineData("{\"choices\":[{\"message\":{\"content\":\"   \"}}]}")]
     public async Task CompleteJsonAsync_MalformedEnvelopeReturnsStableError(string responseBody)
     {
         await using var server = await LoopbackHttpServer.StartAsync(
@@ -257,6 +254,27 @@ public sealed class OpenAiCompatibleModelCompletionClientTests
         var result = await client.CompleteJsonAsync(CreateRequest(), CancellationToken.None);
 
         AssertFailure(result, ErrorType.ExternalDependencyFailure, "modelCompletion.malformedResponse");
+    }
+
+    /// <summary>
+    ///     Asynchronously rejects blank content that did not reach the output-token limit as an empty reply.
+    /// </summary>
+    /// <param name="responseBody">The provider response with blank content.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Theory]
+    [InlineData("{\"choices\":[{\"message\":{\"content\":null}}]}")]
+    [InlineData("{\"choices\":[{\"finish_reason\":\"stop\",\"message\":{\"content\":\"\"}}]}")]
+    [InlineData("{\"choices\":[{\"finish_reason\":\"stop\",\"message\":{\"content\":\"   \"}}]}")]
+    public async Task CompleteJsonAsync_BlankContentWithoutOutputLimitReturnsEmptyReply(string responseBody)
+    {
+        await using var server = await LoopbackHttpServer.StartAsync(
+            (_, _) => Task.FromResult(SuccessResponseBody(responseBody)));
+        using var httpClient = new HttpClient();
+        var client = CreateClient(httpClient, CreateOptions(server));
+
+        var result = await client.CompleteJsonAsync(CreateRequest(), CancellationToken.None);
+
+        AssertFailure(result, ErrorType.ExternalDependencyFailure, "modelCompletion.emptyReply");
     }
 
     /// <summary>
@@ -283,7 +301,8 @@ public sealed class OpenAiCompatibleModelCompletionClientTests
     }
 
     /// <summary>
-    ///     Asynchronously logs the finish reason and token counts of a reply whose content is empty before rejecting it.
+    ///     Asynchronously reports a reasoning model's empty reply cut off at the output-token limit as a limited completion
+    ///     and logs its finish reason and token counts.
     /// </summary>
     /// <returns>A task that represents the asynchronous operation.</returns>
     [Fact]
@@ -298,7 +317,9 @@ public sealed class OpenAiCompatibleModelCompletionClientTests
 
         var result = await client.CompleteJsonAsync(CreateRequest(), CancellationToken.None);
 
-        AssertFailure(result, ErrorType.ExternalDependencyFailure, "modelCompletion.malformedResponse");
+        Assert.True(result.IsSuccess);
+        Assert.Equal(string.Empty, result.Data!.Text);
+        Assert.True(result.Data.StoppedAtOutputLimit);
         var outcome = Assert.Single(logger.Entries, entry => entry.Message.Contains("finished with outcome", StringComparison.Ordinal));
         Assert.Contains("finish reason length", outcome.Message, StringComparison.Ordinal);
         Assert.Contains("reasoning tokens 48000", outcome.Message, StringComparison.Ordinal);

@@ -1,6 +1,9 @@
 import { invokeAction } from "../../Actions/Services/invokeAction";
 import type { AnalysisClient } from "../Interfaces/AnalysisClient";
+import type { AnalysisFileContent } from "../Models/AnalysisFileContent";
+import type { ReadingSide } from "../Models/ReadingSide";
 import type { AnalysisGetActiveResult } from "../Models/AnalysisGetActiveResult";
+import type { AnalysisListChangedFilesResult } from "../Models/AnalysisListChangedFilesResult";
 import type { AnalysisRunSummary } from "../Models/AnalysisRunSummary";
 import type { AnalysisStartResult } from "../Models/AnalysisStartResult";
 
@@ -31,5 +34,24 @@ export class TauriAnalysisClient implements AnalysisClient {
 
   cancel(runId: string): Promise<void> {
     return invokeAction<void>("analysis_cancel", { runId });
+  }
+
+  listChangedFiles(runId: string): Promise<AnalysisListChangedFilesResult> {
+    return invokeAction<AnalysisListChangedFilesResult>(
+      "analysis_list_changed_files",
+      { runId },
+    );
+  }
+
+  getFileContent(
+    runId: string,
+    path: string,
+    side: ReadingSide,
+  ): Promise<AnalysisFileContent> {
+    return invokeAction<AnalysisFileContent>("analysis_get_file_content", {
+      runId,
+      path,
+      side,
+    });
   }
 }

@@ -1,11 +1,17 @@
 import type { InvokeArgs } from "@tauri-apps/api/core";
+import { analysisErrorCodes } from "../../Analysis/Constants/analysisErrorCodes";
+import type { AnalysisFileContent } from "../../Analysis/Models/AnalysisFileContent";
 import type { AnalysisGetActiveResult } from "../../Analysis/Models/AnalysisGetActiveResult";
 import {
   ANALYSIS_ACTIVE_STAGE_ORDER,
   type AnalysisRunState,
 } from "../../Analysis/Models/AnalysisRunState";
+import type { AnalysisListChangedFilesResult } from "../../Analysis/Models/AnalysisListChangedFilesResult";
 import type { AnalysisRunSummary } from "../../Analysis/Models/AnalysisRunSummary";
 import type { AnalysisStartResult } from "../../Analysis/Models/AnalysisStartResult";
+import type { ReadingModel } from "../../Analysis/Models/ReadingModel";
+import type { ReadingReviewFailureReason } from "../../Analysis/Models/ReadingReviewFailureReason";
+import type { ReadingSide } from "../../Analysis/Models/ReadingSide";
 import type { ComparisonTargetPage } from "../../Comparisons/Models/ComparisonTargetPage";
 import type { RemoteBaselineState } from "../../Comparisons/Models/RemoteBaselineState";
 import type { OpenedRepository } from "../../Repositories/Models/OpenedRepository";
@@ -13,7 +19,9 @@ import type { RepositoryHistory } from "../../Repositories/Models/RepositoryHist
 import type { RepositoryRestoreResult } from "../../Repositories/Models/RepositoryRestoreResult";
 import type { ColorTheme } from "../../Visuals/Models/ColorTheme";
 import type { FakeEngineSnapshot } from "../Models/FakeEngineSnapshot";
+import type { FakeFile } from "../Models/FakeFile";
 import type { FakeRun } from "../Models/FakeRun";
+import { fakeFiles } from "./fakeFileData";
 import {
   fakeReadingModel,
   fakeRepository,
@@ -30,18 +38,24 @@ const snapshotStorageKey = "changelens.fakeEngine";
  * plain browser. Its state survives page reloads through `sessionStorage`, so
  * it lasts as long as the browser tab. Every command named in
  * `failingCommands` rejects with an operation error shaped like the one the
- * Rust shell sends.
+ * Rust shell sends. When `reviewFailureReason` is set, every completed run
+ * reports a failed review with that reason.
  */
 export class FakeEngine {
   private readonly failingCommands: ReadonlySet<string>;
+  private readonly reviewFailureReason: ReadingReviewFailureReason | null;
   private readonly runs = new Map<string, FakeRun>();
   private colorTheme: ColorTheme | null = null;
   private isInHistory = false;
   private lastOpenedAt = 0;
   private nextRunNumber = 1;
 
-  constructor(failingCommands: ReadonlySet<string>) {
+  constructor(
+    failingCommands: ReadonlySet<string>,
+    reviewFailureReason: ReadingReviewFailureReason | null,
+  ) {
     this.failingCommands = failingCommands;
+    this.reviewFailureReason = reviewFailureReason;
     this.load();
   }
 
@@ -125,6 +139,7 @@ export class FakeEngine {
         return this.startAnalysis(
           values.path as string,
           values.target as string,
+          values.changeContext as string | null,
         );
       case "analysis_get_active":
         return this.getActive(values.path as string);
@@ -133,6 +148,14 @@ export class FakeEngine {
       case "analysis_cancel":
         this.findRun(values.runId as string).cancelledAt ??= Date.now();
         return null;
+      case "analysis_list_changed_files":
+        return this.listChangedFiles(values.runId as string);
+      case "analysis_get_file_content":
+        return this.getFileContent(
+          values.runId as string,
+          values.path as string,
+          values.side as ReadingSide,
+        );
       default:
         throw new Error(`The fake engine does not implement ${command}.`);
     }
@@ -205,7 +228,11 @@ export class FakeEngine {
       : { state: "noRemote" };
   }
 
-  private startAnalysis(path: string, fullName: string): AnalysisStartResult {
+  private startAnalysis(
+    path: string,
+    fullName: string,
+    changeContext: string | null,
+  ): AnalysisStartResult {
     const active = this.findActiveRun(path);
     if (active !== undefined) {
       return { state: "rejectedActive", activeRunId: active.runId };
@@ -216,6 +243,7 @@ export class FakeEngine {
       path,
       prepared: prepareFakeComparison(this.findTarget(fullName)),
       requestedAt: Date.now(),
+      changeContextProvided: (changeContext ?? "").trim().length > 0,
       cancelledAt: null,
     };
     this.runs.set(run.runId, run);
@@ -291,6 +319,7 @@ export class FakeEngine {
       capturedAt,
       snapshotId: capturedAt === null ? null : `fake-snapshot-${run.runId}`,
       cancellationRequested: run.cancelledAt !== null,
+      changeContextProvided: run.changeContextProvided,
       facts:
         capturedAt === null
           ? []
@@ -314,8 +343,81 @@ export class FakeEngine {
             : null,
       interruptedAt: null,
       interruptionReason: null,
-      readingModel: state === "completed" ? fakeReadingModel : null,
+      readingModel: state === "completed" ? this.readingModel() : null,
       validationRemovals: state === "completed" ? [] : null,
+    };
+  }
+
+  private readingModel(): ReadingModel {
+    return this.reviewFailureReason === null
+      ? fakeReadingModel
+      : {
+          ...fakeReadingModel,
+          findings: [],
+          review: {
+            status: "failed",
+            recommendation: null,
+            withheldCount: 0,
+            failureReason: this.reviewFailureReason,
+          },
+        };
+  }
+
+  private listChangedFiles(runId: string): AnalysisListChangedFilesResult {
+    this.findCompletedRun(runId);
+    return {
+      files: fakeFiles
+        .filter((file) => file.status !== "unchanged")
+        .map((file) => ({
+          path: file.path,
+          previousPath: file.previousPath,
+          status: file.status as Exclude<FakeFile["status"], "unchanged">,
+          withheld: file.withheld,
+        })),
+    };
+  }
+
+  private getFileContent(
+    runId: string,
+    path: string,
+    side: ReadingSide,
+  ): AnalysisFileContent {
+    this.findCompletedRun(runId);
+    const file = fakeFiles.find(
+      (item) =>
+        item.path === path || (side === "before" && item.previousPath === path),
+    );
+    if (file === undefined) {
+      throw this.operationError("NotFound", analysisErrorCodes.fileNotInRun);
+    }
+    const content = side === "before" ? file.before : file.after;
+    const isAvailableAfter = side === "after" && content.state === "available";
+    return {
+      path: file.path,
+      previousPath: file.previousPath,
+      status: file.status,
+      side,
+      state: content.state,
+      text: content.text,
+      redactedLineCount: content.redactedLineCount,
+      changedLines: isAvailableAfter ? file.changedLines : null,
+      exceededAnalysisBlobLimit: content.exceededAnalysisBlobLimit,
+    };
+  }
+
+  private findCompletedRun(runId: string): FakeRun {
+    const run = this.findRun(runId);
+    if (this.stateOf(run) !== "completed") {
+      throw this.operationError("Conflict", analysisErrorCodes.runNotCompleted);
+    }
+    return run;
+  }
+
+  private operationError(type: string, code: string) {
+    return {
+      kind: "operation",
+      requestId: `fake-request-${code}`,
+      errors: [{ type, code, message: `The fake engine reported ${code}.` }],
     };
   }
 }

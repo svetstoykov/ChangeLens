@@ -19,6 +19,7 @@ internal static class ProtocolResponseAssertions
         "capturedAt",
         "snapshotId",
         "cancellationRequested",
+        "changeContextProvided",
         "facts",
         "terminal",
         "interruptedAt",

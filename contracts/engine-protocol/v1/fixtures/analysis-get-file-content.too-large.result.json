@@ -1,0 +1,1 @@
+{"protocolVersion":1,"type":"result","requestId":"analysis-file-1","result":{"path":"data/huge.json","previousPath":null,"status":"modified","side":"after","state":"tooLarge","text":null,"redactedLineCount":0,"changedLines":null,"exceededAnalysisBlobLimit":true}}

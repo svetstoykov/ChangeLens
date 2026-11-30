@@ -54,15 +54,22 @@ public sealed class AnalysisPipelineReviewTests
 
     /// <summary>
     ///     Asynchronously verifies a reviewer provider error, an unreadable reply, and an empty object each publish the
-    ///     explanation with a failed review and end the run completed with limitations.
+    ///     explanation with a failed review carrying the matching failure reason and end the run completed with limitations.
+    ///     A reasoning model that exhausts its output budget before emitting any text is an output-limit failure.
     /// </summary>
     /// <param name="scenario">The reviewer failure to script.</param>
+    /// <param name="failureReason">The expected published failure reason.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
     [Theory]
-    [InlineData("providerError")]
-    [InlineData("unreadableReply")]
-    [InlineData("emptyObject")]
-    public async Task ReviewerFailurePublishesTheExplanationWithReviewFailed(string scenario)
+    [InlineData("providerError", "providerError")]
+    [InlineData("malformedResponse", "providerError")]
+    [InlineData("timeout", "timeout")]
+    [InlineData("emptyReply", "emptyReply")]
+    [InlineData("outputLimitWithoutText", "outputLimit")]
+    [InlineData("outputLimitTruncatedJson", "outputLimit")]
+    [InlineData("unreadableReply", "parseFailure")]
+    [InlineData("emptyObject", "parseFailure")]
+    public async Task ReviewerFailurePublishesTheExplanationWithReviewFailed(string scenario, string failureReason)
     {
         var client = new ScriptedModelCompletionClient(
             ScriptedReplies.Curator,
@@ -70,6 +77,14 @@ public sealed class AnalysisPipelineReviewTests
             {
                 "providerError" => Result.Fail<ModelCompletionModel>(
                     OperationError.ExternalDependencyFailure("provider unavailable", ModelCompletionErrorCode.ProviderUnavailable)),
+                "malformedResponse" => Result.Fail<ModelCompletionModel>(
+                    OperationError.ExternalDependencyFailure("malformed", ModelCompletionErrorCode.MalformedResponse)),
+                "timeout" => Result.Fail<ModelCompletionModel>(OperationError.Timeout("too slow", ModelCompletionErrorCode.Timeout)),
+                "emptyReply" => Result.Fail<ModelCompletionModel>(
+                    OperationError.ExternalDependencyFailure("empty", ModelCompletionErrorCode.EmptyReply)),
+                "outputLimitWithoutText" => Result.Success(new ModelCompletionModel("scripted-model", string.Empty, 1.0, 1, 1, null, 1, true)),
+                "outputLimitTruncatedJson" => Result.Success(
+                    new ModelCompletionModel("scripted-model", "{\"findings\":[", 1.0, 1, 1, null, null, true)),
                 "unreadableReply" => ScriptedReplies.Success("not json"),
                 _ => ScriptedReplies.Success("{}"),
             });
@@ -83,6 +98,7 @@ public sealed class AnalysisPipelineReviewTests
         Assert.Equal("failed", readingModel.GetProperty("review").GetProperty("status").GetString());
         Assert.Equal(JsonValueKind.Null, readingModel.GetProperty("review").GetProperty("recommendation").ValueKind);
         Assert.Equal(0, readingModel.GetProperty("review").GetProperty("withheldCount").GetInt32());
+        Assert.Equal(failureReason, readingModel.GetProperty("review").GetProperty("failureReason").GetString());
         Assert.Empty(readingModel.GetProperty("findings").EnumerateArray());
         Assert.Equal(JsonValueKind.Object, readingModel.GetProperty("thesis").ValueKind);
         Assert.Contains(
@@ -105,6 +121,7 @@ public sealed class AnalysisPipelineReviewTests
         var review = result.GetProperty("readingModel").GetProperty("review");
         Assert.Equal("notRun", review.GetProperty("status").GetString());
         Assert.Equal(JsonValueKind.Null, review.GetProperty("recommendation").ValueKind);
+        Assert.Equal(JsonValueKind.Null, review.GetProperty("failureReason").ValueKind);
         Assert.Equal(1, client.CallCount);
         Assert.Equal(0, client.ReviewerCallCount);
     }

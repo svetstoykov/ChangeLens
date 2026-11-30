@@ -13,6 +13,7 @@ const MAX_AREAS: usize = 20;
 const MAX_CITATIONS: usize = 4_000;
 const MAX_EVIDENCE: usize = 120;
 const MAX_FINDINGS: usize = 10;
+const MAX_REPOSITORY_PATH_LENGTH: usize = 4_096;
 
 pub(super) fn deserialize_findings<'de, D>(deserializer: D) -> Result<Vec<ReadingFinding>, D::Error>
 where
@@ -59,6 +60,41 @@ where
     {
         return Err(D::Error::custom(
             "the snapshot id must be a lowercase hyphenated GUID",
+        ));
+    }
+
+    Ok(value)
+}
+
+pub(super) fn deserialize_repository_path<'de, D>(deserializer: D) -> Result<String, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let value = String::deserialize(deserializer)?;
+
+    if value.is_empty() || value.chars().count() > MAX_REPOSITORY_PATH_LENGTH {
+        return Err(D::Error::custom(
+            "a repository path must be nonempty and at most 4096 characters",
+        ));
+    }
+
+    Ok(value)
+}
+
+pub(super) fn deserialize_optional_repository_path<'de, D>(
+    deserializer: D,
+) -> Result<Option<String>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let value = Option::<String>::deserialize(deserializer)?;
+
+    if value
+        .as_deref()
+        .is_some_and(|path| path.is_empty() || path.chars().count() > MAX_REPOSITORY_PATH_LENGTH)
+    {
+        return Err(D::Error::custom(
+            "a repository path must be nonempty and at most 4096 characters",
         ));
     }
 

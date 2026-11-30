@@ -1,0 +1,1 @@
+{"protocolVersion":1,"type":"result","requestId":"analysis-file-1","result":{"path":"assets/logo.png","previousPath":null,"status":"modified","side":"after","state":"binary","text":null,"redactedLineCount":0,"changedLines":null,"exceededAnalysisBlobLimit":false}}

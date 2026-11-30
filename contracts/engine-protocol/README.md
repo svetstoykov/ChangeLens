@@ -13,7 +13,7 @@ Version 1 implements these actions:
 | Repositories | `repositories.open`, `repositories.restoreLast`, `repositories.listRecent`, `repositories.removeRecent` |
 | Preferences | `preferences.getColorTheme`, `preferences.setColorTheme` |
 | Comparisons | `comparisons.listTargets`, `comparisons.prepare`, `comparisons.checkFreshness`, `comparisons.checkRemoteBaseline`, `comparisons.refreshRemoteBaseline` |
-| Analysis | `analysis.start`, `analysis.getActive`, `analysis.pollRun`, `analysis.cancel` |
+| Analysis | `analysis.start`, `analysis.getActive`, `analysis.pollRun`, `analysis.cancel`, `analysis.listChangedFiles`, `analysis.getFileContent` |
 
 Actions without input ignore an optional `parameters` value.
 Actions with input require a strict capability-specific `parameters` object.
@@ -30,6 +30,11 @@ Comparison preparation returns repository identity, the exact target and merge b
 counts, a strict `ready`, `empty`, or `conflicts` readiness union, and a 64-character lowercase freshness token.
 Freshness checks return only the strict `current` or `stale` state union.
 
+The analysis run summary returned by `analysis.pollRun` and `analysis.getActive` carries `changeContextProvided`, a boolean
+that is true when the run was started with non-blank change context. A published reading model's `review` always carries
+`failureReason`: one of `outputLimit`, `emptyReply`, `parseFailure`, `timeout`, or `providerError` when `review.status` is
+`failed`, and `null` otherwise. A stored `failed` review from before the field existed reads back with `failureReason: null`.
+
 Every accepted request envelope receives exactly one correlated response. Successful actions return either a typed result or the
 canonical payload-free `result: null`. Expected failures after envelope acceptance return the request identifier and a non-empty,
 ordered `errors` collection so error identity and precedence remain stable across boundaries.
@@ -37,6 +42,15 @@ ordered `errors` collection so error identity and precedence remain stable acros
 Input rejected before the strict common envelope is accepted returns an error with `requestId: null`. A client with one in-flight
 exchange must surface that ordered Engine error without treating the missing identifier as a correlation mismatch. A different
 non-null response identifier remains a correlation failure.
+
+`analysis.listChangedFiles` returns one entry per manifest row of a completed run with its `previousPath`, change `status`, and a
+`withheld` flag set when the path rules exclude either path. `analysis.getFileContent` returns one side of one file per call.
+The `before` side of a renamed file is addressed by its `previousPath`, and the manifest's `after` path is also accepted. A
+`state` of `available` carries redacted `text`; every other state (`absent`, `withheld`, `binary`, `tooLarge`, `unavailable`)
+carries `text: null`. `changedLines` is present only for an available `after` side. `exceededAnalysisBlobLimit` is `true` when the
+blob is larger than the analysis bound, and a side above 512 KiB, or whose serialized reply would exceed 1.5 MiB, returns
+`tooLarge`. Both actions fail with `analysis.unknownRun` or `analysis.runNotCompleted`; a path outside the run fails with
+`analysis.fileNotInRun`.
 
 Each version directory contains strict action schemas, shared response schemas, and canonical fixtures reused by
 .NET and Rust tests. When a wire shape changes, update its schema, fixtures, boundary models, and tests together.

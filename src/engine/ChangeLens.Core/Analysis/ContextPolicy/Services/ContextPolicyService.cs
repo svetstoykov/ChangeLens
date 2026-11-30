@@ -185,7 +185,7 @@ public sealed class ContextPolicyService(
         var redactions = new List<ContextPolicyRedaction>(matches.Count);
         foreach (var match in matches)
         {
-            lines[match.LineIndex] = $"«redacted: {match.PatternName}»";
+            lines[match.LineIndex] = ContextPolicyRedactionMarker.Format(match.PatternName);
             var lineNumber = node.StartLine == 0 ? match.LineIndex + 1 : node.StartLine + match.LineIndex;
             redactions.Add(new ContextPolicyRedaction(lineNumber, match.PatternName));
             redactionsByPattern[match.PatternName] = redactionsByPattern.TryGetValue(match.PatternName, out var existing) ? existing + 1 : 1;

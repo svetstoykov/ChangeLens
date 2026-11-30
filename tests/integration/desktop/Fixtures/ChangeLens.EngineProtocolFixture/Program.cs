@@ -46,7 +46,8 @@ while (await Console.In.ReadLineAsync() is { } requestLine)
     {
         ValidateComparisonRequest(requestLine, request.RootElement, requestId, action);
     }
-    else if (action is "analysis.start" or "analysis.getActive" or "analysis.pollRun" or "analysis.cancel")
+    else if (action is "analysis.start" or "analysis.getActive" or "analysis.pollRun" or "analysis.cancel" or
+             "analysis.listChangedFiles" or "analysis.getFileContent")
     {
         ValidateAnalysisRequest(requestLine, request.RootElement, requestId, action);
     }
@@ -498,9 +499,15 @@ static void ValidateAnalysisRequest(
         {
             path = "/projects/change_lens",
         },
-        "analysis.pollRun" or "analysis.cancel" => new
+        "analysis.pollRun" or "analysis.cancel" or "analysis.listChangedFiles" => new
         {
             runId = "0198a1b2-3c4d-4e5f-8a9b-0123456789ab",
+        },
+        "analysis.getFileContent" => new
+        {
+            runId = "0198a1b2-3c4d-4e5f-8a9b-0123456789ab",
+            path = "src/Renamed.cs",
+            side = "after",
         },
         _ => throw new InvalidOperationException("The analysis action is not supported by this fixture."),
     };
@@ -578,6 +585,53 @@ async Task WriteAnalysisResultAsync(string requestId, string action, string fixt
         return;
     }
 
+    if (action == "analysis.listChangedFiles")
+    {
+        await WriteJsonAsync(new
+        {
+            protocolVersion = 1,
+            type = "result",
+            requestId,
+            result = new
+            {
+                files = new[]
+                {
+                    new
+                    {
+                        path = "src/Renamed.cs",
+                        previousPath = (string?)"src/Original.cs",
+                        status = "renamed",
+                        withheld = false,
+                    },
+                },
+            },
+        });
+        return;
+    }
+
+    if (action == "analysis.getFileContent")
+    {
+        await WriteJsonAsync(new
+        {
+            protocolVersion = 1,
+            type = "result",
+            requestId,
+            result = new
+            {
+                path = "src/Renamed.cs",
+                previousPath = (string?)"src/Original.cs",
+                status = "renamed",
+                side = "after",
+                state = "available",
+                text = (string?)"namespace Demo;",
+                redactedLineCount = 0,
+                changedLines = new[] { new { startLine = 1, endLine = 1 } },
+                exceededAnalysisBlobLimit = false,
+            },
+        });
+        return;
+    }
+
     if (action == "analysis.cancel")
     {
         await WriteJsonAsync(new
@@ -622,6 +676,7 @@ static AnalysisSummaryValue AnalysisSummary(
         null,
         null,
         null,
+        false,
         false,
         Array.Empty<object>(),
         null,
@@ -766,6 +821,7 @@ record AnalysisSummaryValue(
     long? capturedAt,
     string? snapshotId,
     bool cancellationRequested,
+    bool changeContextProvided,
     object[] facts,
     object? terminal,
     long? interruptedAt,

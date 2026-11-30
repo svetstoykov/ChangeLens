@@ -1,0 +1,1 @@
+{"protocolVersion":1,"type":"result","requestId":"analysis-file-1","result":{"path":"src/Context.cs","previousPath":null,"status":"unchanged","side":"after","state":"available","text":"public sealed class Context\n{\n}","redactedLineCount":0,"changedLines":[],"exceededAnalysisBlobLimit":false}}

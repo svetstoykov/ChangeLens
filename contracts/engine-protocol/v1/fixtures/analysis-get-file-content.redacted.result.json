@@ -1,0 +1,1 @@
+{"protocolVersion":1,"type":"result","requestId":"analysis-file-1","result":{"path":"src/Config.cs","previousPath":null,"status":"modified","side":"after","state":"available","text":"var name = \"demo\";\n«redacted: secret assignment»\nvar mode = 1;","redactedLineCount":1,"changedLines":[{"startLine":2,"endLine":3}],"exceededAnalysisBlobLimit":false}}

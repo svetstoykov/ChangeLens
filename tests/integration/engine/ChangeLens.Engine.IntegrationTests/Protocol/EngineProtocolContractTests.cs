@@ -225,9 +225,30 @@ public sealed class EngineProtocolContractTests
         "analysis-poll-run.review-failed.result.json")]
     [InlineData(
         "analysis-poll-run.schema.json",
+        "analysis-poll-run.review-failed-legacy.result.json")]
+    [InlineData(
+        "analysis-poll-run.schema.json",
         "analysis-poll-run.review-too-large.result.json")]
     [InlineData("analysis-get-active.schema.json", "analysis-get-active.active.result.json")]
     [InlineData("analysis-cancel.schema.json", "analysis-cancel.result.json")]
+    [InlineData("analysis-list-changed-files.schema.json", "analysis-list-changed-files.request.json")]
+    [InlineData("analysis-list-changed-files.schema.json", "analysis-list-changed-files.result.json")]
+    [InlineData("analysis-get-file-content.schema.json", "analysis-get-file-content.request.json")]
+    [InlineData("analysis-get-file-content.schema.json", "analysis-get-file-content.available-after.result.json")]
+    [InlineData("analysis-get-file-content.schema.json", "analysis-get-file-content.available-before.result.json")]
+    [InlineData("analysis-get-file-content.schema.json", "analysis-get-file-content.redacted.result.json")]
+    [InlineData("analysis-get-file-content.schema.json", "analysis-get-file-content.exceeded-analysis-limit.result.json")]
+    [InlineData("analysis-get-file-content.schema.json", "analysis-get-file-content.unchanged-context.result.json")]
+    [InlineData("analysis-get-file-content.schema.json", "analysis-get-file-content.absent.result.json")]
+    [InlineData("analysis-get-file-content.schema.json", "analysis-get-file-content.withheld.result.json")]
+    [InlineData("analysis-get-file-content.schema.json", "analysis-get-file-content.binary.result.json")]
+    [InlineData("analysis-get-file-content.schema.json", "analysis-get-file-content.too-large.result.json")]
+    [InlineData("analysis-get-file-content.schema.json", "analysis-get-file-content.unavailable.result.json")]
+    [InlineData("analysis-get-file-content.schema.json", "analysis-error-file-not-in-run.response.json")]
+    [InlineData("analysis-get-file-content.schema.json", "analysis-error-run-not-completed.response.json")]
+    [InlineData("analysis-get-file-content.schema.json", "analysis-error-unknown-run.response.json")]
+    [InlineData("analysis-list-changed-files.schema.json", "analysis-error-run-not-completed.response.json")]
+    [InlineData("analysis-list-changed-files.schema.json", "analysis-error-unknown-run.response.json")]
     public void SharedFixtureMatchesSchema(string schemaFileName, string fixtureFileName)
     {
         using var fixture = JsonDocument.Parse(File.ReadAllText(FixturePath(fixtureFileName)));
@@ -235,6 +256,25 @@ public sealed class EngineProtocolContractTests
         var result = Schemas[schemaFileName].Evaluate(fixture.RootElement);
 
         Assert.True(result.IsValid);
+    }
+
+    /// <summary>
+    ///     Verifies the poll-result schema requires the change-context flag and rejects a non-boolean one.
+    /// </summary>
+    [Fact]
+    public void PollResultSchemaRequiresBooleanChangeContextProvided()
+    {
+        var fixture = File.ReadAllText(FixturePath("analysis-poll-run.completed.result.json"));
+        var missing = JsonNode.Parse(fixture)!;
+        missing["result"]!.AsObject().Remove("changeContextProvided");
+        var notBoolean = JsonNode.Parse(fixture)!;
+        notBoolean["result"]!["changeContextProvided"] = "yes";
+
+        foreach (var document in new[] { missing, notBoolean })
+        {
+            using var instance = JsonDocument.Parse(document.ToJsonString());
+            Assert.False(Schemas["analysis-poll-run.schema.json"].Evaluate(instance.RootElement).IsValid);
+        }
     }
 
     /// <summary>
@@ -289,8 +329,16 @@ public sealed class EngineProtocolContractTests
             readingModel => readingModel["findings"] = new JsonArray(Enumerable.Range(0, 11)
                 .Select(_ => readingModel["findings"]![0]!.DeepClone()).ToArray()),
             readingModel => readingModel["review"]!["recommendation"] = null,
-            readingModel => readingModel["review"] = JsonNode.Parse("""{"status":"failed","recommendation":"noDefectsFound","withheldCount":0}"""),
-            readingModel => readingModel["review"] = JsonNode.Parse("""{"status":"tooLarge","recommendation":null,"withheldCount":1}"""),
+            readingModel => readingModel["review"] = JsonNode.Parse(
+                """{"status":"failed","recommendation":"noDefectsFound","withheldCount":0,"failureReason":"timeout"}"""),
+            readingModel => readingModel["review"] = JsonNode.Parse(
+                """{"status":"tooLarge","recommendation":null,"withheldCount":1,"failureReason":null}"""),
+            readingModel => readingModel["review"]!["failureReason"] = "timeout",
+            readingModel => readingModel["review"]!.AsObject().Remove("failureReason"),
+            readingModel => readingModel["review"] = JsonNode.Parse(
+                """{"status":"failed","recommendation":null,"withheldCount":0,"failureReason":"unknown"}"""),
+            readingModel => readingModel["review"] = JsonNode.Parse(
+                """{"status":"notRun","recommendation":null,"withheldCount":0,"failureReason":"outputLimit"}"""),
         ];
 
         foreach (var mutation in mutations)
@@ -613,10 +661,30 @@ public sealed class EngineProtocolContractTests
     /// <summary>Verifies analysis-poll-run rejects invalid terminal counts and run identifiers.</summary>
     [Theory]
     [InlineData("""{"protocolVersion":1,"requestId":"id","action":"analysis.pollRun","parameters":{"runId":"not-a-guid"}}""")]
-    [InlineData("""{"protocolVersion":1,"type":"result","requestId":"id","result":{"runId":"0198a1b2-3c4d-4e5f-8a9b-0123456789ab","state":"completedWithLimitations","repository":{"repositoryId":"5298a1b2-3c4d-4e5f-8a9b-0123456789ab","displayName":"repo","canonicalPath":"/repo","head":"0123456789abcdef0123456789abcdef01234567"},"comparison":{"target":"refs/heads/main","targetRevision":"89abcdef0123456789abcdef0123456789abcdef","freshnessToken":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"},"requestedAt":1,"captureStartedAt":null,"capturedAt":null,"snapshotId":null,"cancellationRequested":false,"facts":[],"terminal":{"kind":"completedWithLimitations","terminalAt":2,"limitationCount":-1},"interruptedAt":null,"interruptionReason":null}}""")]
+    [InlineData("""{"protocolVersion":1,"type":"result","requestId":"id","result":{"runId":"0198a1b2-3c4d-4e5f-8a9b-0123456789ab","state":"completedWithLimitations","repository":{"repositoryId":"5298a1b2-3c4d-4e5f-8a9b-0123456789ab","displayName":"repo","canonicalPath":"/repo","head":"0123456789abcdef0123456789abcdef01234567"},"comparison":{"target":"refs/heads/main","targetRevision":"89abcdef0123456789abcdef0123456789abcdef","freshnessToken":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"},"requestedAt":1,"captureStartedAt":null,"capturedAt":null,"snapshotId":null,"cancellationRequested":false,"changeContextProvided":false,"facts":[],"terminal":{"kind":"completedWithLimitations","terminalAt":2,"limitationCount":-1},"interruptedAt":null,"interruptionReason":null}}""")]
     public void AnalysisPollRunSchemaRejectsMalformedMessages(string json)
     {
         Assert.False(IsContractValid("analysis-poll-run.schema.json", json));
+    }
+
+    /// <summary>Verifies the file-access schemas reject malformed requests and results.</summary>
+    [Theory]
+    [InlineData("analysis-list-changed-files.schema.json", """{"protocolVersion":1,"requestId":"id","action":"analysis.listChangedFiles","parameters":{"runId":"not-a-guid"}}""")]
+    [InlineData("analysis-list-changed-files.schema.json", """{"protocolVersion":1,"requestId":"id","action":"analysis.listChangedFiles","parameters":{"runId":"0198a1b2-3c4d-4e5f-8a9b-0123456789ab","extra":1}}""")]
+    [InlineData("analysis-list-changed-files.schema.json", """{"protocolVersion":1,"type":"result","requestId":"id","result":{"files":[{"path":"a","previousPath":null,"status":"unchanged","withheld":false}]}}""")]
+    [InlineData("analysis-list-changed-files.schema.json", """{"protocolVersion":1,"type":"result","requestId":"id","result":{"files":[{"path":"a","previousPath":null,"status":"added"}]}}""")]
+    [InlineData("analysis-get-file-content.schema.json", """{"protocolVersion":1,"requestId":"id","action":"analysis.getFileContent","parameters":{"runId":"0198a1b2-3c4d-4e5f-8a9b-0123456789ab","path":"a"}}""")]
+    [InlineData("analysis-get-file-content.schema.json", """{"protocolVersion":1,"requestId":"id","action":"analysis.getFileContent","parameters":{"runId":"0198a1b2-3c4d-4e5f-8a9b-0123456789ab","path":"a","side":"both"}}""")]
+    [InlineData("analysis-get-file-content.schema.json", """{"protocolVersion":1,"requestId":"id","action":"analysis.getFileContent","parameters":{"runId":"0198a1b2-3c4d-4e5f-8a9b-0123456789ab","path":"","side":"after"}}""")]
+    [InlineData("analysis-get-file-content.schema.json", """{"protocolVersion":1,"type":"result","requestId":"id","result":{"path":"a","previousPath":null,"status":"added","side":"after","state":"available","text":null,"redactedLineCount":0,"changedLines":[],"exceededAnalysisBlobLimit":false}}""")]
+    [InlineData("analysis-get-file-content.schema.json", """{"protocolVersion":1,"type":"result","requestId":"id","result":{"path":"a","previousPath":null,"status":"added","side":"before","state":"absent","text":"x","redactedLineCount":0,"changedLines":null,"exceededAnalysisBlobLimit":false}}""")]
+    [InlineData("analysis-get-file-content.schema.json", """{"protocolVersion":1,"type":"result","requestId":"id","result":{"path":"a","previousPath":null,"status":"added","side":"before","state":"available","text":"x","redactedLineCount":0,"changedLines":[],"exceededAnalysisBlobLimit":false}}""")]
+    [InlineData("analysis-get-file-content.schema.json", """{"protocolVersion":1,"type":"result","requestId":"id","result":{"path":"a","previousPath":null,"status":"added","side":"after","state":"available","text":"x","redactedLineCount":0,"changedLines":null,"exceededAnalysisBlobLimit":false}}""")]
+    [InlineData("analysis-get-file-content.schema.json", """{"protocolVersion":1,"type":"result","requestId":"id","result":{"path":"a","previousPath":null,"status":"added","side":"after","state":"available","text":"x","redactedLineCount":0,"changedLines":[{"startLine":0,"endLine":1}],"exceededAnalysisBlobLimit":false}}""")]
+    [InlineData("analysis-get-file-content.schema.json", """{"protocolVersion":1,"type":"result","requestId":"id","result":{"path":"a","previousPath":null,"status":"added","side":"after","state":"mystery","text":null,"redactedLineCount":0,"changedLines":null,"exceededAnalysisBlobLimit":false}}""")]
+    public void FileAccessSchemasRejectMalformedMessages(string schemaFileName, string json)
+    {
+        Assert.False(IsContractValid(schemaFileName, json));
     }
 
     private static IReadOnlyDictionary<string, JsonSchema> LoadSchemas()
@@ -640,6 +708,8 @@ public sealed class EngineProtocolContractTests
             "analysis-poll-run.schema.json",
             "analysis-get-active.schema.json",
             "analysis-cancel.schema.json",
+            "analysis-list-changed-files.schema.json",
+            "analysis-get-file-content.schema.json",
         };
 
         return names.ToDictionary(

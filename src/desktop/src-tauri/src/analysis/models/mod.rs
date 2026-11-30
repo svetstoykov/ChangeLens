@@ -1,8 +1,18 @@
 mod analysis_cancel_parameters;
+mod analysis_changed_file;
+mod analysis_changed_file_status;
 mod analysis_comparison;
 mod analysis_fact;
+mod analysis_file_content_result;
+mod analysis_file_content_status;
+mod analysis_file_side;
+mod analysis_file_state;
 mod analysis_get_active_parameters;
 mod analysis_get_active_result;
+mod analysis_get_file_content_parameters;
+mod analysis_line_range;
+mod analysis_list_changed_files_parameters;
+mod analysis_list_changed_files_result;
 mod analysis_poll_run_parameters;
 mod analysis_repository;
 mod analysis_run_state;
@@ -26,6 +36,7 @@ mod reading_omission_summary;
 mod reading_participant;
 mod reading_relationship;
 mod reading_review;
+mod reading_review_failure_reason;
 mod reading_review_recommendation;
 mod reading_review_status;
 mod reading_shape;
@@ -37,10 +48,20 @@ mod validation_removal;
 mod validation_removal_scope;
 
 pub(crate) use analysis_cancel_parameters::AnalysisCancelParameters;
+pub use analysis_changed_file::AnalysisChangedFile;
+pub use analysis_changed_file_status::AnalysisChangedFileStatus;
 pub use analysis_comparison::AnalysisComparison;
 pub use analysis_fact::AnalysisFact;
+pub use analysis_file_content_result::AnalysisFileContentResult;
+pub use analysis_file_content_status::AnalysisFileContentStatus;
+pub use analysis_file_side::AnalysisFileSide;
+pub use analysis_file_state::AnalysisFileState;
 pub(crate) use analysis_get_active_parameters::AnalysisGetActiveParameters;
 pub use analysis_get_active_result::AnalysisGetActiveResult;
+pub(crate) use analysis_get_file_content_parameters::AnalysisGetFileContentParameters;
+pub use analysis_line_range::AnalysisLineRange;
+pub(crate) use analysis_list_changed_files_parameters::AnalysisListChangedFilesParameters;
+pub use analysis_list_changed_files_result::AnalysisListChangedFilesResult;
 pub(crate) use analysis_poll_run_parameters::AnalysisPollRunParameters;
 pub use analysis_repository::AnalysisRepository;
 pub use analysis_run_state::AnalysisRunState;
@@ -64,6 +85,7 @@ pub use reading_omission_summary::ReadingOmissionSummary;
 pub use reading_participant::ReadingParticipant;
 pub use reading_relationship::ReadingRelationship;
 pub use reading_review::ReadingReview;
+pub use reading_review_failure_reason::ReadingReviewFailureReason;
 pub use reading_review_recommendation::ReadingReviewRecommendation;
 pub use reading_review_status::ReadingReviewStatus;
 pub use reading_shape::ReadingShape;
@@ -74,11 +96,15 @@ pub use validation_removal::ValidationRemoval;
 pub use validation_removal_scope::ValidationRemovalScope;
 
 #[cfg(test)]
+mod file_access_tests;
+
+#[cfg(test)]
 mod tests {
     use super::{
         AnalysisGetActiveResult, AnalysisRunState, AnalysisRunSummary, AnalysisStartResult,
         ReadingAssuranceKind, ReadingFindingSeverity, ReadingLimitationKind, ReadingModel,
-        ReadingReviewRecommendation, ReadingReviewStatus, ValidationRemovalScope,
+        ReadingReviewFailureReason, ReadingReviewRecommendation, ReadingReviewStatus,
+        ValidationRemovalScope,
     };
 
     const ACCEPTED_FIXTURE: &str = include_str!(concat!(
@@ -342,7 +368,12 @@ mod tests {
         let too_large = reading_model_from_fixture(REVIEW_TOO_LARGE_FIXTURE);
 
         assert_eq!(failed.review.status, ReadingReviewStatus::Failed);
+        assert_eq!(
+            failed.review.failure_reason,
+            Some(ReadingReviewFailureReason::OutputLimit)
+        );
         assert_eq!(too_large.review.status, ReadingReviewStatus::TooLarge);
+        assert_eq!(too_large.review.failure_reason, None);
         for model in [&failed, &too_large] {
             assert!(model.findings.is_empty());
             assert!(model.review.recommendation.is_none());
@@ -360,6 +391,34 @@ mod tests {
                 .iter()
                 .any(|assurance| assurance.kind == ReadingAssuranceKind::ReviewTooLarge)
         );
+    }
+
+    #[test]
+    fn a_failed_review_without_a_reason_deserializes_for_legacy_stored_runs() {
+        let legacy = reading_model_from_fixture(include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../../contracts/engine-protocol/v1/fixtures/analysis-poll-run.review-failed-legacy.result.json"
+        )));
+
+        assert_eq!(legacy.review.status, ReadingReviewStatus::Failed);
+        assert_eq!(legacy.review.failure_reason, None);
+    }
+
+    #[test]
+    fn the_run_summary_carries_the_change_context_flag() {
+        let with_context: AnalysisRunSummary = result_from_fixture(COMPLETED_WITH_FINDINGS_FIXTURE);
+        let without_context: AnalysisRunSummary = result_from_fixture(COMPLETED_FIXTURE);
+
+        assert!(with_context.change_context_provided);
+        assert!(!without_context.change_context_provided);
+
+        let mut missing = fixture_result(COMPLETED_FIXTURE);
+        missing
+            .as_object_mut()
+            .expect("the summary must be an object")
+            .remove("changeContextProvided");
+        serde_json::from_value::<AnalysisRunSummary>(missing)
+            .expect_err("a summary without the change context flag must be rejected");
     }
 
     #[test]
@@ -400,7 +459,7 @@ mod tests {
 
     #[test]
     fn rejects_malformed_findings_and_reviews() {
-        let mutations: [fn(&mut serde_json::Value); 6] = [
+        let mutations: [fn(&mut serde_json::Value); 9] = [
             |model| model["findings"][0]["severity"] = serde_json::json!("question"),
             |model| model["findings"][0]["extra"] = serde_json::json!(true),
             |model| {
@@ -410,12 +469,26 @@ mod tests {
             |model| model["review"]["recommendation"] = serde_json::Value::Null,
             |model| {
                 model["review"] = serde_json::json!({
-                    "status": "failed", "recommendation": "noDefectsFound", "withheldCount": 0
+                    "status": "failed", "recommendation": "noDefectsFound", "withheldCount": 0,
+                    "failureReason": null
                 });
             },
             |model| {
                 model["review"] = serde_json::json!({
-                    "status": "tooLarge", "recommendation": null, "withheldCount": 1
+                    "status": "tooLarge", "recommendation": null, "withheldCount": 1,
+                    "failureReason": null
+                });
+            },
+            |model| model["review"]["failureReason"] = serde_json::json!("timeout"),
+            |model| {
+                model["review"] = serde_json::json!({
+                    "status": "failed", "recommendation": null, "withheldCount": 0,
+                    "failureReason": "unknownReason"
+                });
+            },
+            |model| {
+                model["review"] = serde_json::json!({
+                    "status": "failed", "recommendation": null, "withheldCount": 0
                 });
             },
         ];

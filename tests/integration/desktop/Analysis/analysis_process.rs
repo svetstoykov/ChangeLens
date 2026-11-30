@@ -1,7 +1,10 @@
 #[path = "../support/mod.rs"]
 mod support;
 
-use changelens_desktop_lib::analysis::{AnalysisRunState, AnalysisService};
+use changelens_desktop_lib::analysis::{
+    AnalysisChangedFileStatus, AnalysisFileSide, AnalysisFileState, AnalysisRunState,
+    AnalysisService,
+};
 use changelens_desktop_lib::engine_protocol::{ActionErrorKind, EngineClient};
 use std::time::{Duration, Instant};
 use support::fixture_engine_client;
@@ -25,6 +28,12 @@ fn start_poll_and_cancel_reuse_one_process() {
         .get_active(REPOSITORY_PATH)
         .expect("the active-lookup result must parse");
     let poll = client.poll_run(RUN_ID).expect("the poll result must parse");
+    let files = client
+        .list_changed_files(RUN_ID)
+        .expect("the changed-file list must parse");
+    let content = client
+        .get_file_content(RUN_ID, "src/Renamed.cs", AnalysisFileSide::After)
+        .expect("the file content must parse");
     client.cancel(RUN_ID).expect("the cancel result must parse");
 
     assert!(matches!(
@@ -36,6 +45,8 @@ fn start_poll_and_cancel_reuse_one_process() {
         changelens_desktop_lib::analysis::AnalysisGetActiveResult::Active { .. }
     ));
     assert_eq!(poll.state, AnalysisRunState::PendingCapture);
+    assert_eq!(files.files[0].status, AnalysisChangedFileStatus::Renamed);
+    assert_eq!(content.state, AnalysisFileState::Available);
     assert_eq!(client.process_id_for_testing(), Some(process_id));
 }
 

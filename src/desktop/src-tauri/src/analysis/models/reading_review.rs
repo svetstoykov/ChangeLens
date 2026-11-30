@@ -1,10 +1,13 @@
 use super::validation::{deserialize_count, deserialize_required_optional};
-use crate::analysis::models::{ReadingReviewRecommendation, ReadingReviewStatus};
+use crate::analysis::models::{
+    ReadingReviewFailureReason, ReadingReviewRecommendation, ReadingReviewStatus,
+};
 use serde::{Deserialize, Serialize};
 
 /// Represents the published outcome of the review.
 ///
 /// A review that ran carries a recommendation. Any other status carries none and withholds nothing.
+/// Only a failed review can carry a failure reason, and a failed review stored before reasons existed carries none.
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(
     rename_all = "camelCase",
@@ -18,6 +21,8 @@ pub struct ReadingReview {
     pub recommendation: Option<ReadingReviewRecommendation>,
     /// The number of findings withheld.
     pub withheld_count: u32,
+    /// Why the review failed, when it failed and the reason is known.
+    pub failure_reason: Option<ReadingReviewFailureReason>,
 }
 
 #[derive(Deserialize)]
@@ -28,6 +33,8 @@ struct ReadingReviewWire {
     recommendation: Option<ReadingReviewRecommendation>,
     #[serde(deserialize_with = "deserialize_count")]
     withheld_count: u32,
+    #[serde(deserialize_with = "deserialize_required_optional")]
+    failure_reason: Option<ReadingReviewFailureReason>,
 }
 
 impl TryFrom<ReadingReviewWire> for ReadingReview {
@@ -44,10 +51,15 @@ impl TryFrom<ReadingReviewWire> for ReadingReview {
             return Err("a review that did not run withholds no findings");
         }
 
+        if wire.status != ReadingReviewStatus::Failed && wire.failure_reason.is_some() {
+            return Err("only a failed review carries a failure reason");
+        }
+
         Ok(Self {
             status: wire.status,
             recommendation: wire.recommendation,
             withheld_count: wire.withheld_count,
+            failure_reason: wire.failure_reason,
         })
     }
 }

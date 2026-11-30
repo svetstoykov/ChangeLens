@@ -32,5 +32,7 @@ internal static class EngineActionConstants
         AnalysisActionConstants.GetActiveAction,
         AnalysisActionConstants.PollRunAction,
         AnalysisActionConstants.CancelAction,
+        AnalysisActionConstants.ListChangedFilesAction,
+        AnalysisActionConstants.GetFileContentAction,
     ];
 }

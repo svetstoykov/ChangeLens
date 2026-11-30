@@ -246,5 +246,6 @@ export const fakeReadingModel: ReadingModel = {
     status: "ran",
     recommendation: "issuesWorthAddressing",
     withheldCount: 0,
+    failureReason: null,
   },
 };

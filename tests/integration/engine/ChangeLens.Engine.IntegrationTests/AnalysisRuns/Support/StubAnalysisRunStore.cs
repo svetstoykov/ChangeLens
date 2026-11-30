@@ -82,6 +82,9 @@ internal sealed class StubAnalysisRunStore(
     public Task<Result<AnalysisReadingProjection?>> GetReadingProjectionAsync(Guid runId, CancellationToken cancellationToken) =>
         throw new NotSupportedException("The projection read was not configured.");
 
+    public Task<Result<SnapshotManifest?>> GetSnapshotManifestAsync(Guid runId, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("The manifest read was not configured.");
+
     public Task<Result<int>> FinalizeCancelledPendingRunsAsync(long atUnixMilliseconds, CancellationToken cancellationToken) =>
         throw new NotSupportedException("The pending-cancellation operation was not configured.");
 

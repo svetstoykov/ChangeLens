@@ -90,6 +90,21 @@ internal static class ReadingModelProtocolConstants
     /// <summary>The <c>tooLarge</c> review status.</summary>
     internal const string ReviewStatusTooLarge = "tooLarge";
 
+    /// <summary>The <c>outputLimit</c> review failure reason.</summary>
+    internal const string FailureReasonOutputLimit = "outputLimit";
+
+    /// <summary>The <c>emptyReply</c> review failure reason.</summary>
+    internal const string FailureReasonEmptyReply = "emptyReply";
+
+    /// <summary>The <c>parseFailure</c> review failure reason.</summary>
+    internal const string FailureReasonParseFailure = "parseFailure";
+
+    /// <summary>The <c>timeout</c> review failure reason.</summary>
+    internal const string FailureReasonTimeout = "timeout";
+
+    /// <summary>The <c>providerError</c> review failure reason.</summary>
+    internal const string FailureReasonProviderError = "providerError";
+
     /// <summary>The <c>defectsToFix</c> review recommendation.</summary>
     internal const string RecommendationDefectsToFix = "defectsToFix";
 

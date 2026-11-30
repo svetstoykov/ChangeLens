@@ -20,4 +20,19 @@ public interface IFrozenGitTreeReaderFactory
     Result<IFrozenGitTreeReader> Open(
         string canonicalPath,
         SnapshotManifest snapshot);
+
+    /// <summary>
+    ///     Opens a reader whose blob reads use the given size bound instead of the configured analysis bound.
+    /// </summary>
+    /// <param name="canonicalPath">The canonical repository root path. Cannot be <see langword="null" />.</param>
+    /// <param name="snapshot">The captured manifest. Cannot be <see langword="null" />.</param>
+    /// <param name="maximumBlobBytes">The largest blob, in bytes, the reader decodes. Must be positive.</param>
+    /// <returns>A result containing a snapshot-scoped reader, or a validation failure.</returns>
+    /// <exception cref="ArgumentNullException">
+    ///     <paramref name="canonicalPath" /> or <paramref name="snapshot" /> is <see langword="null" />.
+    /// </exception>
+    Result<IFrozenGitTreeReader> Open(
+        string canonicalPath,
+        SnapshotManifest snapshot,
+        int maximumBlobBytes);
 }

@@ -103,4 +103,49 @@ public sealed class AnalysisProtocolTests
         ProtocolResponseAssertions.AssertExactProperties(error, "type", "code", "message");
         Assert.Equal("analysis.unknownRun", error.GetProperty("code").GetString());
     }
+
+    /// <summary>Asynchronously verifies both file-access actions map a well-formed unknown run to the stable unknown-run error.</summary>
+    /// <param name="action">The file-access action name.</param>
+    /// <param name="parametersJson">The action parameters.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Theory]
+    [InlineData("analysis.listChangedFiles", """{"runId":"0198a1b2-3c4d-4e5f-8a9b-0123456789ab"}""")]
+    [InlineData("analysis.getFileContent", """{"runId":"0198a1b2-3c4d-4e5f-8a9b-0123456789ab","path":"a.cs","side":"after"}""")]
+    public async Task FileAccessActionsReturnUnknownRunErrorForUnknownRun(string action, string parametersJson)
+    {
+        using var logDirectory = new TemporaryDirectory();
+        await using var engine = await ProtocolTestEngine.StartAsync(logDirectory.DirectoryPath);
+
+        using var response = await engine.SendAsync(action, "analysis-file-unknown", parametersJson);
+
+        var errors = ProtocolResponseAssertions.AssertErrorEnvelope(response, "analysis-file-unknown");
+        var error = Assert.Single(errors.EnumerateArray());
+        ProtocolResponseAssertions.AssertExactProperties(error, "type", "code", "message");
+        Assert.Equal("analysis.unknownRun", error.GetProperty("code").GetString());
+    }
+
+    /// <summary>Asynchronously verifies file access on a failed run reports the run as not completed.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task FileAccessOnAFailedRunReturnsRunNotCompleted()
+    {
+        using var repository = TemporaryGitRepository.CreateUnborn();
+        repository.CommitFileToTarget("a.txt", "content");
+        using var logDirectory = new TemporaryDirectory();
+        await using var engine = await ProtocolTestEngine.StartAsync(logDirectory.DirectoryPath);
+        await engine.OpenRepositoryAsync(repository.RootPath);
+        var freshnessToken = await engine.PrepareFreshnessTokenAsync(repository.RootPath, repository.DefaultTarget);
+        using var startResponse = await engine.SendAsync(
+            "analysis.start",
+            "analysis-start-file",
+            JsonSerializer.Serialize(new { path = repository.RootPath, target = repository.DefaultTarget, freshnessToken }));
+        var runId = ProtocolResponseAssertions.AssertResultEnvelope(startResponse, "analysis-start-file").GetProperty("runId").GetString()!;
+        using var terminal = await engine.PollUntilTerminalAsync(runId, TimeSpan.FromSeconds(10));
+        Assert.Equal("failed", terminal.RootElement.GetProperty("result").GetProperty("state").GetString());
+
+        using var response = await engine.SendAsync("analysis.listChangedFiles", "analysis-list-failed", JsonSerializer.Serialize(new { runId }));
+
+        var errors = ProtocolResponseAssertions.AssertErrorEnvelope(response, "analysis-list-failed");
+        Assert.Equal("analysis.runNotCompleted", Assert.Single(errors.EnumerateArray()).GetProperty("code").GetString());
+    }
 }

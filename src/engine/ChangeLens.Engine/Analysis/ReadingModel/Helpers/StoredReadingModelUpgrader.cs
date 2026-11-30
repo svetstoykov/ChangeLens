@@ -5,17 +5,19 @@ using ChangeLens.Engine.Analysis.ReadingModel.Constants;
 namespace ChangeLens.Engine.Analysis.ReadingModel.Helpers;
 
 /// <summary>
-///     Upgrades a stored reading model document written before findings existed to the current shape.
+///     Upgrades a stored reading model document written before findings or review failure reasons existed to the current shape.
 /// </summary>
 /// <remarks>
-///     Only a document that lacks both <c>findings</c> and <c>review</c> is upgraded, to no findings and a review that
-///     was not run. A document that carries exactly one of them, or that is not a readable JSON object, is returned
-///     unchanged so strict parsing rejects it.
+///     A document that lacks both <c>findings</c> and <c>review</c> is upgraded to no findings and a review that was not
+///     run. A document that carries both and whose <c>review</c> object lacks <c>failureReason</c> gains a null one. A
+///     document that carries exactly one of them, or that is not a readable JSON object, is returned unchanged so strict
+///     parsing rejects it.
 /// </remarks>
 internal static class StoredReadingModelUpgrader
 {
     private const string FindingsProperty = "findings";
     private const string ReviewProperty = "review";
+    private const string FailureReasonProperty = "failureReason";
 
     /// <summary>Returns the stored reading model JSON in the current shape.</summary>
     /// <param name="json">The stored reading model JSON. Cannot be <see langword="null" />.</param>
@@ -27,8 +29,19 @@ internal static class StoredReadingModelUpgrader
         JsonObject document;
         try
         {
-            if (JsonNode.Parse(json) is not JsonObject parsed || parsed.ContainsKey(FindingsProperty) || parsed.ContainsKey(ReviewProperty))
+            if (JsonNode.Parse(json) is not JsonObject parsed)
             {
+                return json;
+            }
+
+            if (parsed.ContainsKey(FindingsProperty) || parsed.ContainsKey(ReviewProperty))
+            {
+                if (parsed.ContainsKey(FindingsProperty) && parsed[ReviewProperty] is JsonObject review && !review.ContainsKey(FailureReasonProperty))
+                {
+                    review[FailureReasonProperty] = null;
+                    return parsed.ToJsonString();
+                }
+
                 return json;
             }
 
@@ -45,6 +58,7 @@ internal static class StoredReadingModelUpgrader
             ["status"] = ReadingModelProtocolConstants.ReviewStatusNotRun,
             ["recommendation"] = null,
             ["withheldCount"] = 0,
+            [FailureReasonProperty] = null,
         };
         return document.ToJsonString();
     }

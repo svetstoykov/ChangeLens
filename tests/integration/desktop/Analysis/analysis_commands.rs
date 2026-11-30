@@ -2,8 +2,9 @@
 mod support;
 
 use changelens_desktop_lib::analysis::{
-    AnalysisComparison, AnalysisGetActiveResult, AnalysisRepository, AnalysisRunState,
-    AnalysisRunSummary, AnalysisService, AnalysisStartResult, AnalysisState,
+    AnalysisComparison, AnalysisFileContentResult, AnalysisFileContentStatus, AnalysisFileSide,
+    AnalysisFileState, AnalysisGetActiveResult, AnalysisListChangedFilesResult, AnalysisRepository,
+    AnalysisRunState, AnalysisRunSummary, AnalysisService, AnalysisStartResult, AnalysisState,
 };
 use changelens_desktop_lib::configure_desktop;
 use changelens_desktop_lib::engine_protocol::{
@@ -32,6 +33,8 @@ struct FixedAnalysisService {
     start_result: Result<AnalysisStartResult, EngineActionError>,
     get_active_result: Result<AnalysisGetActiveResult, EngineActionError>,
     poll_result: Result<AnalysisRunSummary, EngineActionError>,
+    list_changed_files_result: Result<AnalysisListChangedFilesResult, EngineActionError>,
+    get_file_content_result: Result<AnalysisFileContentResult, EngineActionError>,
     cancel_result: Result<(), EngineActionError>,
 }
 
@@ -69,6 +72,32 @@ impl AnalysisService for FixedAnalysisService {
         self.poll_result.clone()
     }
 
+    fn list_changed_files(
+        &self,
+        run_id: &str,
+    ) -> Result<AnalysisListChangedFilesResult, EngineActionError> {
+        self.record(AnalysisCall::ListChangedFiles {
+            run_id: run_id.to_owned(),
+            thread_id: std::thread::current().id(),
+        });
+        self.list_changed_files_result.clone()
+    }
+
+    fn get_file_content(
+        &self,
+        run_id: &str,
+        path: &str,
+        side: AnalysisFileSide,
+    ) -> Result<AnalysisFileContentResult, EngineActionError> {
+        self.record(AnalysisCall::GetFileContent {
+            run_id: run_id.to_owned(),
+            path: path.to_owned(),
+            side,
+            thread_id: std::thread::current().id(),
+        });
+        self.get_file_content_result.clone()
+    }
+
     fn cancel(&self, run_id: &str) -> Result<(), EngineActionError> {
         self.record(AnalysisCall::Cancel {
             run_id: run_id.to_owned(),
@@ -101,6 +130,16 @@ enum AnalysisCall {
     },
     Poll {
         run_id: String,
+        thread_id: ThreadId,
+    },
+    ListChangedFiles {
+        run_id: String,
+        thread_id: ThreadId,
+    },
+    GetFileContent {
+        run_id: String,
+        path: String,
+        side: AnalysisFileSide,
         thread_id: ThreadId,
     },
     Cancel {
@@ -189,6 +228,87 @@ fn analysis_poll_run_forwards_run_id_and_success_shape() {
 }
 
 #[test]
+fn analysis_list_changed_files_forwards_run_id_and_success_shape() {
+    let calls = Arc::new(Mutex::new(Vec::new()));
+    let response = invoke_command(
+        "analysis_list_changed_files",
+        tauri::ipc::InvokeBody::Json(serde_json::json!({ "runId": RUN_ID })),
+        analysis_service(Arc::clone(&calls), Ok(())),
+    )
+    .expect("the changed-file list should be returned");
+
+    assert_eq!(response, serde_json::json!({ "files": [] }));
+    let calls = calls
+        .lock()
+        .expect("the recorded analysis calls should be available");
+    assert!(matches!(
+        calls.as_slice(),
+        [AnalysisCall::ListChangedFiles { run_id, .. }] if run_id == RUN_ID
+    ));
+}
+
+#[test]
+fn analysis_get_file_content_forwards_arguments_and_success_shape() {
+    let calls = Arc::new(Mutex::new(Vec::new()));
+    let response = invoke_command(
+        "analysis_get_file_content",
+        tauri::ipc::InvokeBody::Json(serde_json::json!({
+            "runId": RUN_ID,
+            "path": "src/Renamed.cs",
+            "side": "before",
+        })),
+        analysis_service(Arc::clone(&calls), Ok(())),
+    )
+    .expect("the file content should be returned");
+
+    assert_eq!(
+        response,
+        serde_json::json!({
+            "path": "src/Renamed.cs",
+            "previousPath": null,
+            "status": "modified",
+            "side": "before",
+            "state": "available",
+            "text": "class Renamed {}",
+            "redactedLineCount": 0,
+            "changedLines": null,
+            "exceededAnalysisBlobLimit": false,
+        })
+    );
+    let calls = calls
+        .lock()
+        .expect("the recorded analysis calls should be available");
+    assert!(matches!(
+        calls.as_slice(),
+        [AnalysisCall::GetFileContent { run_id, path, side: AnalysisFileSide::Before, .. }]
+            if run_id == RUN_ID && path == "src/Renamed.cs"
+    ));
+}
+
+#[test]
+fn analysis_get_file_content_rejects_an_unknown_side() {
+    let calls = Arc::new(Mutex::new(Vec::new()));
+
+    invoke_command(
+        "analysis_get_file_content",
+        tauri::ipc::InvokeBody::Json(serde_json::json!({
+            "runId": RUN_ID,
+            "path": "src/Renamed.cs",
+            "side": "middle",
+        })),
+        analysis_service(Arc::clone(&calls), Ok(())),
+    )
+    .expect_err("an unknown side must be rejected before reaching the service");
+
+    assert!(
+        calls
+            .lock()
+            .expect("the recorded analysis calls should be available")
+            .is_empty()
+    );
+}
+
+#[test]
 fn analysis_cancel_forwards_run_id_and_returns_null() {
     let calls = Arc::new(Mutex::new(Vec::new()));
     let response = invoke_command(
@@ -237,6 +357,22 @@ fn analysis_commands_run_on_blocking_workers() {
     )
     .expect("the poll command should be registered");
     invoke_command(
+        "analysis_list_changed_files",
+        tauri::ipc::InvokeBody::Json(serde_json::json!({ "runId": RUN_ID })),
+        Arc::clone(&service),
+    )
+    .expect("the changed-file list command should be registered");
+    invoke_command(
+        "analysis_get_file_content",
+        tauri::ipc::InvokeBody::Json(serde_json::json!({
+            "runId": RUN_ID,
+            "path": "src/Renamed.cs",
+            "side": "after",
+        })),
+        Arc::clone(&service),
+    )
+    .expect("the file content command should be registered");
+    invoke_command(
         "analysis_cancel",
         tauri::ipc::InvokeBody::Json(serde_json::json!({ "runId": RUN_ID })),
         service,
@@ -246,7 +382,7 @@ fn analysis_commands_run_on_blocking_workers() {
     let calls = calls
         .lock()
         .expect("the recorded analysis calls should be available");
-    assert_eq!(calls.len(), 4);
+    assert_eq!(calls.len(), 6);
     assert!(calls.iter().all(|call| call.thread_id() != calling_thread));
 }
 
@@ -311,6 +447,8 @@ impl AnalysisCall {
             Self::Start { thread_id, .. }
             | Self::GetActive { thread_id, .. }
             | Self::Poll { thread_id, .. }
+            | Self::ListChangedFiles { thread_id, .. }
+            | Self::GetFileContent { thread_id, .. }
             | Self::Cancel { thread_id, .. } => *thread_id,
         }
     }
@@ -386,6 +524,18 @@ fn analysis_service(
         }),
         get_active_result: Ok(AnalysisGetActiveResult::None),
         poll_result,
+        list_changed_files_result: Ok(AnalysisListChangedFilesResult { files: Vec::new() }),
+        get_file_content_result: Ok(AnalysisFileContentResult {
+            path: "src/Renamed.cs".into(),
+            previous_path: None,
+            status: AnalysisFileContentStatus::Modified,
+            side: AnalysisFileSide::Before,
+            state: AnalysisFileState::Available,
+            text: Some("class Renamed {}".into()),
+            redacted_line_count: 0,
+            changed_lines: None,
+            exceeded_analysis_blob_limit: false,
+        }),
         cancel_result,
     })
 }
@@ -410,6 +560,7 @@ fn summary() -> AnalysisRunSummary {
         captured_at: None,
         snapshot_id: None,
         cancellation_requested: false,
+        change_context_provided: false,
         facts: Vec::new(),
         terminal: None,
         interrupted_at: None,

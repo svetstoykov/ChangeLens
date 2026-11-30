@@ -1,4 +1,5 @@
 using ChangeLens.Core.Analysis.Publication.Models;
+using ChangeLens.Core.Analysis.Review.Models;
 using ChangeLens.Core.Analysis.Shared.Models;
 
 namespace ChangeLens.Engine.Analysis.Pipeline.Models;
@@ -14,6 +15,8 @@ internal sealed record ReviewContribution(PublicationReview Review, IReadOnlyLis
     /// <summary>Gets the contribution of a review that was not run.</summary>
     internal static ReviewContribution NotRun { get; } = new(PublicationReview.NotRun, []);
 
-    /// <summary>Gets the contribution of a review that failed.</summary>
-    internal static ReviewContribution Failed { get; } = new(PublicationReview.Failed, []);
+    /// <summary>Creates the contribution of a review that failed.</summary>
+    /// <param name="reason">The failure cause.</param>
+    /// <returns>The contribution carrying the failure cause.</returns>
+    internal static ReviewContribution Failed(ReviewFailureReason reason) => new(PublicationReview.Failed(reason), []);
 }

@@ -16,6 +16,7 @@ export interface AnalysisRunSummary {
   readonly capturedAt: number | null;
   readonly snapshotId: string | null;
   readonly cancellationRequested: boolean;
+  readonly changeContextProvided: boolean;
   readonly facts: readonly AnalysisFact[];
   readonly terminal: AnalysisTerminalSummary | null;
   readonly interruptedAt: number | null;

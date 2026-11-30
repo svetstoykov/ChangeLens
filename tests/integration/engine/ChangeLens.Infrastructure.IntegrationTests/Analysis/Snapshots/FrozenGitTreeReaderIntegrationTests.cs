@@ -43,6 +43,52 @@ public sealed class FrozenGitTreeReaderIntegrationTests
     }
 
     /// <summary>
+    ///     Asynchronously reads a blob above the configured bound through an explicit larger bound and reports raw sizes either way.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task ReadBlobAsync_ExplicitBlobBound_ReadsBlobAboveConfiguredBoundAndReportsRawSize()
+    {
+        using var repository = new TemporaryGitRepository();
+        var content = string.Concat(Enumerable.Repeat("line of text\n", 20));
+        repository.CommitFile("sized.txt", content, "add sized file");
+        var snapshot = CreateSnapshot(repository, repository.Revision, repository.Revision, []);
+        var factory = new FrozenGitTreeReaderFactory(
+            new GitCliCommandRunner(), new FrozenGitTreeReaderOptions { MaximumBlobBytes = 10 }, NullLoggerFactory.Instance);
+        var key = Path.GetFullPath(repository.RootPath);
+        var bounded = Assert.IsAssignableFrom<IFrozenGitTreeReader>(factory.Open(key, snapshot).Data);
+        var widened = Assert.IsAssignableFrom<IFrozenGitTreeReader>(factory.Open(key, snapshot, 1_000).Data);
+        var listing = await bounded.ListTreeAsync(TestContext.Current.CancellationToken);
+        var objectId = listing.Data!.Files.Single(file => file.Path == "sized.txt").ObjectId;
+        await widened.ListTreeAsync(TestContext.Current.CancellationToken);
+
+        var boundedBlob = await bounded.ReadBlobAsync(objectId, TestContext.Current.CancellationToken);
+        var widenedBlob = await widened.ReadBlobAsync(objectId, TestContext.Current.CancellationToken);
+
+        Assert.Equal(FrozenGitBlobSkipReason.TooLarge, boundedBlob.Data!.SkipReason);
+        Assert.Equal(content.Length, boundedBlob.Data.SizeInBytes);
+        Assert.Equal(FrozenGitBlobSkipReason.None, widenedBlob.Data!.SkipReason);
+        Assert.Equal(content.Length, widenedBlob.Data.SizeInBytes);
+        Assert.Equal(20, widenedBlob.Data.Lines.Count);
+    }
+
+    /// <summary>
+    ///     Rejects a non-positive explicit blob bound as an invalid snapshot.
+    /// </summary>
+    [Fact]
+    public void Open_NonPositiveExplicitBlobBound_ReturnsInvalidSnapshot()
+    {
+        using var repository = new TemporaryGitRepository();
+        var snapshot = CreateSnapshot(repository, repository.Revision, repository.Revision, []);
+        var factory = new FrozenGitTreeReaderFactory(new GitCliCommandRunner(), new FrozenGitTreeReaderOptions(), NullLoggerFactory.Instance);
+
+        var result = factory.Open(Path.GetFullPath(repository.RootPath), snapshot, 0);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(SnapshotErrorCode.InvalidSnapshot, Assert.Single(result.Errors).Code);
+    }
+
+    /// <summary>
     ///     Asynchronously reads tree blobs in one batch with text, binary, and oversized skips in request order.
     /// </summary>
     /// <returns>A task that represents the asynchronous operation.</returns>

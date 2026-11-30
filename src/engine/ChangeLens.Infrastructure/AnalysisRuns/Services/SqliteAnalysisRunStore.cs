@@ -678,6 +678,77 @@ public sealed class SqliteAnalysisRunStore(
     }
 
     /// <inheritdoc />
+    public async Task<Result<SnapshotManifest?>> GetSnapshotManifestAsync(Guid runId, CancellationToken cancellationToken)
+    {
+        var startedAt = Stopwatch.GetTimestamp();
+
+        try
+        {
+            var stored = await context.AnalysisRuns
+                .AsNoTracking()
+                .Where(run => run.RunId == runId)
+                .Select(run => new
+                {
+                    run.SnapshotId,
+                    run.ManifestHash,
+                    run.CanonicalRepositoryPathKey,
+                    run.Target,
+                    run.TargetRevisionAtCapture,
+                    run.HeadRevisionAtCapture,
+                    run.MergeBaseRevision,
+                })
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (stored is null)
+            {
+                logger.LogInformation(
+                    "Snapshot manifest lookup for unknown analysis run {RunId} finished with notFound in {ElapsedMilliseconds:0.000} ms.",
+                    runId, Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds);
+                return OperationError.NotFound("No analysis run matches the supplied identifier.", AnalysisErrorCode.UnknownRun);
+            }
+
+            if (stored.SnapshotId is null)
+            {
+                logger.LogInformation(
+                    "Analysis run {RunId} has no committed snapshot manifest; lookup finished in {ElapsedMilliseconds:0.000} ms.",
+                    runId, Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds);
+                return (SnapshotManifest?)null;
+            }
+
+            var entries = await context.SnapshotManifestEntries
+                .AsNoTracking()
+                .Where(entry => entry.RunId == runId)
+                .OrderBy(entry => entry.Path)
+                .ThenBy(entry => entry.OriginalPath)
+                .ToListAsync(cancellationToken);
+            var manifest = new SnapshotManifest(
+                stored.SnapshotId.Value,
+                stored.ManifestHash!,
+                stored.CanonicalRepositoryPathKey,
+                stored.Target,
+                stored.TargetRevisionAtCapture!,
+                stored.HeadRevisionAtCapture!,
+                stored.MergeBaseRevision!,
+                entries.Select(entry => new SnapshotManifestEntry(
+                    entry.Path,
+                    entry.OriginalPath,
+                    entry.Category,
+                    entry.MergeBaseEntryMode,
+                    entry.HeadEntryMode,
+                    entry.MergeBaseObjectId,
+                    entry.HeadObjectId)).ToArray());
+            logger.LogInformation(
+                "Read snapshot manifest for run {RunId} with {EntryCount} entries in {ElapsedMilliseconds:0.000} ms.",
+                runId, manifest.Entries.Count, Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds);
+            return manifest;
+        }
+        catch (Exception exception) when (LocalStateFailure.IsExpectedAccessFailure(exception))
+        {
+            return this.FailAccess<SnapshotManifest?>(exception, nameof(this.GetSnapshotManifestAsync), startedAt, cancellationToken);
+        }
+    }
+
+    /// <inheritdoc />
     public async Task<Result<int>> FinalizeCancelledPendingRunsAsync(long atUnixMilliseconds, CancellationToken cancellationToken)
     {
         var startedAt = Stopwatch.GetTimestamp();

@@ -16,4 +16,10 @@ internal static class AnalysisActionConstants
 
     /// <summary>Defines the action that requests cancellation of one analysis run.</summary>
     internal const string CancelAction = "analysis.cancel";
+
+    /// <summary>Defines the action that lists the files changed by a completed analysis run.</summary>
+    internal const string ListChangedFilesAction = "analysis.listChangedFiles";
+
+    /// <summary>Defines the action that reads one side of one file from a completed analysis run.</summary>
+    internal const string GetFileContentAction = "analysis.getFileContent";
 }

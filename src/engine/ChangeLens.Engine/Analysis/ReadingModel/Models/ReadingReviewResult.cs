@@ -6,4 +6,5 @@ namespace ChangeLens.Engine.Analysis.ReadingModel.Models;
 /// <param name="Status">The review status wire value.</param>
 /// <param name="Recommendation">The recommendation wire value, or <see langword="null" /> unless the review ran.</param>
 /// <param name="WithheldCount">The number of findings validation removed.</param>
-internal sealed record ReadingReviewResult(string Status, string? Recommendation, int WithheldCount);
+/// <param name="FailureReason">The failure reason wire value, or <see langword="null" /> unless the review failed.</param>
+internal sealed record ReadingReviewResult(string Status, string? Recommendation, int WithheldCount, string? FailureReason);

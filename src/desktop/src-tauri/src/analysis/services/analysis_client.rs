@@ -1,13 +1,16 @@
 use crate::analysis::constants::{
-    ANALYSIS_CANCEL_ACTION, ANALYSIS_GET_ACTIVE_ACTION, ANALYSIS_OBSERVATION_RESPONSE_TIMEOUT,
+    ANALYSIS_CANCEL_ACTION, ANALYSIS_GET_ACTIVE_ACTION, ANALYSIS_GET_FILE_CONTENT_ACTION,
+    ANALYSIS_GET_FILE_CONTENT_RESPONSE_TIMEOUT, ANALYSIS_LIST_CHANGED_FILES_ACTION,
+    ANALYSIS_LIST_CHANGED_FILES_RESPONSE_TIMEOUT, ANALYSIS_OBSERVATION_RESPONSE_TIMEOUT,
     ANALYSIS_POLL_RUN_ACTION, ANALYSIS_START_ACTION, ANALYSIS_START_RESPONSE_TIMEOUT,
 };
 use crate::analysis::models::{
-    AnalysisCancelParameters, AnalysisGetActiveParameters, AnalysisPollRunParameters,
-    AnalysisStartParameters,
+    AnalysisCancelParameters, AnalysisGetActiveParameters, AnalysisGetFileContentParameters,
+    AnalysisListChangedFilesParameters, AnalysisPollRunParameters, AnalysisStartParameters,
 };
 use crate::analysis::{
-    AnalysisGetActiveResult, AnalysisRunSummary, AnalysisService, AnalysisStartResult,
+    AnalysisFileContentResult, AnalysisFileSide, AnalysisGetActiveResult,
+    AnalysisListChangedFilesResult, AnalysisRunSummary, AnalysisService, AnalysisStartResult,
 };
 use crate::engine_protocol::{EngineActionError, EngineClient};
 use std::time::Duration;
@@ -42,6 +45,30 @@ impl AnalysisService for EngineClient {
             ANALYSIS_POLL_RUN_ACTION,
             Some(AnalysisPollRunParameters { run_id }),
             ANALYSIS_OBSERVATION_RESPONSE_TIMEOUT,
+        )
+    }
+
+    fn list_changed_files(
+        &self,
+        run_id: &str,
+    ) -> Result<AnalysisListChangedFilesResult, EngineActionError> {
+        self.execute_action(
+            ANALYSIS_LIST_CHANGED_FILES_ACTION,
+            Some(AnalysisListChangedFilesParameters { run_id }),
+            ANALYSIS_LIST_CHANGED_FILES_RESPONSE_TIMEOUT,
+        )
+    }
+
+    fn get_file_content(
+        &self,
+        run_id: &str,
+        path: &str,
+        side: AnalysisFileSide,
+    ) -> Result<AnalysisFileContentResult, EngineActionError> {
+        self.execute_action(
+            ANALYSIS_GET_FILE_CONTENT_ACTION,
+            Some(AnalysisGetFileContentParameters { run_id, path, side }),
+            ANALYSIS_GET_FILE_CONTENT_RESPONSE_TIMEOUT,
         )
     }
 
@@ -111,6 +138,14 @@ mod tests {
         let poll_run = crate::analysis::models::AnalysisPollRunParameters {
             run_id: "0198a1b2-3c4d-4e5f-8a9b-0123456789ab",
         };
+        let list_files = crate::analysis::models::AnalysisListChangedFilesParameters {
+            run_id: "0198a1b2-3c4d-4e5f-8a9b-0123456789ab",
+        };
+        let file_content = crate::analysis::models::AnalysisGetFileContentParameters {
+            run_id: "0198a1b2-3c4d-4e5f-8a9b-0123456789ab",
+            path: "src/Renamed.cs",
+            side: crate::analysis::AnalysisFileSide::Before,
+        };
         let cancel = crate::analysis::models::AnalysisCancelParameters {
             run_id: "0198a1b2-3c4d-4e5f-8a9b-0123456789ab",
         };
@@ -128,6 +163,14 @@ mod tests {
             r#"{"runId":"0198a1b2-3c4d-4e5f-8a9b-0123456789ab"}"#
         );
         assert_eq!(
+            serde_json::to_string(&list_files).unwrap(),
+            r#"{"runId":"0198a1b2-3c4d-4e5f-8a9b-0123456789ab"}"#
+        );
+        assert_eq!(
+            serde_json::to_string(&file_content).unwrap(),
+            r#"{"runId":"0198a1b2-3c4d-4e5f-8a9b-0123456789ab","path":"src/Renamed.cs","side":"before"}"#
+        );
+        assert_eq!(
             serde_json::to_string(&cancel).unwrap(),
             r#"{"runId":"0198a1b2-3c4d-4e5f-8a9b-0123456789ab"}"#
         );
@@ -136,13 +179,14 @@ mod tests {
 
 #[cfg(test)]
 mod request_fixture_tests {
+    use crate::analysis::AnalysisFileSide;
     use crate::analysis::constants::{
-        ANALYSIS_CANCEL_ACTION, ANALYSIS_GET_ACTIVE_ACTION, ANALYSIS_POLL_RUN_ACTION,
-        ANALYSIS_START_ACTION,
+        ANALYSIS_CANCEL_ACTION, ANALYSIS_GET_ACTIVE_ACTION, ANALYSIS_GET_FILE_CONTENT_ACTION,
+        ANALYSIS_LIST_CHANGED_FILES_ACTION, ANALYSIS_POLL_RUN_ACTION, ANALYSIS_START_ACTION,
     };
     use crate::analysis::models::{
-        AnalysisCancelParameters, AnalysisGetActiveParameters, AnalysisPollRunParameters,
-        AnalysisStartParameters,
+        AnalysisCancelParameters, AnalysisGetActiveParameters, AnalysisGetFileContentParameters,
+        AnalysisListChangedFilesParameters, AnalysisPollRunParameters, AnalysisStartParameters,
     };
     use crate::engine_protocol::assert_matches_request_fixture;
 
@@ -187,6 +231,36 @@ mod request_fixture_tests {
             ANALYSIS_POLL_RUN_ACTION,
             Some(AnalysisPollRunParameters {
                 run_id: "0198a1b2-3c4d-4e5f-8a9b-0123456789ab",
+            }),
+        );
+    }
+
+    #[test]
+    fn list_changed_files_request_matches_shared_fixture() {
+        assert_matches_request_fixture(
+            include_str!(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../../contracts/engine-protocol/v1/fixtures/analysis-list-changed-files.request.json"
+            )),
+            ANALYSIS_LIST_CHANGED_FILES_ACTION,
+            Some(AnalysisListChangedFilesParameters {
+                run_id: "0198a1b2-3c4d-4e5f-8a9b-0123456789ab",
+            }),
+        );
+    }
+
+    #[test]
+    fn get_file_content_request_matches_shared_fixture() {
+        assert_matches_request_fixture(
+            include_str!(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../../contracts/engine-protocol/v1/fixtures/analysis-get-file-content.request.json"
+            )),
+            ANALYSIS_GET_FILE_CONTENT_ACTION,
+            Some(AnalysisGetFileContentParameters {
+                run_id: "0198a1b2-3c4d-4e5f-8a9b-0123456789ab",
+                path: "src/Renamed.cs",
+                side: AnalysisFileSide::After,
             }),
         );
     }

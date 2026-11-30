@@ -1,0 +1,1 @@
+{"protocolVersion":1,"type":"result","requestId":"analysis-file-1","result":{"path":"src/Renamed.cs","previousPath":"src/Original.cs","status":"renamed","side":"before","state":"available","text":"namespace Demo;\n\npublic sealed class Renamed\n{\n    public int Value => 1;\n}","redactedLineCount":0,"changedLines":null,"exceededAnalysisBlobLimit":false}}

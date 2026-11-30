@@ -1,0 +1,1 @@
+{"protocolVersion":1,"requestId":"analysis-file-1","action":"analysis.getFileContent","parameters":{"runId":"0198a1b2-3c4d-4e5f-8a9b-0123456789ab","path":"src/Renamed.cs","side":"after"}}

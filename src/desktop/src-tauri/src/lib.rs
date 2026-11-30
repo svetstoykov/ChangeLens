@@ -14,7 +14,8 @@ pub mod preferences;
 pub mod repositories;
 
 use analysis::{
-    AnalysisState, analysis_cancel, analysis_get_active, analysis_poll_run, analysis_start,
+    AnalysisState, analysis_cancel, analysis_get_active, analysis_get_file_content,
+    analysis_list_changed_files, analysis_poll_run, analysis_start,
 };
 use comparisons::{
     ComparisonState, comparison_check_freshness, comparison_check_remote_baseline,
@@ -67,6 +68,8 @@ pub fn configure_desktop<R: tauri::Runtime>(
             analysis_start,
             analysis_get_active,
             analysis_poll_run,
+            analysis_list_changed_files,
+            analysis_get_file_content,
             analysis_cancel,
         ])
 }

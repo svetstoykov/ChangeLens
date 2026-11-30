@@ -8,6 +8,7 @@ using ChangeLens.Core.Analysis.Review.Interfaces;
 using ChangeLens.Core.Analysis.Review.Models;
 using ChangeLens.Core.AnalysisRuns.Constants;
 using ChangeLens.Core.AnalysisRuns.Models;
+using ChangeLens.Core.ModelCompletion.Constants;
 using ChangeLens.Core.Results.Models;
 using ChangeLens.Engine.Analysis.Pipeline.Interfaces;
 using ChangeLens.Engine.Analysis.Pipeline.Models;
@@ -118,18 +119,26 @@ internal sealed class AnalysisCurationCoordinator(
             logger.LogWarning(
                 "Analysis run {RunId} continues without a review after reviewer errors {ErrorCodes}.",
                 runId, reviewResult.Errors.Select(error => error.Code));
-            return ReviewContribution.Failed;
+            return ReviewContribution.Failed(ToFailureReason(reviewResult.Errors));
         }
 
         var reviewer = reviewResult.Data!;
         if (reviewer.Diagnostics.ParseFailureReason is not null)
         {
             logger.LogWarning("Analysis run {RunId} continues without a review because the reviewer reply was unreadable.", runId);
-            return ReviewContribution.Failed;
+            return ReviewContribution.Failed(reviewer.Diagnostics.FailureReason ?? ReviewFailureReason.ParseFailure);
         }
 
         var findingValidation = findingValidationService.Validate(reviewer.Draft, binder, userCancellationToken);
         return new ReviewContribution(PublicationReview.Ran(findingValidation), findingValidation.Removals);
+    }
+
+    private static ReviewFailureReason ToFailureReason(IReadOnlyList<OperationError> errors)
+    {
+        var codes = errors.Select(error => error.Code).ToArray();
+        return codes.Contains(ModelCompletionErrorCode.Timeout) ? ReviewFailureReason.Timeout
+            : codes.Contains(ModelCompletionErrorCode.EmptyReply) ? ReviewFailureReason.EmptyReply
+            : ReviewFailureReason.ProviderError;
     }
 
     private static bool AbandonReview(Task<Result<ReviewerOutcome>>? reviewerTask, CancellationTokenSource reviewCancellation)

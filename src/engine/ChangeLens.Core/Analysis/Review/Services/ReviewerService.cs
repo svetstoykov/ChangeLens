@@ -59,7 +59,9 @@ public sealed class ReviewerService : IReviewerService
         var completion = call.Completion;
         var diagnostics = new ReviewerDiagnostics(
             completion.Model, completion.LatencyMilliseconds, call.InputCharacters, call.OutputCharacters, completion.InputTokens,
-            completion.OutputTokens, completion.CachedInputTokens, completion.ReasoningTokens, call.ParseFailureReason);
+            completion.OutputTokens, completion.CachedInputTokens, completion.ReasoningTokens, call.ParseFailureReason,
+            call.ParseFailureReason is null ? null
+                : completion.StoppedAtOutputLimit ? ReviewFailureReason.OutputLimit : ReviewFailureReason.ParseFailure);
         return Result.Success(new ReviewerOutcome(call.Draft, diagnostics));
     }
 }

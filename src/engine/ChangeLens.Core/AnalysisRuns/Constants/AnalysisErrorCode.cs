@@ -10,4 +10,10 @@ public static class AnalysisErrorCode
 
     /// <summary>Identifies a run identifier with no matching durable run.</summary>
     public const string UnknownRun = "analysis.unknownRun";
+
+    /// <summary>Identifies a run whose file content or changed-file list was requested before the run completed.</summary>
+    public const string RunNotCompleted = "analysis.runNotCompleted";
+
+    /// <summary>Identifies a file path that is neither changed by the run nor cited by its reading model.</summary>
+    public const string FileNotInRun = "analysis.fileNotInRun";
 }

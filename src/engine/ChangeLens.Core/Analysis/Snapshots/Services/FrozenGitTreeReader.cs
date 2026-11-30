@@ -373,7 +373,7 @@ internal sealed class FrozenGitTreeReader : IFrozenGitTreeReader
     private void ConsumeOversizedBlob(FrozenGitTreeFile file, Action<FrozenGitTreeFile, FrozenGitBlob> consume)
     {
         this.LogBoundExceeded("read-blob-batch");
-        consume(file, new FrozenGitBlob(file.ObjectId, [], FrozenGitBlobSkipReason.TooLarge));
+        consume(file, new FrozenGitBlob(file.ObjectId, [], FrozenGitBlobSkipReason.TooLarge, file.SizeInBytes));
     }
 
     private async Task<Result<IReadOnlyList<FrozenGitBlob>>> ReadBlobBatchAsync(
@@ -448,16 +448,16 @@ internal sealed class FrozenGitTreeReader : IFrozenGitTreeReader
     {
         if (IsBinary(bytes))
         {
-            return new FrozenGitBlob(objectId, [], FrozenGitBlobSkipReason.Binary);
+            return new FrozenGitBlob(objectId, [], FrozenGitBlobSkipReason.Binary, bytes.Length);
         }
 
         if (!TryDecode(bytes, out var text))
         {
             this.LogSkipped("cat-file-batch", FrozenGitBlobSkipReason.Binary);
-            return new FrozenGitBlob(objectId, [], FrozenGitBlobSkipReason.Binary);
+            return new FrozenGitBlob(objectId, [], FrozenGitBlobSkipReason.Binary, bytes.Length);
         }
 
-        return new FrozenGitBlob(objectId, SplitLines(text), FrozenGitBlobSkipReason.None);
+        return new FrozenGitBlob(objectId, SplitLines(text), FrozenGitBlobSkipReason.None, bytes.Length);
     }
 
     private async Task<Result<FrozenGitBlob>> ReadBlobCoreAsync(string objectId, CancellationToken cancellationToken)
@@ -478,7 +478,7 @@ internal sealed class FrozenGitTreeReader : IFrozenGitTreeReader
         if (size > this._options.MaximumBlobBytes)
         {
             this.LogBoundExceeded("cat-file-size");
-            return Result.Success(new FrozenGitBlob(objectId, [], FrozenGitBlobSkipReason.TooLarge));
+            return Result.Success(new FrozenGitBlob(objectId, [], FrozenGitBlobSkipReason.TooLarge, size));
         }
 
         var blobOutputBytes = this._options.MaximumBlobBytes == int.MaxValue
@@ -489,7 +489,7 @@ internal sealed class FrozenGitTreeReader : IFrozenGitTreeReader
         {
             if (outputResult.Errors.Contains(ReadOutputLimitError))
             {
-                return Result.Success(new FrozenGitBlob(objectId, [], FrozenGitBlobSkipReason.TooLarge));
+                return Result.Success(new FrozenGitBlob(objectId, [], FrozenGitBlobSkipReason.TooLarge, size));
             }
 
             return Result.ErrorFromResult<FrozenGitBlob>(outputResult);
@@ -510,16 +510,16 @@ internal sealed class FrozenGitTreeReader : IFrozenGitTreeReader
 
             return Result.Success(new FrozenGitBlob(objectId, [], bytes.Length > this._options.MaximumBlobBytes
                 ? FrozenGitBlobSkipReason.TooLarge
-                : FrozenGitBlobSkipReason.Binary));
+                : FrozenGitBlobSkipReason.Binary, bytes.Length));
         }
 
         if (!TryDecode(bytes, out var text))
         {
             this.LogSkipped("cat-file", FrozenGitBlobSkipReason.Binary);
-            return Result.Success(new FrozenGitBlob(objectId, [], FrozenGitBlobSkipReason.Binary));
+            return Result.Success(new FrozenGitBlob(objectId, [], FrozenGitBlobSkipReason.Binary, bytes.Length));
         }
 
-        return Result.Success(new FrozenGitBlob(objectId, SplitLines(text), FrozenGitBlobSkipReason.None));
+        return Result.Success(new FrozenGitBlob(objectId, SplitLines(text), FrozenGitBlobSkipReason.None, bytes.Length));
     }
 
     private bool IsAllowedTreeObject(string objectId) =>

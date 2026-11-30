@@ -97,6 +97,10 @@ internal sealed class CaptureCommitObservingAnalysisRunStore(IAnalysisRunStore i
         inner.GetReadingProjectionAsync(runId, cancellationToken);
 
     /// <inheritdoc />
+    public Task<Result<SnapshotManifest?>> GetSnapshotManifestAsync(Guid runId, CancellationToken cancellationToken) =>
+        inner.GetSnapshotManifestAsync(runId, cancellationToken);
+
+    /// <inheritdoc />
     public Task<Result<int>> FinalizeCancelledPendingRunsAsync(long atUnixMilliseconds, CancellationToken cancellationToken) =>
         inner.FinalizeCancelledPendingRunsAsync(atUnixMilliseconds, cancellationToken);
 

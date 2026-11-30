@@ -17,4 +17,13 @@ public static class AnalysisRunLimits
     ///     carries its reading model.
     /// </summary>
     public const int MaximumPollResponseBytes = 2 * 1024 * 1024;
+
+    /// <summary>The maximum raw size, in bytes, of one file side the file-access actions decode.</summary>
+    public const int FileAccessMaximumTextBytes = 512 * 1024;
+
+    /// <summary>
+    ///     The maximum complete UTF-8 file-content response size, which stays below
+    ///     <see cref="MaximumPollResponseBytes" /> so JSON escaping can never exceed the desktop shell limit.
+    /// </summary>
+    public const int FileAccessMaximumSerializedReplyBytes = 1536 * 1024;
 }

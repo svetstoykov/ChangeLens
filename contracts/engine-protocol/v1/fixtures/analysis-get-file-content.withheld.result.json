@@ -1,0 +1,1 @@
+{"protocolVersion":1,"type":"result","requestId":"analysis-file-1","result":{"path":".env","previousPath":null,"status":"added","side":"after","state":"withheld","text":null,"redactedLineCount":0,"changedLines":null,"exceededAnalysisBlobLimit":false}}

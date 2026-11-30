@@ -1,0 +1,1 @@
+{"protocolVersion":1,"type":"result","requestId":"analysis-file-1","result":{"path":"src/Added.cs","previousPath":null,"status":"added","side":"before","state":"absent","text":null,"redactedLineCount":0,"changedLines":null,"exceededAnalysisBlobLimit":false}}

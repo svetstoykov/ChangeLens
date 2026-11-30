@@ -38,7 +38,7 @@
     "runSummary": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["runId", "state", "repository", "comparison", "requestedAt", "captureStartedAt", "capturedAt", "snapshotId", "cancellationRequested", "facts", "terminal", "interruptedAt", "interruptionReason", "readingModel", "validationRemovals"],
+      "required": ["runId", "state", "repository", "comparison", "requestedAt", "captureStartedAt", "capturedAt", "snapshotId", "cancellationRequested", "changeContextProvided", "facts", "terminal", "interruptedAt", "interruptionReason", "readingModel", "validationRemovals"],
       "properties": {
         "runId": { "$ref": "#/$defs/runId" },
         "state": { "enum": ["pendingCapture", "capturing", "discovering", "collecting", "persisting", "completed", "completedWithLimitations", "cancelled", "failed", "interrupted"] },
@@ -68,6 +68,7 @@
         "capturedAt": { "anyOf": [{ "$ref": "#/$defs/timestamp" }, { "type": "null" }] },
         "snapshotId": { "anyOf": [{ "$ref": "#/$defs/guid" }, { "type": "null" }] },
         "cancellationRequested": { "type": "boolean" },
+        "changeContextProvided": { "type": "boolean" },
         "facts": {
           "type": "array",
           "maxItems": 32,
@@ -129,21 +130,34 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["status", "recommendation", "withheldCount"],
+          "required": ["status", "recommendation", "withheldCount", "failureReason"],
           "properties": {
             "status": { "const": "ran" },
             "recommendation": { "enum": ["defectsToFix", "issuesWorthAddressing", "noDefectsFound", "noDefectsConfirmed"] },
-            "withheldCount": { "$ref": "#/$defs/count" }
+            "withheldCount": { "$ref": "#/$defs/count" },
+            "failureReason": { "type": "null" }
           }
         },
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["status", "recommendation", "withheldCount"],
+          "required": ["status", "recommendation", "withheldCount", "failureReason"],
           "properties": {
-            "status": { "enum": ["notRun", "failed", "tooLarge"] },
+            "status": { "const": "failed" },
             "recommendation": { "type": "null" },
-            "withheldCount": { "const": 0 }
+            "withheldCount": { "const": 0 },
+            "failureReason": { "enum": ["outputLimit", "emptyReply", "parseFailure", "timeout", "providerError", null] }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "recommendation", "withheldCount", "failureReason"],
+          "properties": {
+            "status": { "enum": ["notRun", "tooLarge"] },
+            "recommendation": { "type": "null" },
+            "withheldCount": { "const": 0 },
+            "failureReason": { "type": "null" }
           }
         }
       ]

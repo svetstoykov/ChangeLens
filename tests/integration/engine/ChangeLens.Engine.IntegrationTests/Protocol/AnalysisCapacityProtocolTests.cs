@@ -148,6 +148,7 @@ public sealed class AnalysisCapacityProtocolTests
             null,
             null,
             false,
+            false,
             [.. Enumerable.Range(0, 32).Select(index => new AnalysisFactResult(new string('k', 64), index, new string('d', 512)))],
             null,
             null,

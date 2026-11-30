@@ -12,6 +12,7 @@ namespace ChangeLens.Core.Analysis.Review.Models;
 /// <param name="CachedInputTokens">The provider-reported cached-input-token count, or <see langword="null" />.</param>
 /// <param name="ReasoningTokens">The provider-reported reasoning-token count, or <see langword="null" />.</param>
 /// <param name="ParseFailureReason">The parse or output-cap failure reason, or <see langword="null" />.</param>
+/// <param name="FailureReason">The typed failure cause, or <see langword="null" /> when the reply was readable.</param>
 public sealed record ReviewerDiagnostics(
     string Model,
     double LatencyMilliseconds,
@@ -21,4 +22,5 @@ public sealed record ReviewerDiagnostics(
     int? OutputTokens,
     int? CachedInputTokens,
     int? ReasoningTokens,
-    string? ParseFailureReason);
+    string? ParseFailureReason,
+    ReviewFailureReason? FailureReason);

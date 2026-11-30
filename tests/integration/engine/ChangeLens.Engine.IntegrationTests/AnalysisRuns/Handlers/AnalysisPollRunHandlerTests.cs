@@ -263,21 +263,23 @@ public sealed class AnalysisPollRunHandlerTests
     /// <param name="status">The expected review status wire value.</param>
     /// <param name="recommendation">The expected recommendation wire value, or <see langword="null" />.</param>
     /// <param name="withheldCount">The expected withheld count.</param>
+    /// <param name="failureReason">The expected failure reason wire value, or <see langword="null" />.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
     [Theory]
-    [InlineData("analysis-poll-run.completed-with-findings.result.json", 2, "ran", "issuesWorthAddressing", 2)]
-    [InlineData("analysis-poll-run.review-clean.result.json", 0, "ran", "noDefectsFound", 0)]
-    [InlineData("analysis-poll-run.review-no-defects-confirmed.result.json", 0, "ran", "noDefectsConfirmed", 2)]
-    [InlineData("analysis-poll-run.review-failed.result.json", 0, "failed", null, 0)]
-    [InlineData("analysis-poll-run.review-too-large.result.json", 0, "tooLarge", null, 0)]
+    [InlineData("analysis-poll-run.completed-with-findings.result.json", 2, "ran", "issuesWorthAddressing", 2, null)]
+    [InlineData("analysis-poll-run.review-clean.result.json", 0, "ran", "noDefectsFound", 0, null)]
+    [InlineData("analysis-poll-run.review-no-defects-confirmed.result.json", 0, "ran", "noDefectsConfirmed", 2, null)]
+    [InlineData("analysis-poll-run.review-failed.result.json", 0, "failed", null, 0, "outputLimit")]
+    [InlineData("analysis-poll-run.review-failed-legacy.result.json", 0, "failed", null, 0, null)]
+    [InlineData("analysis-poll-run.review-too-large.result.json", 0, "tooLarge", null, 0, null)]
     public async Task ReviewFixturesReadBackWithTheirFindingsAndReview(
-        string fixtureName, int findingCount, string status, string? recommendation, int withheldCount)
+        string fixtureName, int findingCount, string status, string? recommendation, int withheldCount, string? failureReason)
     {
         var response = await PollWithRealSerializerAsync(CreateDetail(), CreateFixtureProjection(fixtureName));
 
         var model = Assert.IsType<ProtocolResultResponse<AnalysisRunSummaryResult>>(response).Result.ReadingModel!;
         Assert.Equal(findingCount, model.Findings.Count);
-        Assert.Equal(new ReadingReviewResult(status, recommendation, withheldCount), model.Review);
+        Assert.Equal(new ReadingReviewResult(status, recommendation, withheldCount, failureReason), model.Review);
     }
 
     /// <summary>
@@ -291,8 +293,43 @@ public sealed class AnalysisPollRunHandlerTests
 
         var model = Assert.IsType<ProtocolResultResponse<AnalysisRunSummaryResult>>(response).Result.ReadingModel!;
         Assert.Empty(model.Findings);
-        Assert.Equal(new ReadingReviewResult(ReadingModelProtocolConstants.ReviewStatusNotRun, null, 0), model.Review);
+        Assert.Equal(new ReadingReviewResult(ReadingModelProtocolConstants.ReviewStatusNotRun, null, 0, null), model.Review);
         Assert.Single(model.Citations);
+    }
+
+    /// <summary>
+    ///     Asynchronously verifies a stored failed review written before failure reasons existed reads back with a null reason.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task StoredFailedReviewWithoutFailureReasonReadsBackWithNullReason()
+    {
+        var projection = CreateFixtureProjection("analysis-poll-run.review-failed.result.json");
+        var model = JsonNode.Parse(projection.ReadingModelJson)!.AsObject();
+        Assert.True(model["review"]!.AsObject().Remove("failureReason"));
+
+        var response = await PollWithRealSerializerAsync(CreateDetail(), projection with { ReadingModelJson = model.ToJsonString() });
+
+        var review = Assert.IsType<ProtocolResultResponse<AnalysisRunSummaryResult>>(response).Result.ReadingModel!.Review;
+        Assert.Equal(new ReadingReviewResult(ReadingModelProtocolConstants.ReviewStatusFailed, null, 0, null), review);
+    }
+
+    /// <summary>
+    ///     Asynchronously verifies the run summary reports whether the run was started with non-blank change context.
+    /// </summary>
+    /// <param name="changeContext">The stored change context.</param>
+    /// <param name="expected">The expected flag.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Theory]
+    [InlineData("Fixes the retry bug.", true)]
+    [InlineData("", false)]
+    [InlineData("  \n ", false)]
+    [InlineData(null, false)]
+    public async Task RunSummaryReportsWhetherChangeContextWasProvided(string? changeContext, bool expected)
+    {
+        var response = await PollWithRealSerializerAsync(CreateDetail() with { ChangeContext = changeContext }, CreateFixtureProjection());
+
+        Assert.Equal(expected, Assert.IsType<ProtocolResultResponse<AnalysisRunSummaryResult>>(response).Result.ChangeContextProvided);
     }
 
     /// <summary>

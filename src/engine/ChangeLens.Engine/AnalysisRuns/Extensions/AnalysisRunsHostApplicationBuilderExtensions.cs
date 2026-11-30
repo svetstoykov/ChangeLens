@@ -25,6 +25,7 @@ internal static class AnalysisRunsHostApplicationBuilderExtensions
         builder.Services.AddAnalysisRunInfrastructure();
         builder.Services.AddScoped<IAnalysisRunCoordinator, AnalysisRunCoordinator>();
         builder.Services.AddScoped<IRepositoryBusyGuard, RepositoryBusyGuard>();
+        builder.Services.AddScoped<IRunFileAccessService, RunFileAccessService>();
         builder.Services.AddHostedService<AnalysisProcessorHost>();
     }
 }

@@ -1,4 +1,7 @@
-use crate::analysis::{AnalysisGetActiveResult, AnalysisRunSummary, AnalysisStartResult};
+use crate::analysis::{
+    AnalysisFileContentResult, AnalysisFileSide, AnalysisGetActiveResult,
+    AnalysisListChangedFilesResult, AnalysisRunSummary, AnalysisStartResult,
+};
 use crate::engine_protocol::{
     EngineActionError, await_action_task, report_rust_originated_failure,
 };
@@ -48,6 +51,37 @@ pub(crate) async fn analysis_poll_run(
 ) -> Result<AnalysisRunSummary, EngineActionError> {
     let analysis_service = state.service();
     let result = await_action_task(move || analysis_service.poll_run(&run_id)).await;
+
+    report_rust_originated_failure(&result);
+
+    result
+}
+
+/// Lists the changed files of a completed analysis run.
+#[tauri::command(rename_all = "camelCase")]
+pub(crate) async fn analysis_list_changed_files(
+    state: State<'_, AnalysisState>,
+    run_id: String,
+) -> Result<AnalysisListChangedFilesResult, EngineActionError> {
+    let analysis_service = state.service();
+    let result = await_action_task(move || analysis_service.list_changed_files(&run_id)).await;
+
+    report_rust_originated_failure(&result);
+
+    result
+}
+
+/// Reads one side of one file of a completed analysis run.
+#[tauri::command(rename_all = "camelCase")]
+pub(crate) async fn analysis_get_file_content(
+    state: State<'_, AnalysisState>,
+    run_id: String,
+    path: String,
+    side: AnalysisFileSide,
+) -> Result<AnalysisFileContentResult, EngineActionError> {
+    let analysis_service = state.service();
+    let result =
+        await_action_task(move || analysis_service.get_file_content(&run_id, &path, side)).await;
 
     report_rust_originated_failure(&result);
 

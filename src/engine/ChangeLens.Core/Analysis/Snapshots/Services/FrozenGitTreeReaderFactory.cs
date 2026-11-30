@@ -30,10 +30,25 @@ public sealed class FrozenGitTreeReaderFactory(
     /// <inheritdoc />
     public Result<IFrozenGitTreeReader> Open(
         string canonicalPath,
-        SnapshotManifest snapshot)
+        SnapshotManifest snapshot) =>
+        this.Open(canonicalPath, snapshot, this._options.MaximumBlobBytes);
+
+    /// <inheritdoc />
+    public Result<IFrozenGitTreeReader> Open(
+        string canonicalPath,
+        SnapshotManifest snapshot,
+        int maximumBlobBytes)
     {
         ArgumentNullException.ThrowIfNull(canonicalPath);
         ArgumentNullException.ThrowIfNull(snapshot);
+        var readerOptions = new FrozenGitTreeReaderOptions
+        {
+            MaximumBlobBytes = maximumBlobBytes,
+            MaximumTreeFiles = this._options.MaximumTreeFiles,
+            MaximumHistoryCommits = this._options.MaximumHistoryCommits,
+            MaximumHistoryPathsPerCommit = this._options.MaximumHistoryPathsPerCommit,
+            CommandTimeout = this._options.CommandTimeout,
+        };
 
         var expectedLength = snapshot.HeadRevision?.Length ?? 0;
         if (string.IsNullOrWhiteSpace(canonicalPath)
@@ -43,7 +58,7 @@ public sealed class FrozenGitTreeReaderFactory(
             || !IsRevision(snapshot.MergeBaseRevision, expectedLength)
             || snapshot.Entries.Any(entry => !IsObjectIdentity(entry.MergeBaseObjectId, expectedLength)
                 || !IsObjectIdentity(entry.HeadObjectId, expectedLength))
-            || !ArePositive(this._options))
+            || !ArePositive(readerOptions))
         {
             return OperationError.Validation(
                 "The captured snapshot cannot be opened for frozen Git reads.",
@@ -55,7 +70,7 @@ public sealed class FrozenGitTreeReaderFactory(
                 this._commandRunner,
                 canonicalPath,
                 snapshot,
-                this._options,
+                readerOptions,
                 this._loggerFactory.CreateLogger<FrozenGitTreeReader>()));
     }
 

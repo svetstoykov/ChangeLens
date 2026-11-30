@@ -59,6 +59,7 @@ internal static class AnalysisRunSummaryMapper
             detail.CapturedAtUnixMilliseconds,
             detail.SnapshotId?.ToString(),
             detail.CancellationRequested,
+            !string.IsNullOrWhiteSpace(detail.ChangeContext),
             BuildFacts(detail),
             terminalResult.Data,
             detail.InterruptedAtUnixMilliseconds,

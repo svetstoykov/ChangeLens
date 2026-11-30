@@ -30,7 +30,7 @@ internal static class FindingPublisher
     {
         if (review.Status != ReadingReviewStatus.Ran)
         {
-            return ([], [], new ReadingReview(review.Status, null, 0));
+            return ([], [], new ReadingReview(review.Status, null, 0, review.FailureReason));
         }
 
         var areaNodeIds = areas.Select(area => AreaNodeIds(area, areaCitations)).ToArray();

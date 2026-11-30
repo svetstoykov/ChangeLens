@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://changelens.dev/contracts/engine-protocol/v1/analysis-list-changed-files.schema.json",
+  "title": "ChangeLens analysis-list-changed-files exchange",
+  "oneOf": [
+    { "$ref": "#/$defs/request" },
+    { "$ref": "#/$defs/listResult" },
+    { "$ref": "https://changelens.dev/contracts/engine-protocol/v1/error-response.schema.json" }
+  ],
+  "$defs": {
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["protocolVersion", "requestId", "action", "parameters"],
+      "properties": {
+        "protocolVersion": { "const": 1 },
+        "requestId": { "type": "string", "minLength": 1, "pattern": "\\S" },
+        "action": { "const": "analysis.listChangedFiles" },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["runId"],
+          "properties": { "runId": { "$ref": "#/$defs/runId" } }
+        }
+      }
+    },
+    "listResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["protocolVersion", "type", "requestId", "result"],
+      "properties": {
+        "protocolVersion": { "const": 1 },
+        "type": { "const": "result" },
+        "requestId": { "type": "string", "minLength": 1, "pattern": "\\S" },
+        "result": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["files"],
+          "properties": {
+            "files": { "type": "array", "items": { "$ref": "#/$defs/changedFile" } }
+          }
+        }
+      }
+    },
+    "changedFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "previousPath", "status", "withheld"],
+      "properties": {
+        "path": { "$ref": "#/$defs/repositoryPath" },
+        "previousPath": { "anyOf": [{ "$ref": "#/$defs/repositoryPath" }, { "type": "null" }] },
+        "status": { "enum": ["added", "modified", "deleted", "renamed", "typeChanged"] },
+        "withheld": { "type": "boolean" }
+      }
+    },
+    "repositoryPath": { "type": "string", "minLength": 1, "maxLength": 4096 },
+    "runId": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$" }
+  }
+}

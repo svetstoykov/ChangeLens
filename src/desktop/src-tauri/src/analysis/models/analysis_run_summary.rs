@@ -34,6 +34,8 @@ pub struct AnalysisRunSummary {
     pub snapshot_id: Option<String>,
     /// Whether cancellation has been requested for the run.
     pub cancellation_requested: bool,
+    /// Whether the run was started with change context from the user.
+    pub change_context_provided: bool,
     /// The deterministic facts collected for the run.
     #[serde(deserialize_with = "deserialize_bounded_facts")]
     pub facts: Vec<AnalysisFact>,

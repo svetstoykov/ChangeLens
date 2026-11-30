@@ -145,7 +145,7 @@ public sealed class OpenAiCompatibleModelCompletionClient : IModelCompletionClie
             }
 
             var completion = responseBody is null ? null : TryParseCompletion(responseBody, model, this._logger);
-            if (completion is null || string.IsNullOrWhiteSpace(completion.Text))
+            if (completion is null)
             {
                 return this.FinishFailure(
                     OperationError.ExternalDependencyFailure(
@@ -157,15 +157,28 @@ public sealed class OpenAiCompatibleModelCompletionClient : IModelCompletionClie
                     completion);
             }
 
+            var stoppedAtOutputLimit = completion.FinishReason == CompletionEnvelopeConstants.OutputLimitFinishReason;
+            if (string.IsNullOrWhiteSpace(completion.Text) && !stoppedAtOutputLimit)
+            {
+                return this.FinishFailure(
+                    OperationError.ExternalDependencyFailure(
+                        "The model completion provider returned an empty reply.",
+                        ModelCompletionErrorCode.EmptyReply),
+                    startedAt,
+                    (int)response.StatusCode,
+                    "emptyReply",
+                    completion);
+            }
+
             var result = Result.Success(new ModelCompletionModel(
                 completion.Model,
-                completion.Text,
+                completion.Text ?? string.Empty,
                 Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds,
                 completion.InputTokens,
                 completion.OutputTokens,
                 completion.CachedInputTokens,
                 completion.ReasoningTokens,
-                completion.FinishReason == CompletionEnvelopeConstants.OutputLimitFinishReason));
+                stoppedAtOutputLimit));
             this.LogOutcome(startedAt, "success", null, (int)response.StatusCode, completion);
             return result;
         }

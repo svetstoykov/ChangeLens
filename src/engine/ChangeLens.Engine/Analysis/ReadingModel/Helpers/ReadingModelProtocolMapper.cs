@@ -1,5 +1,6 @@
 using ChangeLens.Core.Analysis.ChangeAnatomy.Models;
 using ChangeLens.Core.Analysis.Publication.Models;
+using ChangeLens.Core.Analysis.Review.Models;
 using ChangeLens.Core.Analysis.Shared.Models;
 using ChangeLens.Core.Results.Models;
 using ChangeLens.Engine.Analysis.ReadingModel.Constants;
@@ -43,7 +44,8 @@ internal static class ReadingModelProtocolMapper
                 new ReadingAssuranceResult(ToAssuranceKind(assurance.Kind)!, assurance.Detail, assurance.ClaimId))],
             [.. model.Findings.Select(ToFinding)],
             new ReadingReviewResult(
-                ToReviewStatus(model.Review.Status)!, ToRecommendation(model.Review.Recommendation), model.Review.WithheldCount));
+                ToReviewStatus(model.Review.Status)!, ToRecommendation(model.Review.Recommendation), model.Review.WithheldCount,
+                ToFailureReason(model.Review.FailureReason)));
     }
 
     /// <summary>Maps validation removals to their protocol representation, preserving order.</summary>
@@ -125,13 +127,17 @@ internal static class ReadingModelProtocolMapper
             && model.Assurances.All(assurance => ToAssuranceKind(assurance.Kind) is not null)
             && model.Findings.All(finding => ToSeverity(finding.Severity) is not null)
             && ToReviewStatus(model.Review.Status) is not null
-            && IsRecommendationConsistent(model.Review);
+            && IsRecommendationConsistent(model.Review)
+            && IsFailureReasonConsistent(model.Review);
     }
 
     private static bool IsRecommendationConsistent(ReadingReview review) =>
         review.Status == ReadingReviewStatus.Ran
             ? review.Recommendation is not null && ToRecommendation(review.Recommendation) is not null
             : review.Recommendation is null;
+
+    private static bool IsFailureReasonConsistent(ReadingReview review) =>
+        review.Status == ReadingReviewStatus.Failed || review.FailureReason is null;
 
     private static string? ToSeverity(ReadingFindingSeverity severity) => severity switch
     {
@@ -147,6 +153,16 @@ internal static class ReadingModelProtocolMapper
         ReadingReviewStatus.NotRun => ReadingModelProtocolConstants.ReviewStatusNotRun,
         ReadingReviewStatus.Failed => ReadingModelProtocolConstants.ReviewStatusFailed,
         ReadingReviewStatus.TooLarge => ReadingModelProtocolConstants.ReviewStatusTooLarge,
+        _ => null,
+    };
+
+    private static string? ToFailureReason(ReviewFailureReason? reason) => reason switch
+    {
+        ReviewFailureReason.OutputLimit => ReadingModelProtocolConstants.FailureReasonOutputLimit,
+        ReviewFailureReason.EmptyReply => ReadingModelProtocolConstants.FailureReasonEmptyReply,
+        ReviewFailureReason.ParseFailure => ReadingModelProtocolConstants.FailureReasonParseFailure,
+        ReviewFailureReason.Timeout => ReadingModelProtocolConstants.FailureReasonTimeout,
+        ReviewFailureReason.ProviderError => ReadingModelProtocolConstants.FailureReasonProviderError,
         _ => null,
     };
 

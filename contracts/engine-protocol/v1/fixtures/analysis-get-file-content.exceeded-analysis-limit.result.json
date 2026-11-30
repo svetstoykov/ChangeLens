@@ -1,0 +1,1 @@
+{"protocolVersion":1,"type":"result","requestId":"analysis-file-1","result":{"path":"src/Large.cs","previousPath":null,"status":"added","side":"after","state":"available","text":"// large file text","redactedLineCount":0,"changedLines":[{"startLine":1,"endLine":1}],"exceededAnalysisBlobLimit":true}}

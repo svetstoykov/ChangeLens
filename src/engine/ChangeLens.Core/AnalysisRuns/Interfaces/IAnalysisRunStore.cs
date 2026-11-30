@@ -176,6 +176,17 @@ public interface IAnalysisRunStore
     Task<Result<AnalysisReadingProjection?>> GetReadingProjectionAsync(Guid runId, CancellationToken cancellationToken);
 
     /// <summary>
+    ///     Asynchronously reads the frozen snapshot manifest committed for one run.
+    /// </summary>
+    /// <param name="runId">The run identifier.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> to observe while waiting for the task.</param>
+    /// <returns>
+    ///     A task whose result contains the manifest, with entries ordered by path, when the run has committed its capture;
+    ///     otherwise, <see langword="null" />. Fails with <c>analysis.unknownRun</c> when no run matches.
+    /// </returns>
+    Task<Result<SnapshotManifest?>> GetSnapshotManifestAsync(Guid runId, CancellationToken cancellationToken);
+
+    /// <summary>
     ///     Asynchronously and conditionally commits <see cref="AnalysisRunState.Cancelled" /> for every pending run
     ///     that already carries a durable cancellation request, without taking or running them.
     /// </summary>

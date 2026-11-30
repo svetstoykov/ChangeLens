@@ -5,5 +5,6 @@ export interface FakeRun {
   readonly path: string;
   readonly prepared: PreparedComparison;
   readonly requestedAt: number;
+  readonly changeContextProvided: boolean;
   cancelledAt: number | null;
 }

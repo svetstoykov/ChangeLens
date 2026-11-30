@@ -1,0 +1,2913 @@
+{
+  "facts": [
+    {
+      "kind": "changedFilesCaptured",
+      "count": 59,
+      "detail": null
+    },
+    {
+      "kind": "correspondenceCandidates",
+      "count": 40,
+      "detail": null
+    },
+    {
+      "kind": "disclosedEvidenceNodes",
+      "count": 120,
+      "detail": null
+    },
+    {
+      "kind": "validationRemovals",
+      "count": 0,
+      "detail": null
+    }
+  ],
+  "validationRemovals": [],
+  "readingModel": {
+    "thesis": {
+      "claimId": "thesis",
+      "text": "The commit adds a shared invariant value renderer and a System.Text.Json query-flattening engine, introduces allocation-conscious fast paths in request building, and adds a broad allocation benchmark suite plus behavior-pinning tests.",
+      "trust": "unchecked",
+      "evidenceNodeIds": ["n020", "n033", "n008", "n018", "n037", "n066"]
+    },
+    "areas": [
+      {
+        "id": "invariant-renderer",
+        "title": "Shared invariant value renderer",
+        "summary": {
+          "claimId": "track:invariant-renderer:summary",
+          "text": "InvariantValueRenderer renders a non-null value under the invariant culture; its remarks state it is shared by the default URL and form-url-encoded parameter formatters, and DefaultFormUrlEncodedParameterFormatter calls InvariantValueRenderer.Render.",
+          "trust": "unchecked",
+          "evidenceNodeIds": ["n020", "n011", "n012"]
+        },
+        "shape": "participantMap",
+        "participants": [
+          {
+            "id": "invariantRenderer",
+            "name": "InvariantValueRenderer",
+            "role": "shared invariant-culture value renderer",
+            "changed": true,
+            "evidenceNodeIds": ["n020"]
+          },
+          {
+            "id": "formFormatter",
+            "name": "DefaultFormUrlEncodedParameterFormatter",
+            "role": "form-url-encoded parameter formatter that delegates value rendering",
+            "changed": true,
+            "evidenceNodeIds": ["n011"]
+          },
+          {
+            "id": "urlFormatter",
+            "name": "DefaultUrlParameterFormatter",
+            "role": "default URL parameter formatter named as a consumer in the renderer remarks",
+            "changed": true,
+            "evidenceNodeIds": ["n012"]
+          }
+        ],
+        "relationships": [
+          {
+            "claimId": "track:invariant-renderer:relationship:r1",
+            "id": "r1",
+            "fromParticipantId": "formFormatter",
+            "toParticipantId": "invariantRenderer",
+            "kind": "invokes",
+            "explanation": "Format returns InvariantValueRenderer.Render(enumMemberValue ?? value, formatString).",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n011", "n020"]
+          }
+        ],
+        "orderedSteps": [],
+        "purposes": []
+      },
+      {
+        "id": "query-flattener",
+        "title": "System.Text.Json query flattening engine",
+        "summary": {
+          "claimId": "track:query-flattener:summary",
+          "text": "SystemTextJsonQueryConverter<T>.Flatten delegates to the new non-generic SystemTextJsonQueryFlattener.FlattenObject, which walks JSON type metadata; QueryFlatteningBenchmarks exercises both, and QueryFlattenModel carries a nested QueryAddressModel.",
+          "trust": "unchecked",
+          "evidenceNodeIds": ["n032", "n033", "n050", "n049", "n048"]
+        },
+        "shape": "participantMap",
+        "participants": [
+          {
+            "id": "converter",
+            "name": "SystemTextJsonQueryConverter<T>",
+            "role": "public query converter entry point",
+            "changed": true,
+            "evidenceNodeIds": ["n032"]
+          },
+          {
+            "id": "flattener",
+            "name": "SystemTextJsonQueryFlattener",
+            "role": "non-generic flattening engine",
+            "changed": true,
+            "evidenceNodeIds": ["n033"]
+          },
+          {
+            "id": "flattenBench",
+            "name": "QueryFlatteningBenchmarks",
+            "role": "benchmark exercising the flattening engine",
+            "changed": true,
+            "evidenceNodeIds": ["n050"]
+          },
+          {
+            "id": "flattenModel",
+            "name": "QueryFlattenModel",
+            "role": "representative query object with a nested address",
+            "changed": true,
+            "evidenceNodeIds": ["n049"]
+          },
+          {
+            "id": "addressModel",
+            "name": "QueryAddressModel",
+            "role": "nested address model",
+            "changed": true,
+            "evidenceNodeIds": ["n048"]
+          }
+        ],
+        "relationships": [
+          {
+            "claimId": "track:query-flattener:relationship:r1",
+            "id": "r1",
+            "fromParticipantId": "converter",
+            "toParticipantId": "flattener",
+            "kind": "invokes",
+            "explanation": "Flatten calls SystemTextJsonQueryFlattener.FlattenObject with the serializer options.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n032", "n033"]
+          },
+          {
+            "claimId": "track:query-flattener:relationship:r2",
+            "id": "r2",
+            "fromParticipantId": "flattenBench",
+            "toParticipantId": "converter",
+            "kind": "covers",
+            "explanation": "The benchmark summary names SystemTextJsonQueryConverter<T> as the public entry point under test.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n050", "n032"]
+          },
+          {
+            "claimId": "track:query-flattener:relationship:r3",
+            "id": "r3",
+            "fromParticipantId": "flattenBench",
+            "toParticipantId": "flattener",
+            "kind": "covers",
+            "explanation": "The benchmark summary names SystemTextJsonQueryFlattener as the engine under test.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n050", "n033"]
+          },
+          {
+            "claimId": "track:query-flattener:relationship:r4",
+            "id": "r4",
+            "fromParticipantId": "flattenModel",
+            "toParticipantId": "addressModel",
+            "kind": "depends-on",
+            "explanation": "QueryFlattenModel declares an Address property of type QueryAddressModel?.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n049", "n048"]
+          }
+        ],
+        "orderedSteps": [],
+        "purposes": []
+      },
+      {
+        "id": "benchmark-suite",
+        "title": "Allocation benchmark suite",
+        "summary": {
+          "claimId": "track:benchmark-suite:summary",
+          "text": "New BenchmarkDotNet classes measure allocation across the request pipeline, from serializer metadata and enum handling to query building, header application, and request execution.",
+          "trust": "unchecked",
+          "evidenceNodeIds": [
+            "n037",
+            "n040",
+            "n042",
+            "n043",
+            "n046",
+            "n050",
+            "n052",
+            "n054",
+            "n056",
+            "n059",
+            "n061",
+            "n062",
+            "n064",
+            "n065"
+          ]
+        },
+        "shape": "purposeCards",
+        "participants": [
+          {
+            "id": "contentSerializerBench",
+            "name": "ContentSerializerHelperBenchmarks",
+            "role": "serializer metadata benchmark",
+            "changed": true,
+            "evidenceNodeIds": ["n037"]
+          },
+          {
+            "id": "enumBench",
+            "name": "EnumHandlingBenchmarks",
+            "role": "enum handling benchmark",
+            "changed": true,
+            "evidenceNodeIds": ["n040"]
+          },
+          {
+            "id": "formValueBench",
+            "name": "FormValueMappingBenchmarks",
+            "role": "form value mapping benchmark",
+            "changed": true,
+            "evidenceNodeIds": ["n042"]
+          },
+          {
+            "id": "headerBench",
+            "name": "HeaderApplicationBenchmarks",
+            "role": "header application benchmark",
+            "changed": true,
+            "evidenceNodeIds": ["n043"]
+          },
+          {
+            "id": "pooledBufferBench",
+            "name": "PooledBufferWriterBenchmarks",
+            "role": "pooled buffer writer benchmark",
+            "changed": true,
+            "evidenceNodeIds": ["n046"]
+          },
+          {
+            "id": "queryFlattenBench",
+            "name": "QueryFlatteningBenchmarks",
+            "role": "query flattening benchmark",
+            "changed": true,
+            "evidenceNodeIds": ["n050"]
+          },
+          {
+            "id": "queryStringBench",
+            "name": "QueryStringBuildingBenchmarks",
+            "role": "query string building benchmark",
+            "changed": true,
+            "evidenceNodeIds": ["n052"]
+          },
+          {
+            "id": "reflectionMetadataBench",
+            "name": "ReflectionMetadataBenchmarks",
+            "role": "reflection metadata benchmark",
+            "changed": true,
+            "evidenceNodeIds": ["n054"]
+          },
+          {
+            "id": "requestBodyBench",
+            "name": "RequestBodyContentBenchmarks",
+            "role": "request body content benchmark",
+            "changed": true,
+            "evidenceNodeIds": ["n056"]
+          },
+          {
+            "id": "requestExecutionBench",
+            "name": "RequestExecutionBenchmarks",
+            "role": "request execution benchmark",
+            "changed": true,
+            "evidenceNodeIds": ["n059"]
+          },
+          {
+            "id": "requestPathBench",
+            "name": "RequestPathBuildingBenchmarks",
+            "role": "request path building benchmark",
+            "changed": true,
+            "evidenceNodeIds": ["n061"]
+          },
+          {
+            "id": "stringSanitizationBench",
+            "name": "StringSanitizationBenchmarks",
+            "role": "string sanitization benchmark",
+            "changed": true,
+            "evidenceNodeIds": ["n062"]
+          },
+          {
+            "id": "urlParamBench",
+            "name": "UrlParameterFormattingBenchmarks",
+            "role": "URL parameter formatting benchmark",
+            "changed": true,
+            "evidenceNodeIds": ["n064"]
+          },
+          {
+            "id": "valueStringBuilderBench",
+            "name": "ValueStringBuilderBenchmarks",
+            "role": "value string builder benchmark",
+            "changed": true,
+            "evidenceNodeIds": ["n065"]
+          },
+          {
+            "id": "partiallyReadableModel",
+            "name": "PartiallyReadableModel",
+            "role": "model exercising the filtered property path",
+            "changed": true,
+            "evidenceNodeIds": ["n045"]
+          }
+        ],
+        "relationships": [],
+        "orderedSteps": [],
+        "purposes": [
+          {
+            "claimId": "track:benchmark-suite:purpose:0",
+            "text": "ContentSerializerHelperBenchmarks measures SystemTextJsonContentSerializer metadata helpers such as field-name resolution and polymorphism detection.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n037"]
+          },
+          {
+            "claimId": "track:benchmark-suite:purpose:1",
+            "text": "EnumHandlingBenchmarks measures enum member lookup, map building, and camelCase conversion.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n040"]
+          },
+          {
+            "claimId": "track:benchmark-suite:purpose:2",
+            "text": "FormValueMappingBenchmarks compares reflection and descriptor form mapping and measures value formatting.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n042"]
+          },
+          {
+            "claimId": "track:benchmark-suite:purpose:3",
+            "text": "HeaderApplicationBenchmarks measures header application through HttpHeaderApplier and GeneratedRequestRunner.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n043"]
+          },
+          {
+            "claimId": "track:benchmark-suite:purpose:4",
+            "text": "PooledBufferWriterBenchmarks measures writing within and past the default rented buffer and detaching a stream.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n046"]
+          },
+          {
+            "claimId": "track:benchmark-suite:purpose:5",
+            "text": "QueryFlatteningBenchmarks measures the query flattening engine and its public converter entry point.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n050"]
+          },
+          {
+            "claimId": "track:benchmark-suite:purpose:6",
+            "text": "QueryStringBuildingBenchmarks measures GeneratedQueryStringBuilder appender shapes.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n052"]
+          },
+          {
+            "claimId": "track:benchmark-suite:purpose:7",
+            "text": "ReflectionMetadataBenchmarks measures readable property enumeration and attribute flattening.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n054"]
+          },
+          {
+            "claimId": "track:benchmark-suite:purpose:8",
+            "text": "RequestBodyContentBenchmarks measures request body content dispatch.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n056"]
+          },
+          {
+            "claimId": "track:benchmark-suite:purpose:9",
+            "text": "RequestExecutionBenchmarks measures cancellation and timeout token resolution.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n059"]
+          },
+          {
+            "claimId": "track:benchmark-suite:purpose:10",
+            "text": "RequestPathBuildingBenchmarks measures request path building.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n061"]
+          },
+          {
+            "claimId": "track:benchmark-suite:purpose:11",
+            "text": "StringSanitizationBenchmarks measures URI data escaping and CR/LF header sanitization.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n062"]
+          },
+          {
+            "claimId": "track:benchmark-suite:purpose:12",
+            "text": "UrlParameterFormattingBenchmarks measures URL parameter value and key formatters.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n064"]
+          },
+          {
+            "claimId": "track:benchmark-suite:purpose:13",
+            "text": "ValueStringBuilderBenchmarks measures ValueStringBuilder appends, growth, and prefix insertion.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n065"]
+          },
+          {
+            "claimId": "track:benchmark-suite:purpose:14",
+            "text": "PartiallyReadableModel supplies a mixed-readability type for the filtered property benchmark.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n045"]
+          }
+        ]
+      },
+      {
+        "id": "behavior-tests",
+        "title": "Behavior-pinning tests",
+        "summary": {
+          "claimId": "track:behavior-tests:summary",
+          "text": "New and extended tests pin the behavior of the enum converter, the two parameter formatters, form value key formatting, and catch-all path escaping.",
+          "trust": "unchecked",
+          "evidenceNodeIds": [
+            "n066",
+            "n067",
+            "n068",
+            "n069",
+            "n070",
+            "n071",
+            "n072",
+            "n008",
+            "n011",
+            "n012",
+            "n014",
+            "n018"
+          ]
+        },
+        "shape": "participantMap",
+        "participants": [
+          {
+            "id": "enumConverterTests",
+            "name": "CamelCaseStringEnumConverterTests",
+            "role": "pins enum converter name maps",
+            "changed": true,
+            "evidenceNodeIds": ["n066"]
+          },
+          {
+            "id": "formFormatterTests",
+            "name": "DefaultFormUrlEncodedParameterFormatterTests",
+            "role": "pins form-url-encoded formatting",
+            "changed": true,
+            "evidenceNodeIds": ["n067"]
+          },
+          {
+            "id": "urlFormatterTests",
+            "name": "DefaultUrlParameterFormatterTests",
+            "role": "pins URL parameter value formatting",
+            "changed": true,
+            "evidenceNodeIds": ["n068", "n069"]
+          },
+          {
+            "id": "formMultimapTests",
+            "name": "FormValueMultimapTests",
+            "role": "pins settings-dependent key formatting",
+            "changed": true,
+            "evidenceNodeIds": ["n070", "n071"]
+          },
+          {
+            "id": "requestRunnerTests",
+            "name": "GeneratedRequestRunnerTests",
+            "role": "pins catch-all path escaping",
+            "changed": true,
+            "evidenceNodeIds": ["n072"]
+          },
+          {
+            "id": "enumConverter",
+            "name": "CamelCaseStringEnumConverter",
+            "role": "enum converter under test",
+            "changed": true,
+            "evidenceNodeIds": ["n008"]
+          },
+          {
+            "id": "formFormatter",
+            "name": "DefaultFormUrlEncodedParameterFormatter",
+            "role": "form formatter under test",
+            "changed": true,
+            "evidenceNodeIds": ["n011"]
+          },
+          {
+            "id": "urlFormatter",
+            "name": "DefaultUrlParameterFormatter",
+            "role": "URL formatter under test",
+            "changed": true,
+            "evidenceNodeIds": ["n012"]
+          },
+          {
+            "id": "formMultimap",
+            "name": "FormValueMultimap",
+            "role": "form value map under test",
+            "changed": true,
+            "evidenceNodeIds": ["n014"]
+          },
+          {
+            "id": "requestRunner",
+            "name": "GeneratedRequestRunner",
+            "role": "request runner under test",
+            "changed": true,
+            "evidenceNodeIds": ["n018"]
+          }
+        ],
+        "relationships": [
+          {
+            "claimId": "track:behavior-tests:relationship:r1",
+            "id": "r1",
+            "fromParticipantId": "enumConverterTests",
+            "toParticipantId": "enumConverter",
+            "kind": "covers",
+            "explanation": "The test class asserts the names-to-values maps built by CamelCaseStringEnumConverter.EnumConverter<SortOrder>.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n066", "n008"]
+          },
+          {
+            "claimId": "track:behavior-tests:relationship:r2",
+            "id": "r2",
+            "fromParticipantId": "formFormatterTests",
+            "toParticipantId": "formFormatter",
+            "kind": "covers",
+            "explanation": "The tests call DefaultFormUrlEncodedParameterFormatter.Format.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n067", "n011"]
+          },
+          {
+            "claimId": "track:behavior-tests:relationship:r3",
+            "id": "r3",
+            "fromParticipantId": "urlFormatterTests",
+            "toParticipantId": "urlFormatter",
+            "kind": "covers",
+            "explanation": "The tests call DefaultUrlParameterFormatter.Format.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n068", "n012"]
+          },
+          {
+            "claimId": "track:behavior-tests:relationship:r4",
+            "id": "r4",
+            "fromParticipantId": "formMultimapTests",
+            "toParticipantId": "formMultimap",
+            "kind": "covers",
+            "explanation": "The test constructs FormValueMultimap with different key formatters.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n070", "n014"]
+          },
+          {
+            "claimId": "track:behavior-tests:relationship:r5",
+            "id": "r5",
+            "fromParticipantId": "requestRunnerTests",
+            "toParticipantId": "requestRunner",
+            "kind": "covers",
+            "explanation": "The tests call GeneratedRequestRunner.RoundTripEscapePath.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n072", "n018"]
+          }
+        ],
+        "orderedSteps": [],
+        "purposes": []
+      },
+      {
+        "id": "allocation-fast-paths",
+        "title": "Allocation-conscious fast paths",
+        "summary": {
+          "claimId": "track:allocation-fast-paths:summary",
+          "text": "Several request-path helpers are written to avoid intermediate allocations, and hot exception factories are marked NoInlining.",
+          "trust": "unchecked",
+          "evidenceNodeIds": ["n008", "n018", "n012", "n016", "n036", "n006"]
+        },
+        "shape": "purposeCards",
+        "participants": [
+          {
+            "id": "toCamelCase",
+            "name": "CamelCaseStringEnumConverter.ToCamelCase",
+            "role": "camelCase conversion fast path",
+            "changed": true,
+            "evidenceNodeIds": ["n008"]
+          },
+          {
+            "id": "roundTripEscape",
+            "name": "GeneratedRequestRunner.RoundTripEscapePath",
+            "role": "catch-all path escaper with inline escaping",
+            "changed": true,
+            "evidenceNodeIds": ["n018"]
+          },
+          {
+            "id": "pristineDefault",
+            "name": "DefaultUrlParameterFormatter.IsPristineDefault",
+            "role": "pristine-default check enabling inline formatting",
+            "changed": true,
+            "evidenceNodeIds": ["n012"]
+          },
+          {
+            "id": "appendFormattedValue",
+            "name": "GeneratedQueryStringBuilder.AppendFormattedValue",
+            "role": "span-formattable value renderer",
+            "changed": true,
+            "evidenceNodeIds": ["n016"]
+          },
+          {
+            "id": "growAndAppend",
+            "name": "ValueStringBuilder.GrowAndAppend",
+            "role": "buffer growth helper",
+            "changed": true,
+            "evidenceNodeIds": ["n036"]
+          },
+          {
+            "id": "exceptionFactories",
+            "name": "PooledBufferWriter exception factories",
+            "role": "no-inlining exception factories",
+            "changed": true,
+            "evidenceNodeIds": ["n006"]
+          }
+        ],
+        "relationships": [],
+        "orderedSteps": [],
+        "purposes": [
+          {
+            "claimId": "track:allocation-fast-paths:purpose:0",
+            "text": "ToCamelCase uses string.Create to copy the source and lowercase the first character in place, avoiding an extra substring tail.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n008"]
+          },
+          {
+            "claimId": "track:allocation-fast-paths:purpose:1",
+            "text": "RoundTripEscapePath computes escapeInline from UsesDefaultUrlParameterFormatting and escapes each slash-separated section with StringHelpers.AppendUriDataEscaped.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n018"]
+          },
+          {
+            "claimId": "track:allocation-fast-paths:purpose:2",
+            "text": "IsPristineDefault is true only for the unmodified DefaultUrlParameterFormatter with no registered formats, so generated request building may format statically-known values inline.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n012"]
+          },
+          {
+            "claimId": "track:allocation-fast-paths:purpose:3",
+            "text": "AppendFormattedValue formats a span-formattable value into a stack buffer, growing a rented buffer when it overflows.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n016"]
+          },
+          {
+            "claimId": "track:allocation-fast-paths:purpose:4",
+            "text": "GrowAndAppend and Grow are marked MethodImplOptions.NoInlining.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n036"]
+          },
+          {
+            "claimId": "track:allocation-fast-paths:purpose:5",
+            "text": "The PooledBufferWriter exception factory methods are marked MethodImplOptions.NoInlining.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n006"]
+          }
+        ]
+      }
+    ],
+    "citations": [
+      {
+        "claimId": "thesis",
+        "nodeId": "n020",
+        "side": "after",
+        "path": "src/Refit/InvariantValueRenderer.cs",
+        "objectId": "d04f8f2351b8b8ad292e0921f7d0fdfe3ac091e1",
+        "startLine": 1,
+        "endLine": 34,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n033",
+        "side": "after",
+        "path": "src/Refit/SystemTextJsonQueryFlattener.cs",
+        "objectId": "bb9466684c94ca4ed5703d2f9d69207ff4810690",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n008",
+        "side": "after",
+        "path": "src/Refit/CamelCaseStringEnumConverter.cs",
+        "objectId": "108f6a8fca41829b51d7668412ed2b60c075f181",
+        "startLine": 44,
+        "endLine": 99,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n018",
+        "side": "after",
+        "path": "src/Refit/GeneratedRequestRunner.cs",
+        "objectId": "88ffe8f1370d800ec3f6c08704c8563fb9ec8780",
+        "startLine": 282,
+        "endLine": 326,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n037",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/ContentSerializerHelperBenchmarks.cs",
+        "objectId": "3f4f6dc24f9091a83384de43d825c2005c91a1e9",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n066",
+        "side": "after",
+        "path": "src/tests/Refit.Tests/CamelCaseStringEnumConverterTests.cs",
+        "objectId": "532ec53edb502afd537bc811daefb9918076c695",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:invariant-renderer:summary",
+        "nodeId": "n020",
+        "side": "after",
+        "path": "src/Refit/InvariantValueRenderer.cs",
+        "objectId": "d04f8f2351b8b8ad292e0921f7d0fdfe3ac091e1",
+        "startLine": 1,
+        "endLine": 34,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:invariant-renderer:summary",
+        "nodeId": "n011",
+        "side": "after",
+        "path": "src/Refit/DefaultFormUrlEncodedParameterFormatter.cs",
+        "objectId": "35218704d8aab9986833f90bf65611f383e41fc5",
+        "startLine": 1,
+        "endLine": 26,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:invariant-renderer:summary",
+        "nodeId": "n012",
+        "side": "after",
+        "path": "src/Refit/DefaultUrlParameterFormatter.cs",
+        "objectId": "87a3665830ffb4d84bbaabd59e52cd2a8cbaf888",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:invariant-renderer:relationship:r1",
+        "nodeId": "n011",
+        "side": "after",
+        "path": "src/Refit/DefaultFormUrlEncodedParameterFormatter.cs",
+        "objectId": "35218704d8aab9986833f90bf65611f383e41fc5",
+        "startLine": 1,
+        "endLine": 26,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:invariant-renderer:relationship:r1",
+        "nodeId": "n020",
+        "side": "after",
+        "path": "src/Refit/InvariantValueRenderer.cs",
+        "objectId": "d04f8f2351b8b8ad292e0921f7d0fdfe3ac091e1",
+        "startLine": 1,
+        "endLine": 34,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:invariant-renderer:participant:invariantRenderer",
+        "nodeId": "n020",
+        "side": "after",
+        "path": "src/Refit/InvariantValueRenderer.cs",
+        "objectId": "d04f8f2351b8b8ad292e0921f7d0fdfe3ac091e1",
+        "startLine": 1,
+        "endLine": 34,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:invariant-renderer:participant:formFormatter",
+        "nodeId": "n011",
+        "side": "after",
+        "path": "src/Refit/DefaultFormUrlEncodedParameterFormatter.cs",
+        "objectId": "35218704d8aab9986833f90bf65611f383e41fc5",
+        "startLine": 1,
+        "endLine": 26,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:invariant-renderer:participant:urlFormatter",
+        "nodeId": "n012",
+        "side": "after",
+        "path": "src/Refit/DefaultUrlParameterFormatter.cs",
+        "objectId": "87a3665830ffb4d84bbaabd59e52cd2a8cbaf888",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-flattener:summary",
+        "nodeId": "n032",
+        "side": "after",
+        "path": "src/Refit/SystemTextJsonQueryConverter.cs",
+        "objectId": "55e1ed664eb7457198dc72594813a2db79c754f0",
+        "startLine": 1,
+        "endLine": 40,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-flattener:summary",
+        "nodeId": "n033",
+        "side": "after",
+        "path": "src/Refit/SystemTextJsonQueryFlattener.cs",
+        "objectId": "bb9466684c94ca4ed5703d2f9d69207ff4810690",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-flattener:summary",
+        "nodeId": "n050",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/QueryFlatteningBenchmarks.cs",
+        "objectId": "a6f0dc2fda6135b7b85e1f3a1a5528ca2d26ae77",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-flattener:summary",
+        "nodeId": "n049",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/QueryFlattenModel.cs",
+        "objectId": "6f88aee1510633849a0f24a2a6cc285686211f47",
+        "startLine": 1,
+        "endLine": 28,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-flattener:summary",
+        "nodeId": "n048",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/QueryAddressModel.cs",
+        "objectId": "c50bfc905be3aab5b54d0f9e7c662b27395772dc",
+        "startLine": 1,
+        "endLine": 15,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-flattener:relationship:r1",
+        "nodeId": "n032",
+        "side": "after",
+        "path": "src/Refit/SystemTextJsonQueryConverter.cs",
+        "objectId": "55e1ed664eb7457198dc72594813a2db79c754f0",
+        "startLine": 1,
+        "endLine": 40,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-flattener:relationship:r1",
+        "nodeId": "n033",
+        "side": "after",
+        "path": "src/Refit/SystemTextJsonQueryFlattener.cs",
+        "objectId": "bb9466684c94ca4ed5703d2f9d69207ff4810690",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-flattener:relationship:r2",
+        "nodeId": "n050",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/QueryFlatteningBenchmarks.cs",
+        "objectId": "a6f0dc2fda6135b7b85e1f3a1a5528ca2d26ae77",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-flattener:relationship:r2",
+        "nodeId": "n032",
+        "side": "after",
+        "path": "src/Refit/SystemTextJsonQueryConverter.cs",
+        "objectId": "55e1ed664eb7457198dc72594813a2db79c754f0",
+        "startLine": 1,
+        "endLine": 40,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-flattener:relationship:r3",
+        "nodeId": "n050",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/QueryFlatteningBenchmarks.cs",
+        "objectId": "a6f0dc2fda6135b7b85e1f3a1a5528ca2d26ae77",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-flattener:relationship:r3",
+        "nodeId": "n033",
+        "side": "after",
+        "path": "src/Refit/SystemTextJsonQueryFlattener.cs",
+        "objectId": "bb9466684c94ca4ed5703d2f9d69207ff4810690",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-flattener:relationship:r4",
+        "nodeId": "n049",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/QueryFlattenModel.cs",
+        "objectId": "6f88aee1510633849a0f24a2a6cc285686211f47",
+        "startLine": 1,
+        "endLine": 28,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-flattener:relationship:r4",
+        "nodeId": "n048",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/QueryAddressModel.cs",
+        "objectId": "c50bfc905be3aab5b54d0f9e7c662b27395772dc",
+        "startLine": 1,
+        "endLine": 15,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-flattener:participant:converter",
+        "nodeId": "n032",
+        "side": "after",
+        "path": "src/Refit/SystemTextJsonQueryConverter.cs",
+        "objectId": "55e1ed664eb7457198dc72594813a2db79c754f0",
+        "startLine": 1,
+        "endLine": 40,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-flattener:participant:flattener",
+        "nodeId": "n033",
+        "side": "after",
+        "path": "src/Refit/SystemTextJsonQueryFlattener.cs",
+        "objectId": "bb9466684c94ca4ed5703d2f9d69207ff4810690",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-flattener:participant:flattenBench",
+        "nodeId": "n050",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/QueryFlatteningBenchmarks.cs",
+        "objectId": "a6f0dc2fda6135b7b85e1f3a1a5528ca2d26ae77",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-flattener:participant:flattenModel",
+        "nodeId": "n049",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/QueryFlattenModel.cs",
+        "objectId": "6f88aee1510633849a0f24a2a6cc285686211f47",
+        "startLine": 1,
+        "endLine": 28,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-flattener:participant:addressModel",
+        "nodeId": "n048",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/QueryAddressModel.cs",
+        "objectId": "c50bfc905be3aab5b54d0f9e7c662b27395772dc",
+        "startLine": 1,
+        "endLine": 15,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:summary",
+        "nodeId": "n037",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/ContentSerializerHelperBenchmarks.cs",
+        "objectId": "3f4f6dc24f9091a83384de43d825c2005c91a1e9",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:summary",
+        "nodeId": "n040",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/EnumHandlingBenchmarks.cs",
+        "objectId": "8e3267df42ea3c337b0fdcc3d97b57470b41fe8b",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:summary",
+        "nodeId": "n042",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/FormValueMappingBenchmarks.cs",
+        "objectId": "1ade0379169628c75f326290700aff94f0481c5b",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:summary",
+        "nodeId": "n043",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/HeaderApplicationBenchmarks.cs",
+        "objectId": "7846f245017de1d09a25e499748fa4fe8a9af6d4",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:summary",
+        "nodeId": "n046",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/PooledBufferWriterBenchmarks.cs",
+        "objectId": "ddcd21d9f5ecd2c2c18d528af5a361de79214be9",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:summary",
+        "nodeId": "n050",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/QueryFlatteningBenchmarks.cs",
+        "objectId": "a6f0dc2fda6135b7b85e1f3a1a5528ca2d26ae77",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:summary",
+        "nodeId": "n052",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/QueryStringBuildingBenchmarks.cs",
+        "objectId": "92b2fa6606b27573488d5e25af71cdd7e842bdef",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:summary",
+        "nodeId": "n054",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/ReflectionMetadataBenchmarks.cs",
+        "objectId": "c79c836bfd67b6be477b3c6027821a8eeaaf7452",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:summary",
+        "nodeId": "n056",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/RequestBodyContentBenchmarks.cs",
+        "objectId": "1c0411ad4021b2dee224d6659454f652558ad6f1",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:summary",
+        "nodeId": "n059",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/RequestExecutionBenchmarks.cs",
+        "objectId": "56f5f0953f68496dc1af80b2c8b87ec651e9335b",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:summary",
+        "nodeId": "n061",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/RequestPathBuildingBenchmarks.cs",
+        "objectId": "d19c6469ea2c65ebfb2c466f47621aed4e4aee4d",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:summary",
+        "nodeId": "n062",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/StringSanitizationBenchmarks.cs",
+        "objectId": "2982cee5fb517c9633d5076329ce22d676b54299",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:summary",
+        "nodeId": "n064",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/UrlParameterFormattingBenchmarks.cs",
+        "objectId": "7fe88b22dc9f156a554d0851bb96f52f831af348",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:summary",
+        "nodeId": "n065",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/ValueStringBuilderBenchmarks.cs",
+        "objectId": "93df28a30c22bbd836c60596fde388d4b0c0358c",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:purpose:0",
+        "nodeId": "n037",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/ContentSerializerHelperBenchmarks.cs",
+        "objectId": "3f4f6dc24f9091a83384de43d825c2005c91a1e9",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:purpose:1",
+        "nodeId": "n040",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/EnumHandlingBenchmarks.cs",
+        "objectId": "8e3267df42ea3c337b0fdcc3d97b57470b41fe8b",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:purpose:2",
+        "nodeId": "n042",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/FormValueMappingBenchmarks.cs",
+        "objectId": "1ade0379169628c75f326290700aff94f0481c5b",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:purpose:3",
+        "nodeId": "n043",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/HeaderApplicationBenchmarks.cs",
+        "objectId": "7846f245017de1d09a25e499748fa4fe8a9af6d4",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:purpose:4",
+        "nodeId": "n046",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/PooledBufferWriterBenchmarks.cs",
+        "objectId": "ddcd21d9f5ecd2c2c18d528af5a361de79214be9",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:purpose:5",
+        "nodeId": "n050",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/QueryFlatteningBenchmarks.cs",
+        "objectId": "a6f0dc2fda6135b7b85e1f3a1a5528ca2d26ae77",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:purpose:6",
+        "nodeId": "n052",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/QueryStringBuildingBenchmarks.cs",
+        "objectId": "92b2fa6606b27573488d5e25af71cdd7e842bdef",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:purpose:7",
+        "nodeId": "n054",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/ReflectionMetadataBenchmarks.cs",
+        "objectId": "c79c836bfd67b6be477b3c6027821a8eeaaf7452",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:purpose:8",
+        "nodeId": "n056",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/RequestBodyContentBenchmarks.cs",
+        "objectId": "1c0411ad4021b2dee224d6659454f652558ad6f1",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:purpose:9",
+        "nodeId": "n059",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/RequestExecutionBenchmarks.cs",
+        "objectId": "56f5f0953f68496dc1af80b2c8b87ec651e9335b",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:purpose:10",
+        "nodeId": "n061",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/RequestPathBuildingBenchmarks.cs",
+        "objectId": "d19c6469ea2c65ebfb2c466f47621aed4e4aee4d",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:purpose:11",
+        "nodeId": "n062",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/StringSanitizationBenchmarks.cs",
+        "objectId": "2982cee5fb517c9633d5076329ce22d676b54299",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:purpose:12",
+        "nodeId": "n064",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/UrlParameterFormattingBenchmarks.cs",
+        "objectId": "7fe88b22dc9f156a554d0851bb96f52f831af348",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:purpose:13",
+        "nodeId": "n065",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/ValueStringBuilderBenchmarks.cs",
+        "objectId": "93df28a30c22bbd836c60596fde388d4b0c0358c",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:purpose:14",
+        "nodeId": "n045",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/PartiallyReadableModel.cs",
+        "objectId": "8ca38b5d4dee2893a6a93278cb9eeb93c7623546",
+        "startLine": 1,
+        "endLine": 23,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:participant:contentSerializerBench",
+        "nodeId": "n037",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/ContentSerializerHelperBenchmarks.cs",
+        "objectId": "3f4f6dc24f9091a83384de43d825c2005c91a1e9",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:participant:enumBench",
+        "nodeId": "n040",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/EnumHandlingBenchmarks.cs",
+        "objectId": "8e3267df42ea3c337b0fdcc3d97b57470b41fe8b",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:participant:formValueBench",
+        "nodeId": "n042",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/FormValueMappingBenchmarks.cs",
+        "objectId": "1ade0379169628c75f326290700aff94f0481c5b",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:participant:headerBench",
+        "nodeId": "n043",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/HeaderApplicationBenchmarks.cs",
+        "objectId": "7846f245017de1d09a25e499748fa4fe8a9af6d4",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:participant:pooledBufferBench",
+        "nodeId": "n046",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/PooledBufferWriterBenchmarks.cs",
+        "objectId": "ddcd21d9f5ecd2c2c18d528af5a361de79214be9",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:participant:queryFlattenBench",
+        "nodeId": "n050",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/QueryFlatteningBenchmarks.cs",
+        "objectId": "a6f0dc2fda6135b7b85e1f3a1a5528ca2d26ae77",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:participant:queryStringBench",
+        "nodeId": "n052",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/QueryStringBuildingBenchmarks.cs",
+        "objectId": "92b2fa6606b27573488d5e25af71cdd7e842bdef",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:participant:reflectionMetadataBench",
+        "nodeId": "n054",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/ReflectionMetadataBenchmarks.cs",
+        "objectId": "c79c836bfd67b6be477b3c6027821a8eeaaf7452",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:participant:requestBodyBench",
+        "nodeId": "n056",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/RequestBodyContentBenchmarks.cs",
+        "objectId": "1c0411ad4021b2dee224d6659454f652558ad6f1",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:participant:requestExecutionBench",
+        "nodeId": "n059",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/RequestExecutionBenchmarks.cs",
+        "objectId": "56f5f0953f68496dc1af80b2c8b87ec651e9335b",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:participant:requestPathBench",
+        "nodeId": "n061",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/RequestPathBuildingBenchmarks.cs",
+        "objectId": "d19c6469ea2c65ebfb2c466f47621aed4e4aee4d",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:participant:stringSanitizationBench",
+        "nodeId": "n062",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/StringSanitizationBenchmarks.cs",
+        "objectId": "2982cee5fb517c9633d5076329ce22d676b54299",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:participant:urlParamBench",
+        "nodeId": "n064",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/UrlParameterFormattingBenchmarks.cs",
+        "objectId": "7fe88b22dc9f156a554d0851bb96f52f831af348",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:participant:valueStringBuilderBench",
+        "nodeId": "n065",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/ValueStringBuilderBenchmarks.cs",
+        "objectId": "93df28a30c22bbd836c60596fde388d4b0c0358c",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:benchmark-suite:participant:partiallyReadableModel",
+        "nodeId": "n045",
+        "side": "after",
+        "path": "src/benchmarks/Refit.Benchmarks/PartiallyReadableModel.cs",
+        "objectId": "8ca38b5d4dee2893a6a93278cb9eeb93c7623546",
+        "startLine": 1,
+        "endLine": 23,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:behavior-tests:summary",
+        "nodeId": "n066",
+        "side": "after",
+        "path": "src/tests/Refit.Tests/CamelCaseStringEnumConverterTests.cs",
+        "objectId": "532ec53edb502afd537bc811daefb9918076c695",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:behavior-tests:summary",
+        "nodeId": "n067",
+        "side": "after",
+        "path": "src/tests/Refit.Tests/DefaultFormUrlEncodedParameterFormatterTests.cs",
+        "objectId": "7bf2f309c556c0855fe158427ebd791ec161ec84",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:behavior-tests:summary",
+        "nodeId": "n068",
+        "side": "after",
+        "path": "src/tests/Refit.Tests/DefaultUrlParameterFormatterTests.ValueFormatting.cs",
+        "objectId": "7da0e4494fe80cbd76d3098f88c0ad52f944aa0d",
+        "startLine": 1,
+        "endLine": 55,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:behavior-tests:summary",
+        "nodeId": "n069",
+        "side": "after",
+        "path": "src/tests/Refit.Tests/DefaultUrlParameterFormatterTests.cs",
+        "objectId": "12624a5b293b7b3cf672cf393fa9b115afaafc93",
+        "startLine": 5,
+        "endLine": 11,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:behavior-tests:summary",
+        "nodeId": "n070",
+        "side": "after",
+        "path": "src/tests/Refit.Tests/FormValueMultimapTests.KeyFormatting.cs",
+        "objectId": "7337f6879de487e2bc13e62da5221a7904be1df1",
+        "startLine": 1,
+        "endLine": 40,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:behavior-tests:summary",
+        "nodeId": "n071",
+        "side": "after",
+        "path": "src/tests/Refit.Tests/FormValueMultimapTests.cs",
+        "objectId": "d69f7db29507cc391c79f885b161b5e7b75de6db",
+        "startLine": 12,
+        "endLine": 18,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:behavior-tests:summary",
+        "nodeId": "n072",
+        "side": "after",
+        "path": "src/tests/Refit.Tests/GeneratedRequestRunnerTests.RoundTripEscaping.cs",
+        "objectId": "b3f676e2d067013f51326c06eb886e5a6bfb41cd",
+        "startLine": 1,
+        "endLine": 43,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:behavior-tests:summary",
+        "nodeId": "n008",
+        "side": "after",
+        "path": "src/Refit/CamelCaseStringEnumConverter.cs",
+        "objectId": "108f6a8fca41829b51d7668412ed2b60c075f181",
+        "startLine": 44,
+        "endLine": 99,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:behavior-tests:summary",
+        "nodeId": "n011",
+        "side": "after",
+        "path": "src/Refit/DefaultFormUrlEncodedParameterFormatter.cs",
+        "objectId": "35218704d8aab9986833f90bf65611f383e41fc5",
+        "startLine": 1,
+        "endLine": 26,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:behavior-tests:summary",
+        "nodeId": "n012",
+        "side": "after",
+        "path": "src/Refit/DefaultUrlParameterFormatter.cs",
+        "objectId": "87a3665830ffb4d84bbaabd59e52cd2a8cbaf888",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:behavior-tests:summary",
+        "nodeId": "n014",
+        "side": "after",
+        "path": "src/Refit/FormValueMultimap.cs",
+        "objectId": "5aab77810c8f19c3716485297a121693d9423802",
+        "startLine": 138,
+        "endLine": 193,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:behavior-tests:summary",
+        "nodeId": "n018",
+        "side": "after",
+        "path": "src/Refit/GeneratedRequestRunner.cs",
+        "objectId": "88ffe8f1370d800ec3f6c08704c8563fb9ec8780",
+        "startLine": 282,
+        "endLine": 326,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:behavior-tests:relationship:r1",
+        "nodeId": "n066",
+        "side": "after",
+        "path": "src/tests/Refit.Tests/CamelCaseStringEnumConverterTests.cs",
+        "objectId": "532ec53edb502afd537bc811daefb9918076c695",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:behavior-tests:relationship:r1",
+        "nodeId": "n008",
+        "side": "after",
+        "path": "src/Refit/CamelCaseStringEnumConverter.cs",
+        "objectId": "108f6a8fca41829b51d7668412ed2b60c075f181",
+        "startLine": 44,
+        "endLine": 99,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:behavior-tests:relationship:r2",
+        "nodeId": "n067",
+        "side": "after",
+        "path": "src/tests/Refit.Tests/DefaultFormUrlEncodedParameterFormatterTests.cs",
+        "objectId": "7bf2f309c556c0855fe158427ebd791ec161ec84",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:behavior-tests:relationship:r2",
+        "nodeId": "n011",
+        "side": "after",
+        "path": "src/Refit/DefaultFormUrlEncodedParameterFormatter.cs",
+        "objectId": "35218704d8aab9986833f90bf65611f383e41fc5",
+        "startLine": 1,
+        "endLine": 26,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:behavior-tests:relationship:r3",
+        "nodeId": "n068",
+        "side": "after",
+        "path": "src/tests/Refit.Tests/DefaultUrlParameterFormatterTests.ValueFormatting.cs",
+        "objectId": "7da0e4494fe80cbd76d3098f88c0ad52f944aa0d",
+        "startLine": 1,
+        "endLine": 55,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:behavior-tests:relationship:r3",
+        "nodeId": "n012",
+        "side": "after",
+        "path": "src/Refit/DefaultUrlParameterFormatter.cs",
+        "objectId": "87a3665830ffb4d84bbaabd59e52cd2a8cbaf888",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:behavior-tests:relationship:r4",
+        "nodeId": "n070",
+        "side": "after",
+        "path": "src/tests/Refit.Tests/FormValueMultimapTests.KeyFormatting.cs",
+        "objectId": "7337f6879de487e2bc13e62da5221a7904be1df1",
+        "startLine": 1,
+        "endLine": 40,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:behavior-tests:relationship:r4",
+        "nodeId": "n014",
+        "side": "after",
+        "path": "src/Refit/FormValueMultimap.cs",
+        "objectId": "5aab77810c8f19c3716485297a121693d9423802",
+        "startLine": 138,
+        "endLine": 193,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:behavior-tests:relationship:r5",
+        "nodeId": "n072",
+        "side": "after",
+        "path": "src/tests/Refit.Tests/GeneratedRequestRunnerTests.RoundTripEscaping.cs",
+        "objectId": "b3f676e2d067013f51326c06eb886e5a6bfb41cd",
+        "startLine": 1,
+        "endLine": 43,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:behavior-tests:relationship:r5",
+        "nodeId": "n018",
+        "side": "after",
+        "path": "src/Refit/GeneratedRequestRunner.cs",
+        "objectId": "88ffe8f1370d800ec3f6c08704c8563fb9ec8780",
+        "startLine": 282,
+        "endLine": 326,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:behavior-tests:participant:enumConverterTests",
+        "nodeId": "n066",
+        "side": "after",
+        "path": "src/tests/Refit.Tests/CamelCaseStringEnumConverterTests.cs",
+        "objectId": "532ec53edb502afd537bc811daefb9918076c695",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:behavior-tests:participant:formFormatterTests",
+        "nodeId": "n067",
+        "side": "after",
+        "path": "src/tests/Refit.Tests/DefaultFormUrlEncodedParameterFormatterTests.cs",
+        "objectId": "7bf2f309c556c0855fe158427ebd791ec161ec84",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:behavior-tests:participant:urlFormatterTests",
+        "nodeId": "n068",
+        "side": "after",
+        "path": "src/tests/Refit.Tests/DefaultUrlParameterFormatterTests.ValueFormatting.cs",
+        "objectId": "7da0e4494fe80cbd76d3098f88c0ad52f944aa0d",
+        "startLine": 1,
+        "endLine": 55,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:behavior-tests:participant:urlFormatterTests",
+        "nodeId": "n069",
+        "side": "after",
+        "path": "src/tests/Refit.Tests/DefaultUrlParameterFormatterTests.cs",
+        "objectId": "12624a5b293b7b3cf672cf393fa9b115afaafc93",
+        "startLine": 5,
+        "endLine": 11,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:behavior-tests:participant:formMultimapTests",
+        "nodeId": "n070",
+        "side": "after",
+        "path": "src/tests/Refit.Tests/FormValueMultimapTests.KeyFormatting.cs",
+        "objectId": "7337f6879de487e2bc13e62da5221a7904be1df1",
+        "startLine": 1,
+        "endLine": 40,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:behavior-tests:participant:formMultimapTests",
+        "nodeId": "n071",
+        "side": "after",
+        "path": "src/tests/Refit.Tests/FormValueMultimapTests.cs",
+        "objectId": "d69f7db29507cc391c79f885b161b5e7b75de6db",
+        "startLine": 12,
+        "endLine": 18,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:behavior-tests:participant:requestRunnerTests",
+        "nodeId": "n072",
+        "side": "after",
+        "path": "src/tests/Refit.Tests/GeneratedRequestRunnerTests.RoundTripEscaping.cs",
+        "objectId": "b3f676e2d067013f51326c06eb886e5a6bfb41cd",
+        "startLine": 1,
+        "endLine": 43,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:behavior-tests:participant:enumConverter",
+        "nodeId": "n008",
+        "side": "after",
+        "path": "src/Refit/CamelCaseStringEnumConverter.cs",
+        "objectId": "108f6a8fca41829b51d7668412ed2b60c075f181",
+        "startLine": 44,
+        "endLine": 99,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:behavior-tests:participant:formFormatter",
+        "nodeId": "n011",
+        "side": "after",
+        "path": "src/Refit/DefaultFormUrlEncodedParameterFormatter.cs",
+        "objectId": "35218704d8aab9986833f90bf65611f383e41fc5",
+        "startLine": 1,
+        "endLine": 26,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:behavior-tests:participant:urlFormatter",
+        "nodeId": "n012",
+        "side": "after",
+        "path": "src/Refit/DefaultUrlParameterFormatter.cs",
+        "objectId": "87a3665830ffb4d84bbaabd59e52cd2a8cbaf888",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:behavior-tests:participant:formMultimap",
+        "nodeId": "n014",
+        "side": "after",
+        "path": "src/Refit/FormValueMultimap.cs",
+        "objectId": "5aab77810c8f19c3716485297a121693d9423802",
+        "startLine": 138,
+        "endLine": 193,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:behavior-tests:participant:requestRunner",
+        "nodeId": "n018",
+        "side": "after",
+        "path": "src/Refit/GeneratedRequestRunner.cs",
+        "objectId": "88ffe8f1370d800ec3f6c08704c8563fb9ec8780",
+        "startLine": 282,
+        "endLine": 326,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:allocation-fast-paths:summary",
+        "nodeId": "n008",
+        "side": "after",
+        "path": "src/Refit/CamelCaseStringEnumConverter.cs",
+        "objectId": "108f6a8fca41829b51d7668412ed2b60c075f181",
+        "startLine": 44,
+        "endLine": 99,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:allocation-fast-paths:summary",
+        "nodeId": "n018",
+        "side": "after",
+        "path": "src/Refit/GeneratedRequestRunner.cs",
+        "objectId": "88ffe8f1370d800ec3f6c08704c8563fb9ec8780",
+        "startLine": 282,
+        "endLine": 326,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:allocation-fast-paths:summary",
+        "nodeId": "n012",
+        "side": "after",
+        "path": "src/Refit/DefaultUrlParameterFormatter.cs",
+        "objectId": "87a3665830ffb4d84bbaabd59e52cd2a8cbaf888",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:allocation-fast-paths:summary",
+        "nodeId": "n016",
+        "side": "after",
+        "path": "src/Refit/GeneratedQueryStringBuilder.cs",
+        "objectId": "962f1c27ecfe2aa47ba51f3bdf05bf2565dda5c8",
+        "startLine": 300,
+        "endLine": 344,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:allocation-fast-paths:summary",
+        "nodeId": "n036",
+        "side": "after",
+        "path": "src/Refit/ValueStringBuilder.cs",
+        "objectId": "69ec82fe5315d220e7b1af28054080f035af0397",
+        "startLine": 340,
+        "endLine": 359,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:allocation-fast-paths:summary",
+        "nodeId": "n006",
+        "side": "after",
+        "path": "src/Refit/Buffers/PooledBufferWriter.ThrowExceptions.cs",
+        "objectId": "3ee4ac8d5fa826c3ba8e7f56501ef9e68661b0ca",
+        "startLine": 1,
+        "endLine": 46,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:allocation-fast-paths:purpose:0",
+        "nodeId": "n008",
+        "side": "after",
+        "path": "src/Refit/CamelCaseStringEnumConverter.cs",
+        "objectId": "108f6a8fca41829b51d7668412ed2b60c075f181",
+        "startLine": 44,
+        "endLine": 99,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:allocation-fast-paths:purpose:1",
+        "nodeId": "n018",
+        "side": "after",
+        "path": "src/Refit/GeneratedRequestRunner.cs",
+        "objectId": "88ffe8f1370d800ec3f6c08704c8563fb9ec8780",
+        "startLine": 282,
+        "endLine": 326,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:allocation-fast-paths:purpose:2",
+        "nodeId": "n012",
+        "side": "after",
+        "path": "src/Refit/DefaultUrlParameterFormatter.cs",
+        "objectId": "87a3665830ffb4d84bbaabd59e52cd2a8cbaf888",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:allocation-fast-paths:purpose:3",
+        "nodeId": "n016",
+        "side": "after",
+        "path": "src/Refit/GeneratedQueryStringBuilder.cs",
+        "objectId": "962f1c27ecfe2aa47ba51f3bdf05bf2565dda5c8",
+        "startLine": 300,
+        "endLine": 344,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:allocation-fast-paths:purpose:4",
+        "nodeId": "n036",
+        "side": "after",
+        "path": "src/Refit/ValueStringBuilder.cs",
+        "objectId": "69ec82fe5315d220e7b1af28054080f035af0397",
+        "startLine": 340,
+        "endLine": 359,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:allocation-fast-paths:purpose:5",
+        "nodeId": "n006",
+        "side": "after",
+        "path": "src/Refit/Buffers/PooledBufferWriter.ThrowExceptions.cs",
+        "objectId": "3ee4ac8d5fa826c3ba8e7f56501ef9e68661b0ca",
+        "startLine": 1,
+        "endLine": 46,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:allocation-fast-paths:participant:toCamelCase",
+        "nodeId": "n008",
+        "side": "after",
+        "path": "src/Refit/CamelCaseStringEnumConverter.cs",
+        "objectId": "108f6a8fca41829b51d7668412ed2b60c075f181",
+        "startLine": 44,
+        "endLine": 99,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:allocation-fast-paths:participant:roundTripEscape",
+        "nodeId": "n018",
+        "side": "after",
+        "path": "src/Refit/GeneratedRequestRunner.cs",
+        "objectId": "88ffe8f1370d800ec3f6c08704c8563fb9ec8780",
+        "startLine": 282,
+        "endLine": 326,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:allocation-fast-paths:participant:pristineDefault",
+        "nodeId": "n012",
+        "side": "after",
+        "path": "src/Refit/DefaultUrlParameterFormatter.cs",
+        "objectId": "87a3665830ffb4d84bbaabd59e52cd2a8cbaf888",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:allocation-fast-paths:participant:appendFormattedValue",
+        "nodeId": "n016",
+        "side": "after",
+        "path": "src/Refit/GeneratedQueryStringBuilder.cs",
+        "objectId": "962f1c27ecfe2aa47ba51f3bdf05bf2565dda5c8",
+        "startLine": 300,
+        "endLine": 344,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:allocation-fast-paths:participant:growAndAppend",
+        "nodeId": "n036",
+        "side": "after",
+        "path": "src/Refit/ValueStringBuilder.cs",
+        "objectId": "69ec82fe5315d220e7b1af28054080f035af0397",
+        "startLine": 340,
+        "endLine": 359,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:allocation-fast-paths:participant:exceptionFactories",
+        "nodeId": "n006",
+        "side": "after",
+        "path": "src/Refit/Buffers/PooledBufferWriter.ThrowExceptions.cs",
+        "objectId": "3ee4ac8d5fa826c3ba8e7f56501ef9e68661b0ca",
+        "startLine": 1,
+        "endLine": 46,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "finding:f1",
+        "nodeId": "n020",
+        "side": "after",
+        "path": "src/Refit/InvariantValueRenderer.cs",
+        "objectId": "d04f8f2351b8b8ad292e0921f7d0fdfe3ac091e1",
+        "startLine": 1,
+        "endLine": 34,
+        "focus": [
+          {
+            "nodeId": "n020",
+            "startLine": 30,
+            "endLine": 31
+          }
+        ],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "finding:f1",
+        "nodeId": "n011",
+        "side": "after",
+        "path": "src/Refit/DefaultFormUrlEncodedParameterFormatter.cs",
+        "objectId": "35218704d8aab9986833f90bf65611f383e41fc5",
+        "startLine": 1,
+        "endLine": 26,
+        "focus": [],
+        "provenance": "unchecked"
+      }
+    ],
+    "evidence": [
+      {
+        "nodeId": "n020",
+        "path": "src/Refit/InvariantValueRenderer.cs",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 34,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "// Copyright (c) 2019-2026 ReactiveUI and Contributors. All rights reserved.\n// ReactiveUI and Contributors licenses this file to you under the MIT license.\n// See the LICENSE file in the project root for full license information.\n\nusing System.Globalization;\n\nnamespace Refit;\n\n/// <summary>Renders a non-null parameter value to its string form under the invariant culture.</summary>\n/// <remarks>Shared by the default URL and form-url-encoded parameter formatters. It reproduces the observable result\n/// of <c>string.Format(CultureInfo.InvariantCulture, \"{0}\"/\"{0:format}\", value)</c> without the composite-format\n/// parsing and the intermediate result copy: a string is returned verbatim, and a formattable value is rendered\n/// directly through <see cref=\"IFormattable.ToString(string, IFormatProvider)\"/>.</remarks>\ninternal static class InvariantValueRenderer\n{\n    /// <summary>Renders the value using the invariant culture and an optional format string.</summary>\n    /// <param name=\"value\">The non-null value to render.</param>\n    /// <param name=\"formatString\">The format string, or <see langword=\"null\"/>/whitespace for no format.</param>\n    /// <returns>The rendered string.</returns>\n    internal static string Render(object value, string? formatString)\n    {\n        // A string is emitted verbatim: composite formatting has no alignment component here, and a format specifier\n        // is ignored for a non-IFormattable argument, so the original string is returned unchanged.\n        if (value is string text)\n        {\n            return text;\n        }\n\n        var format = string.IsNullOrWhiteSpace(formatString) ? null : formatString;\n        return value is IFormattable formattable\n            ? formattable.ToString(format, CultureInfo.InvariantCulture)\n            : value.ToString() ?? string.Empty;\n    }\n}"
+      },
+      {
+        "nodeId": "n033",
+        "path": "src/Refit/SystemTextJsonQueryFlattener.cs",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 60,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "// Copyright (c) 2019-2026 ReactiveUI and Contributors. All rights reserved.\n// ReactiveUI and Contributors licenses this file to you under the MIT license.\n// See the LICENSE file in the project root for full license information.\n\nusing System.Collections;\nusing System.Text.Json;\n\nnamespace Refit;\n\n/// <summary>\n/// The type-parameter-independent flattening engine behind <see cref=\"SystemTextJsonQueryConverter{T}\"/>. Kept\n/// non-generic so a single copy of the walk is shared across every closed converter instantiation.\n/// </summary>\ninternal static class SystemTextJsonQueryFlattener\n{\n    /// <summary>The recursion cap that bounds a cyclic runtime object graph.</summary>\n    private const int MaxDepth = 32;\n\n    /// <summary>Determines whether a value renders as a single query value rather than a nested object.</summary>\n    /// <param name=\"value\">The value to inspect.</param>\n    /// <returns><see langword=\"true\"/> for strings and formattable scalars.</returns>\n    internal static bool IsSimpleQueryValue(object value) =>\n        value is string or bool or char or IFormattable or Uri or System.Globalization.CultureInfo;\n\n    /// <summary>Walks a value's JSON properties and appends each non-null one.</summary>\n    /// <param name=\"value\">The object to flatten.</param>\n    /// <param name=\"keyPrefix\">The key prefix for this object's properties.</param>\n    /// <param name=\"builder\">The query-string builder to append to.</param>\n    /// <param name=\"settings\">The active Refit settings.</param>\n    /// <param name=\"options\">The serializer options supplying the type metadata.</param>\n    /// <param name=\"depth\">The current recursion depth.</param>\n    internal static void FlattenObject(\n        object value,\n        string keyPrefix,\n        ref GeneratedQueryStringBuilder builder,\n        RefitSettings settings,\n        JsonSerializerOptions options,\n        int depth)\n    {\n        var properties = options.GetTypeInfo(value.GetType()).Properties;\n        for (var i = 0; i < properties.Count; i++)\n        {\n            var property = properties[i];\n            if (property.Get is not { } getter)\n            {\n                continue;\n            }\n\n            var propertyValue = getter(value);\n            if (propertyValue is not null)\n            {\n                AppendValue(property.Name, propertyValue, keyPrefix, ref builder, settings, options, depth);\n            }\n        }\n    }\n\n    /// <summary>Appends one property value as a scalar, a collection, or a nested object.</summary>\n    /// <param name=\"name\">The JSON property name.</param>\n    /// <param name=\"propertyValue\">The non-null property value.</param>\n    /// <param name=\"keyPrefix\">The enclosing object's key prefix.</param>"
+      },
+      {
+        "nodeId": "n008",
+        "path": "src/Refit/CamelCaseStringEnumConverter.cs",
+        "side": "after",
+        "startLine": 44,
+        "endLine": 99,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "        var underlyingType = Nullable.GetUnderlyingType(typeToConvert);\n        var openConverterType = underlyingType is null\n            ? typeof(EnumConverter<>)\n            : typeof(NullableEnumConverter<>);\n        var converterType = openConverterType.MakeGenericType(underlyingType ?? typeToConvert);\n        return (JsonConverter)Activator.CreateInstance(converterType)!;\n    }\n\n    /// <summary>Gets the preferred serialized name for the given enum field.</summary>\n    /// <param name=\"field\">The enum field to inspect.</param>\n    /// <returns>The preferred serialized name.</returns>\n    internal static string GetPreferredSerializedName(FieldInfo field)\n    {\n#if NET9_0_OR_GREATER\n        var enumMemberNameAttribute = field.GetCustomAttribute<JsonStringEnumMemberNameAttribute>();\n        return enumMemberNameAttribute?.Name ?? ToCamelCase(field.Name);\n#else\n        return ToCamelCase(field.Name);\n#endif\n    }\n\n    /// <summary>Converts the given value to camelCase.</summary>\n    /// <param name=\"value\">The value to convert.</param>\n    /// <returns>The camelCase form of the value.</returns>\n    internal static string ToCamelCase(string value) =>\n        string.IsNullOrEmpty(value) || !char.IsUpper(value[0])\n            ? value\n#if NET8_0_OR_GREATER\n\n            // Produce the camelCase form in a single allocation: copy the source, then lowercase the first character\n            // in place. The \"char.ToLowerInvariant(value[0]) + value[1..]\" form allocates an extra substring tail.\n            : string.Create(value.Length, value, static (span, source) =>\n            {\n                source.AsSpan().CopyTo(span);\n                span[0] = char.ToLowerInvariant(source[0]);\n            });\n#else\n            : char.ToLowerInvariant(value[0]) + value[1..];\n#endif\n\n    /// <summary>Determines whether the reader is positioned on a JSON null or an empty/whitespace string.</summary>\n    /// <param name=\"reader\">The reader to inspect.</param>\n    /// <returns><see langword=\"true\"/> when the value should be treated as null.</returns>\n    internal static bool IsNullOrEmptyString(ref Utf8JsonReader reader) =>\n        reader.TokenType == JsonTokenType.Null\n        || (reader.TokenType is JsonTokenType.String or JsonTokenType.PropertyName\n            && string.IsNullOrWhiteSpace(reader.GetString()));\n\n    /// <summary>A strongly-typed JSON converter that maps enum values to and from their camelCase names.</summary>\n    /// <typeparam name=\"TEnum\">The enum type whose fields are inspected.</typeparam>\n    internal sealed class EnumConverter<\n        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicFields)] TEnum> : JsonConverter<TEnum>\n        where TEnum : struct, Enum\n    {\n        /// <summary>The upper bound of serialized names per enum field: its camelCase name plus its declared name.</summary>\n        private const int MaxNamesPerField = 2;"
+      },
+      {
+        "nodeId": "n018",
+        "path": "src/Refit/GeneratedRequestRunner.cs",
+        "side": "after",
+        "startLine": 282,
+        "endLine": 326,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "        ICustomAttributeProvider attributeProvider,\n        Type type)\n    {\n        if (value is null)\n        {\n            return StringHelpers.EscapeDataString(FormatUrlParameter(settings, null, attributeProvider, type) ?? string.Empty);\n        }\n\n#if NET8_0_OR_GREATER\n        // The pristine default formatter returns a string value unchanged (a format string is ignored for a string),\n        // so each section can be percent-encoded straight from the source span with no intermediate substring and no\n        // formatter round-trip.\n        var escapeInline = UsesDefaultUrlParameterFormatting(settings);\n#endif\n        var sb = new ValueStringBuilder(stackalloc char[256]);\n        var sectionStart = 0;\n        for (var i = 0; i <= value.Length; i++)\n        {\n            if (i != value.Length && value[i] != '/')\n            {\n                continue;\n            }\n\n            if (sectionStart > 0)\n            {\n                sb.Append('/');\n            }\n\n#if NET8_0_OR_GREATER\n            if (escapeInline)\n            {\n                StringHelpers.AppendUriDataEscaped(ref sb, value.AsSpan(sectionStart, i - sectionStart));\n            }\n            else\n            {\n                AppendFormattedSection(ref sb, value[sectionStart..i], settings, attributeProvider, type);\n            }\n#else\n            AppendFormattedSection(ref sb, value[sectionStart..i], settings, attributeProvider, type);\n#endif\n            sectionStart = i + 1;\n        }\n\n        return sb.ToString();\n    }"
+      },
+      {
+        "nodeId": "n037",
+        "path": "src/benchmarks/Refit.Benchmarks/ContentSerializerHelperBenchmarks.cs",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 60,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "// Copyright (c) 2019-2026 ReactiveUI and Contributors. All rights reserved.\n// ReactiveUI and Contributors licenses this file to you under the MIT license.\n// See the LICENSE file in the project root for full license information.\n\nusing System.Reflection;\nusing BenchmarkDotNet.Attributes;\nusing BenchmarkDotNet.Configs;\nusing BenchmarkDotNet.Diagnosers;\n\nnamespace Refit.Benchmarks;\n\n/// <summary>\n/// Allocation micro-benchmarks for the <see cref=\"SystemTextJsonContentSerializer\"/> helpers that surround the JSON\n/// engine: default options construction, JSON property-name resolution, polymorphism detection, and the reflection\n/// serialize/deserialize round-trip. The source-generated fast path is covered by the request body serialization\n/// benchmark; this isolates the reflection-metadata helpers.\n/// </summary>\n[MemoryDiagnoser]\n[EventPipeProfiler(EventPipeProfile.GcVerbose)]\n[ShortRunJob]\n[GroupBenchmarksBy(BenchmarkLogicalGroupRule.ByCategory)]\n[CategoriesColumn]\npublic class ContentSerializerHelperBenchmarks\n{\n    /// <summary>The reflection-based serializer under test.</summary>\n    private readonly SystemTextJsonContentSerializer _serializer = new();\n\n    /// <summary>The declared type inspected by the polymorphism check.</summary>\n    private readonly Type _declaredType = typeof(User);\n\n    /// <summary>A JSON object serialized and deserialized by the round-trip benchmarks.</summary>\n    private User _user = null!;\n\n    /// <summary>The reflected property whose JSON field name is resolved.</summary>\n    private PropertyInfo _property = null!;\n\n    /// <summary>The JSON string deserialized by the round-trip benchmark.</summary>\n    private string _json = null!;\n\n    /// <summary>Builds the payload, reflected property, and serialized JSON before the benchmarks run.</summary>\n    [GlobalSetup]\n    public void Setup()\n    {\n        _user = new() { Id = 1, Name = \"Ada\", Bio = \"mathematician\", Url = \"https://x/y\" };\n        _property = _declaredType.GetProperty(nameof(User.Name))!;\n        _json = System.Text.Encoding.UTF8.GetString(_serializer.SerializeToUtf8Bytes(_user));\n    }\n\n    /// <summary>Resolves the JSON field name for a property (attribute lookup).</summary>\n    /// <returns>The resolved field name length, or zero when unset.</returns>\n    [Benchmark]\n    [BenchmarkCategory(\"Metadata\")]\n    public int GetFieldNameForProperty() => _serializer.GetFieldNameForProperty(_property)?.Length ?? 0;\n\n    /// <summary>Determines whether the declared type is configured for polymorphic serialization.</summary>\n    /// <returns>1 when polymorphic; otherwise 0.</returns>\n    [Benchmark]\n    [BenchmarkCategory(\"Metadata\")]\n    public int DeclaredTypeIsPolymorphic() =>\n        SystemTextJsonContentSerializer.DeclaredTypeIsPolymorphic(_declaredType, _serializer.SerializerOptions) ? 1 : 0;"
+      },
+      {
+        "nodeId": "n066",
+        "path": "src/tests/Refit.Tests/CamelCaseStringEnumConverterTests.cs",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 60,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "// Copyright (c) 2019-2026 ReactiveUI and Contributors. All rights reserved.\n// ReactiveUI and Contributors licenses this file to you under the MIT license.\n// See the LICENSE file in the project root for full license information.\n\nnamespace Refit.Tests;\n\n/// <summary>Pins the serialized-name maps the camelCase enum converter builds from an enum's fields, so the build path\n/// stays behavior-preserving under allocation refactoring.</summary>\npublic sealed class CamelCaseStringEnumConverterTests\n{\n    /// <summary>The expected names-to-values entry count: two entries each for <c>DateDescending</c> and <c>Name</c>\n    /// (camelCase plus declared name) and one for the already-lowercase <c>plain</c>.</summary>\n    private const int ExpectedNameEntryCount = 5;\n\n    /// <summary>The camelCase preferred name of <see cref=\"SortOrder.DateDescending\"/>.</summary>\n    private const string DateDescendingCamelCase = \"dateDescending\";\n\n    /// <summary>An enum whose members exercise the camelCase preferred name plus the declared-name fallback.</summary>\n    private enum SortOrder\n    {\n        /// <summary>A multi-word member whose camelCase name (\"dateDescending\") differs from its declared name.</summary>\n        DateDescending,\n\n        /// <summary>A single-word member whose camelCase name (\"name\") differs from its declared name.</summary>\n        Name,\n\n        /// <summary>An already-lowercase member whose camelCase name equals its declared name, contributing one entry.</summary>\n        plain,\n    }\n\n    /// <summary>Verifies the names-to-values map carries both the camelCase preferred name and the declared name for a\n    /// member whose two names differ, and a single entry for an already-lowercase member.</summary>\n    /// <returns>A task that represents the asynchronous operation.</returns>\n    [Test]\n    public async Task NamesToValuesMapCarriesCamelCaseAndDeclaredNames()\n    {\n        var map = CamelCaseStringEnumConverter.EnumConverter<SortOrder>.BuildNameMaps().NamesToValues;\n\n        await Assert.That(map[DateDescendingCamelCase]).IsEqualTo(SortOrder.DateDescending);\n        await Assert.That(map[\"DateDescending\"]).IsEqualTo(SortOrder.DateDescending);\n        await Assert.That(map[\"name\"]).IsEqualTo(SortOrder.Name);\n        await Assert.That(map[\"Name\"]).IsEqualTo(SortOrder.Name);\n        await Assert.That(map[\"plain\"]).IsEqualTo(SortOrder.plain);\n\n        // \"plain\" is already lowercase, so its camelCase and declared names coincide and it contributes one entry only.\n        await Assert.That(map.Count).IsEqualTo(ExpectedNameEntryCount);\n    }\n\n    /// <summary>Verifies the ordinal-ignore-case map resolves a name regardless of case, while the ordinal map is\n    /// case-sensitive, matching the two lookups the converter performs.</summary>\n    /// <returns>A task that represents the asynchronous operation.</returns>\n    [Test]\n    public async Task NamesToValuesMapsHonorComparerCaseSensitivity()\n    {\n        var maps = CamelCaseStringEnumConverter.EnumConverter<SortOrder>.BuildNameMaps();\n\n        await Assert.That(maps.NamesToValues.ContainsKey(\"DATEDESCENDING\")).IsFalse();\n        await Assert.That(maps.NamesToValuesIgnoreCase[\"DATEDESCENDING\"]).IsEqualTo(SortOrder.DateDescending);\n    }\n"
+      },
+      {
+        "nodeId": "n011",
+        "path": "src/Refit/DefaultFormUrlEncodedParameterFormatter.cs",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 26,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "// Copyright (c) 2019-2026 ReactiveUI and Contributors. All rights reserved.\n// ReactiveUI and Contributors licenses this file to you under the MIT license.\n// See the LICENSE file in the project root for full license information.\n\nnamespace Refit;\n\n/// <summary>Default form Url-encoded parameter formatter.</summary>\npublic class DefaultFormUrlEncodedParameterFormatter : IFormUrlEncodedParameterFormatter\n{\n    /// <summary>Formats the specified parameter value.</summary>\n    /// <param name=\"value\">The parameter value.</param>\n    /// <param name=\"formatString\">The format string.</param>\n    /// <returns>The formatted value, or null when <paramref name=\"value\"/> is null.</returns>\n    public virtual string? Format(object? value, string? formatString)\n    {\n        if (value is null)\n        {\n            return null;\n        }\n\n        var parameterType = value.GetType();\n        var enumMemberValue = EnumHelpers.GetEnumMemberValue(parameterType, value);\n\n        return InvariantValueRenderer.Render(enumMemberValue ?? value, formatString);\n    }\n}"
+      },
+      {
+        "nodeId": "n012",
+        "path": "src/Refit/DefaultUrlParameterFormatter.cs",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 60,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "// Copyright (c) 2019-2026 ReactiveUI and Contributors. All rights reserved.\n// ReactiveUI and Contributors licenses this file to you under the MIT license.\n// See the LICENSE file in the project root for full license information.\n\nusing System.Diagnostics.CodeAnalysis;\nusing System.Reflection;\n\nnamespace Refit;\n\n/// <summary>Default Url parameter formater.</summary>\npublic class DefaultUrlParameterFormatter : IUrlParameterFormatter\n{\n    /// <summary>\n    /// Gets a value indicating whether this instance is the unmodified default formatter — not a derived type and\n    /// with no registered formats — so generated request building may format statically-known values inline.\n    /// </summary>\n    internal bool IsPristineDefault =>\n        GetType() == typeof(DefaultUrlParameterFormatter)\n        && SpecificFormats.Count == 0\n        && GeneralFormats.Count == 0;\n\n    /// <summary>Gets the registered format strings keyed by container and parameter type.</summary>\n    internal Dictionary<(Type containerType, Type parameterType), string> SpecificFormats { get; } = [];\n\n    /// <summary>Gets the registered format strings keyed by parameter type.</summary>\n    internal Dictionary<Type, string> GeneralFormats { get; } = [];\n\n    /// <summary>\n    /// Add format for specified parameter type contained within container class of specified type.\n    /// Might be suppressed by a QueryAttribute format.\n    /// </summary>\n    /// <param name=\"format\">The format string.</param>\n    /// <typeparam name=\"TContainer\">Container class type.</typeparam>\n    /// <typeparam name=\"TParameter\">Parameter type.</typeparam>\n    [SuppressMessage(\n        \"Design\",\n        \"SST2307:Generic method type parameters should be inferable from the parameters\",\n        Justification = \"Type parameter intentionally specified explicitly by callers.\")]\n    public void AddFormat<TContainer, TParameter>(string format) =>\n        SpecificFormats.Add((typeof(TContainer), typeof(TParameter)), format);\n\n    /// <summary>Add format for specified parameter type. Might be suppressed by a QueryAttribute format or a container specific format.</summary>\n    /// <param name=\"format\">The format string.</param>\n    /// <typeparam name=\"TParameter\">Parameter type.</typeparam>\n    [SuppressMessage(\n        \"Design\",\n        \"SST2307:Generic method type parameters should be inferable from the parameters\",\n        Justification = \"Type parameter intentionally specified explicitly by callers.\")]\n    public void AddFormat<TParameter>(string format) => GeneralFormats.Add(typeof(TParameter), format);\n\n    /// <summary>Formats the specified parameter value.</summary>\n    /// <param name=\"value\">The parameter value.</param>\n    /// <param name=\"attributeProvider\">The attribute provider.</param>\n    /// <param name=\"type\">Container class type.</param>\n    /// <returns>The formatted value, or null when <paramref name=\"value\"/> is null.</returns>\n    /// <exception cref=\"ArgumentNullException\">attributeProvider.</exception>\n    public virtual string? Format(\n        object? value,\n        ICustomAttributeProvider attributeProvider,\n        Type type)"
+      },
+      {
+        "nodeId": "n032",
+        "path": "src/Refit/SystemTextJsonQueryConverter.cs",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 40,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "// Copyright (c) 2019-2026 ReactiveUI and Contributors. All rights reserved.\n// ReactiveUI and Contributors licenses this file to you under the MIT license.\n// See the LICENSE file in the project root for full license information.\n\nnamespace Refit;\n\n/// <summary>\n/// An <see cref=\"IQueryConverter{T}\"/> that flattens a query parameter by walking the <c>JsonTypeInfo</c> of the\n/// configured <see cref=\"SystemTextJsonContentSerializer\"/>, reusing a registered <c>JsonSerializerContext</c> so\n/// arbitrary (including polymorphic) types flatten without hand-written code. Attach it with\n/// <c>[QueryConverter(typeof(SystemTextJsonQueryConverter&lt;MyType&gt;))]</c>.\n/// </summary>\n/// <typeparam name=\"T\">The declared parameter type.</typeparam>\n/// <remarks>\n/// Property names come from System.Text.Json (honoring <c>[JsonPropertyName]</c> and the naming policy); values are\n/// rendered by <see cref=\"RefitSettings.UrlParameterFormatter\"/>, so enums, dates and numbers match the rest of Refit.\n/// The value's runtime type is walked, so a polymorphic value contributes its actual properties. When the configured\n/// serializer uses a source-generated <c>TypeInfoResolver</c> the walk is reflection- and AOT-free; otherwise it falls\n/// back to System.Text.Json's reflection resolver. Nested objects are flattened under a dotted key; collections use the\n/// configured <see cref=\"RefitSettings.CollectionFormat\"/>.\n/// </remarks>\npublic sealed class SystemTextJsonQueryConverter<T> : IQueryConverter<T>\n{\n    /// <inheritdoc/>\n    public void Flatten(T value, string keyPrefix, ref GeneratedQueryStringBuilder builder, RefitSettings settings)\n    {\n        if (value is null)\n        {\n            return;\n        }\n\n        if (settings.ContentSerializer is not SystemTextJsonContentSerializer serializer)\n        {\n            throw new NotSupportedException(\n                $\"SystemTextJsonQueryConverter requires {nameof(RefitSettings)}.{nameof(RefitSettings.ContentSerializer)} to be a {nameof(SystemTextJsonContentSerializer)}.\");\n        }\n\n        SystemTextJsonQueryFlattener.FlattenObject(value, keyPrefix, ref builder, settings, serializer.SerializerOptions, 0);\n    }\n}"
+      },
+      {
+        "nodeId": "n050",
+        "path": "src/benchmarks/Refit.Benchmarks/QueryFlatteningBenchmarks.cs",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 60,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "// Copyright (c) 2019-2026 ReactiveUI and Contributors. All rights reserved.\n// ReactiveUI and Contributors licenses this file to you under the MIT license.\n// See the LICENSE file in the project root for full license information.\n\nusing System.Text.Json;\nusing BenchmarkDotNet.Attributes;\nusing BenchmarkDotNet.Diagnosers;\n\nnamespace Refit.Benchmarks;\n\n/// <summary>\n/// Allocation micro-benchmarks for the query-object flattening engine <c>SystemTextJsonQueryFlattener</c> and its\n/// public entry point <see cref=\"SystemTextJsonQueryConverter{T}\"/>, which walk a value's JSON metadata and append\n/// each property (scalar, collection, or nested object) to a query string.\n/// </summary>\n[MemoryDiagnoser]\n[EventPipeProfiler(EventPipeProfile.GcVerbose)]\n[ShortRunJob]\npublic class QueryFlatteningBenchmarks\n{\n    /// <summary>The base path the flattened query is appended to.</summary>\n    private const string Path = \"/search\";\n\n    /// <summary>A representative identifier on the flattened payload.</summary>\n    private const int SampleId = 42;\n\n    /// <summary>The Refit settings supplying the URL parameter formatter and collection format.</summary>\n    private RefitSettings _settings = null!;\n\n    /// <summary>The serializer options supplying the JSON type metadata walked during flattening.</summary>\n    private JsonSerializerOptions _options = null!;\n\n    /// <summary>The public converter entry point under test.</summary>\n    private SystemTextJsonQueryConverter<QueryFlattenModel> _converter = null!;\n\n    /// <summary>The representative object flattened by each benchmark.</summary>\n    private QueryFlattenModel _model = null!;\n\n    /// <summary>Builds the settings, options, and payload before the benchmarks run.</summary>\n    [GlobalSetup]\n    public void Setup()\n    {\n        var serializer = new SystemTextJsonContentSerializer();\n        _settings = new(serializer);\n        _options = serializer.SerializerOptions;\n        _converter = new();\n        _model = new()\n        {\n            Id = SampleId,\n            Name = \"widgets and gadgets\",\n            Active = true,\n            CreatedAt = new(2026, 7, 15, 12, 30, 0, TimeSpan.Zero),\n            Address = new() { City = \"Melbourne\", Zip = \"3000\" },\n        };\n        _model.Tags.Add(\"alpha\");\n        _model.Tags.Add(\"beta\");\n        _model.Tags.Add(\"gamma\");\n    }\n\n    /// <summary>Flattens the object graph directly through the flattening engine.</summary>"
+      },
+      {
+        "nodeId": "n049",
+        "path": "src/benchmarks/Refit.Benchmarks/QueryFlattenModel.cs",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 28,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "// Copyright (c) 2019-2026 ReactiveUI and Contributors. All rights reserved.\n// ReactiveUI and Contributors licenses this file to you under the MIT license.\n// See the LICENSE file in the project root for full license information.\n\nnamespace Refit.Benchmarks;\n\n/// <summary>A representative query object flattened into a query string by the query-flattening benchmark: scalars,\n/// a collection, and a nested object.</summary>\npublic sealed class QueryFlattenModel\n{\n    /// <summary>Gets or sets the identifier.</summary>\n    public int Id { get; set; }\n\n    /// <summary>Gets or sets the name.</summary>\n    public string Name { get; set; } = string.Empty;\n\n    /// <summary>Gets or sets a value indicating whether the record is active.</summary>\n    public bool Active { get; set; }\n\n    /// <summary>Gets or sets the creation timestamp.</summary>\n    public DateTimeOffset CreatedAt { get; set; }\n\n    /// <summary>Gets the tags collection.</summary>\n    public List<string> Tags { get; } = [];\n\n    /// <summary>Gets or sets the nested address.</summary>\n    public QueryAddressModel? Address { get; set; }\n}"
+      },
+      {
+        "nodeId": "n048",
+        "path": "src/benchmarks/Refit.Benchmarks/QueryAddressModel.cs",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 15,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "// Copyright (c) 2019-2026 ReactiveUI and Contributors. All rights reserved.\n// ReactiveUI and Contributors licenses this file to you under the MIT license.\n// See the LICENSE file in the project root for full license information.\n\nnamespace Refit.Benchmarks;\n\n/// <summary>A nested address used by the query-flattening benchmark to exercise the recursive object walk.</summary>\npublic sealed class QueryAddressModel\n{\n    /// <summary>Gets or sets the city.</summary>\n    public string City { get; set; } = string.Empty;\n\n    /// <summary>Gets or sets the postal code.</summary>\n    public string Zip { get; set; } = string.Empty;\n}"
+      },
+      {
+        "nodeId": "n040",
+        "path": "src/benchmarks/Refit.Benchmarks/EnumHandlingBenchmarks.cs",
+        "side": "after",
+        "startLine": 61,
+        "endLine": 120,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "    /// <summary>Looks up the cached <c>[EnumMember]</c> value for a member that declares one.</summary>\n    /// <returns>The looked-up value length.</returns>\n    [Benchmark]\n    [BenchmarkCategory(\"Lookup\")]\n    public int GetEnumMemberValueWithMember() =>\n        (EnumHelpers.GetEnumMemberValue(_enumType, _valueWithMember) ?? string.Empty).Length;\n\n    /// <summary>Looks up the cached <c>[EnumMember]</c> value for a member that declares none.</summary>\n    /// <returns>The looked-up value length.</returns>\n    [Benchmark]\n    [BenchmarkCategory(\"Lookup\")]\n    public int GetEnumMemberValueNoMember() =>\n        (EnumHelpers.GetEnumMemberValue(_enumType, _valueWithoutMember) ?? string.Empty).Length;\n\n    /// <summary>Builds the uncached <c>[EnumMember]</c> value map for the enum type.</summary>\n    /// <returns>The map entry count.</returns>\n    [Benchmark]\n    [BenchmarkCategory(\"Build\")]\n    public int CreateEnumMemberValueMap() => EnumHelpers.CreateEnumMemberValueMap(_enumType).Count;\n\n    /// <summary>Constructs the camelCase enum converter, building all three serialized-name maps from a single field scan.</summary>\n    /// <returns>The names-to-values entry count, forcing the maps to be built.</returns>\n    [Benchmark]\n    [BenchmarkCategory(\"Build\")]\n    public int ConstructEnumConverter()\n    {\n        // Reading a shared field anchors this construction benchmark to the instance so BenchmarkDotNet can invoke it.\n        _ = _enumType;\n        return new CamelCaseStringEnumConverter.EnumConverter<QuerySort>().MapEntryCount;\n    }\n\n    /// <summary>Formats an undefined enum value through the numeric backing-type path.</summary>\n    /// <returns>The formatted value length.</returns>\n    [Benchmark]\n    [BenchmarkCategory(\"Format\")]\n    public int FormatNumericValue() => EnumHelpers.Info<QuerySort>.FormatNumericValue(_undefinedValue).Length;\n\n    /// <summary>Converts a Pascal-cased name to camelCase.</summary>\n    /// <returns>The converted value length.</returns>\n    [Benchmark]\n    [BenchmarkCategory(\"Format\")]\n    public int ToCamelCase() => CamelCaseStringEnumConverter.ToCamelCase(_pascalName).Length;\n\n    /// <summary>Resolves the preferred serialized name for an enum field.</summary>\n    /// <returns>The resolved name length.</returns>\n    [Benchmark]\n    [BenchmarkCategory(\"Format\")]\n    public int GetPreferredSerializedName() => CamelCaseStringEnumConverter.GetPreferredSerializedName(_memberField).Length;\n\n    /// <summary>Serializes a defined enum value through the camelCase converter.</summary>\n    /// <returns>The serialized name length.</returns>\n    [Benchmark]\n    [BenchmarkCategory(\"RoundTrip\")]\n    public int SerializeEnum() => JsonSerializer.Serialize(_definedValue, _options).Length;\n\n    /// <summary>Deserializes a camelCase name back to its enum value through the converter.</summary>\n    /// <returns>The deserialized enum value as an integer.</returns>\n    [Benchmark]\n    [BenchmarkCategory(\"RoundTrip\")]\n    public int DeserializeEnum() => (int)JsonSerializer.Deserialize<QuerySort>(_serializedName, _options);"
+      },
+      {
+        "nodeId": "n042",
+        "path": "src/benchmarks/Refit.Benchmarks/FormValueMappingBenchmarks.cs",
+        "side": "after",
+        "startLine": 61,
+        "endLine": 120,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "        [\n            new(static b => b.FirstName, \"FirstName\", \"first_name\", null, null, null, false),\n            new(static b => b.LastName, \"LastName\", \"last_name\", null, null, null, false),\n            new(static b => b.Email, \"Email\", null, null, null, null, false),\n            new(static b => b.Age, \"Age\", null, null, null, null, false),\n            new(static b => b.Note, \"Note\", null, null, null, null, true),\n            new(static b => b.Roles, \"Roles\", null, null, null, CollectionFormat.Multi, false),\n        ];\n    }\n\n    /// <summary>Maps the payload to form entries through the reflection property walk.</summary>\n    /// <returns>The number of mapped entries.</returns>\n    [Benchmark(Baseline = true)]\n    [BenchmarkCategory(\"Mapping\")]\n    public int ReflectionCreate() => Count(FormValueMultimap.Create(_body, _settings));\n\n    /// <summary>Maps the payload to form entries through the source-generated descriptors.</summary>\n    /// <returns>The number of mapped entries.</returns>\n    [Benchmark]\n    [BenchmarkCategory(\"Mapping\")]\n    public int DescriptorCreate() => Count(FormValueMultimap.CreateFromFields(_body, _fields, _settings));\n\n    /// <summary>Joins a collection of values with the comma delimiter through the shared join helper.</summary>\n    /// <returns>The joined value length.</returns>\n    [Benchmark]\n    [BenchmarkCategory(\"Join\")]\n    public int JoinCsvValues() =>\n        FormValueMultimap.JoinFormattedValues(_collection, CsvDelimiter, null, _settings).Length;\n\n    /// <summary>Formats a plain string value.</summary>\n    /// <returns>The formatted value length.</returns>\n    [Benchmark]\n    [BenchmarkCategory(\"ValueFormat\")]\n    public int FormatString() => (_formatter.Format(\"widgets and gadgets\", null) ?? string.Empty).Length;\n\n    /// <summary>Formats an integer value (boxed through the invariant <c>string.Format</c> path).</summary>\n    /// <returns>The formatted value length.</returns>\n    [Benchmark]\n    [BenchmarkCategory(\"ValueFormat\")]\n    public int FormatInt() => (_formatter.Format(SampleAge, null) ?? string.Empty).Length;\n\n    /// <summary>Formats an enum value carrying an <c>[EnumMember]</c> override (exercises the enum-member cache).</summary>\n    /// <returns>The formatted value length.</returns>\n    [Benchmark]\n    [BenchmarkCategory(\"ValueFormat\")]\n    public int FormatEnumMember() => (_formatter.Format(QuerySort.DateDescending, null) ?? string.Empty).Length;\n\n    /// <summary>Counts the entries produced by a form value map, forcing the enumeration.</summary>\n    /// <param name=\"map\">The form value map to count.</param>\n    /// <returns>The number of entries.</returns>\n    private static int Count(IEnumerable map)\n    {\n        var count = 0;\n        foreach (var _ in map)\n        {\n            count++;\n        }\n\n        return count;\n    }"
+      },
+      {
+        "nodeId": "n043",
+        "path": "src/benchmarks/Refit.Benchmarks/HeaderApplicationBenchmarks.cs",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 60,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "// Copyright (c) 2019-2026 ReactiveUI and Contributors. All rights reserved.\n// ReactiveUI and Contributors licenses this file to you under the MIT license.\n// See the LICENSE file in the project root for full license information.\n\nusing BenchmarkDotNet.Attributes;\nusing BenchmarkDotNet.Configs;\nusing BenchmarkDotNet.Diagnosers;\n\nnamespace Refit.Benchmarks;\n\n/// <summary>\n/// Allocation micro-benchmarks for the header application path shared by generated and reflection request building:\n/// <c>HttpHeaderApplier.Apply</c> (validated and unvalidated) and the <see cref=\"GeneratedRequestRunner\"/> header\n/// entry points that sanitize, replace, and stamp request and content headers. Each benchmark builds a fresh request\n/// so header state does not accumulate across invocations; the request allocation is part of the measured cost.\n/// </summary>\n[MemoryDiagnoser]\n[EventPipeProfiler(EventPipeProfile.GcVerbose)]\n[ShortRunJob]\n[GroupBenchmarksBy(BenchmarkLogicalGroupRule.ByCategory)]\n[CategoriesColumn]\npublic class HeaderApplicationBenchmarks\n{\n    /// <summary>A representative custom header name applied to a request.</summary>\n    private readonly string _customHeaderName = \"X-Correlation-Id\";\n\n    /// <summary>A representative custom header value applied to a request.</summary>\n    private readonly string _customHeaderValue = \"6f8b2c1e-3a4d-4e5f-8a9b-0c1d2e3f4a5b\";\n\n    /// <summary>A header collection stamped onto a request by the collection benchmark.</summary>\n    private readonly Dictionary<string, string> _headerCollection = new()\n    {\n        [\"X-Correlation-Id\"] = \"6f8b2c1e-3a4d-4e5f-8a9b-0c1d2e3f4a5b\",\n        [\"X-Client-Version\"] = \"12.3.4\",\n        [\"Accept-Language\"] = \"en-AU\",\n    };\n\n    /// <summary>Builds a fresh request without applying any header, isolating the per-op request construction cost\n    /// that every other benchmark in this class also pays so the header-application delta can be read directly.</summary>\n    /// <returns>The resulting request header count.</returns>\n    [Benchmark]\n    [BenchmarkCategory(\"Control\")]\n    public int BuildRequestOnly()\n    {\n        // Reading the shared header-name field anchors this control to the instance so BenchmarkDotNet can invoke it\n        // like the header benchmarks, while it still measures only the per-op request construction they all pay.\n        _ = _customHeaderName;\n        using var request = NewRequest();\n        return request.Headers.NonValidated.Count;\n    }\n\n    /// <summary>Sets one custom request header verbatim (unvalidated).</summary>\n    /// <returns>The resulting request header count.</returns>\n    [Benchmark(Baseline = true)]\n    [BenchmarkCategory(\"SetHeader\")]\n    public int SetHeaderUnvalidated()\n    {\n        using var request = NewRequest();\n        GeneratedRequestRunner.SetHeader(request, _customHeaderName, _customHeaderValue, false);\n        return request.Headers.NonValidated.Count;"
+      },
+      {
+        "nodeId": "n046",
+        "path": "src/benchmarks/Refit.Benchmarks/PooledBufferWriterBenchmarks.cs",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 60,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "// Copyright (c) 2019-2026 ReactiveUI and Contributors. All rights reserved.\n// ReactiveUI and Contributors licenses this file to you under the MIT license.\n// See the LICENSE file in the project root for full license information.\n\nusing BenchmarkDotNet.Attributes;\nusing BenchmarkDotNet.Diagnosers;\nusing Refit.Buffers;\n\nnamespace Refit.Benchmarks;\n\n/// <summary>\n/// Allocation micro-benchmarks for the pooled <c>PooledBufferWriter</c> and its detached read-only stream: writing\n/// within the default rented buffer, writing past it to force pooled growth, and detaching the buffer into a\n/// <c>PooledMemoryStream</c> that is then read to completion.\n/// </summary>\n[MemoryDiagnoser]\n[EventPipeProfiler(EventPipeProfile.GcVerbose)]\n[ShortRunJob]\npublic class PooledBufferWriterBenchmarks\n{\n    /// <summary>A byte count that fits within the writer's default rented buffer.</summary>\n    private const int SmallByteCount = 512;\n\n    /// <summary>A byte count that forces the writer to grow past its default rented buffer.</summary>\n    private const int LargeByteCount = 8192;\n\n    /// <summary>The chunk size requested from the writer on each write.</summary>\n    private const int ChunkSize = 256;\n\n    /// <summary>The fill byte written into the buffer.</summary>\n    private readonly byte _fillByte = (byte)'x';\n\n    /// <summary>A reused destination buffer for draining the detached stream.</summary>\n    private readonly byte[] _readBuffer = new byte[LargeByteCount];\n\n    /// <summary>Writes a payload that fits within the default rented buffer, then returns it to the pool.</summary>\n    /// <returns>The number of bytes written.</returns>\n    [Benchmark(Baseline = true)]\n    public int WriteSmall()\n    {\n        using var writer = new PooledBufferWriter();\n        Fill(writer, SmallByteCount);\n        return SmallByteCount;\n    }\n\n    /// <summary>Writes a payload that overflows the default buffer, forcing pooled growth, then returns it to the pool.</summary>\n    /// <returns>The number of bytes written.</returns>\n    [Benchmark]\n    public int WriteLargeGrowing()\n    {\n        using var writer = new PooledBufferWriter();\n        Fill(writer, LargeByteCount);\n        return LargeByteCount;\n    }\n\n    /// <summary>Writes a payload, detaches it into a stream, and drains the stream to completion.</summary>\n    /// <returns>The number of bytes read back from the detached stream.</returns>\n    [Benchmark]\n    public int WriteDetachAndRead()\n    {"
+      },
+      {
+        "nodeId": "n052",
+        "path": "src/benchmarks/Refit.Benchmarks/QueryStringBuildingBenchmarks.cs",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 60,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "// Copyright (c) 2019-2026 ReactiveUI and Contributors. All rights reserved.\n// ReactiveUI and Contributors licenses this file to you under the MIT license.\n// See the LICENSE file in the project root for full license information.\n\nusing BenchmarkDotNet.Attributes;\nusing BenchmarkDotNet.Diagnosers;\n\nnamespace Refit.Benchmarks;\n\n/// <summary>\n/// Allocation micro-benchmarks for <see cref=\"GeneratedQueryStringBuilder\"/>, the reflection-free ref-struct that\n/// source-generated request construction uses to append query parameters. Each benchmark drives one appender shape\n/// (escaped scalar, pre-escaped key, span-formatted value, joined and multi collections, and a valueless flag) and\n/// materializes the result so the buffer work is not elided.\n/// </summary>\n[MemoryDiagnoser]\n[EventPipeProfiler(EventPipeProfile.GcVerbose)]\n[ShortRunJob]\npublic class QueryStringBuildingBenchmarks\n{\n    /// <summary>A representative integer value span-formatted into query strings.</summary>\n    private const int SampleInteger = 1_234_567;\n\n    /// <summary>A representative timestamp whose invariant form contains reserved characters.</summary>\n    private static readonly DateTimeOffset _timestamp = new(2026, 7, 15, 12, 30, 0, TimeSpan.Zero);\n\n    /// <summary>The relative path each benchmark appends its query string to.</summary>\n    private readonly string _path = \"/search\";\n\n    /// <summary>A scalar query value that requires percent-encoding.</summary>\n    private readonly string _scalarValue = \"widgets and gadgets\";\n\n    /// <summary>A representative collection of identifiers appended as a query collection.</summary>\n    private readonly int[] _ids = [1, 2, 3, 4, 5, 6, 7, 8];\n\n    /// <summary>Appends several escaped <c>key=value</c> scalar pairs.</summary>\n    /// <returns>The built path length.</returns>\n    [Benchmark]\n    public int ScalarPairs()\n    {\n        var builder = new GeneratedQueryStringBuilder(_path);\n        builder.Add(\"q\", _scalarValue, false);\n        builder.Add(\"page\", \"3\", false);\n        builder.Add(\"size\", \"25\", false);\n        return builder.Build().Length;\n    }\n\n    /// <summary>Appends a scalar pair whose key the generator already escaped.</summary>\n    /// <returns>The built path length.</returns>\n    [Benchmark]\n    public int PreEscapedKeyPair()\n    {\n        var builder = new GeneratedQueryStringBuilder(_path);\n        builder.AddPreEscapedKey(\"q\", _scalarValue, false);\n        return builder.Build().Length;\n    }\n\n    /// <summary>Appends an integer value span-formatted straight into the buffer.</summary>\n    /// <returns>The built path length.</returns>\n    [Benchmark]"
+      },
+      {
+        "nodeId": "n054",
+        "path": "src/benchmarks/Refit.Benchmarks/ReflectionMetadataBenchmarks.cs",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 60,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "// Copyright (c) 2019-2026 ReactiveUI and Contributors. All rights reserved.\n// ReactiveUI and Contributors licenses this file to you under the MIT license.\n// See the LICENSE file in the project root for full license information.\n\nusing BenchmarkDotNet.Attributes;\nusing BenchmarkDotNet.Configs;\nusing BenchmarkDotNet.Diagnosers;\n\nnamespace Refit.Benchmarks;\n\n/// <summary>\n/// Allocation micro-benchmarks for the runtime reflection metadata helpers: <c>ReflectionPropertyHelpers</c> readable\n/// property enumeration (all-readable fast path and the filtered slow path) and <see cref=\"GeneratedParameterAttributeProvider\"/>\n/// attribute flattening and lookups (uncached first access, memoized access, and type-filtered access).\n/// </summary>\n[MemoryDiagnoser]\n[EventPipeProfiler(EventPipeProfile.GcVerbose)]\n[ShortRunJob]\n[GroupBenchmarksBy(BenchmarkLogicalGroupRule.ByCategory)]\n[CategoriesColumn]\npublic class ReflectionMetadataBenchmarks\n{\n    /// <summary>The per-type attribute arrays supplied to a parameter attribute provider.</summary>\n    private readonly Dictionary<Type, object[]> _attributes = new()\n    {\n        [typeof(QueryAttribute)] = [new QueryAttribute()],\n        [typeof(EncodedAttribute)] = [new EncodedAttribute()],\n        [typeof(AliasAsAttribute)] = [new AliasAsAttribute(\"field\")],\n    };\n\n    /// <summary>The all-readable type enumerated by the fast-path benchmark.</summary>\n    private readonly Type _allReadableType = typeof(User);\n\n    /// <summary>The mixed-readability type enumerated by the filtered-path benchmark.</summary>\n    private readonly Type _filteredType = typeof(PartiallyReadableModel);\n\n    /// <summary>A pre-built provider whose attributes are already flattened, used by the memoized-access benchmark.</summary>\n    private GeneratedParameterAttributeProvider _cachedProvider = null!;\n\n    /// <summary>Warms the memoized provider before the benchmarks run.</summary>\n    [GlobalSetup]\n    public void Setup()\n    {\n        _cachedProvider = new(_attributes);\n        _ = _cachedProvider.GetCustomAttributes(true);\n    }\n\n    /// <summary>Enumerates the readable public properties of an all-readable type (fast path).</summary>\n    /// <returns>The readable property count.</returns>\n    [Benchmark]\n    [BenchmarkCategory(\"Properties\")]\n    public int GetReadablePropertiesFastPath() =>\n        ReflectionPropertyHelpers.GetReadablePublicInstanceProperties(_allReadableType).Length;\n\n    /// <summary>Enumerates the readable public properties of a mixed-readability type (filtered path).</summary>\n    /// <returns>The readable property count.</returns>\n    [Benchmark]\n    [BenchmarkCategory(\"Properties\")]\n    public int GetReadablePropertiesFiltered() =>\n        ReflectionPropertyHelpers.GetReadablePublicInstanceProperties(_filteredType).Length;"
+      },
+      {
+        "nodeId": "n056",
+        "path": "src/benchmarks/Refit.Benchmarks/RequestBodyContentBenchmarks.cs",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 60,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "// Copyright (c) 2019-2026 ReactiveUI and Contributors. All rights reserved.\n// ReactiveUI and Contributors licenses this file to you under the MIT license.\n// See the LICENSE file in the project root for full license information.\n\nusing BenchmarkDotNet.Attributes;\nusing BenchmarkDotNet.Configs;\nusing BenchmarkDotNet.Diagnosers;\n\nnamespace Refit.Benchmarks;\n\n/// <summary>\n/// Allocation micro-benchmarks for the request body content dispatch in <c>GeneratedRequestRunner.BodyContent</c>:\n/// wrapping a JSON object, a raw string, and a JSON Lines sequence into <see cref=\"HttpContent\"/>. The dispatch and\n/// wrapper allocation are measured; the actual serialization happens later on copy, so it is not part of the signal.\n/// </summary>\n[MemoryDiagnoser]\n[EventPipeProfiler(EventPipeProfile.GcVerbose)]\n[ShortRunJob]\n[GroupBenchmarksBy(BenchmarkLogicalGroupRule.ByCategory)]\n[CategoriesColumn]\npublic class RequestBodyContentBenchmarks\n{\n    /// <summary>The number of items in the JSON Lines payload.</summary>\n    private const int ItemCount = 8;\n\n    /// <summary>The settings supplying the content serializer.</summary>\n    private readonly RefitSettings _settings = new(new SystemTextJsonContentSerializer());\n\n    /// <summary>A raw string body.</summary>\n    private readonly string _stringBody = \"a raw request body payload\";\n\n    /// <summary>A JSON object body.</summary>\n    private User _user = null!;\n\n    /// <summary>A JSON Lines payload.</summary>\n    private List<FastItem> _items = null!;\n\n    /// <summary>Builds the payloads before the benchmarks run.</summary>\n    [GlobalSetup]\n    public void Setup()\n    {\n        _user = new() { Id = 1, Name = \"Ada\", Bio = \"mathematician\", Url = \"https://x/y\" };\n        _items = new(ItemCount);\n        for (var i = 0; i < ItemCount; i++)\n        {\n            _items.Add(new() { Id = i, Name = \"name\" });\n        }\n    }\n\n    /// <summary>Serializes the JSON object body straight through the content serializer, isolating the framework\n    /// <see cref=\"HttpContent\"/> construction that the dispatch benchmark also pays so the dispatch delta reads directly.</summary>\n    /// <returns>The content media-type length.</returns>\n    [Benchmark]\n    [BenchmarkCategory(\"Json\")]\n    public int CreateJsonBodyDirect()\n    {\n        using var content = _settings.ContentSerializer.ToHttpContent(_user);\n        return MediaTypeLength(content);\n    }\n"
+      },
+      {
+        "nodeId": "n059",
+        "path": "src/benchmarks/Refit.Benchmarks/RequestExecutionBenchmarks.cs",
+        "side": "after",
+        "startLine": 61,
+        "endLine": 120,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "        _sourceB.Dispose();\n        _sseContent.Dispose();\n        _jsonLinesContent.Dispose();\n        _jsonContent.Dispose();\n    }\n\n    /// <summary>Resolves the effective token when both inputs can cancel (allocates and disposes a linked source).</summary>\n    /// <returns>1 when the resolved token can cancel; otherwise 0.</returns>\n    [Benchmark]\n    [BenchmarkCategory(\"Cancellation\")]\n    public int ResolveTokenBoth()\n    {\n        var (token, linked) = GeneratedRequestRunner.ResolveRequestCancellationToken(_sourceA.Token, _sourceB.Token);\n        linked?.Dispose();\n        return token.CanBeCanceled ? 1 : 0;\n    }\n\n    /// <summary>Resolves the effective token when only one input can cancel (no source allocated).</summary>\n    /// <returns>1 when the resolved token can cancel; otherwise 0.</returns>\n    [Benchmark(Baseline = true)]\n    [BenchmarkCategory(\"Cancellation\")]\n    public int ResolveTokenSingle()\n    {\n        var (token, linked) = GeneratedRequestRunner.ResolveRequestCancellationToken(_sourceA.Token, default);\n        linked?.Dispose();\n        return token.CanBeCanceled ? 1 : 0;\n    }\n\n    /// <summary>Layers a per-call timeout onto the effective token (allocates and disposes a linked source).</summary>\n    /// <returns>1 when the resolved token can cancel; otherwise 0.</returns>\n    [Benchmark]\n    [BenchmarkCategory(\"Timeout\")]\n    public int CreateTimeoutTokenWith()\n    {\n        var (token, timeoutSource) = RequestExecutionHelpers.CreateTimeoutToken(TimeoutMilliseconds, _sourceA.Token);\n        timeoutSource?.Dispose();\n        return token.CanBeCanceled ? 1 : 0;\n    }\n\n    /// <summary>Passes through the effective token when no timeout applies (no source allocated).</summary>\n    /// <returns>1 when the resolved token can cancel; otherwise 0.</returns>\n    [Benchmark]\n    [BenchmarkCategory(\"Timeout\")]\n    public int CreateTimeoutTokenNone()\n    {\n        var (token, timeoutSource) = RequestExecutionHelpers.CreateTimeoutToken(0, _sourceA.Token);\n        timeoutSource?.Dispose();\n        return token.CanBeCanceled ? 1 : 0;\n    }\n\n    /// <summary>Stashes and reads back a per-call timeout on a fresh request's options.</summary>\n    /// <returns>The round-tripped timeout in milliseconds.</returns>\n    [Benchmark]\n    [BenchmarkCategory(\"Timeout\")]\n    public int StashAndReadTimeout()\n    {\n        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(\"/resource\", UriKind.Relative));\n        GeneratedRequestRunner.SetRequestTimeout(request, _timeoutMilliseconds);\n        return GeneratedRequestRunner.GetRequestTimeout(request);\n    }"
+      },
+      {
+        "nodeId": "n061",
+        "path": "src/benchmarks/Refit.Benchmarks/RequestPathBuildingBenchmarks.cs",
+        "side": "after",
+        "startLine": 61,
+        "endLine": 120,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "    private RefitSettings _settings = null!;\n\n    /// <summary>Settings using a snake_case key formatter, forcing the formatted query-key path.</summary>\n    private RefitSettings _snakeSettings = null!;\n\n    /// <summary>The HTTP client whose base address relative URIs are assembled against.</summary>\n    private HttpClient _client = null!;\n\n    /// <summary>The computed placeholder range for the span template.</summary>\n    private (int StartIdx, int EndIdx) _spanRange;\n\n    /// <summary>The computed placeholder range for the integer template.</summary>\n    private (int StartIdx, int EndIdx) _intRange;\n\n    /// <summary>The computed placeholder range for the formattable template.</summary>\n    private (int StartIdx, int EndIdx) _formattableRange;\n\n    /// <summary>Builds the settings, client, and placeholder ranges before the benchmarks run.</summary>\n    [GlobalSetup]\n    public void Setup()\n    {\n        _settings = new(new SystemTextJsonContentSerializer());\n        _snakeSettings = new(new SystemTextJsonContentSerializer())\n        {\n            UrlParameterKeyFormatter = new SnakeCaseUrlParameterKeyFormatter(),\n        };\n        _client = new() { BaseAddress = new(Host) };\n        _spanRange = FindPlaceholder(_spanTemplate);\n        _intRange = FindPlaceholder(_intTemplate);\n        _formattableRange = FindPlaceholder(_formattableTemplate);\n    }\n\n    /// <summary>Disposes the HTTP client.</summary>\n    [GlobalCleanup]\n    public void Cleanup() => _client.Dispose();\n\n    /// <summary>Substitutes a single escaped placeholder through the span overload.</summary>\n    /// <returns>The built path length.</returns>\n    [Benchmark]\n    [BenchmarkCategory(\"Path\")]\n    public int BuildPathSpan() =>\n        GeneratedRequestRunner.BuildRequestPath(_spanTemplate, false, [(_spanRange, _spanValue)]).Length;\n\n    /// <summary>Substitutes a single integer placeholder span-formatted into the path.</summary>\n    /// <returns>The built path length.</returns>\n    [Benchmark]\n    [BenchmarkCategory(\"Path\")]\n    public int BuildPathInt() =>\n        GeneratedRequestRunner.BuildRequestPath(_intTemplate, false, _intRange, IdValue).Length;\n\n    /// <summary>Substitutes a single formattable placeholder with in-place escaping.</summary>\n    /// <returns>The built path length.</returns>\n    [Benchmark]\n    [BenchmarkCategory(\"Path\")]\n    public int BuildPathFormattable() =>\n        GeneratedRequestRunner.BuildRequestPath(_formattableTemplate, false, _formattableRange, _timestamp, null).Length;\n\n    /// <summary>Round-trips a catch-all path value, escaping each slash-separated section.</summary>\n    /// <returns>The escaped path fragment length.</returns>\n    [Benchmark]"
+      },
+      {
+        "nodeId": "n062",
+        "path": "src/benchmarks/Refit.Benchmarks/StringSanitizationBenchmarks.cs",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 60,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "// Copyright (c) 2019-2026 ReactiveUI and Contributors. All rights reserved.\n// ReactiveUI and Contributors licenses this file to you under the MIT license.\n// See the LICENSE file in the project root for full license information.\n\nusing BenchmarkDotNet.Attributes;\nusing BenchmarkDotNet.Diagnosers;\n\nnamespace Refit.Benchmarks;\n\n/// <summary>\n/// Allocation micro-benchmarks for the shared <c>StringHelpers</c> string routines used on the request path: URI data\n/// escaping (both the whole-string and in-place span variants) and the CR/LF header sanitization that runs on every\n/// generated header name and value.\n/// </summary>\n[MemoryDiagnoser]\n[EventPipeProfiler(EventPipeProfile.GcVerbose)]\n[ShortRunJob]\npublic class StringSanitizationBenchmarks\n{\n    /// <summary>The slice start index escaped by the slice benchmark.</summary>\n    private const int SliceStart = 2;\n\n    /// <summary>The slice length escaped by the slice benchmark.</summary>\n    private const int SliceLength = 20;\n\n    /// <summary>A value with reserved characters that must be percent-encoded.</summary>\n    private readonly string _reservedValue = \"a value/with spaces & symbols?\";\n\n    /// <summary>A header value with no CR or LF, so sanitization returns it unchanged.</summary>\n    private readonly string _cleanHeaderValue = \"application/json; charset=utf-8\";\n\n    /// <summary>A header value carrying embedded CR/LF that sanitization must strip.</summary>\n    private readonly string _injectedHeaderValue = \"application/json\\r\\nX-Injected: evil\";\n\n    /// <summary>Escapes a whole string for a URI data component.</summary>\n    /// <returns>The escaped value length.</returns>\n    [Benchmark]\n    public int EscapeDataString() => StringHelpers.EscapeDataString(_reservedValue).Length;\n\n    /// <summary>Escapes a slice of a string for a URI data component.</summary>\n    /// <returns>The escaped value length.</returns>\n    [Benchmark]\n    public int EscapeDataStringSlice() => StringHelpers.EscapeDataString(_reservedValue, SliceStart, SliceLength).Length;\n\n    /// <summary>Escapes a value into a stack-backed builder in place, with no intermediate escaped string.</summary>\n    /// <returns>The escaped value length.</returns>\n    [Benchmark]\n    public int AppendUriDataEscaped()\n    {\n        var builder = new ValueStringBuilder(stackalloc char[256]);\n        StringHelpers.AppendUriDataEscaped(ref builder, _reservedValue.AsSpan());\n        return builder.ToString().Length;\n    }\n\n    /// <summary>Sanitizes a header value that contains no CR or LF (the returns-unchanged fast path).</summary>\n    /// <returns>The sanitized value length.</returns>\n    [Benchmark(Baseline = true)]\n    public int RemoveCrOrLfClean() => StringHelpers.RemoveCrOrLf(_cleanHeaderValue).Length;\n\n    /// <summary>Sanitizes a header value that contains CR/LF (the builder-copy path).</summary>"
+      },
+      {
+        "nodeId": "n064",
+        "path": "src/benchmarks/Refit.Benchmarks/UrlParameterFormattingBenchmarks.cs",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 60,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "// Copyright (c) 2019-2026 ReactiveUI and Contributors. All rights reserved.\n// ReactiveUI and Contributors licenses this file to you under the MIT license.\n// See the LICENSE file in the project root for full license information.\n\nusing BenchmarkDotNet.Attributes;\nusing BenchmarkDotNet.Configs;\nusing BenchmarkDotNet.Diagnosers;\n\nnamespace Refit.Benchmarks;\n\n/// <summary>\n/// Allocation micro-benchmarks for the URL parameter value and key formatters that turn a bound argument into the\n/// text placed in a route or query string: <see cref=\"DefaultUrlParameterFormatter\"/>, the built-in\n/// <see cref=\"IUrlParameterKeyFormatter\"/> implementations, and the shared <c>SeparatedCaseFormatter</c> behind them.\n/// </summary>\n[MemoryDiagnoser]\n[EventPipeProfiler(EventPipeProfile.GcVerbose)]\n[ShortRunJob]\n[GroupBenchmarksBy(BenchmarkLogicalGroupRule.ByCategory)]\n[CategoriesColumn]\npublic class UrlParameterFormattingBenchmarks\n{\n    /// <summary>A representative integer value formatted into query strings.</summary>\n    private const int SampleInteger = 1_234_567;\n\n    /// <summary>A representative timestamp whose invariant form contains reserved characters.</summary>\n    private static readonly DateTimeOffset _timestamp = new(2026, 7, 15, 12, 30, 0, TimeSpan.Zero);\n\n    /// <summary>A representative identifier value formatted into query strings.</summary>\n    private static readonly Guid _guid = new(\"1b4e28ba-2fa1-11d2-883f-0016d3cca427\");\n\n    /// <summary>The default URL parameter value formatter under test.</summary>\n    private readonly DefaultUrlParameterFormatter _valueFormatter = new();\n\n    /// <summary>The camelCase key formatter under test.</summary>\n    private readonly CamelCaseUrlParameterKeyFormatter _camelCaseKey = new();\n\n    /// <summary>The snake_case key formatter under test.</summary>\n    private readonly SnakeCaseUrlParameterKeyFormatter _snakeCaseKey = new();\n\n    /// <summary>The kebab-case key formatter under test.</summary>\n    private readonly KebabCaseUrlParameterKeyFormatter _kebabCaseKey = new();\n\n    /// <summary>The pass-through key formatter used as a baseline.</summary>\n    private readonly DefaultUrlParameterKeyFormatter _defaultKey = new();\n\n    /// <summary>Gets or sets a representative property name formatted by the key benchmarks.</summary>\n    [Params(\"FirstName\", \"HTTPStatusCode\")]\n    public string Key { get; set; } = \"FirstName\";\n\n    /// <summary>Formats a plain string value.</summary>\n    /// <returns>The formatted value length.</returns>\n    [Benchmark]\n    [BenchmarkCategory(\"Value\")]\n    public int FormatString() => (_valueFormatter.Format(\"widgets and gadgets\", typeof(string), typeof(string)) ?? string.Empty).Length;\n\n    /// <summary>Formats an integer value (boxed through the invariant <c>string.Format</c> path).</summary>\n    /// <returns>The formatted value length.</returns>\n    [Benchmark]\n    [BenchmarkCategory(\"Value\")]"
+      },
+      {
+        "nodeId": "n065",
+        "path": "src/benchmarks/Refit.Benchmarks/ValueStringBuilderBenchmarks.cs",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 60,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "// Copyright (c) 2019-2026 ReactiveUI and Contributors. All rights reserved.\n// ReactiveUI and Contributors licenses this file to you under the MIT license.\n// See the LICENSE file in the project root for full license information.\n\nusing BenchmarkDotNet.Attributes;\nusing BenchmarkDotNet.Diagnosers;\n\nnamespace Refit.Benchmarks;\n\n/// <summary>\n/// Allocation micro-benchmarks for the stack-allocated, pool-backed <c>ValueStringBuilder</c> used throughout request\n/// path and query construction: appending characters, strings, and spans (including the pooled-buffer growth path),\n/// reserving a span to fill directly, and inserting a prefix.\n/// </summary>\n[MemoryDiagnoser]\n[EventPipeProfiler(EventPipeProfile.GcVerbose)]\n[ShortRunJob]\npublic class ValueStringBuilderBenchmarks\n{\n    /// <summary>The stack buffer size that comfortably holds a small render.</summary>\n    private const int RoomyStackBuffer = 256;\n\n    /// <summary>A small stack buffer that overflows into pooled growth once several words are appended.</summary>\n    private const int TightStackBuffer = 16;\n\n    /// <summary>The words appended to build a larger value.</summary>\n    private readonly string[] _words = [\"alpha\", \"beta\", \"gamma\", \"delta\", \"epsilon\", \"zeta\", \"eta\", \"theta\"];\n\n    /// <summary>A representative text whose characters and span are appended.</summary>\n    private readonly string _text = \"a-representative-request-path-segment\";\n\n    /// <summary>A prefix inserted at the front of a built value.</summary>\n    private readonly string _prefix = \"/api/v3\";\n\n    /// <summary>Appends several strings within a roomy stack buffer, then materializes the result.</summary>\n    /// <returns>The built string length.</returns>\n    [Benchmark(Baseline = true)]\n    public int AppendStrings()\n    {\n        var builder = new ValueStringBuilder(stackalloc char[RoomyStackBuffer]);\n        foreach (var word in _words)\n        {\n            builder.Append(word);\n        }\n\n        return builder.ToString().Length;\n    }\n\n    /// <summary>Appends several strings into a tight buffer, forcing pooled-buffer growth.</summary>\n    /// <returns>The built string length.</returns>\n    [Benchmark]\n    public int AppendStringsGrowing()\n    {\n        var builder = new ValueStringBuilder(stackalloc char[TightStackBuffer]);\n        foreach (var word in _words)\n        {\n            builder.Append(word);\n            builder.Append('-');\n        }\n"
+      },
+      {
+        "nodeId": "n045",
+        "path": "src/benchmarks/Refit.Benchmarks/PartiallyReadableModel.cs",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 23,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "// Copyright (c) 2019-2026 ReactiveUI and Contributors. All rights reserved.\n// ReactiveUI and Contributors licenses this file to you under the MIT license.\n// See the LICENSE file in the project root for full license information.\n\nnamespace Refit.Benchmarks;\n\n/// <summary>A model with a mix of readable and write-only properties, exercising the reflection property filter's\n/// slow path where the readable count differs from the total property count.</summary>\npublic sealed class PartiallyReadableModel\n{\n    /// <summary>Gets or sets a readable identifier.</summary>\n    public int Id { get; set; }\n\n    /// <summary>Gets or sets a readable name.</summary>\n    public string Name { get; set; } = string.Empty;\n\n    /// <summary>Gets or sets a value whose getter is non-public, so the readable-property filter skips it.</summary>\n    public string Hidden { private get; set; } = string.Empty;\n\n    /// <summary>Reads the hidden value, keeping the non-public getter observable.</summary>\n    /// <returns>The current hidden value.</returns>\n    public string PeekHidden() => Hidden;\n}"
+      },
+      {
+        "nodeId": "n067",
+        "path": "src/tests/Refit.Tests/DefaultFormUrlEncodedParameterFormatterTests.cs",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 60,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "// Copyright (c) 2019-2026 ReactiveUI and Contributors. All rights reserved.\n// ReactiveUI and Contributors licenses this file to you under the MIT license.\n// See the LICENSE file in the project root for full license information.\n\nusing System.Runtime.Serialization;\n\nnamespace Refit.Tests;\n\n/// <summary>Tests for <see cref=\"DefaultFormUrlEncodedParameterFormatter\"/>.</summary>\npublic class DefaultFormUrlEncodedParameterFormatterTests\n{\n    /// <summary>An enum value that is not defined on <see cref=\"FormEnum\"/>.</summary>\n    private const int UndefinedEnumValue = 999;\n\n    /// <summary>A representative string value used to verify verbatim string formatting.</summary>\n    private const string StringValue = \"widgets and gadgets\";\n\n    /// <summary>A representative integer value used to verify invariant integer formatting.</summary>\n    private const int IntegerValue = 1234;\n\n    /// <summary>Enum used to verify enum-member formatting and undefined enum fallback.</summary>\n    private enum FormEnum\n    {\n        /// <summary>The value with an explicit form name.</summary>\n        [EnumMember(Value = \"custom-value\")]\n        Custom = 1,\n\n        /// <summary>A value without an explicit form name.</summary>\n        Plain = 2\n    }\n\n    /// <summary>Verifies null values format without allocating a string.</summary>\n    /// <returns>A task representing the asynchronous test.</returns>\n    [Test]\n    public async Task FormatReturnsNullForNullValue()\n    {\n        var formatter = new DefaultFormUrlEncodedParameterFormatter();\n\n        await Assert.That(formatter.Format(null, null)).IsNull();\n    }\n\n    /// <summary>Verifies enum-member names are honored and undefined values fall back to their numeric value.</summary>\n    /// <returns>A task representing the asynchronous test.</returns>\n    [Test]\n    public async Task FormatUsesEnumMemberWhenPresentAndFallsBackForUndefinedValues()\n    {\n        var formatter = new DefaultFormUrlEncodedParameterFormatter();\n\n        await Assert.That(formatter.Format(FormEnum.Custom, null)).IsEqualTo(\"custom-value\");\n        await Assert.That(formatter.Format(FormEnum.Plain, null)).IsEqualTo(\"Plain\");\n        await Assert.That(formatter.Format((FormEnum)UndefinedEnumValue, null)).IsEqualTo(\"999\");\n    }\n\n    /// <summary>Verifies a string value is returned verbatim, ignoring any format string, matching composite formatting.</summary>\n    /// <returns>A task representing the asynchronous test.</returns>\n    [Test]\n    public async Task FormatReturnsStringValueVerbatimIgnoringFormat()\n    {\n        var formatter = new DefaultFormUrlEncodedParameterFormatter();\n"
+      },
+      {
+        "nodeId": "n068",
+        "path": "src/tests/Refit.Tests/DefaultUrlParameterFormatterTests.ValueFormatting.cs",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 55,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "// Copyright (c) 2019-2026 ReactiveUI and Contributors. All rights reserved.\n// ReactiveUI and Contributors licenses this file to you under the MIT license.\n// See the LICENSE file in the project root for full license information.\n\nnamespace Refit.Tests;\n\n/// <summary>Tests pinning the scalar value rendering of <see cref=\"DefaultUrlParameterFormatter\"/>: a string passes\n/// through verbatim and a formattable value renders with the invariant culture.</summary>\npublic partial class DefaultUrlParameterFormatterTests\n{\n    /// <summary>Verifies a string value is returned verbatim and a formattable value renders invariantly.</summary>\n    /// <returns>A task that represents the asynchronous operation.</returns>\n    [Test]\n    public async Task FormatReturnsStringVerbatimAndRendersFormattableInvariantly()\n    {\n        const int sample = 1234;\n        var formatter = new DefaultUrlParameterFormatter();\n\n        await Assert.That(formatter.Format(\"widgets and gadgets\", typeof(string), typeof(string)))\n            .IsEqualTo(\"widgets and gadgets\");\n        await Assert.That(formatter.Format(sample, typeof(int), typeof(int)))\n            .IsEqualTo(\"1234\");\n    }\n\n    /// <summary>Verifies a non-formattable value falls back to its <see cref=\"object.ToString\"/>, and a value whose\n    /// <see cref=\"object.ToString\"/> returns null renders as the empty string, matching composite formatting.</summary>\n    /// <returns>A task that represents the asynchronous operation.</returns>\n    [Test]\n    public async Task FormatFallsBackToToStringForNonFormattableValues()\n    {\n        var formatter = new DefaultUrlParameterFormatter();\n\n        await Assert.That(formatter.Format(new NonFormattableValue(), typeof(NonFormattableValue), typeof(NonFormattableValue)))\n            .IsEqualTo(\"custom-text\");\n        await Assert.That(formatter.Format(new NullToStringValue(), typeof(NullToStringValue), typeof(NullToStringValue)))\n            .IsEqualTo(string.Empty);\n    }\n\n    /// <summary>A non-formattable value whose <see cref=\"ToString\"/> supplies the rendered text.</summary>\n    private sealed class NonFormattableValue\n    {\n        /// <inheritdoc/>\n        public override string ToString() => \"custom-text\";\n    }\n\n    /// <summary>A non-formattable value whose <see cref=\"ToString\"/> returns null, exercising the empty fallback.</summary>\n    private sealed class NullToStringValue\n    {\n        /// <summary>Gets the backing text, left null so <see cref=\"ToString\"/> yields the empty-string fallback.</summary>\n        public string? Text { get; init; }\n\n        /// <inheritdoc/>\n        public override string? ToString() => Text;\n    }\n}"
+      },
+      {
+        "nodeId": "n069",
+        "path": "src/tests/Refit.Tests/DefaultUrlParameterFormatterTests.cs",
+        "side": "after",
+        "startLine": 5,
+        "endLine": 11,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "namespace Refit.Tests;\n\n/// <summary>Tests for <see cref=\"DefaultUrlParameterFormatter\"/> date, collection and enum formatting behaviour.</summary>\npublic partial class DefaultUrlParameterFormatterTests\n{\n    /// <summary>A general date format registered for the DateTime formatter tests.</summary>\n    private const string GeneralDateFormat = \"yyyy-MM-dd\";"
+      },
+      {
+        "nodeId": "n070",
+        "path": "src/tests/Refit.Tests/FormValueMultimapTests.KeyFormatting.cs",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 40,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "// Copyright (c) 2019-2026 ReactiveUI and Contributors. All rights reserved.\n// ReactiveUI and Contributors licenses this file to you under the MIT license.\n// See the LICENSE file in the project root for full license information.\nusing System.Linq;\n\nnamespace Refit.Tests;\n\n/// <summary>Tests pinning that field-name resolution stays sensitive to the per-call key formatter even though\n/// attribute metadata is cached by source type.</summary>\npublic partial class FormValueMultimapTests\n{\n    /// <summary>Verifies field-name resolution honors the per-call key formatter for the same source type across\n    /// repeated construction, so caching attribute metadata by type never freezes settings-dependent key formatting.</summary>\n    /// <returns>A task that represents the asynchronous operation.</returns>\n    [Test]\n    public async Task KeyFormattingHonorsSettingsAcrossRepeatedConstructionForSameType()\n    {\n        var source = new MultiWordNameForm { FirstName = \"Ada\" };\n        var snakeSettings = new RefitSettings\n        {\n            UrlParameterKeyFormatter = new SnakeCaseUrlParameterKeyFormatter()\n        };\n\n        var defaultFirst = new FormValueMultimap(source, _settings).Keys.ToArray();\n        var snake = new FormValueMultimap(source, snakeSettings).Keys.ToArray();\n        var defaultSecond = new FormValueMultimap(source, _settings).Keys.ToArray();\n\n        await Assert.That(defaultFirst).Contains(\"FirstName\");\n        await Assert.That(snake).Contains(\"first_name\");\n        await Assert.That(defaultSecond).Contains(\"FirstName\");\n    }\n\n    /// <summary>Test fixture with a multi-word property name that a key formatter rewrites, used to verify\n    /// settings-dependent key formatting is applied per call rather than cached by type.</summary>\n    public class MultiWordNameForm\n    {\n        /// <summary>Gets or sets the multi-word property whose key differs under a snake_case formatter.</summary>\n        public string? FirstName { get; set; }\n    }\n}"
+      },
+      {
+        "nodeId": "n071",
+        "path": "src/tests/Refit.Tests/FormValueMultimapTests.cs",
+        "side": "after",
+        "startLine": 12,
+        "endLine": 18,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "namespace Refit.Tests;\n\n/// <summary>Tests for <see cref=\"FormValueMultimap\"/> source loading and serialization behavior.</summary>\npublic partial class FormValueMultimapTests\n{\n    /// <summary>The second element shared by the sample integer collections.</summary>\n    private const int SecondSampleInt = 2;"
+      },
+      {
+        "nodeId": "n072",
+        "path": "src/tests/Refit.Tests/GeneratedRequestRunnerTests.RoundTripEscaping.cs",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 43,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "// Copyright (c) 2019-2026 ReactiveUI and Contributors. All rights reserved.\n// ReactiveUI and Contributors licenses this file to you under the MIT license.\n// See the LICENSE file in the project root for full license information.\n\nnamespace Refit.Tests;\n\n/// <summary>Tests pinning the byte output of the catch-all path escaper under the pristine default formatter.</summary>\npublic partial class GeneratedRequestRunnerTests\n{\n    /// <summary>Verifies each slash-separated section is percent-encoded independently under the default formatter,\n    /// with the separators preserved and only the default-formatter fast path exercised.</summary>\n    /// <returns>A task that represents the asynchronous operation.</returns>\n    [Test]\n    public async Task RoundTripEscapePathEscapesEachSectionUnderDefaultFormatter()\n    {\n        var settings = new RefitSettings();\n\n        var result = GeneratedRequestRunner.RoundTripEscapePath(\n            \"aa a/bb-b/c%d/e\",\n            settings,\n            typeof(string),\n            typeof(string));\n\n        await Assert.That(result).IsEqualTo(\"aa%20a/bb-b/c%25d/e\");\n    }\n\n    /// <summary>Verifies a null catch-all value escapes the default-formatter rendering of a null value (the empty\n    /// string), exercising the null-value branch of the escaper.</summary>\n    /// <returns>A task that represents the asynchronous operation.</returns>\n    [Test]\n    public async Task RoundTripEscapePathRendersNullValueAsEmptyUnderDefaultFormatter()\n    {\n        var settings = new RefitSettings();\n\n        var result = GeneratedRequestRunner.RoundTripEscapePath(\n            null,\n            settings,\n            typeof(string),\n            typeof(string));\n\n        await Assert.That(result).IsEqualTo(string.Empty);\n    }\n}"
+      },
+      {
+        "nodeId": "n014",
+        "path": "src/Refit/FormValueMultimap.cs",
+        "side": "after",
+        "startLine": 138,
+        "endLine": 193,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "        return map;\n    }\n\n    /// <summary>Resolves the cached per-property attribute metadata for the given source type.</summary>\n    /// <param name=\"type\">The type to inspect.</param>\n    /// <returns>The cached attribute metadata for each readable public property.</returns>\n    [UnconditionalSuppressMessage(\n        \"Trimming\",\n        \"IL2111:Method with DynamicallyAccessedMembersAttribute is accessed via reflection\",\n        Justification = \"The cache callback receives the same Type key that carries the public property metadata requirement.\")]\n    internal static FormPropertyMetadata[] GetCachedMetadata(Type type)\n        => _metadataCache.GetValue(type, BuildMetadata);\n\n    /// <summary>Resolves the cached per-property attribute metadata for the given declared source type.</summary>\n    /// <typeparam name=\"TSource\">The declared source type to inspect.</typeparam>\n    /// <param name=\"source\">A value of the declared source type.</param>\n    /// <returns>The cached attribute metadata for each readable public property.</returns>\n    internal static FormPropertyMetadata[] GetCachedMetadata<\n        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)]\n        TSource>(TSource source)\n    {\n        _ = source;\n\n        return _metadataCache.GetValue(typeof(TSource), static _ => BuildMetadata(typeof(TSource)));\n    }\n\n    /// <summary>Reads the attribute metadata for each readable public property of the given type.</summary>\n    /// <param name=\"type\">The type whose properties are inspected.</param>\n    /// <returns>The attribute metadata array, in property order.</returns>\n    /// <remarks>Runs once per type as the cache miss callback: the <see cref=\"AliasAsAttribute\"/> name and the\n    /// <see cref=\"QueryAttribute\"/> are read here and reused for every subsequent request instead of being re-read per\n    /// property per call.</remarks>\n    internal static FormPropertyMetadata[] BuildMetadata(\n        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)]\n        Type type)\n    {\n        var properties = ReflectionPropertyHelpers.GetReadablePublicInstanceProperties(type);\n        var metadata = new FormPropertyMetadata[properties.Length];\n        for (var i = 0; i < properties.Length; i++)\n        {\n            var property = properties[i];\n            metadata[i] = new(\n                property,\n                property.GetCustomAttribute<AliasAsAttribute>(true)?.Name,\n                property.GetCustomAttribute<QueryAttribute>(true));\n        }\n\n        return metadata;\n    }\n\n    /// <summary>Gets the delimiter string for a delimited collection format.</summary>\n    /// <param name=\"collectionFormat\">The delimited collection format.</param>\n    /// <returns>The delimiter string.</returns>\n    /// <remarks>Mirrors the query-flattening delimiter map: the default <see cref=\"CollectionFormat.RefitParameterFormatter\"/>\n    /// and <see cref=\"CollectionFormat.Csv\"/> both join with a comma.</remarks>\n    internal static string GetDelimiter(CollectionFormat collectionFormat) =>"
+      },
+      {
+        "nodeId": "n016",
+        "path": "src/Refit/GeneratedQueryStringBuilder.cs",
+        "side": "after",
+        "startLine": 300,
+        "endLine": 344,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "    /// <summary>Appends one <c>key=value</c> pair with the configured escaping.</summary>\n    /// <param name=\"name\">The query key.</param>\n    /// <param name=\"value\">The non-null formatted value.</param>\n    /// <param name=\"keyEscaped\">Whether the key is already escaped by the generator and appended verbatim.</param>\n    /// <param name=\"preEncoded\">Whether the value (and, when not <paramref name=\"keyEscaped\"/>, the key) is caller-encoded.</param>\n    internal void AppendPair(string name, string value, bool keyEscaped, bool preEncoded)\n    {\n        AppendSeparator();\n        _text.Append(keyEscaped || preEncoded ? name : StringHelpers.EscapeDataString(name));\n        _text.Append('=');\n        _text.Append(preEncoded ? value : StringHelpers.EscapeDataString(value));\n    }\n\n#if NET6_0_OR_GREATER\n    /// <summary>Appends one <c>key=value</c> pair, formatting a span-formattable value straight into the buffer.</summary>\n    /// <typeparam name=\"T\">The span-formattable value type.</typeparam>\n    /// <param name=\"name\">The query key.</param>\n    /// <param name=\"value\">The value to render.</param>\n    /// <param name=\"format\">The compile-time format, or null.</param>\n    /// <param name=\"keyEscaped\">Whether the key is already escaped by the generator and appended verbatim.</param>\n    /// <param name=\"preEncoded\">Whether the value (and, when not <paramref name=\"keyEscaped\"/>, the key) is caller-encoded.</param>\n    internal void AppendFormattedPair<T>(string name, T value, string? format, bool keyEscaped, bool preEncoded)\n        where T : ISpanFormattable\n    {\n        AppendSeparator();\n        _text.Append(keyEscaped || preEncoded ? name : StringHelpers.EscapeDataString(name));\n        _text.Append('=');\n        AppendFormattedValue(ref _text, value, format, escape: !preEncoded);\n    }\n\n    /// <summary>Formats a span-formattable value into a stack buffer (growing a rented buffer when it overflows) and\n    /// appends it to the target, escaping the formatted span in place when requested.</summary>\n    /// <typeparam name=\"T\">The span-formattable value type.</typeparam>\n    /// <param name=\"target\">The buffer receiving the rendered value.</param>\n    /// <param name=\"value\">The value to render.</param>\n    /// <param name=\"format\">The compile-time format, or null for the default rendering.</param>\n    /// <param name=\"escape\">Whether the formatted span is URI-data-escaped before it is appended.</param>\n    internal readonly void AppendFormattedValue<T>(ref ValueStringBuilder target, T value, string? format, bool escape)\n        where T : ISpanFormattable\n    {\n        Span<char> buffer = stackalloc char[FormatBufferLength];\n        char[]? rented = null;\n        try\n        {\n            var written = FormatWithGrowth(value, ref buffer, ref rented, format);"
+      },
+      {
+        "nodeId": "n036",
+        "path": "src/Refit/ValueStringBuilder.cs",
+        "side": "after",
+        "startLine": 340,
+        "endLine": 359,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "    /// <summary>Grows the buffer and then appends the character.</summary>\n    /// <param name=\"c\">The character to append.</param>\n    [MethodImpl(MethodImplOptions.NoInlining)]\n    internal void GrowAndAppend(char c)\n    {\n        Grow(1);\n        Append(c);\n    }\n\n    /// <summary>Resize the internal buffer either by doubling current buffer size or by adding <paramref name=\"additionalCapacityBeyondPos\"/> to <see cref=\"_pos\"/> whichever is greater.</summary>\n    /// <param name=\"additionalCapacityBeyondPos\">\n    /// Number of chars requested beyond current position.\n    /// </param>\n    [MethodImpl(MethodImplOptions.NoInlining)]\n    internal void Grow(int additionalCapacityBeyondPos)\n    {\n        Debug.Assert(additionalCapacityBeyondPos > 0, \"Grow must be called with a positive additional capacity.\");\n        Debug.Assert(\n            _pos > _chars.Length - additionalCapacityBeyondPos,\n            \"Grow called incorrectly, no resize is needed.\");"
+      },
+      {
+        "nodeId": "n006",
+        "path": "src/Refit/Buffers/PooledBufferWriter.ThrowExceptions.cs",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 46,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "// Copyright (c) 2019-2026 ReactiveUI and Contributors. All rights reserved.\n// ReactiveUI and Contributors licenses this file to you under the MIT license.\n// See the LICENSE file in the project root for full license information.\nusing System.Runtime.CompilerServices;\n\nnamespace Refit.Buffers;\n\n/// <summary>A buffer writer that rents its backing storage from a shared array pool.</summary>\ninternal sealed partial class PooledBufferWriter\n{\n    /// <summary>Creates an <see cref=\"ArgumentOutOfRangeException\"/> for a method that received a negative \"count\" parameter.</summary>\n    /// <returns>The exception to throw.</returns>\n    [MethodImpl(MethodImplOptions.NoInlining)]\n    internal static ArgumentOutOfRangeException CreateArgumentOutOfRangeExceptionForNegativeCount() =>\n        new(\"count\", \"The count can't be < 0\");\n\n    /// <summary>Creates an <see cref=\"ArgumentOutOfRangeException\"/> for a method that received a negative \"offset\" parameter.</summary>\n    /// <returns>The exception to throw.</returns>\n    [MethodImpl(MethodImplOptions.NoInlining)]\n    internal static ArgumentOutOfRangeException CreateArgumentOutOfRangeExceptionForNegativeOffset() =>\n        new(\"offset\", \"The offset can't be < 0\");\n\n    /// <summary>Creates an <see cref=\"ArgumentOutOfRangeException\"/> for when <see cref=\"Advance\"/> advances too far.</summary>\n    /// <returns>The exception to throw.</returns>\n    [MethodImpl(MethodImplOptions.NoInlining)]\n    internal static ArgumentOutOfRangeException CreateArgumentOutOfRangeExceptionForAdvancedTooFar() =>\n        new(\"count\", \"Advanced too far\");\n\n    /// <summary>Creates an <see cref=\"ArgumentException\"/> for when the end of a <see cref=\"PooledMemoryStream\"/> has been exceeded.</summary>\n    /// <returns>The exception to throw.</returns>\n    [MethodImpl(MethodImplOptions.NoInlining)]\n    internal static ArgumentException CreateArgumentOutOfRangeExceptionForEndOfStreamReached() =>\n        new(\"The end of the stream has been exceeded\");\n\n    /// <summary>Creates an <see cref=\"ObjectDisposedException\"/> for when a <see cref=\"PooledMemoryStream\"/> method is called on a disposed instance.</summary>\n    /// <returns>The exception to throw.</returns>\n    [MethodImpl(MethodImplOptions.NoInlining)]\n    internal static ObjectDisposedException CreateObjectDisposedException() =>\n        new(\"The stream in use has alreadybeen disposed\");\n\n    /// <summary>Creates a <see cref=\"NotSupportedException\"/> for when an operation in <see cref=\"PooledMemoryStream\"/> is not supported.</summary>\n    /// <returns>The exception to throw.</returns>\n    [MethodImpl(MethodImplOptions.NoInlining)]\n    internal static NotSupportedException CreateNotSupportedException() =>\n        new(\"The stream doesn't support the requested operation\");\n}"
+      }
+    ],
+    "limitations": [
+      {
+        "kind": "fileNotQuoted",
+        "path": "src/Refit/ApiResponseExtensions.cs",
+        "detail": "noDisclosedNodeForChangedFile"
+      },
+      {
+        "kind": "fileNotQuoted",
+        "path": "src/Refit/Buffers/PooledBufferWriter.Stream.NETStandard21.cs",
+        "detail": "noDisclosedNodeForChangedFile"
+      },
+      {
+        "kind": "fileNotQuoted",
+        "path": "src/Refit/Buffers/PooledBufferWriter.Stream.cs",
+        "detail": "noDisclosedNodeForChangedFile"
+      },
+      {
+        "kind": "fileNotQuoted",
+        "path": "src/Refit/Buffers/PooledBufferWriter.cs",
+        "detail": "noDisclosedNodeForChangedFile"
+      },
+      {
+        "kind": "fileNotQuoted",
+        "path": "src/Refit/GeneratedRequestRunner.Sending.cs",
+        "detail": "noDisclosedNodeForChangedFile"
+      },
+      {
+        "kind": "fileNotQuoted",
+        "path": "src/Refit/Refit.csproj",
+        "detail": "noDisclosedNodeForChangedFile"
+      },
+      {
+        "kind": "fileNotQuoted",
+        "path": "src/Refit/StringHelpers.cs",
+        "detail": "noDisclosedNodeForChangedFile"
+      }
+    ],
+    "omissionSummaries": [
+      {
+        "sourceKind": "noEvidenceSelected",
+        "reason": "noDisclosedNodeForChangedFile",
+        "totalCount": 7,
+        "sampleCount": 7,
+        "resolvedSampleCount": 7
+      }
+    ],
+    "assurances": [
+      {
+        "kind": "checkerNotRun",
+        "detail": "Claim checking was not run.",
+        "claimId": null
+      },
+      {
+        "kind": "testsNotExecuted",
+        "detail": "The published model contains a covers relationship.",
+        "claimId": null
+      },
+      {
+        "kind": "buildNotExecuted",
+        "detail": "The build was not executed by publication.",
+        "claimId": null
+      },
+      {
+        "kind": "repositoryNotFullyRead",
+        "detail": "The repository evidence was bounded or at least one changed file has no evidence.",
+        "claimId": null
+      }
+    ],
+    "findings": [
+      {
+        "id": "f1",
+        "severity": "warning",
+        "title": "InvariantValueRenderer returns null for a non-null IFormattable value",
+        "trigger": "A non-null value whose runtime type implements IFormattable and whose ToString(string?, IFormatProvider?) returns null (for example a custom IFormattable implementation).",
+        "impact": "InvariantValueRenderer.Render returns null even though its return type is non-nullable and DefaultFormUrlEncodedParameterFormatter.Format documents null only for a null input. This violates the caller's contract for non-null values, whereas the previous string.Format-based path rendered an empty string.",
+        "fix": "Coalesce the formattable result to empty: `formattable.ToString(format, CultureInfo.InvariantCulture) ?? string.Empty`.",
+        "areaId": "invariant-renderer"
+      }
+    ],
+    "review": {
+      "status": "ran",
+      "recommendation": "issuesWorthAddressing",
+      "withheldCount": 0,
+      "failureReason": null
+    }
+  },
+  "changedFiles": [
+    {
+      "path": "src/Refit/ApiException.cs",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/Refit/ApiResponseExtensions.cs",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/Refit/ApiResponse{T}.cs",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/Refit/Buffers/PooledBufferWriter.Stream.NETStandard21.cs",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/Refit/Buffers/PooledBufferWriter.Stream.cs",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/Refit/Buffers/PooledBufferWriter.ThrowExceptions.cs",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/Refit/Buffers/PooledBufferWriter.cs",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/Refit/CamelCaseStringEnumConverter.cs",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/Refit/CamelCaseUrlParameterKeyFormatter.cs",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/Refit/DefaultApiExceptionFactory.cs",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/Refit/DefaultFormUrlEncodedParameterFormatter.cs",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/Refit/DefaultUrlParameterFormatter.cs",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/Refit/EnumHelpers.cs",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/Refit/FormValueMultimap.cs",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/Refit/GeneratedParameterAttributeProvider.cs",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/Refit/GeneratedQueryStringBuilder.cs",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/Refit/GeneratedRequestRunner.Sending.cs",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/Refit/GeneratedRequestRunner.cs",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/Refit/HttpHeaderApplier.cs",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/Refit/InvariantValueRenderer.cs",
+      "previousPath": null,
+      "status": "added",
+      "withheld": false
+    },
+    {
+      "path": "src/Refit/PushStreamContent.cs",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/Refit/Refit.csproj",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/Refit/RefitSettings.cs",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/Refit/ReflectionPropertyHelpers.cs",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/Refit/ReflectionRequestBuilderResolver.cs",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/Refit/RequestExecutionHelpers.Streaming.cs",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/Refit/RequestExecutionHelpers.cs",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/Refit/RestService.cs",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/Refit/SeparatedCaseFormatter.cs",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/Refit/StringHelpers.cs",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/Refit/SystemTextJsonContentSerializer.cs",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/Refit/SystemTextJsonQueryConverter.cs",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/Refit/SystemTextJsonQueryFlattener.cs",
+      "previousPath": null,
+      "status": "added",
+      "withheld": false
+    },
+    {
+      "path": "src/Refit/ValidationApiException.cs",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/Refit/ValueStringBuilder.cs",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/benchmarks/Refit.Benchmarks/ContentSerializerHelperBenchmarks.cs",
+      "previousPath": null,
+      "status": "added",
+      "withheld": false
+    },
+    {
+      "path": "src/benchmarks/Refit.Benchmarks/EnumHandlingBenchmarks.cs",
+      "previousPath": null,
+      "status": "added",
+      "withheld": false
+    },
+    {
+      "path": "src/benchmarks/Refit.Benchmarks/FormValueMappingBenchmarks.cs",
+      "previousPath": null,
+      "status": "added",
+      "withheld": false
+    },
+    {
+      "path": "src/benchmarks/Refit.Benchmarks/HeaderApplicationBenchmarks.cs",
+      "previousPath": null,
+      "status": "added",
+      "withheld": false
+    },
+    {
+      "path": "src/benchmarks/Refit.Benchmarks/PartiallyReadableModel.cs",
+      "previousPath": null,
+      "status": "added",
+      "withheld": false
+    },
+    {
+      "path": "src/benchmarks/Refit.Benchmarks/PooledBufferWriterBenchmarks.cs",
+      "previousPath": null,
+      "status": "added",
+      "withheld": false
+    },
+    {
+      "path": "src/benchmarks/Refit.Benchmarks/QueryAddressModel.cs",
+      "previousPath": null,
+      "status": "added",
+      "withheld": false
+    },
+    {
+      "path": "src/benchmarks/Refit.Benchmarks/QueryFlattenModel.cs",
+      "previousPath": null,
+      "status": "added",
+      "withheld": false
+    },
+    {
+      "path": "src/benchmarks/Refit.Benchmarks/QueryFlatteningBenchmarks.cs",
+      "previousPath": null,
+      "status": "added",
+      "withheld": false
+    },
+    {
+      "path": "src/benchmarks/Refit.Benchmarks/QueryStringBuildingBenchmarks.cs",
+      "previousPath": null,
+      "status": "added",
+      "withheld": false
+    },
+    {
+      "path": "src/benchmarks/Refit.Benchmarks/ReflectionMetadataBenchmarks.cs",
+      "previousPath": null,
+      "status": "added",
+      "withheld": false
+    },
+    {
+      "path": "src/benchmarks/Refit.Benchmarks/RequestBodyContentBenchmarks.cs",
+      "previousPath": null,
+      "status": "added",
+      "withheld": false
+    },
+    {
+      "path": "src/benchmarks/Refit.Benchmarks/RequestExecutionBenchmarks.cs",
+      "previousPath": null,
+      "status": "added",
+      "withheld": false
+    },
+    {
+      "path": "src/benchmarks/Refit.Benchmarks/RequestPathBuildingBenchmarks.cs",
+      "previousPath": null,
+      "status": "added",
+      "withheld": false
+    },
+    {
+      "path": "src/benchmarks/Refit.Benchmarks/StringSanitizationBenchmarks.cs",
+      "previousPath": null,
+      "status": "added",
+      "withheld": false
+    },
+    {
+      "path": "src/benchmarks/Refit.Benchmarks/UrlParameterFormattingBenchmarks.cs",
+      "previousPath": null,
+      "status": "added",
+      "withheld": false
+    },
+    {
+      "path": "src/benchmarks/Refit.Benchmarks/ValueStringBuilderBenchmarks.cs",
+      "previousPath": null,
+      "status": "added",
+      "withheld": false
+    },
+    {
+      "path": "src/tests/Refit.Tests/CamelCaseStringEnumConverterTests.cs",
+      "previousPath": null,
+      "status": "added",
+      "withheld": false
+    },
+    {
+      "path": "src/tests/Refit.Tests/DefaultFormUrlEncodedParameterFormatterTests.cs",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/tests/Refit.Tests/DefaultUrlParameterFormatterTests.ValueFormatting.cs",
+      "previousPath": null,
+      "status": "added",
+      "withheld": false
+    },
+    {
+      "path": "src/tests/Refit.Tests/DefaultUrlParameterFormatterTests.cs",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/tests/Refit.Tests/FormValueMultimapTests.KeyFormatting.cs",
+      "previousPath": null,
+      "status": "added",
+      "withheld": false
+    },
+    {
+      "path": "src/tests/Refit.Tests/FormValueMultimapTests.cs",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/tests/Refit.Tests/GeneratedRequestRunnerTests.RoundTripEscaping.cs",
+      "previousPath": null,
+      "status": "added",
+      "withheld": false
+    }
+  ]
+}

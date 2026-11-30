@@ -1,0 +1,1265 @@
+{
+  "facts": [
+    {
+      "kind": "changedFilesCaptured",
+      "count": 6,
+      "detail": null
+    },
+    {
+      "kind": "correspondenceCandidates",
+      "count": 40,
+      "detail": null
+    },
+    {
+      "kind": "disclosedEvidenceNodes",
+      "count": 108,
+      "detail": null
+    },
+    {
+      "kind": "validationRemovals",
+      "count": 0,
+      "detail": null
+    }
+  ],
+  "validationRemovals": [],
+  "readingModel": {
+    "thesis": {
+      "claimId": "thesis",
+      "text": "Gin's QUERY support is reworked around a new MethodQuery constant and a new IQueryRoutes interface: RouterGroup.QUERY now passes MethodQuery instead of the string literal \"QUERY\", Any is documented as still excluding QUERY, ginS exposes a package-level QUERY wrapper, and tests cover body binding, the Any exclusion and the interface assertion.",
+      "trust": "unchecked",
+      "evidenceNodeIds": [
+        "n005",
+        "n006",
+        "n007",
+        "n008",
+        "n009",
+        "n001",
+        "n002",
+        "n004",
+        "n010",
+        "n011",
+        "n013",
+        "n015"
+      ]
+    },
+    "areas": [
+      {
+        "id": "query-method-api",
+        "title": "MethodQuery constant and IQueryRoutes interface",
+        "summary": {
+          "claimId": "track:query-method-api:summary",
+          "text": "routergroup.go declares the exported MethodQuery constant and a new IQueryRoutes interface that is deliberately kept out of IRoutes. RouterGroup.QUERY switches from the string literal \"QUERY\" to MethodQuery, and the var block grows from the single IRouter assertion to also assert IQueryRoutes. The Any comment now states explicitly that QUERY is not part of the anyMethods list.",
+          "trust": "unchecked",
+          "evidenceNodeIds": ["n005", "n006", "n007", "n008", "n009"]
+        },
+        "shape": "participantMap",
+        "participants": [
+          {
+            "id": "method-query",
+            "name": "MethodQuery",
+            "role": "exported constant holding the QUERY method name",
+            "changed": true,
+            "evidenceNodeIds": ["n007"]
+          },
+          {
+            "id": "iquery-routes",
+            "name": "IQueryRoutes",
+            "role": "interface declaring QUERY, kept out of IRoutes",
+            "changed": true,
+            "evidenceNodeIds": ["n008"]
+          },
+          {
+            "id": "routergroup-query",
+            "name": "RouterGroup.QUERY",
+            "role": "registers a QUERY route",
+            "changed": true,
+            "evidenceNodeIds": ["n009", "n006"]
+          },
+          {
+            "id": "routergroup-any",
+            "name": "RouterGroup.Any",
+            "role": "registers the fixed anyMethods set, which excludes QUERY",
+            "changed": true,
+            "evidenceNodeIds": ["n009", "n006"]
+          }
+        ],
+        "relationships": [
+          {
+            "claimId": "track:query-method-api:relationship:r-query-reads-const",
+            "id": "r-query-reads-const",
+            "fromParticipantId": "routergroup-query",
+            "toParticipantId": "method-query",
+            "kind": "reads",
+            "explanation": "The After QUERY body calls group.handle(MethodQuery, relativePath, handlers), where the Before body called group.handle(\"QUERY\", relativePath, handlers).",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n009", "n006", "n007"]
+          },
+          {
+            "claimId": "track:query-method-api:relationship:r-group-depends-iquery",
+            "id": "r-group-depends-iquery",
+            "fromParticipantId": "routergroup-query",
+            "toParticipantId": "iquery-routes",
+            "kind": "depends-on",
+            "explanation": "The After var block adds the compile-time assertion _ IQueryRoutes = (*RouterGroup)(nil), which requires RouterGroup to provide the QUERY method that IQueryRoutes declares; the Before var block held only _ IRouter = (*RouterGroup)(nil).",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n005", "n008", "n009"]
+          }
+        ],
+        "orderedSteps": [],
+        "purposes": []
+      },
+      {
+        "id": "gins-wrapper",
+        "title": "ginS package-level QUERY wrapper",
+        "summary": {
+          "claimId": "track:gins-wrapper:summary",
+          "text": "The ginS package exposes a package-level QUERY that forwards relativePath and handlers to engine().QUERY, where engine is a sync.OnceValue returning gin.Default(). TestQUERY exercises that wrapper end to end.",
+          "trust": "unchecked",
+          "evidenceNodeIds": ["n001", "n002", "n004"]
+        },
+        "shape": "walk",
+        "participants": [
+          {
+            "id": "engine",
+            "name": "engine",
+            "role": "sync.OnceValue accessor returning *gin.Engine",
+            "changed": true,
+            "evidenceNodeIds": ["n001"]
+          },
+          {
+            "id": "gins-query",
+            "name": "ginS.QUERY",
+            "role": "package-level QUERY wrapper",
+            "changed": true,
+            "evidenceNodeIds": ["n002"]
+          },
+          {
+            "id": "test-query",
+            "name": "TestQUERY",
+            "role": "test for the ginS QUERY wrapper",
+            "changed": true,
+            "evidenceNodeIds": ["n004"]
+          }
+        ],
+        "relationships": [
+          {
+            "claimId": "track:gins-wrapper:relationship:r-gins-invokes-engine",
+            "id": "r-gins-invokes-engine",
+            "fromParticipantId": "gins-query",
+            "toParticipantId": "engine",
+            "kind": "invokes",
+            "explanation": "QUERY calls engine() and dispatches to its QUERY method with the same relativePath and handlers.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n002", "n001"]
+          },
+          {
+            "claimId": "track:gins-wrapper:relationship:r-test-covers-gins",
+            "id": "r-test-covers-gins",
+            "fromParticipantId": "test-query",
+            "toParticipantId": "gins-query",
+            "kind": "covers",
+            "explanation": "TestQUERY registers a route through QUERY and asserts the response body.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n004", "n002"]
+          }
+        ],
+        "orderedSteps": [
+          {
+            "claimId": "track:gins-wrapper:step:0",
+            "text": "engine is a sync.OnceValue that returns gin.Default().",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n001"]
+          },
+          {
+            "claimId": "track:gins-wrapper:step:1",
+            "text": "ginS.QUERY forwards relativePath and handlers to engine().QUERY.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n002"]
+          },
+          {
+            "claimId": "track:gins-wrapper:step:2",
+            "text": "TestQUERY registers QUERY(\"/query\", ...), serves a request built with gin.MethodQuery and asserts 200 with body \"query\".",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n004"]
+          }
+        ],
+        "purposes": []
+      },
+      {
+        "id": "query-tests",
+        "title": "Tests for QUERY registration and the interface split",
+        "summary": {
+          "claimId": "track:query-tests:summary",
+          "text": "routergroup_test.go and routes_test.go exercise the QUERY path: the group method matrix gains a MethodQuery case, a QUERY route binds a JSON body, Any is shown not to register QUERY, and an IRoutes value is asserted to IQueryRoutes. testRoutesInterface still exercises only the IRoutes method set, with no QUERY call.",
+          "trust": "unchecked",
+          "evidenceNodeIds": ["n010", "n011", "n013", "n015"]
+        },
+        "shape": "participantMap",
+        "participants": [
+          {
+            "id": "test-route-query",
+            "name": "TestRouteQuery",
+            "role": "verifies a QUERY route binds the request body",
+            "changed": true,
+            "evidenceNodeIds": ["n015"]
+          },
+          {
+            "id": "test-not-by-any",
+            "name": "TestRouteQueryNotRegisteredByAny",
+            "role": "verifies Any does not register QUERY",
+            "changed": true,
+            "evidenceNodeIds": ["n015"]
+          },
+          {
+            "id": "test-query-routes-interface",
+            "name": "TestQueryRoutesInterface",
+            "role": "verifies an IRoutes value can be asserted to IQueryRoutes",
+            "changed": true,
+            "evidenceNodeIds": ["n015"]
+          },
+          {
+            "id": "perform-request-in-group",
+            "name": "performRequestInGroup",
+            "role": "group method matrix extended with MethodQuery",
+            "changed": true,
+            "evidenceNodeIds": ["n010", "n011"]
+          },
+          {
+            "id": "test-routes-interface",
+            "name": "testRoutesInterface",
+            "role": "IRoutes pipeline test",
+            "changed": true,
+            "evidenceNodeIds": ["n013"]
+          },
+          {
+            "id": "routergroup-query",
+            "name": "RouterGroup.QUERY",
+            "role": "registers a QUERY route",
+            "changed": true,
+            "evidenceNodeIds": ["n009"]
+          },
+          {
+            "id": "routergroup-any",
+            "name": "RouterGroup.Any",
+            "role": "registers the fixed anyMethods set, which excludes QUERY",
+            "changed": true,
+            "evidenceNodeIds": ["n009"]
+          },
+          {
+            "id": "iquery-routes",
+            "name": "IQueryRoutes",
+            "role": "interface declaring QUERY",
+            "changed": true,
+            "evidenceNodeIds": ["n008"]
+          },
+          {
+            "id": "iroutes",
+            "name": "IRoutes",
+            "role": "router handle interface that does not declare QUERY",
+            "changed": true,
+            "evidenceNodeIds": ["n008"]
+          }
+        ],
+        "relationships": [
+          {
+            "claimId": "track:query-tests:relationship:r-test-route-query-covers-query",
+            "id": "r-test-route-query-covers-query",
+            "fromParticipantId": "test-route-query",
+            "toParticipantId": "routergroup-query",
+            "kind": "covers",
+            "explanation": "TestRouteQuery registers router.QUERY(\"/search\", ...) and binds the JSON body with c.ShouldBindJSON.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n015", "n009"]
+          },
+          {
+            "claimId": "track:query-tests:relationship:r-test-not-by-any-covers-any",
+            "id": "r-test-not-by-any-covers-any",
+            "fromParticipantId": "test-not-by-any",
+            "toParticipantId": "routergroup-any",
+            "kind": "covers",
+            "explanation": "TestRouteQueryNotRegisteredByAny registers only router.Any(\"/test\", ...) and expects a QUERY request to return 404.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n015", "n009"]
+          },
+          {
+            "claimId": "track:query-tests:relationship:r-test-assert-covers-iquery",
+            "id": "r-test-assert-covers-iquery",
+            "fromParticipantId": "test-query-routes-interface",
+            "toParticipantId": "iquery-routes",
+            "kind": "covers",
+            "explanation": "TestQueryRoutesInterface asserts routes.(IQueryRoutes) succeeds and then calls queryRoutes.QUERY.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n015", "n008"]
+          },
+          {
+            "claimId": "track:query-tests:relationship:r-perform-covers-query",
+            "id": "r-perform-covers-query",
+            "fromParticipantId": "perform-request-in-group",
+            "toParticipantId": "routergroup-query",
+            "kind": "covers",
+            "explanation": "The MethodQuery case calls v1.QUERY(\"/test\", handler) and login.QUERY(\"/test\", handler).",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n011", "n009"]
+          },
+          {
+            "claimId": "track:query-tests:relationship:r-test-routes-covers-iroutes",
+            "id": "r-test-routes-covers-iroutes",
+            "fromParticipantId": "test-routes-interface",
+            "toParticipantId": "iroutes",
+            "kind": "covers",
+            "explanation": "testRoutesInterface takes an IRoutes and calls Use, Handle, Any, GET, POST, DELETE, PATCH, PUT, OPTIONS, HEAD, Match, StaticFile, StaticFileFS, Static and StaticFS; no QUERY call appears in it.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n013", "n008"]
+          }
+        ],
+        "orderedSteps": [],
+        "purposes": []
+      }
+    ],
+    "citations": [
+      {
+        "claimId": "thesis",
+        "nodeId": "n005",
+        "side": "before",
+        "path": "routergroup.go",
+        "objectId": "84d3e00bba56adcb16a90feb19255bbbf46c1ada",
+        "startLine": 54,
+        "endLine": 68,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n006",
+        "side": "before",
+        "path": "routergroup.go",
+        "objectId": "84d3e00bba56adcb16a90feb19255bbbf46c1ada",
+        "startLine": 142,
+        "endLine": 159,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n007",
+        "side": "after",
+        "path": "routergroup.go",
+        "objectId": "d85a8baf4d4c167a3711b84158a451baa1e6cd84",
+        "startLine": 7,
+        "endLine": 21,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n008",
+        "side": "after",
+        "path": "routergroup.go",
+        "objectId": "d85a8baf4d4c167a3711b84158a451baa1e6cd84",
+        "startLine": 52,
+        "endLine": 92,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n009",
+        "side": "after",
+        "path": "routergroup.go",
+        "objectId": "d85a8baf4d4c167a3711b84158a451baa1e6cd84",
+        "startLine": 166,
+        "endLine": 189,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n001",
+        "side": "after",
+        "path": "ginS/gins.go",
+        "objectId": "5a82ab09ca678745acab48ae0fa9e8a6c8faad71",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n002",
+        "side": "after",
+        "path": "ginS/gins.go",
+        "objectId": "5a82ab09ca678745acab48ae0fa9e8a6c8faad71",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n004",
+        "side": "after",
+        "path": "ginS/gins_test.go",
+        "objectId": "d7f0d624ad3be7f7920802b1ecf75d8f6c526b76",
+        "startLine": 30,
+        "endLine": 50,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n010",
+        "side": "after",
+        "path": "routergroup_test.go",
+        "objectId": "be5c78195a19c8bcac926091eaa978f394e6c543",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n011",
+        "side": "after",
+        "path": "routergroup_test.go",
+        "objectId": "be5c78195a19c8bcac926091eaa978f394e6c543",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n013",
+        "side": "after",
+        "path": "routergroup_test.go",
+        "objectId": "be5c78195a19c8bcac926091eaa978f394e6c543",
+        "startLine": 181,
+        "endLine": 223,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n015",
+        "side": "after",
+        "path": "routes_test.go",
+        "objectId": "e9a89252c65277e29dcd8c7821dd81a6b6a13c74",
+        "startLine": 86,
+        "endLine": 145,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-method-api:summary",
+        "nodeId": "n005",
+        "side": "before",
+        "path": "routergroup.go",
+        "objectId": "84d3e00bba56adcb16a90feb19255bbbf46c1ada",
+        "startLine": 54,
+        "endLine": 68,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-method-api:summary",
+        "nodeId": "n006",
+        "side": "before",
+        "path": "routergroup.go",
+        "objectId": "84d3e00bba56adcb16a90feb19255bbbf46c1ada",
+        "startLine": 142,
+        "endLine": 159,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-method-api:summary",
+        "nodeId": "n007",
+        "side": "after",
+        "path": "routergroup.go",
+        "objectId": "d85a8baf4d4c167a3711b84158a451baa1e6cd84",
+        "startLine": 7,
+        "endLine": 21,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-method-api:summary",
+        "nodeId": "n008",
+        "side": "after",
+        "path": "routergroup.go",
+        "objectId": "d85a8baf4d4c167a3711b84158a451baa1e6cd84",
+        "startLine": 52,
+        "endLine": 92,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-method-api:summary",
+        "nodeId": "n009",
+        "side": "after",
+        "path": "routergroup.go",
+        "objectId": "d85a8baf4d4c167a3711b84158a451baa1e6cd84",
+        "startLine": 166,
+        "endLine": 189,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-method-api:relationship:r-query-reads-const",
+        "nodeId": "n009",
+        "side": "after",
+        "path": "routergroup.go",
+        "objectId": "d85a8baf4d4c167a3711b84158a451baa1e6cd84",
+        "startLine": 166,
+        "endLine": 189,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-method-api:relationship:r-query-reads-const",
+        "nodeId": "n006",
+        "side": "before",
+        "path": "routergroup.go",
+        "objectId": "84d3e00bba56adcb16a90feb19255bbbf46c1ada",
+        "startLine": 142,
+        "endLine": 159,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-method-api:relationship:r-query-reads-const",
+        "nodeId": "n007",
+        "side": "after",
+        "path": "routergroup.go",
+        "objectId": "d85a8baf4d4c167a3711b84158a451baa1e6cd84",
+        "startLine": 7,
+        "endLine": 21,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-method-api:relationship:r-group-depends-iquery",
+        "nodeId": "n005",
+        "side": "before",
+        "path": "routergroup.go",
+        "objectId": "84d3e00bba56adcb16a90feb19255bbbf46c1ada",
+        "startLine": 54,
+        "endLine": 68,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-method-api:relationship:r-group-depends-iquery",
+        "nodeId": "n008",
+        "side": "after",
+        "path": "routergroup.go",
+        "objectId": "d85a8baf4d4c167a3711b84158a451baa1e6cd84",
+        "startLine": 52,
+        "endLine": 92,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-method-api:relationship:r-group-depends-iquery",
+        "nodeId": "n009",
+        "side": "after",
+        "path": "routergroup.go",
+        "objectId": "d85a8baf4d4c167a3711b84158a451baa1e6cd84",
+        "startLine": 166,
+        "endLine": 189,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-method-api:participant:method-query",
+        "nodeId": "n007",
+        "side": "after",
+        "path": "routergroup.go",
+        "objectId": "d85a8baf4d4c167a3711b84158a451baa1e6cd84",
+        "startLine": 7,
+        "endLine": 21,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-method-api:participant:iquery-routes",
+        "nodeId": "n008",
+        "side": "after",
+        "path": "routergroup.go",
+        "objectId": "d85a8baf4d4c167a3711b84158a451baa1e6cd84",
+        "startLine": 52,
+        "endLine": 92,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-method-api:participant:routergroup-query",
+        "nodeId": "n009",
+        "side": "after",
+        "path": "routergroup.go",
+        "objectId": "d85a8baf4d4c167a3711b84158a451baa1e6cd84",
+        "startLine": 166,
+        "endLine": 189,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-method-api:participant:routergroup-query",
+        "nodeId": "n006",
+        "side": "before",
+        "path": "routergroup.go",
+        "objectId": "84d3e00bba56adcb16a90feb19255bbbf46c1ada",
+        "startLine": 142,
+        "endLine": 159,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-method-api:participant:routergroup-any",
+        "nodeId": "n009",
+        "side": "after",
+        "path": "routergroup.go",
+        "objectId": "d85a8baf4d4c167a3711b84158a451baa1e6cd84",
+        "startLine": 166,
+        "endLine": 189,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-method-api:participant:routergroup-any",
+        "nodeId": "n006",
+        "side": "before",
+        "path": "routergroup.go",
+        "objectId": "84d3e00bba56adcb16a90feb19255bbbf46c1ada",
+        "startLine": 142,
+        "endLine": 159,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:gins-wrapper:summary",
+        "nodeId": "n001",
+        "side": "after",
+        "path": "ginS/gins.go",
+        "objectId": "5a82ab09ca678745acab48ae0fa9e8a6c8faad71",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:gins-wrapper:summary",
+        "nodeId": "n002",
+        "side": "after",
+        "path": "ginS/gins.go",
+        "objectId": "5a82ab09ca678745acab48ae0fa9e8a6c8faad71",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:gins-wrapper:summary",
+        "nodeId": "n004",
+        "side": "after",
+        "path": "ginS/gins_test.go",
+        "objectId": "d7f0d624ad3be7f7920802b1ecf75d8f6c526b76",
+        "startLine": 30,
+        "endLine": 50,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:gins-wrapper:step:0",
+        "nodeId": "n001",
+        "side": "after",
+        "path": "ginS/gins.go",
+        "objectId": "5a82ab09ca678745acab48ae0fa9e8a6c8faad71",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:gins-wrapper:step:1",
+        "nodeId": "n002",
+        "side": "after",
+        "path": "ginS/gins.go",
+        "objectId": "5a82ab09ca678745acab48ae0fa9e8a6c8faad71",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:gins-wrapper:step:2",
+        "nodeId": "n004",
+        "side": "after",
+        "path": "ginS/gins_test.go",
+        "objectId": "d7f0d624ad3be7f7920802b1ecf75d8f6c526b76",
+        "startLine": 30,
+        "endLine": 50,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:gins-wrapper:relationship:r-gins-invokes-engine",
+        "nodeId": "n002",
+        "side": "after",
+        "path": "ginS/gins.go",
+        "objectId": "5a82ab09ca678745acab48ae0fa9e8a6c8faad71",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:gins-wrapper:relationship:r-gins-invokes-engine",
+        "nodeId": "n001",
+        "side": "after",
+        "path": "ginS/gins.go",
+        "objectId": "5a82ab09ca678745acab48ae0fa9e8a6c8faad71",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:gins-wrapper:relationship:r-test-covers-gins",
+        "nodeId": "n004",
+        "side": "after",
+        "path": "ginS/gins_test.go",
+        "objectId": "d7f0d624ad3be7f7920802b1ecf75d8f6c526b76",
+        "startLine": 30,
+        "endLine": 50,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:gins-wrapper:relationship:r-test-covers-gins",
+        "nodeId": "n002",
+        "side": "after",
+        "path": "ginS/gins.go",
+        "objectId": "5a82ab09ca678745acab48ae0fa9e8a6c8faad71",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:gins-wrapper:participant:engine",
+        "nodeId": "n001",
+        "side": "after",
+        "path": "ginS/gins.go",
+        "objectId": "5a82ab09ca678745acab48ae0fa9e8a6c8faad71",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:gins-wrapper:participant:gins-query",
+        "nodeId": "n002",
+        "side": "after",
+        "path": "ginS/gins.go",
+        "objectId": "5a82ab09ca678745acab48ae0fa9e8a6c8faad71",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:gins-wrapper:participant:test-query",
+        "nodeId": "n004",
+        "side": "after",
+        "path": "ginS/gins_test.go",
+        "objectId": "d7f0d624ad3be7f7920802b1ecf75d8f6c526b76",
+        "startLine": 30,
+        "endLine": 50,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-tests:summary",
+        "nodeId": "n010",
+        "side": "after",
+        "path": "routergroup_test.go",
+        "objectId": "be5c78195a19c8bcac926091eaa978f394e6c543",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-tests:summary",
+        "nodeId": "n011",
+        "side": "after",
+        "path": "routergroup_test.go",
+        "objectId": "be5c78195a19c8bcac926091eaa978f394e6c543",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-tests:summary",
+        "nodeId": "n013",
+        "side": "after",
+        "path": "routergroup_test.go",
+        "objectId": "be5c78195a19c8bcac926091eaa978f394e6c543",
+        "startLine": 181,
+        "endLine": 223,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-tests:summary",
+        "nodeId": "n015",
+        "side": "after",
+        "path": "routes_test.go",
+        "objectId": "e9a89252c65277e29dcd8c7821dd81a6b6a13c74",
+        "startLine": 86,
+        "endLine": 145,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-tests:relationship:r-test-route-query-covers-query",
+        "nodeId": "n015",
+        "side": "after",
+        "path": "routes_test.go",
+        "objectId": "e9a89252c65277e29dcd8c7821dd81a6b6a13c74",
+        "startLine": 86,
+        "endLine": 145,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-tests:relationship:r-test-route-query-covers-query",
+        "nodeId": "n009",
+        "side": "after",
+        "path": "routergroup.go",
+        "objectId": "d85a8baf4d4c167a3711b84158a451baa1e6cd84",
+        "startLine": 166,
+        "endLine": 189,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-tests:relationship:r-test-not-by-any-covers-any",
+        "nodeId": "n015",
+        "side": "after",
+        "path": "routes_test.go",
+        "objectId": "e9a89252c65277e29dcd8c7821dd81a6b6a13c74",
+        "startLine": 86,
+        "endLine": 145,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-tests:relationship:r-test-not-by-any-covers-any",
+        "nodeId": "n009",
+        "side": "after",
+        "path": "routergroup.go",
+        "objectId": "d85a8baf4d4c167a3711b84158a451baa1e6cd84",
+        "startLine": 166,
+        "endLine": 189,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-tests:relationship:r-test-assert-covers-iquery",
+        "nodeId": "n015",
+        "side": "after",
+        "path": "routes_test.go",
+        "objectId": "e9a89252c65277e29dcd8c7821dd81a6b6a13c74",
+        "startLine": 86,
+        "endLine": 145,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-tests:relationship:r-test-assert-covers-iquery",
+        "nodeId": "n008",
+        "side": "after",
+        "path": "routergroup.go",
+        "objectId": "d85a8baf4d4c167a3711b84158a451baa1e6cd84",
+        "startLine": 52,
+        "endLine": 92,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-tests:relationship:r-perform-covers-query",
+        "nodeId": "n011",
+        "side": "after",
+        "path": "routergroup_test.go",
+        "objectId": "be5c78195a19c8bcac926091eaa978f394e6c543",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-tests:relationship:r-perform-covers-query",
+        "nodeId": "n009",
+        "side": "after",
+        "path": "routergroup.go",
+        "objectId": "d85a8baf4d4c167a3711b84158a451baa1e6cd84",
+        "startLine": 166,
+        "endLine": 189,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-tests:relationship:r-test-routes-covers-iroutes",
+        "nodeId": "n013",
+        "side": "after",
+        "path": "routergroup_test.go",
+        "objectId": "be5c78195a19c8bcac926091eaa978f394e6c543",
+        "startLine": 181,
+        "endLine": 223,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-tests:relationship:r-test-routes-covers-iroutes",
+        "nodeId": "n008",
+        "side": "after",
+        "path": "routergroup.go",
+        "objectId": "d85a8baf4d4c167a3711b84158a451baa1e6cd84",
+        "startLine": 52,
+        "endLine": 92,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-tests:participant:test-route-query",
+        "nodeId": "n015",
+        "side": "after",
+        "path": "routes_test.go",
+        "objectId": "e9a89252c65277e29dcd8c7821dd81a6b6a13c74",
+        "startLine": 86,
+        "endLine": 145,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-tests:participant:test-not-by-any",
+        "nodeId": "n015",
+        "side": "after",
+        "path": "routes_test.go",
+        "objectId": "e9a89252c65277e29dcd8c7821dd81a6b6a13c74",
+        "startLine": 86,
+        "endLine": 145,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-tests:participant:test-query-routes-interface",
+        "nodeId": "n015",
+        "side": "after",
+        "path": "routes_test.go",
+        "objectId": "e9a89252c65277e29dcd8c7821dd81a6b6a13c74",
+        "startLine": 86,
+        "endLine": 145,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-tests:participant:perform-request-in-group",
+        "nodeId": "n010",
+        "side": "after",
+        "path": "routergroup_test.go",
+        "objectId": "be5c78195a19c8bcac926091eaa978f394e6c543",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-tests:participant:perform-request-in-group",
+        "nodeId": "n011",
+        "side": "after",
+        "path": "routergroup_test.go",
+        "objectId": "be5c78195a19c8bcac926091eaa978f394e6c543",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-tests:participant:test-routes-interface",
+        "nodeId": "n013",
+        "side": "after",
+        "path": "routergroup_test.go",
+        "objectId": "be5c78195a19c8bcac926091eaa978f394e6c543",
+        "startLine": 181,
+        "endLine": 223,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-tests:participant:routergroup-query",
+        "nodeId": "n009",
+        "side": "after",
+        "path": "routergroup.go",
+        "objectId": "d85a8baf4d4c167a3711b84158a451baa1e6cd84",
+        "startLine": 166,
+        "endLine": 189,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-tests:participant:routergroup-any",
+        "nodeId": "n009",
+        "side": "after",
+        "path": "routergroup.go",
+        "objectId": "d85a8baf4d4c167a3711b84158a451baa1e6cd84",
+        "startLine": 166,
+        "endLine": 189,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-tests:participant:iquery-routes",
+        "nodeId": "n008",
+        "side": "after",
+        "path": "routergroup.go",
+        "objectId": "d85a8baf4d4c167a3711b84158a451baa1e6cd84",
+        "startLine": 52,
+        "endLine": 92,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:query-tests:participant:iroutes",
+        "nodeId": "n008",
+        "side": "after",
+        "path": "routergroup.go",
+        "objectId": "d85a8baf4d4c167a3711b84158a451baa1e6cd84",
+        "startLine": 52,
+        "endLine": 92,
+        "focus": [],
+        "provenance": "unchecked"
+      }
+    ],
+    "evidence": [
+      {
+        "nodeId": "n005",
+        "path": "routergroup.go",
+        "side": "before",
+        "startLine": 54,
+        "endLine": 68,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "// a prefix and an array of handlers (middleware).\ntype RouterGroup struct {\n\tHandlers HandlersChain\n\tbasePath string\n\tengine   *Engine\n\troot     bool\n}\n\nvar _ IRouter = (*RouterGroup)(nil)\n\n// Use adds middleware to the group, see example code in GitHub.\nfunc (group *RouterGroup) Use(middleware ...HandlerFunc) IRoutes {\n\tgroup.Handlers = append(group.Handlers, middleware...)\n\treturn group.returnObj()\n}"
+      },
+      {
+        "nodeId": "n006",
+        "path": "routergroup.go",
+        "side": "before",
+        "startLine": 142,
+        "endLine": 159,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "// HEAD is a shortcut for router.Handle(\"HEAD\", path, handlers).\nfunc (group *RouterGroup) HEAD(relativePath string, handlers ...HandlerFunc) IRoutes {\n\treturn group.handle(http.MethodHead, relativePath, handlers)\n}\n\n// QUERY is a shortcut for router.Handle(\"QUERY\", path, handlers).\n// The QUERY method is defined by RFC 10008 and is used to send a query\n// in the request body, similar to GET but with a body.\nfunc (group *RouterGroup) QUERY(relativePath string, handlers ...HandlerFunc) IRoutes {\n\treturn group.handle(\"QUERY\", relativePath, handlers)\n}\n\n// Any registers a route that matches all the HTTP methods.\n// GET, POST, PUT, PATCH, HEAD, OPTIONS, DELETE, CONNECT, TRACE.\nfunc (group *RouterGroup) Any(relativePath string, handlers ...HandlerFunc) IRoutes {\n\tfor _, method := range anyMethods {\n\t\tgroup.handle(method, relativePath, handlers)\n\t}"
+      },
+      {
+        "nodeId": "n007",
+        "path": "routergroup.go",
+        "side": "after",
+        "startLine": 7,
+        "endLine": 21,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "import (\n\t\"net/http\"\n\t\"path\"\n\t\"regexp\"\n\t\"strings\"\n)\n\n// MethodQuery is the HTTP QUERY method defined by RFC 10008. It is declared\n// here because the standard library does not provide http.MethodQuery yet.\n// Once it does, this constant keeps the same value and stays valid.\nconst MethodQuery = \"QUERY\"\n\nvar (\n\t// regEnLetter matches english letters for http method name\n\tregEnLetter = regexp.MustCompile(\"^[A-Z]+$\")"
+      },
+      {
+        "nodeId": "n008",
+        "path": "routergroup.go",
+        "side": "after",
+        "startLine": 52,
+        "endLine": 92,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\tStaticFile(string, string) IRoutes\n\tStaticFileFS(string, string, http.FileSystem) IRoutes\n\tStatic(string, string) IRoutes\n\tStaticFS(string, http.FileSystem) IRoutes\n}\n\n// IQueryRoutes defines the router handle interface for the HTTP QUERY method.\n//\n// It is deliberately kept out of IRoutes: adding a method to IRoutes would\n// break every type outside of Gin that implements it, such as test doubles and\n// wrappers. Type assert when you only hold an IRoutes value:\n//\n//\tif q, ok := routes.(gin.IQueryRoutes); ok {\n//\t\tq.QUERY(\"/search\", handler)\n//\t}\n//\n// *gin.RouterGroup and *gin.Engine satisfy this interface, so the assertion is\n// only needed when the concrete type has been erased.\ntype IQueryRoutes interface {\n\tQUERY(string, ...HandlerFunc) IRoutes\n}\n\n// RouterGroup is used internally to configure router, a RouterGroup is associated with\n// a prefix and an array of handlers (middleware).\ntype RouterGroup struct {\n\tHandlers HandlersChain\n\tbasePath string\n\tengine   *Engine\n\troot     bool\n}\n\nvar (\n\t_ IRouter      = (*RouterGroup)(nil)\n\t_ IQueryRoutes = (*RouterGroup)(nil)\n)\n\n// Use adds middleware to the group, see example code in GitHub.\nfunc (group *RouterGroup) Use(middleware ...HandlerFunc) IRoutes {\n\tgroup.Handlers = append(group.Handlers, middleware...)\n\treturn group.returnObj()\n}"
+      },
+      {
+        "nodeId": "n009",
+        "path": "routergroup.go",
+        "side": "after",
+        "startLine": 166,
+        "endLine": 189,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "// HEAD is a shortcut for router.Handle(\"HEAD\", path, handlers).\nfunc (group *RouterGroup) HEAD(relativePath string, handlers ...HandlerFunc) IRoutes {\n\treturn group.handle(http.MethodHead, relativePath, handlers)\n}\n\n// QUERY is a shortcut for router.Handle(\"QUERY\", path, handlers).\n//\n// QUERY is the safe and idempotent method defined by RFC 10008 that carries its\n// query in the request body. The body is read like any other body, for example\n// with c.ShouldBindJSON.\nfunc (group *RouterGroup) QUERY(relativePath string, handlers ...HandlerFunc) IRoutes {\n\treturn group.handle(MethodQuery, relativePath, handlers)\n}\n\n// Any registers a route that matches all the HTTP methods.\n// GET, POST, PUT, PATCH, HEAD, OPTIONS, DELETE, CONNECT, TRACE.\n//\n// QUERY is not part of that list, so that Any keeps registering exactly the\n// same routes as before. Register it with QUERY, or with\n// Match([]string{gin.MethodQuery, ...}, ...) to combine it with other methods.\nfunc (group *RouterGroup) Any(relativePath string, handlers ...HandlerFunc) IRoutes {\n\tfor _, method := range anyMethods {\n\t\tgroup.handle(method, relativePath, handlers)\n\t}"
+      },
+      {
+        "nodeId": "n001",
+        "path": "ginS/gins.go",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 60,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "// Copyright 2014 Manu Martinez-Almeida. All rights reserved.\n// Use of this source code is governed by a MIT style\n// license that can be found in the LICENSE file.\n\npackage ginS\n\nimport (\n\t\"html/template\"\n\t\"net/http\"\n\t\"sync\"\n\n\t\"github.com/gin-gonic/gin\"\n)\n\nvar engine = sync.OnceValue(func() *gin.Engine {\n\treturn gin.Default()\n})\n\n// LoadHTMLGlob is a wrapper for Engine.LoadHTMLGlob.\nfunc LoadHTMLGlob(pattern string) {\n\tengine().LoadHTMLGlob(pattern)\n}\n\n// LoadHTMLFiles is a wrapper for Engine.LoadHTMLFiles.\nfunc LoadHTMLFiles(files ...string) {\n\tengine().LoadHTMLFiles(files...)\n}\n\n// LoadHTMLFS is a wrapper for Engine.LoadHTMLFS.\nfunc LoadHTMLFS(fs http.FileSystem, patterns ...string) {\n\tengine().LoadHTMLFS(fs, patterns...)\n}\n\n// SetHTMLTemplate is a wrapper for Engine.SetHTMLTemplate.\nfunc SetHTMLTemplate(templ *template.Template) {\n\tengine().SetHTMLTemplate(templ)\n}\n\n// NoRoute adds handlers for NoRoute. It returns a 404 code by default.\nfunc NoRoute(handlers ...gin.HandlerFunc) {\n\tengine().NoRoute(handlers...)\n}\n\n// NoMethod is a wrapper for Engine.NoMethod.\nfunc NoMethod(handlers ...gin.HandlerFunc) {\n\tengine().NoMethod(handlers...)\n}\n\n// Group creates a new router group. You should add all the routes that have common middlewares or the same path prefix.\n// For example, all the routes that use a common middleware for authorization could be grouped.\nfunc Group(relativePath string, handlers ...gin.HandlerFunc) *gin.RouterGroup {\n\treturn engine().Group(relativePath, handlers...)\n}\n\n// Handle is a wrapper for Engine.Handle.\nfunc Handle(httpMethod, relativePath string, handlers ...gin.HandlerFunc) gin.IRoutes {\n\treturn engine().Handle(httpMethod, relativePath, handlers...)\n}\n\n// POST is a shortcut for router.Handle(\"POST\", path, handle)"
+      },
+      {
+        "nodeId": "n002",
+        "path": "ginS/gins.go",
+        "side": "after",
+        "startLine": 61,
+        "endLine": 120,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "func POST(relativePath string, handlers ...gin.HandlerFunc) gin.IRoutes {\n\treturn engine().POST(relativePath, handlers...)\n}\n\n// GET is a shortcut for router.Handle(\"GET\", path, handle)\nfunc GET(relativePath string, handlers ...gin.HandlerFunc) gin.IRoutes {\n\treturn engine().GET(relativePath, handlers...)\n}\n\n// QUERY is a shortcut for router.Handle(\"QUERY\", path, handle)\nfunc QUERY(relativePath string, handlers ...gin.HandlerFunc) gin.IRoutes {\n\treturn engine().QUERY(relativePath, handlers...)\n}\n\n// DELETE is a shortcut for router.Handle(\"DELETE\", path, handle)\nfunc DELETE(relativePath string, handlers ...gin.HandlerFunc) gin.IRoutes {\n\treturn engine().DELETE(relativePath, handlers...)\n}\n\n// PATCH is a shortcut for router.Handle(\"PATCH\", path, handle)\nfunc PATCH(relativePath string, handlers ...gin.HandlerFunc) gin.IRoutes {\n\treturn engine().PATCH(relativePath, handlers...)\n}\n\n// PUT is a shortcut for router.Handle(\"PUT\", path, handle)\nfunc PUT(relativePath string, handlers ...gin.HandlerFunc) gin.IRoutes {\n\treturn engine().PUT(relativePath, handlers...)\n}\n\n// OPTIONS is a shortcut for router.Handle(\"OPTIONS\", path, handle)\nfunc OPTIONS(relativePath string, handlers ...gin.HandlerFunc) gin.IRoutes {\n\treturn engine().OPTIONS(relativePath, handlers...)\n}\n\n// HEAD is a shortcut for router.Handle(\"HEAD\", path, handle)\nfunc HEAD(relativePath string, handlers ...gin.HandlerFunc) gin.IRoutes {\n\treturn engine().HEAD(relativePath, handlers...)\n}\n\n// Any is a wrapper for Engine.Any.\nfunc Any(relativePath string, handlers ...gin.HandlerFunc) gin.IRoutes {\n\treturn engine().Any(relativePath, handlers...)\n}\n\n// StaticFile is a wrapper for Engine.StaticFile.\nfunc StaticFile(relativePath, filepath string) gin.IRoutes {\n\treturn engine().StaticFile(relativePath, filepath)\n}\n\n// Static serves files from the given file system root.\n// Internally a http.FileServer is used, therefore http.NotFound is used instead\n// of the Router's NotFound handler.\n// To use the operating system's file system implementation,\n// use :\n//\n//\trouter.Static(\"/static\", \"/var/www\")\nfunc Static(relativePath, root string) gin.IRoutes {\n\treturn engine().Static(relativePath, root)\n}\n"
+      },
+      {
+        "nodeId": "n004",
+        "path": "ginS/gins_test.go",
+        "side": "after",
+        "startLine": 30,
+        "endLine": 50,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\tassert.Equal(t, http.StatusOK, w.Code)\n\tassert.Equal(t, \"test\", w.Body.String())\n}\n\nfunc TestQUERY(t *testing.T) {\n\tQUERY(\"/query\", func(c *gin.Context) {\n\t\tc.String(http.StatusOK, \"query\")\n\t})\n\n\treq := httptest.NewRequest(gin.MethodQuery, \"/query\", nil)\n\tw := httptest.NewRecorder()\n\tengine().ServeHTTP(w, req)\n\n\tassert.Equal(t, http.StatusOK, w.Code)\n\tassert.Equal(t, \"query\", w.Body.String())\n}\n\nfunc TestPOST(t *testing.T) {\n\tPOST(\"/post\", func(c *gin.Context) {\n\t\tc.String(http.StatusCreated, \"created\")\n\t})"
+      },
+      {
+        "nodeId": "n010",
+        "path": "routergroup_test.go",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 60,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "// Copyright 2014 Manu Martinez-Almeida. All rights reserved.\n// Use of this source code is governed by a MIT style\n// license that can be found in the LICENSE file.\n\npackage gin\n\nimport (\n\t\"net/http\"\n\t\"testing\"\n\n\t\"github.com/stretchr/testify/assert\"\n)\n\nvar MaxHandlers = 32\n\nfunc init() {\n\tSetMode(TestMode)\n}\n\nfunc TestRouterGroupBasic(t *testing.T) {\n\trouter := New()\n\tgroup := router.Group(\"/hola\", func(c *Context) {})\n\tgroup.Use(func(c *Context) {})\n\n\tassert.Len(t, group.Handlers, 2)\n\tassert.Equal(t, \"/hola\", group.BasePath())\n\tassert.Equal(t, router, group.engine)\n\n\tgroup2 := group.Group(\"manu\")\n\tgroup2.Use(func(c *Context) {}, func(c *Context) {})\n\n\tassert.Len(t, group2.Handlers, 4)\n\tassert.Equal(t, \"/hola/manu\", group2.BasePath())\n\tassert.Equal(t, router, group2.engine)\n}\n\nfunc TestRouterGroupBasicHandle(t *testing.T) {\n\tperformRequestInGroup(t, http.MethodGet)\n\tperformRequestInGroup(t, http.MethodPost)\n\tperformRequestInGroup(t, http.MethodPut)\n\tperformRequestInGroup(t, http.MethodPatch)\n\tperformRequestInGroup(t, http.MethodDelete)\n\tperformRequestInGroup(t, http.MethodHead)\n\tperformRequestInGroup(t, http.MethodOptions)\n\tperformRequestInGroup(t, MethodQuery)\n}\n\nfunc performRequestInGroup(t *testing.T, method string) {\n\trouter := New()\n\tv1 := router.Group(\"v1\", func(c *Context) {})\n\tassert.Equal(t, \"/v1\", v1.BasePath())\n\n\tlogin := v1.Group(\"/login/\", func(c *Context) {}, func(c *Context) {})\n\tassert.Equal(t, \"/v1/login/\", login.BasePath())\n\n\thandler := func(c *Context) {\n\t\tc.String(http.StatusBadRequest, \"the method was %s and index %d\", c.Request.Method, c.index)\n\t}\n\n\tswitch method {"
+      },
+      {
+        "nodeId": "n011",
+        "path": "routergroup_test.go",
+        "side": "after",
+        "startLine": 61,
+        "endLine": 120,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "\tcase http.MethodGet:\n\t\tv1.GET(\"/test\", handler)\n\t\tlogin.GET(\"/test\", handler)\n\tcase http.MethodPost:\n\t\tv1.POST(\"/test\", handler)\n\t\tlogin.POST(\"/test\", handler)\n\tcase http.MethodPut:\n\t\tv1.PUT(\"/test\", handler)\n\t\tlogin.PUT(\"/test\", handler)\n\tcase http.MethodPatch:\n\t\tv1.PATCH(\"/test\", handler)\n\t\tlogin.PATCH(\"/test\", handler)\n\tcase http.MethodDelete:\n\t\tv1.DELETE(\"/test\", handler)\n\t\tlogin.DELETE(\"/test\", handler)\n\tcase http.MethodHead:\n\t\tv1.HEAD(\"/test\", handler)\n\t\tlogin.HEAD(\"/test\", handler)\n\tcase http.MethodOptions:\n\t\tv1.OPTIONS(\"/test\", handler)\n\t\tlogin.OPTIONS(\"/test\", handler)\n\tcase MethodQuery:\n\t\tv1.QUERY(\"/test\", handler)\n\t\tlogin.QUERY(\"/test\", handler)\n\tdefault:\n\t\tpanic(\"unknown method\")\n\t}\n\n\tw := PerformRequest(router, method, \"/v1/login/test\")\n\tassert.Equal(t, http.StatusBadRequest, w.Code)\n\tassert.Equal(t, \"the method was \"+method+\" and index 3\", w.Body.String())\n\n\tw = PerformRequest(router, method, \"/v1/test\")\n\tassert.Equal(t, http.StatusBadRequest, w.Code)\n\tassert.Equal(t, \"the method was \"+method+\" and index 1\", w.Body.String())\n}\n\nfunc TestRouterGroupInvalidStatic(t *testing.T) {\n\trouter := New()\n\tassert.Panics(t, func() {\n\t\trouter.Static(\"/path/:param\", \"/\")\n\t})\n\n\tassert.Panics(t, func() {\n\t\trouter.Static(\"/path/*param\", \"/\")\n\t})\n}\n\nfunc TestRouterGroupInvalidStaticFile(t *testing.T) {\n\trouter := New()\n\tassert.Panics(t, func() {\n\t\trouter.StaticFile(\"/path/:param\", \"favicon.ico\")\n\t})\n\n\tassert.Panics(t, func() {\n\t\trouter.StaticFile(\"/path/*param\", \"favicon.ico\")\n\t})\n}\n\nfunc TestRouterGroupInvalidStaticFileFS(t *testing.T) {"
+      },
+      {
+        "nodeId": "n013",
+        "path": "routergroup_test.go",
+        "side": "after",
+        "startLine": 181,
+        "endLine": 223,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "\nfunc testRoutesInterface(t *testing.T, r IRoutes) {\n\thandler := func(c *Context) {}\n\tassert.Equal(t, r, r.Use(handler))\n\n\tassert.Equal(t, r, r.Handle(http.MethodGet, \"/handler\", handler))\n\tassert.Equal(t, r, r.Any(\"/any\", handler))\n\tassert.Equal(t, r, r.GET(\"/\", handler))\n\tassert.Equal(t, r, r.POST(\"/\", handler))\n\tassert.Equal(t, r, r.DELETE(\"/\", handler))\n\tassert.Equal(t, r, r.PATCH(\"/\", handler))\n\tassert.Equal(t, r, r.PUT(\"/\", handler))\n\tassert.Equal(t, r, r.OPTIONS(\"/\", handler))\n\tassert.Equal(t, r, r.HEAD(\"/\", handler))\n\tassert.Equal(t, r, r.Match([]string{http.MethodPut, http.MethodPatch}, \"/match\", handler))\n\n\tassert.Equal(t, r, r.StaticFile(\"/file\", \".\"))\n\tassert.Equal(t, r, r.StaticFileFS(\"/static2\", \".\", Dir(\".\", false)))\n\tassert.Equal(t, r, r.Static(\"/static\", \".\"))\n\tassert.Equal(t, r, r.StaticFS(\"/static2\", Dir(\".\", false)))\n}\n\nfunc TestRouterGroupCombineHandlersTooManyHandlers(t *testing.T) {\n\tgroup := &RouterGroup{\n\t\tHandlers: make(HandlersChain, MaxHandlers), // Assume group already has MaxHandlers middleware\n\t}\n\ttooManyHandlers := make(HandlersChain, MaxHandlers) // Add MaxHandlers more, total 2 * MaxHandlers\n\n\t// This should trigger panic\n\tassert.Panics(t, func() {\n\t\tgroup.combineHandlers(tooManyHandlers)\n\t}, \"should panic due to too many handlers\")\n}\n\nfunc TestRouterGroupCombineHandlersEmptySliceNotNil(t *testing.T) {\n\tgroup := &RouterGroup{\n\t\tHandlers: HandlersChain{},\n\t}\n\n\tresult := group.combineHandlers(HandlersChain{})\n\tassert.NotNil(t, result, \"result should not be nil even with empty handlers\")\n\tassert.Empty(t, result, \"empty handlers should return empty chain\")\n}"
+      },
+      {
+        "nodeId": "n015",
+        "path": "routes_test.go",
+        "side": "after",
+        "startLine": 86,
+        "endLine": 145,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "\tassert.False(t, passed)\n\tassert.Equal(t, http.StatusMethodNotAllowed, w.Code)\n}\n\n// TestRouteQuery tests that a QUERY route is invoked and can read the request\n// body, which is the whole point of the method (RFC 10008).\nfunc TestRouteQuery(t *testing.T) {\n\ttype search struct {\n\t\tTerm string `json:\"term\"`\n\t}\n\n\trouter := New()\n\trouter.QUERY(\"/search\", func(c *Context) {\n\t\tvar body search\n\t\trequire.NoError(t, c.ShouldBindJSON(&body))\n\t\tc.String(http.StatusOK, body.Term)\n\t})\n\n\treq := httptest.NewRequest(MethodQuery, \"/search\", strings.NewReader(`{\"term\":\"gin\"}`))\n\treq.Header.Set(\"Content-Type\", MIMEJSON)\n\tw := httptest.NewRecorder()\n\trouter.ServeHTTP(w, req)\n\n\tassert.Equal(t, http.StatusOK, w.Code)\n\tassert.Equal(t, \"gin\", w.Body.String())\n}\n\n// TestRouteQueryNotRegisteredByAny documents that Any does not register QUERY,\n// so that existing Any routes keep matching exactly the methods they used to.\nfunc TestRouteQueryNotRegisteredByAny(t *testing.T) {\n\trouter := New()\n\trouter.Any(\"/test\", func(c *Context) {\n\t\tc.Status(http.StatusOK)\n\t})\n\n\tw := PerformRequest(router, MethodQuery, \"/test\")\n\n\tassert.Equal(t, http.StatusNotFound, w.Code)\n}\n\n// TestQueryRoutesInterface tests that a router reached through IRoutes can\n// still register a QUERY route via the IQueryRoutes assertion.\nfunc TestQueryRoutesInterface(t *testing.T) {\n\trouter := New()\n\n\tvar routes IRoutes = router.Group(\"/v1\")\n\tqueryRoutes, ok := routes.(IQueryRoutes)\n\trequire.True(t, ok)\n\n\tqueryRoutes.QUERY(\"/search\", func(c *Context) {\n\t\tc.Status(http.StatusOK)\n\t})\n\n\tw := PerformRequest(router, MethodQuery, \"/v1/search\")\n\n\tassert.Equal(t, http.StatusOK, w.Code)\n}\n\nfunc TestRouterMethod(t *testing.T) {\n\trouter := New()"
+      }
+    ],
+    "limitations": [
+      {
+        "kind": "fileNotRead",
+        "path": "docs/doc.md",
+        "detail": "larger than the configured blob bound"
+      }
+    ],
+    "omissionSummaries": [
+      {
+        "sourceKind": "fileNotRead",
+        "reason": "larger than the configured blob bound",
+        "totalCount": 1,
+        "sampleCount": 1,
+        "resolvedSampleCount": 1
+      }
+    ],
+    "assurances": [
+      {
+        "kind": "checkerNotRun",
+        "detail": "Claim checking was not run.",
+        "claimId": null
+      },
+      {
+        "kind": "testsNotExecuted",
+        "detail": "The published model contains a covers relationship.",
+        "claimId": null
+      },
+      {
+        "kind": "buildNotExecuted",
+        "detail": "The build was not executed by publication.",
+        "claimId": null
+      },
+      {
+        "kind": "repositoryNotFullyRead",
+        "detail": "The repository evidence was bounded or at least one changed file has no evidence.",
+        "claimId": null
+      }
+    ],
+    "findings": [],
+    "review": {
+      "status": "ran",
+      "recommendation": "noDefectsFound",
+      "withheldCount": 0,
+      "failureReason": null
+    }
+  },
+  "changedFiles": [
+    {
+      "path": "docs/doc.md",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "ginS/gins.go",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "ginS/gins_test.go",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "routergroup.go",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "routergroup_test.go",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "routes_test.go",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    }
+  ]
+}

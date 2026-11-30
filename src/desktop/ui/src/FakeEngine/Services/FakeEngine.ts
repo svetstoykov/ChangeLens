@@ -21,6 +21,7 @@ import type { ColorTheme } from "../../Visuals/Models/ColorTheme";
 import type { FakeEngineSnapshot } from "../Models/FakeEngineSnapshot";
 import type { FakeFile } from "../Models/FakeFile";
 import type { FakeRun } from "../Models/FakeRun";
+import type { FakeScenario } from "../Models/FakeScenario";
 import { fakeFiles } from "./fakeFileData";
 import {
   fakeReadingModel,
@@ -29,6 +30,7 @@ import {
   fakeTargets,
   prepareFakeComparison,
 } from "./fakeSampleData";
+import { composeScenarioFileContent } from "./scenarioFileContent";
 
 const stageDurationMs = 1500;
 const snapshotStorageKey = "changelens.fakeEngine";
@@ -38,12 +40,14 @@ const snapshotStorageKey = "changelens.fakeEngine";
  * plain browser. Its state survives page reloads through `sessionStorage`, so
  * it lasts as long as the browser tab. Every command named in
  * `failingCommands` rejects with an operation error shaped like the one the
- * Rust shell sends. When `reviewFailureReason` is set, every completed run
- * reports a failed review with that reason.
+ * Rust shell sends. When `scenario` is set, every completed run takes its
+ * reading model, changed files, and facts from it. When `reviewFailureReason`
+ * is set, every completed run reports a failed review with that reason.
  */
 export class FakeEngine {
   private readonly failingCommands: ReadonlySet<string>;
   private readonly reviewFailureReason: ReadingReviewFailureReason | null;
+  private readonly scenario: FakeScenario | null;
   private readonly runs = new Map<string, FakeRun>();
   private colorTheme: ColorTheme | null = null;
   private isInHistory = false;
@@ -53,9 +57,11 @@ export class FakeEngine {
   constructor(
     failingCommands: ReadonlySet<string>,
     reviewFailureReason: ReadingReviewFailureReason | null,
+    scenario: FakeScenario | null,
   ) {
     this.failingCommands = failingCommands;
     this.reviewFailureReason = reviewFailureReason;
+    this.scenario = scenario;
     this.load();
   }
 
@@ -277,7 +283,11 @@ export class FakeEngine {
 
   private isTerminal(run: FakeRun): boolean {
     const state = this.stateOf(run);
-    return state === "completed" || state === "cancelled";
+    return this.isCompletedState(state) || state === "cancelled";
+  }
+
+  private isCompletedState(state: AnalysisRunState): boolean {
+    return state === "completed" || state === "completedWithLimitations";
   }
 
   private stateOf(run: FakeRun): AnalysisRunState {
@@ -287,7 +297,11 @@ export class FakeEngine {
     const stageIndex = Math.floor(
       (Date.now() - run.requestedAt) / stageDurationMs,
     );
-    return ANALYSIS_ACTIVE_STAGE_ORDER[stageIndex] ?? "completed";
+    return (
+      ANALYSIS_ACTIVE_STAGE_ORDER[stageIndex] ??
+      this.scenario?.completionState ??
+      "completed"
+    );
   }
 
   private summarize(run: FakeRun): AnalysisRunSummary {
@@ -296,6 +310,7 @@ export class FakeEngine {
     const captureEndsAt = run.requestedAt + stageDurationMs;
     const capturedAt =
       (run.cancelledAt ?? Date.now()) < captureEndsAt ? null : captureEndsAt;
+    const isCompleted = this.isCompletedState(state);
     const terminalAt =
       run.cancelledAt ??
       run.requestedAt + stageDurationMs * ANALYSIS_ACTIVE_STAGE_ORDER.length;
@@ -319,40 +334,52 @@ export class FakeEngine {
       capturedAt,
       snapshotId: capturedAt === null ? null : `fake-snapshot-${run.runId}`,
       cancellationRequested: run.cancelledAt !== null,
-      changeContextProvided: run.changeContextProvided,
+      changeContextProvided:
+        this.scenario?.changeContextProvided ?? run.changeContextProvided,
       facts:
         capturedAt === null
           ? []
-          : [
-              {
-                kind: "changedFilesCaptured",
-                count: run.prepared.changedFileTotal,
-                detail: null,
-              },
-              {
-                kind: "excludedUncommittedFiles",
-                count: run.prepared.uncommittedFileTotal,
-                detail: "Uncommitted work is not part of the analysis.",
-              },
-            ],
+          : this.scenario !== null
+            ? this.scenario.facts
+            : [
+                {
+                  kind: "changedFilesCaptured",
+                  count: run.prepared.changedFileTotal,
+                  detail: null,
+                },
+                {
+                  kind: "excludedUncommittedFiles",
+                  count: run.prepared.uncommittedFileTotal,
+                  detail: "Uncommitted work is not part of the analysis.",
+                },
+              ],
       terminal:
         state === "completed"
           ? { kind: "completed", terminalAt }
-          : state === "cancelled"
-            ? { kind: "cancelled", terminalAt }
-            : null,
+          : state === "completedWithLimitations"
+            ? {
+                kind: "completedWithLimitations",
+                terminalAt,
+                limitationCount: this.readingModel().limitations.length,
+              }
+            : state === "cancelled"
+              ? { kind: "cancelled", terminalAt }
+              : null,
       interruptedAt: null,
       interruptionReason: null,
-      readingModel: state === "completed" ? this.readingModel() : null,
-      validationRemovals: state === "completed" ? [] : null,
+      readingModel: isCompleted ? this.readingModel() : null,
+      validationRemovals: isCompleted
+        ? (this.scenario?.validationRemovals ?? [])
+        : null,
     };
   }
 
   private readingModel(): ReadingModel {
+    const model = this.scenario?.readingModel ?? fakeReadingModel;
     return this.reviewFailureReason === null
-      ? fakeReadingModel
+      ? model
       : {
-          ...fakeReadingModel,
+          ...model,
           findings: [],
           review: {
             status: "failed",
@@ -365,6 +392,7 @@ export class FakeEngine {
 
   private listChangedFiles(runId: string): AnalysisListChangedFilesResult {
     this.findCompletedRun(runId);
+    if (this.scenario !== null) return { files: this.scenario.changedFiles };
     return {
       files: fakeFiles
         .filter((file) => file.status !== "unchanged")
@@ -383,6 +411,18 @@ export class FakeEngine {
     side: ReadingSide,
   ): AnalysisFileContent {
     this.findCompletedRun(runId);
+    if (this.scenario !== null) {
+      const content = composeScenarioFileContent(
+        this.scenario.readingModel,
+        this.scenario.changedFiles,
+        path,
+        side,
+      );
+      if (content === null) {
+        throw this.operationError("NotFound", analysisErrorCodes.fileNotInRun);
+      }
+      return content;
+    }
     const file = fakeFiles.find(
       (item) =>
         item.path === path || (side === "before" && item.previousPath === path),
@@ -407,7 +447,7 @@ export class FakeEngine {
 
   private findCompletedRun(runId: string): FakeRun {
     const run = this.findRun(runId);
-    if (this.stateOf(run) !== "completed") {
+    if (!this.isCompletedState(this.stateOf(run))) {
       throw this.operationError("Conflict", analysisErrorCodes.runNotCompleted);
     }
     return run;

@@ -1,4 +1,4 @@
-import type { ReadingFindingSeverity } from "../Models/ReadingFindingSeverity";
+import type { ReadingFindingSeverity } from "../../Analysis/Models/ReadingFindingSeverity";
 
 export function describeFindingSeverity(
   severity: ReadingFindingSeverity,

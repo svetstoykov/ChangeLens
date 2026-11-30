@@ -1,20 +1,22 @@
-import type { ReadingArea } from "../Models/ReadingArea";
-import type { ReadingCitation } from "../Models/ReadingCitation";
-import type { ReadingEvidence } from "../Models/ReadingEvidence";
-import type { ReadingShape } from "../Models/ReadingShape";
+import type { ReadingArea } from "../../Analysis/Models/ReadingArea";
+import type { ReadingFinding } from "../../Analysis/Models/ReadingFinding";
+import type { ReadingShape } from "../../Analysis/Models/ReadingShape";
+import type { ClaimQuoteIndex } from "../Models/ClaimQuoteIndex";
+import { areaAnchorId } from "../Services/areaAnchorId";
+import { FindingList } from "./FindingList";
 import { ReadingClaimQuotes } from "./ReadingClaimQuotes";
 import { ReadingParticipantList } from "./ReadingParticipantList";
 
 export interface ReadingAreaSectionProps {
   readonly area: ReadingArea;
-  readonly citations: readonly ReadingCitation[];
-  readonly evidence: readonly ReadingEvidence[];
+  readonly findings: readonly ReadingFinding[];
+  readonly quoteIndex: ClaimQuoteIndex;
 }
 
 export function ReadingAreaSection({
   area,
-  citations,
-  evidence,
+  findings,
+  quoteIndex,
 }: ReadingAreaSectionProps) {
   const participantsById = new Map(
     area.participants.map(
@@ -25,9 +27,14 @@ export function ReadingAreaSection({
     participantsById.get(participantId)?.name ?? participantId;
 
   return (
-    <section className="reading-area" aria-label={area.title}>
+    <section
+      id={areaAnchorId(area.id)}
+      className="reading-area"
+      aria-label={area.title}
+      tabIndex={-1}
+    >
       <header className="reading-area-heading">
-        <h3>{area.title}</h3>
+        <h4>{area.title}</h4>
         <span className="reading-shape-label">{describeShape(area.shape)}</span>
       </header>
       {area.summary !== null ? (
@@ -35,8 +42,7 @@ export function ReadingAreaSection({
           <p className="reading-statement-text">{area.summary.text}</p>
           <ReadingClaimQuotes
             claimId={area.summary.claimId}
-            citations={citations}
-            evidence={evidence}
+            quoteIndex={quoteIndex}
           />
         </div>
       ) : null}
@@ -52,8 +58,7 @@ export function ReadingAreaSection({
                 <p className="reading-statement-text">{step.text}</p>
                 <ReadingClaimQuotes
                   claimId={step.claimId}
-                  citations={citations}
-                  evidence={evidence}
+                  quoteIndex={quoteIndex}
                 />
               </div>
             </li>
@@ -67,8 +72,7 @@ export function ReadingAreaSection({
               <p className="reading-statement-text">{purpose.text}</p>
               <ReadingClaimQuotes
                 claimId={purpose.claimId}
-                citations={citations}
-                evidence={evidence}
+                quoteIndex={quoteIndex}
               />
             </li>
           ))}
@@ -94,12 +98,17 @@ export function ReadingAreaSection({
               </p>
               <ReadingClaimQuotes
                 claimId={relationship.claimId}
-                citations={citations}
-                evidence={evidence}
+                quoteIndex={quoteIndex}
               />
             </li>
           ))}
         </ul>
+      ) : null}
+      {findings.length > 0 ? (
+        <section className="area-findings" aria-label="Findings in this area">
+          <h5>Findings ({findings.length})</h5>
+          <FindingList findings={findings} quoteIndex={quoteIndex} />
+        </section>
       ) : null}
     </section>
   );

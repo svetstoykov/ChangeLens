@@ -1,0 +1,50 @@
+import type { AnalysisRunSummary } from "../../Analysis/Models/AnalysisRunSummary";
+import type { ReadingModel } from "../../Analysis/Models/ReadingModel";
+import type { ClaimQuoteIndex } from "../Models/ClaimQuoteIndex";
+import type { ReviewOverview } from "../Models/ReviewOverview";
+import { countFindingsBySeverity } from "./countFindingsBySeverity";
+import { groupFindingsByArea } from "./groupFindingsByArea";
+import { keyByOccurrence } from "./keyByOccurrence";
+import { projectAreaCards } from "./projectAreaCards";
+import { projectChecks } from "./projectChecks";
+import { projectCoverage } from "./projectCoverage";
+import { projectOutcome } from "./projectOutcome";
+import { projectThesis } from "./projectThesis";
+import { projectTriage } from "./projectTriage";
+
+/** Projects a completed run's reading model into everything the overview shows. */
+export function projectReviewOverview(
+  summary: AnalysisRunSummary,
+  model: ReadingModel,
+  quoteIndex: ClaimQuoteIndex,
+): ReviewOverview {
+  const evidenceByNodeId = new Map(
+    model.evidence.map((item) => [item.nodeId, item] as const),
+  );
+  const outcome = projectOutcome(model);
+  const findingsAvailable = outcome.kind === "available";
+  const findingGroups = groupFindingsByArea(model);
+  return {
+    thesis: projectThesis(model, summary.changeContextProvided),
+    outcome,
+    severityCounts: findingsAvailable
+      ? countFindingsBySeverity(model.findings)
+      : null,
+    triage: findingsAvailable ? projectTriage(model, quoteIndex) : [],
+    coverage: projectCoverage(model, summary.facts, evidenceByNodeId),
+    uncommittedNotices: keyByOccurrence(
+      model.limitations.filter(
+        (limitation) => limitation.kind === "uncommittedWorkExcluded",
+      ),
+      (limitation) => limitation.path ?? "run",
+    ).map(({ key, value }) => ({ key, value: value.detail })),
+    areaCards: projectAreaCards(
+      model,
+      evidenceByNodeId,
+      findingGroups,
+      findingsAvailable,
+    ),
+    findingGroups,
+    checks: projectChecks(model, outcome, summary.validationRemovals),
+  };
+}

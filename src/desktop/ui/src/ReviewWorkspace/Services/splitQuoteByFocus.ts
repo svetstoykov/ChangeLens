@@ -1,4 +1,4 @@
-import type { ReadingFocusRange } from "../Models/ReadingFocusRange";
+import type { ReadingFocusRange } from "../../Analysis/Models/ReadingFocusRange";
 
 export interface QuoteFocusSegment {
   readonly key: string;

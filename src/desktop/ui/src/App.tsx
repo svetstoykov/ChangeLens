@@ -14,6 +14,7 @@ import { AppShell } from "./AppShell";
 import { RepositoryWorkspace } from "./Comparisons/Components/RepositoryWorkspace";
 import type { ComparisonClient } from "./Comparisons/Interfaces/ComparisonClient";
 import type { EngineStatusClient } from "./EngineStatus/Interfaces/EngineStatusClient";
+import { ReviewWorkspace } from "./ReviewWorkspace/Components/ReviewWorkspace";
 import { RemoveRepositoryDialog } from "./Repositories/Components/RemoveRepositoryDialog";
 import { RepositoriesDestination } from "./Repositories/Components/RepositoriesDestination";
 import { RepositoryPickerDialog } from "./Repositories/Components/RepositoryPickerDialog";
@@ -117,6 +118,15 @@ export function App({
   }, [displayedRunId]);
 
   const analysisRun = useAnalysisRun(analysisClient, displayedRunId);
+  const runSummary = analysisRun.summary;
+  const reviewSummary =
+    analysisRun.error === null &&
+    runSummary !== null &&
+    (runSummary.state === "completed" ||
+      runSummary.state === "completedWithLimitations")
+      ? runSummary
+      : null;
+  const reviewModel = reviewSummary?.readingModel ?? null;
   const theme = useColorTheme(colorThemePreferenceClient);
   const { applyStoredTheme } = theme;
   const { history, historyError, setHistory, setHistoryError, refreshHistory } =
@@ -656,16 +666,26 @@ export function App({
       ) : null}
       {workspace && displayedRunId !== null ? (
         <div hidden={showingHistory}>
-          <AnalysisProgressView
-            summary={analysisRun.summary}
-            error={analysisRun.error}
-            actionError={analysisError}
-            attached={displayedRunAttached}
-            onRetry={analysisRun.retry}
-            onCancel={() => cancelAnalysisRun(displayedRunId)}
-            onDismissActionError={() => setAnalysisError(null)}
-            onReturnToSetup={() => void returnToSetup(workspace)}
-          />
+          {reviewModel !== null && reviewSummary !== null ? (
+            <ReviewWorkspace
+              summary={reviewSummary}
+              model={reviewModel}
+              actionError={analysisError}
+              onDismissActionError={() => setAnalysisError(null)}
+              onReturnToSetup={() => void returnToSetup(workspace)}
+            />
+          ) : (
+            <AnalysisProgressView
+              summary={analysisRun.summary}
+              error={analysisRun.error}
+              actionError={analysisError}
+              attached={displayedRunAttached}
+              onRetry={analysisRun.retry}
+              onCancel={() => cancelAnalysisRun(displayedRunId)}
+              onDismissActionError={() => setAnalysisError(null)}
+              onReturnToSetup={() => void returnToSetup(workspace)}
+            />
+          )}
         </div>
       ) : null}
       {workspace && displayedRunId === null ? (

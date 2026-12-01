@@ -481,6 +481,7 @@ export function App({
     setAnalysisError(null);
     if (
       reviewSummary !== null &&
+      reviewModel !== null &&
       reviewSummary.runId === displayedRunId &&
       reviewSummary.repository.repositoryId === workspace.repositoryId &&
       reviewSummary.terminal !== null
@@ -731,9 +732,10 @@ export function App({
             onRepositoryRefreshed={handleRepositoryRefreshed}
             onStartAnalysis={(request) => startAnalysis(workspace, request)}
             onDismissAnalysisError={() => setAnalysisError(null)}
-            onOpenLastAnalysis={(runId) =>
-              attachToAnalysisRun(workspace, { runId, attached: false })
-            }
+            onOpenLastAnalysis={(runId) => {
+              if (busyRepositoryId !== null) return;
+              attachToAnalysisRun(workspace, { runId, attached: false });
+            }}
           />
         </div>
       ) : null}

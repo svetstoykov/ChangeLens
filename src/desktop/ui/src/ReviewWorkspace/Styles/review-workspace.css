@@ -137,7 +137,11 @@
   font-size: 12px;
 }
 
-.triage-filter[aria-pressed="true"] {
+.triage-filter[aria-pressed="true"],
+.triage-filter[aria-pressed="true"]:hover:not(
+    :disabled,
+    [aria-disabled="true"]
+  ) {
   border-color: var(--accent);
   background: var(--accent-soft);
   color: var(--accent-strong);
@@ -557,6 +561,8 @@
   color: var(--text);
   font-size: 13px;
   line-height: 1.5;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .review-workspace [tabindex="-1"]:focus-visible {
@@ -564,11 +570,13 @@
   outline-offset: 4px;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 1180px) {
   .review-header {
     grid-template-columns: minmax(0, 1fr);
   }
+}
 
+@media (max-width: 720px) {
   .area-card-list {
     grid-template-columns: minmax(0, 1fr);
   }

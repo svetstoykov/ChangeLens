@@ -41,7 +41,7 @@ export function ReviewWorkspace({
 }: ReviewWorkspaceProps) {
   const [navigation, setNavigation] =
     useState<ReviewNavigation>(overviewNavigation);
-  const contentRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLElement>(null);
   const changedFiles = useRunChangedFiles(analysisClient, summary.runId);
   const quoteIndex = useMemo(() => buildClaimQuoteIndex(model), [model]);
   const overview = useMemo(
@@ -127,7 +127,7 @@ export function ReviewWorkspace({
           destination={destination}
           onNavigate={(next) => navigate(next)}
         />
-        <div
+        <section
           ref={contentRef}
           className="review-content"
           tabIndex={-1}
@@ -163,7 +163,7 @@ export function ReviewWorkspace({
               }
             />
           )}
-        </div>
+        </section>
       </div>
     </section>
   );

@@ -8,6 +8,8 @@
   color: var(--text);
   font-size: 14px;
   line-height: 1.55;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .reading-area {
@@ -206,8 +208,14 @@
   list-style: none;
 }
 
+.reading-quote-chips > li {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .reading-quote-chip,
 .reading-quote-expand {
+  min-height: 0;
   max-width: 100%;
   border: 1px solid var(--border);
   border-radius: var(--radius-chip);
@@ -236,7 +244,11 @@
   background: var(--surface-hover);
 }
 
-.reading-quote-chip[aria-expanded="true"] {
+.reading-quote-chip[aria-expanded="true"],
+.reading-quote-chip[aria-expanded="true"]:hover:not(
+    :disabled,
+    [aria-disabled="true"]
+  ) {
   border-color: var(--accent-border);
   background: var(--accent-soft);
   color: var(--accent-strong);

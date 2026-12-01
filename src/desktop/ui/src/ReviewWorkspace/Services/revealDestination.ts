@@ -22,7 +22,10 @@ export function revealDestination(
 
   const scroller = findScrollContainer(content);
   const visibleTop = scroller?.getBoundingClientRect().top ?? 0;
-  if (content.getBoundingClientRect().top < visibleTop) {
+  const visibleBottom =
+    scroller?.getBoundingClientRect().bottom ?? window.innerHeight;
+  const contentTop = content.getBoundingClientRect().top;
+  if (contentTop < visibleTop || contentTop >= visibleBottom) {
     content.scrollIntoView({ block: "start" });
   }
   const heading = document.getElementById(reviewDestinationHeadingId);

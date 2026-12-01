@@ -1,6 +1,9 @@
 import type { ReadingAssuranceKind } from "../../Analysis/Models/ReadingAssuranceKind";
+import type { ReadingLimitationKind } from "../../Analysis/Models/ReadingLimitationKind";
 import type { ReadingModel } from "../../Analysis/Models/ReadingModel";
+import type { ReadingOmissionSourceKind } from "../../Analysis/Models/ReadingOmissionSourceKind";
 import type { ValidationRemoval } from "../../Analysis/Models/ValidationRemoval";
+import { limitationReasonSeparator } from "../Constants/readingLimitationConstants";
 import type { OverviewChecks } from "../Models/OverviewChecks";
 import type { OverviewOutcome } from "../Models/OverviewOutcome";
 import { keyByOccurrence } from "./keyByOccurrence";
@@ -15,6 +18,14 @@ const summarisedAssuranceKinds: readonly ReadingAssuranceKind[] = [
   "reviewFailed",
   "reviewTooLarge",
 ];
+
+const limitationKindBySourceKind: Readonly<
+  Record<ReadingOmissionSourceKind, ReadingLimitationKind>
+> = {
+  fileNotRead: "fileNotRead",
+  noEvidenceSelected: "fileNotQuoted",
+  policyExcluded: "fileNotQuoted",
+};
 
 /** Collects what the run did and did not check, from assurances, limitations, omissions, and validation removals. */
 export function projectChecks(
@@ -73,7 +84,11 @@ export function projectChecks(
       model.omissionSummaries.map((summary) => ({
         summary,
         paths: model.limitations.flatMap((limitation) =>
-          limitation.kind === summary.sourceKind && limitation.path !== null
+          limitation.kind === limitationKindBySourceKind[summary.sourceKind] &&
+          limitation.path !== null &&
+          limitation.detail
+            .split(limitationReasonSeparator)
+            .includes(summary.reason)
             ? [limitation.path]
             : [],
         ),

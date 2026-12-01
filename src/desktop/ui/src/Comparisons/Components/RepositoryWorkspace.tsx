@@ -146,7 +146,11 @@ export function RepositoryWorkspace({
         </section>
       </header>
       {lastAnalysis !== null ? (
-        <LastAnalysisLink result={lastAnalysis} onOpen={onOpenLastAnalysis} />
+        <LastAnalysisLink
+          result={lastAnalysis}
+          disabled={startingAnalysis}
+          onOpen={onOpenLastAnalysis}
+        />
       ) : null}
       <div className="comparison-layout">
         <section className="comparison-setup" aria-label="Comparison setup">

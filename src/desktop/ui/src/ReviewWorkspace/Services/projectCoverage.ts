@@ -33,26 +33,39 @@ export function projectCoverage(
   facts: readonly AnalysisFact[],
   evidenceByNodeId: ReadonlyMap<string, ReadingEvidence>,
 ): OverviewCoverage {
-  const explainedPaths = new Set(
-    model.areas.flatMap((area) =>
-      listAreaEvidence(area, evidenceByNodeId)
-        .filter((item) => item.isChangedFile)
-        .map((item) => item.path),
+  const citedChangedFiles = model.areas.flatMap((area) =>
+    listAreaEvidence(area, evidenceByNodeId).filter(
+      (item) => item.isChangedFile,
     ),
   );
-  const capturedCount =
-    facts.find((fact) => fact.kind === changedFilesCapturedFactKind)?.count ??
-    null;
+  if (changedFiles === null) {
+    const capturedCount =
+      facts.find((fact) => fact.kind === changedFilesCapturedFactKind)?.count ??
+      null;
+    return {
+      explained: new Set(citedChangedFiles.map((item) => item.path)).size,
+      changed: capturedCount,
+      unexplained: null,
+    };
+  }
+
+  const citedPaths = (side: ReadingEvidence["side"]): ReadonlySet<string> =>
+    new Set(
+      citedChangedFiles
+        .filter((item) => item.side === side)
+        .map((item) => item.path),
+    );
+  const citedAfterPaths = citedPaths("after");
+  const citedBeforePaths = citedPaths("before");
+  const unexplained = changedFiles.filter(
+    (file) =>
+      !citedAfterPaths.has(file.path) &&
+      !citedBeforePaths.has(file.previousPath ?? file.path),
+  );
   return {
-    explained: explainedPaths.size,
-    changed: changedFiles === null ? capturedCount : changedFiles.length,
-    unexplained:
-      changedFiles === null
-        ? null
-        : groupUnexplained(
-            changedFiles.filter((file) => !explainedPaths.has(file.path)),
-            model,
-          ),
+    explained: changedFiles.length - unexplained.length,
+    changed: changedFiles.length,
+    unexplained: groupUnexplained(unexplained, model),
   };
 }
 
@@ -62,19 +75,26 @@ function groupUnexplained(
 ): readonly OverviewCoverageGroup[] {
   const limitationDetail = (
     kind: ReadingLimitationKind,
-    path: string,
-  ): string | null =>
-    model.limitations.find(
-      (limitation) => limitation.kind === kind && limitation.path === path,
-    )?.detail ?? null;
+    file: AnalysisChangedFile,
+  ): string | null => {
+    const detailFor = (path: string): string | undefined =>
+      model.limitations.find(
+        (limitation) => limitation.kind === kind && limitation.path === path,
+      )?.detail;
+    return (
+      detailFor(file.path) ??
+      (file.previousPath === null ? undefined : detailFor(file.previousPath)) ??
+      null
+    );
+  };
 
   const classify = (
     file: AnalysisChangedFile,
   ): { group: GroupKey; detail: string | null } => {
     if (file.withheld) return { group: "withheld", detail: null };
-    const notRead = limitationDetail("fileNotRead", file.path);
+    const notRead = limitationDetail("fileNotRead", file);
     if (notRead !== null) return { group: "notRead", detail: notRead };
-    const notQuoted = limitationDetail("fileNotQuoted", file.path);
+    const notQuoted = limitationDetail("fileNotQuoted", file);
     if (notQuoted !== null) return { group: "notQuoted", detail: notQuoted };
     return { group: "notCited", detail: null };
   };

@@ -4,6 +4,7 @@ import type { LastAnalysisResult } from "../Models/LastAnalysisResult";
 
 interface LastAnalysisLinkProps {
   readonly result: LastAnalysisResult;
+  readonly disabled: boolean;
   readonly onOpen: (runId: string) => void;
 }
 
@@ -21,7 +22,11 @@ function formatTimeSince(completedAt: number, now: number): string {
   return relativeTimeFormat.format(-Math.floor(hours / 24), "day");
 }
 
-export function LastAnalysisLink({ result, onOpen }: LastAnalysisLinkProps) {
+export function LastAnalysisLink({
+  result,
+  disabled,
+  onOpen,
+}: LastAnalysisLinkProps) {
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -37,7 +42,11 @@ export function LastAnalysisLink({ result, onOpen }: LastAnalysisLinkProps) {
       <span>Last analysis</span>
       <code title={result.target}>{shortenTargetRef(result.target)}</code>
       <span>{formatTimeSince(result.completedAt, now)}</span>
-      <button type="button" onClick={() => onOpen(result.runId)}>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => onOpen(result.runId)}
+      >
         Open results
       </button>
     </p>

@@ -16,7 +16,13 @@ export function projectTriage(
   return sortBySeverity(model.findings).map((finding) => {
     const areaTitle =
       finding.areaId === null ? undefined : areaTitles.get(finding.areaId);
-    const primary = quoteIndex.get(`${findingClaimIdPrefix}${finding.id}`)?.[0];
+    const quotes = quoteIndex.get(`${findingClaimIdPrefix}${finding.id}`);
+    const primary =
+      quotes?.find((quote) =>
+        quote.citation.focus.some(
+          (range) => range.nodeId === quote.citation.nodeId,
+        ),
+      ) ?? quotes?.[0];
     const location =
       primary === undefined
         ? null

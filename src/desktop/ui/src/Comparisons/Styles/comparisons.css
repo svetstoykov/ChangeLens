@@ -759,6 +759,7 @@
 }
 
 .last-analysis-link button {
+  min-height: 0;
   padding: 0;
   border: 0;
   background: none;
@@ -768,6 +769,7 @@
   cursor: pointer;
 }
 
-.last-analysis-link button:hover {
+.last-analysis-link button:hover:not(:disabled, [aria-disabled="true"]) {
+  background: none;
   text-decoration: underline;
 }

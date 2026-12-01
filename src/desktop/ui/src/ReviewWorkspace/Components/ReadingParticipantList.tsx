@@ -1,4 +1,4 @@
-import type { ReadingParticipant } from "../Models/ReadingParticipant";
+import type { ReadingParticipant } from "../../Analysis/Models/ReadingParticipant";
 
 export interface ReadingParticipantListProps {
   readonly participants: readonly ReadingParticipant[];

@@ -5,4 +5,6 @@
 @import "./Comparisons/Styles/comparisons.css";
 @import "./Analysis/Styles/analysis-progress.css";
 @import "./Actions/Styles/actions.css";
-@import "./Analysis/Styles/reading-model.css";
+@import "./ReviewWorkspace/Styles/area-details.css";
+@import "./ReviewWorkspace/Styles/review-workspace.css";
+@import "./ReviewWorkspace/Styles/review-navigation.css";

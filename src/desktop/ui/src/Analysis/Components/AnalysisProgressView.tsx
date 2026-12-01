@@ -6,8 +6,6 @@ import type { AnalysisRunSummary } from "../Models/AnalysisRunSummary";
 import type { AnalysisActiveStage } from "../Models/AnalysisRunState";
 import { ANALYSIS_ACTIVE_STAGE_ORDER } from "../Models/AnalysisRunState";
 import type { AnalysisTerminalSummary } from "../Models/AnalysisTerminalSummary";
-import { ReadingModelPanel } from "./ReadingModelPanel";
-import { ValidationRemovalList } from "./ValidationRemovalList";
 import { shortenTargetRef } from "./shortenTargetRef";
 
 type StageStatus = "complete" | "active" | "pending";
@@ -217,16 +215,6 @@ export function AnalysisProgressView({
           )}
         </section>
       </div>
-      {summary.readingModel !== null &&
-      (summary.state === "completed" ||
-        summary.state === "completedWithLimitations") ? (
-        <>
-          <ReadingModelPanel model={summary.readingModel} />
-          {summary.validationRemovals !== null ? (
-            <ValidationRemovalList removals={summary.validationRemovals} />
-          ) : null}
-        </>
-      ) : null}
     </section>
   );
 }

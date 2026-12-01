@@ -6,8 +6,10 @@ import { useComparisonController } from "../Hooks/useComparisonController";
 import type { RepositoryDescriptor } from "../../Repositories/Models/RepositoryDescriptor";
 import type { ActionError } from "../../Actions/Models/ActionError";
 import { ActionAlert } from "../../Actions/Components/ActionAlert";
+import type { LastAnalysisResult } from "../Models/LastAnalysisResult";
 import { ComparisonSummary } from "./ComparisonSummary";
 import { FreshnessControl } from "./FreshnessControl";
+import { LastAnalysisLink } from "./LastAnalysisLink";
 import { TargetCombobox } from "./TargetCombobox";
 import { Icon } from "../../Visuals/Components/Icon";
 import type { AnalysisStartBlockedReason } from "../../Analysis/Models/AnalysisStartBlockedReason";
@@ -19,11 +21,13 @@ interface RepositoryWorkspaceProps {
   readonly comparisonClient: ComparisonClient;
   readonly startingAnalysis: boolean;
   readonly analysisError: ActionError | null;
+  readonly lastAnalysis: LastAnalysisResult | null;
   readonly onRepositoryRefreshed: (repository: RepositoryDescriptor) => void;
   readonly onStartAnalysis: (
     request: AnalysisStartRequest,
   ) => Promise<AnalysisStartOutcome>;
   readonly onDismissAnalysisError: () => void;
+  readonly onOpenLastAnalysis: (runId: string) => void;
 }
 
 export function RepositoryWorkspace({
@@ -32,9 +36,11 @@ export function RepositoryWorkspace({
   comparisonClient,
   startingAnalysis,
   analysisError,
+  lastAnalysis,
   onRepositoryRefreshed,
   onStartAnalysis,
   onDismissAnalysisError,
+  onOpenLastAnalysis,
 }: RepositoryWorkspaceProps) {
   const controller = useComparisonController({
     repository,
@@ -139,6 +145,13 @@ export function RepositoryWorkspace({
           </span>
         </section>
       </header>
+      {lastAnalysis !== null ? (
+        <LastAnalysisLink
+          result={lastAnalysis}
+          disabled={startingAnalysis}
+          onOpen={onOpenLastAnalysis}
+        />
+      ) : null}
       <div className="comparison-layout">
         <section className="comparison-setup" aria-label="Comparison setup">
           <TargetCombobox

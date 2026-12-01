@@ -13,7 +13,9 @@ import type { AnalysisStartRequest } from "./Analysis/Models/AnalysisStartReques
 import { AppShell } from "./AppShell";
 import { RepositoryWorkspace } from "./Comparisons/Components/RepositoryWorkspace";
 import type { ComparisonClient } from "./Comparisons/Interfaces/ComparisonClient";
+import type { LastAnalysisResult } from "./Comparisons/Models/LastAnalysisResult";
 import type { EngineStatusClient } from "./EngineStatus/Interfaces/EngineStatusClient";
+import { ReviewWorkspace } from "./ReviewWorkspace/Components/ReviewWorkspace";
 import { RemoveRepositoryDialog } from "./Repositories/Components/RemoveRepositoryDialog";
 import { RepositoriesDestination } from "./Repositories/Components/RepositoriesDestination";
 import { RepositoryPickerDialog } from "./Repositories/Components/RepositoryPickerDialog";
@@ -96,6 +98,9 @@ export function App({
   const [retainedAnalysisRuns, setRetainedAnalysisRuns] = useState<
     ReadonlyMap<string, RetainedAnalysisRun>
   >(new Map());
+  const [lastAnalyses, setLastAnalyses] = useState<
+    ReadonlyMap<string, LastAnalysisResult>
+  >(new Map());
   const [analysisError, setAnalysisError] = useState<ActionError | null>(null);
 
   const displayedRun: RetainedAnalysisRun | null =
@@ -117,6 +122,15 @@ export function App({
   }, [displayedRunId]);
 
   const analysisRun = useAnalysisRun(analysisClient, displayedRunId);
+  const runSummary = analysisRun.summary;
+  const reviewSummary =
+    analysisRun.error === null &&
+    runSummary !== null &&
+    (runSummary.state === "completed" ||
+      runSummary.state === "completedWithLimitations")
+      ? runSummary
+      : null;
+  const reviewModel = reviewSummary?.readingModel ?? null;
   const theme = useColorTheme(colorThemePreferenceClient);
   const { applyStoredTheme } = theme;
   const { history, historyError, setHistory, setHistoryError, refreshHistory } =
@@ -362,6 +376,14 @@ export function App({
     }
   }
 
+  function forgetLastAnalysis(repositoryId: string): void {
+    setLastAnalyses((current) => {
+      const next = new Map(current);
+      next.delete(repositoryId);
+      return next;
+    });
+  }
+
   async function startAnalysis(
     workspace: Workspace,
     request: AnalysisStartRequest,
@@ -391,6 +413,7 @@ export function App({
       );
       if (result.state === "rejectedStale") return "stale";
       if (result.state === "accepted") {
+        forgetLastAnalysis(workspace.repositoryId);
         attachToAnalysisRun(workspace, {
           runId: result.runId,
           attached: false,
@@ -419,6 +442,7 @@ export function App({
         return "unavailable";
       }
 
+      forgetLastAnalysis(workspace.repositoryId);
       attachToAnalysisRun(workspace, {
         runId: existingRun.runId,
         attached: true,
@@ -455,6 +479,22 @@ export function App({
   async function returnToSetup(workspace: Workspace): Promise<void> {
     openEpochRef.current += 1;
     setAnalysisError(null);
+    if (
+      reviewSummary !== null &&
+      reviewModel !== null &&
+      reviewSummary.runId === displayedRunId &&
+      reviewSummary.repository.repositoryId === workspace.repositoryId &&
+      reviewSummary.terminal !== null
+    ) {
+      const result: LastAnalysisResult = {
+        runId: reviewSummary.runId,
+        target: reviewSummary.comparison.target,
+        completedAt: reviewSummary.terminal.terminalAt,
+      };
+      setLastAnalyses((current) =>
+        new Map(current).set(workspace.repositoryId, result),
+      );
+    }
     setRetainedAnalysisRuns((current) => {
       const next = new Map(current);
       next.delete(workspace.repositoryId);
@@ -656,16 +696,27 @@ export function App({
       ) : null}
       {workspace && displayedRunId !== null ? (
         <div hidden={showingHistory}>
-          <AnalysisProgressView
-            summary={analysisRun.summary}
-            error={analysisRun.error}
-            actionError={analysisError}
-            attached={displayedRunAttached}
-            onRetry={analysisRun.retry}
-            onCancel={() => cancelAnalysisRun(displayedRunId)}
-            onDismissActionError={() => setAnalysisError(null)}
-            onReturnToSetup={() => void returnToSetup(workspace)}
-          />
+          {reviewModel !== null && reviewSummary !== null ? (
+            <ReviewWorkspace
+              analysisClient={analysisClient}
+              summary={reviewSummary}
+              model={reviewModel}
+              actionError={analysisError}
+              onDismissActionError={() => setAnalysisError(null)}
+              onReturnToSetup={() => void returnToSetup(workspace)}
+            />
+          ) : (
+            <AnalysisProgressView
+              summary={analysisRun.summary}
+              error={analysisRun.error}
+              actionError={analysisError}
+              attached={displayedRunAttached}
+              onRetry={analysisRun.retry}
+              onCancel={() => cancelAnalysisRun(displayedRunId)}
+              onDismissActionError={() => setAnalysisError(null)}
+              onReturnToSetup={() => void returnToSetup(workspace)}
+            />
+          )}
         </div>
       ) : null}
       {workspace && displayedRunId === null ? (
@@ -677,9 +728,14 @@ export function App({
             comparisonClient={comparisonClient}
             startingAnalysis={busyRepositoryId === workspace.repositoryId}
             analysisError={analysisError}
+            lastAnalysis={lastAnalyses.get(workspace.repositoryId) ?? null}
             onRepositoryRefreshed={handleRepositoryRefreshed}
             onStartAnalysis={(request) => startAnalysis(workspace, request)}
             onDismissAnalysisError={() => setAnalysisError(null)}
+            onOpenLastAnalysis={(runId) => {
+              if (busyRepositoryId !== null) return;
+              attachToAnalysisRun(workspace, { runId, attached: false });
+            }}
           />
         </div>
       ) : null}

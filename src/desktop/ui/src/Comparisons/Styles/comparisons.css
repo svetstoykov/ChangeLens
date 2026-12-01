@@ -729,3 +729,47 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.last-analysis-link {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.last-analysis-link code {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--text);
+  font-family: "IBM Plex Mono", monospace;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.last-analysis-link span + code::before,
+.last-analysis-link code + span::before {
+  margin-right: 10px;
+  content: "·";
+  color: var(--text-tertiary);
+}
+
+.last-analysis-link button {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-strong);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.last-analysis-link button:hover:not(:disabled, [aria-disabled="true"]) {
+  background: none;
+  text-decoration: underline;
+}

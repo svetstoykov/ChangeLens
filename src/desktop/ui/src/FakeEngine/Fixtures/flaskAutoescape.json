@@ -1,0 +1,256 @@
+{
+  "facts": [
+    {
+      "kind": "changedFilesCaptured",
+      "count": 2,
+      "detail": null
+    },
+    {
+      "kind": "correspondenceCandidates",
+      "count": 40,
+      "detail": null
+    },
+    {
+      "kind": "disclosedEvidenceNodes",
+      "count": 85,
+      "detail": null
+    },
+    {
+      "kind": "validationRemovals",
+      "count": 0,
+      "detail": null
+    }
+  ],
+  "validationRemovals": [],
+  "readingModel": {
+    "thesis": {
+      "claimId": "thesis",
+      "text": "select_jinja_autoescape now lowercases the template filename before its extension check, so the same five extensions match regardless of case; the docstring records this as a 3.2 change.",
+      "trust": "unchecked",
+      "evidenceNodeIds": ["n001", "n002"]
+    },
+    "areas": [
+      {
+        "id": "autoescape-case-insensitive",
+        "title": "Case-insensitive autoescape extension matching",
+        "summary": {
+          "claimId": "track:autoescape-case-insensitive:summary",
+          "text": "The autoescape selector keeps its existing extension tuple but changes the comparison from `filename.endswith(...)` to `filename.lower().endswith(...)`, and the After docstring adds a 3.2 versionchanged note about case-insensitive comparison.",
+          "trust": "unchecked",
+          "evidenceNodeIds": ["n001", "n002"]
+        },
+        "shape": "walk",
+        "participants": [
+          {
+            "id": "select_jinja_autoescape",
+            "name": "select_jinja_autoescape",
+            "role": "template autoescape selector",
+            "changed": true,
+            "evidenceNodeIds": ["n002"]
+          }
+        ],
+        "relationships": [],
+        "orderedSteps": [
+          {
+            "claimId": "track:autoescape-case-insensitive:step:0",
+            "text": "Before, after returning `True` for a `None` filename, the method returned `filename.endswith((\".html\", \".htm\", \".xml\", \".xhtml\", \".svg\"))`.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n001"]
+          },
+          {
+            "claimId": "track:autoescape-case-insensitive:step:1",
+            "text": "After, the same `None` check is followed by `filename.lower().endswith((\".html\", \".htm\", \".xml\", \".xhtml\", \".svg\"))`, so the extension comparison ignores case.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n002"]
+          },
+          {
+            "claimId": "track:autoescape-case-insensitive:step:2",
+            "text": "The After docstring adds a `.. versionchanged:: 3.2` note reading \"Use case-insensitive comparison instead of only lower case.\"",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n002", "n001"]
+          }
+        ],
+        "purposes": []
+      }
+    ],
+    "citations": [
+      {
+        "claimId": "thesis",
+        "nodeId": "n001",
+        "side": "before",
+        "path": "src/flask/sansio/app.py",
+        "objectId": "a734793e408ca8d0d21cd9c7b4b8353a3163c361",
+        "startLine": 540,
+        "endLine": 551,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n002",
+        "side": "after",
+        "path": "src/flask/sansio/app.py",
+        "objectId": "74c5b3232fd8167d2babeb0ea7b59353dce93249",
+        "startLine": 533,
+        "endLine": 554,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:autoescape-case-insensitive:summary",
+        "nodeId": "n001",
+        "side": "before",
+        "path": "src/flask/sansio/app.py",
+        "objectId": "a734793e408ca8d0d21cd9c7b4b8353a3163c361",
+        "startLine": 540,
+        "endLine": 551,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:autoescape-case-insensitive:summary",
+        "nodeId": "n002",
+        "side": "after",
+        "path": "src/flask/sansio/app.py",
+        "objectId": "74c5b3232fd8167d2babeb0ea7b59353dce93249",
+        "startLine": 533,
+        "endLine": 554,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:autoescape-case-insensitive:step:0",
+        "nodeId": "n001",
+        "side": "before",
+        "path": "src/flask/sansio/app.py",
+        "objectId": "a734793e408ca8d0d21cd9c7b4b8353a3163c361",
+        "startLine": 540,
+        "endLine": 551,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:autoescape-case-insensitive:step:1",
+        "nodeId": "n002",
+        "side": "after",
+        "path": "src/flask/sansio/app.py",
+        "objectId": "74c5b3232fd8167d2babeb0ea7b59353dce93249",
+        "startLine": 533,
+        "endLine": 554,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:autoescape-case-insensitive:step:2",
+        "nodeId": "n002",
+        "side": "after",
+        "path": "src/flask/sansio/app.py",
+        "objectId": "74c5b3232fd8167d2babeb0ea7b59353dce93249",
+        "startLine": 533,
+        "endLine": 554,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:autoescape-case-insensitive:step:2",
+        "nodeId": "n001",
+        "side": "before",
+        "path": "src/flask/sansio/app.py",
+        "objectId": "a734793e408ca8d0d21cd9c7b4b8353a3163c361",
+        "startLine": 540,
+        "endLine": 551,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:autoescape-case-insensitive:participant:select_jinja_autoescape",
+        "nodeId": "n002",
+        "side": "after",
+        "path": "src/flask/sansio/app.py",
+        "objectId": "74c5b3232fd8167d2babeb0ea7b59353dce93249",
+        "startLine": 533,
+        "endLine": 554,
+        "focus": [],
+        "provenance": "unchecked"
+      }
+    ],
+    "evidence": [
+      {
+        "nodeId": "n001",
+        "path": "src/flask/sansio/app.py",
+        "side": "before",
+        "startLine": 540,
+        "endLine": 551,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "        .. versionadded:: 0.5\n        \"\"\"\n        if filename is None:\n            return True\n        return filename.endswith((\".html\", \".htm\", \".xml\", \".xhtml\", \".svg\"))\n\n    @property\n    def debug(self) -> bool:\n        \"\"\"Whether debug mode is enabled. When using ``flask run`` to start the\n        development server, an interactive debugger will be shown for unhandled\n        exceptions, and the server will be reloaded when code changes. This maps to the\n        :data:`DEBUG` config key. It may not behave as expected if set late."
+      },
+      {
+        "nodeId": "n002",
+        "path": "src/flask/sansio/app.py",
+        "side": "after",
+        "startLine": 533,
+        "endLine": 554,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "    def select_jinja_autoescape(self, filename: str | None) -> bool:\n        \"\"\"Returns ``True`` if autoescaping should be active for the given\n        template name. If no template name is given, returns `True`.\n\n        .. versionchanged:: 3.2\n            Use case-insensitive comparison instead of only lower case.\n\n        .. versionchanged:: 2.2\n            Autoescaping is now enabled by default for ``.svg`` files.\n\n        .. versionadded:: 0.5\n        \"\"\"\n        if filename is None:\n            return True\n        return filename.lower().endswith((\".html\", \".htm\", \".xml\", \".xhtml\", \".svg\"))\n\n    @property\n    def debug(self) -> bool:\n        \"\"\"Whether debug mode is enabled. When using ``flask run`` to start the\n        development server, an interactive debugger will be shown for unhandled\n        exceptions, and the server will be reloaded when code changes. This maps to the\n        :data:`DEBUG` config key. It may not behave as expected if set late."
+      }
+    ],
+    "limitations": [
+      {
+        "kind": "fileNotRead",
+        "path": "CHANGES.rst",
+        "detail": "larger than the configured blob bound"
+      }
+    ],
+    "omissionSummaries": [
+      {
+        "sourceKind": "fileNotRead",
+        "reason": "larger than the configured blob bound",
+        "totalCount": 1,
+        "sampleCount": 1,
+        "resolvedSampleCount": 1
+      }
+    ],
+    "assurances": [
+      {
+        "kind": "checkerNotRun",
+        "detail": "Claim checking was not run.",
+        "claimId": null
+      },
+      {
+        "kind": "buildNotExecuted",
+        "detail": "The build was not executed by publication.",
+        "claimId": null
+      },
+      {
+        "kind": "repositoryNotFullyRead",
+        "detail": "The repository evidence was bounded or at least one changed file has no evidence.",
+        "claimId": null
+      }
+    ],
+    "findings": [],
+    "review": {
+      "status": "ran",
+      "recommendation": "noDefectsFound",
+      "withheldCount": 0,
+      "failureReason": null
+    }
+  },
+  "changedFiles": [
+    {
+      "path": "CHANGES.rst",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/flask/sansio/app.py",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    }
+  ]
+}

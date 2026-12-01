@@ -1,6 +1,7 @@
 import { mockIPC } from "@tauri-apps/api/mocks";
 import type { ReadingReviewFailureReason } from "../../Analysis/Models/ReadingReviewFailureReason";
 import { FakeEngine } from "./FakeEngine";
+import { findFakeScenario } from "./fakeScenarios";
 
 /**
  * Routes every Tauri `invoke` call to an in-memory fake engine. The
@@ -8,7 +9,9 @@ import { FakeEngine } from "./FakeEngine";
  * that reject, for example `?fakeFail=analysis_start,repository_open`. The
  * `fakeReviewFailure` query parameter names a review failure reason, for
  * example `?fakeReviewFailure=timeout`, and makes every completed run report
- * a failed review with that reason.
+ * a failed review with that reason. The `fakeScenario` query parameter names
+ * the completed-run shape, for example `?fakeScenario=findings` or
+ * `?fakeScenario=real-refit-2263`; the names are listed in `fakeScenarios.ts`.
  */
 export function installFakeEngine(): void {
   const failingCommands = new Set(
@@ -20,7 +23,10 @@ export function installFakeEngine(): void {
   const reviewFailureReason = new URLSearchParams(window.location.search).get(
     "fakeReviewFailure",
   ) as ReadingReviewFailureReason | null;
-  const engine = new FakeEngine(failingCommands, reviewFailureReason);
+  const scenario = findFakeScenario(
+    new URLSearchParams(window.location.search).get("fakeScenario"),
+  );
+  const engine = new FakeEngine(failingCommands, reviewFailureReason, scenario);
 
   mockIPC((command, args) => engine.handle(command, args));
 }

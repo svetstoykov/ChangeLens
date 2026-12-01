@@ -1,5 +1,5 @@
 import type { ReadingFinding } from "../../Analysis/Models/ReadingFinding";
-import { reviewAcrossTheChangeAnchorId } from "../Constants/reviewAnchors";
+import { reviewDestinationHeadingId } from "../Constants/reviewNavigationConstants";
 import type { ClaimQuoteIndex } from "../Models/ClaimQuoteIndex";
 import { FindingList } from "./FindingList";
 
@@ -12,19 +12,17 @@ export function AcrossTheChangeSection({
   findings,
   quoteIndex,
 }: AcrossTheChangeSectionProps) {
-  if (findings.length === 0) return null;
-
   return (
-    <section
-      id={reviewAcrossTheChangeAnchorId}
-      className="reading-area"
-      aria-label="Across the change"
-      tabIndex={-1}
-    >
-      <header className="reading-area-heading">
-        <h4>Across the change</h4>
+    <article className="area-view" aria-labelledby={reviewDestinationHeadingId}>
+      <header className="area-view-heading">
+        <h3 id={reviewDestinationHeadingId} tabIndex={-1}>
+          Across the change
+        </h3>
       </header>
+      <p className="area-view-note">
+        Findings that span the change rather than one area.
+      </p>
       <FindingList findings={findings} quoteIndex={quoteIndex} />
-    </section>
+    </article>
   );
 }

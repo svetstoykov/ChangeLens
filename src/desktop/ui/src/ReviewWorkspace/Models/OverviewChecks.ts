@@ -4,6 +4,7 @@ import type { OverviewOmission } from "./OverviewOmission";
 import type { OverviewRemovals } from "./OverviewRemovals";
 
 export interface OverviewChecks {
+  readonly summary: string;
   readonly checkerNotRun: boolean;
   readonly buildAndTestsNotRun: boolean;
   readonly reviewState: string;

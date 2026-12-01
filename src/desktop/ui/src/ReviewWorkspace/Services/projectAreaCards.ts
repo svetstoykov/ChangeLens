@@ -2,7 +2,6 @@ import type { ReadingEvidence } from "../../Analysis/Models/ReadingEvidence";
 import type { ReadingModel } from "../../Analysis/Models/ReadingModel";
 import type { FindingGroups } from "../Models/FindingGroups";
 import type { OverviewAreaCard } from "../Models/OverviewAreaCard";
-import { areaAnchorId } from "./areaAnchorId";
 import { countFindingsBySeverity } from "./countFindingsBySeverity";
 import { listAreaEvidence } from "./listAreaEvidence";
 
@@ -15,7 +14,6 @@ export function projectAreaCards(
 ): readonly OverviewAreaCard[] {
   return model.areas.map((area, index) => ({
     id: area.id,
-    anchorId: areaAnchorId(area.id),
     number: index + 1,
     title: area.title,
     summary: area.summary?.text ?? null,

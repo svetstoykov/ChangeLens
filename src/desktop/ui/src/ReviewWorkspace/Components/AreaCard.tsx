@@ -1,14 +1,14 @@
 import type { OverviewAreaCard } from "../Models/OverviewAreaCard";
 import { findingSeverityOrder } from "../Constants/findingConstants";
 import { describeSeverityCount } from "../Services/describeSeveritySummary";
-import { jumpToAnchor } from "../Services/jumpToAnchor";
 import { pluralize } from "../Services/pluralize";
 
 export interface AreaCardProps {
   readonly card: OverviewAreaCard;
+  readonly onOpen: (areaId: string) => void;
 }
 
-export function AreaCard({ card }: AreaCardProps) {
+export function AreaCard({ card, onOpen }: AreaCardProps) {
   const counts = card.findingCounts;
   const present =
     counts === null
@@ -21,7 +21,7 @@ export function AreaCard({ card }: AreaCardProps) {
         {card.number}
       </span>
       <h4 className="area-card-title">
-        <button type="button" onClick={() => jumpToAnchor(card.anchorId)}>
+        <button type="button" onClick={() => onOpen(card.id)}>
           {card.title}
         </button>
       </h4>
@@ -46,9 +46,6 @@ export function AreaCard({ card }: AreaCardProps) {
                     {describeSeverityCount(severity, counts[severity])}
                   </span>
                 ))}
-        </li>
-        <li className="unknown-label">
-          Tests: <em>Unknown — not analyzed</em>
         </li>
       </ul>
     </li>

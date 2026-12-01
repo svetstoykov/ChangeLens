@@ -7,12 +7,14 @@ export interface OutcomePanelProps {
   readonly outcome: OverviewOutcome;
   readonly severityCounts: SeverityCounts | null;
   readonly triage: readonly TriageFinding[];
+  readonly onOpenFinding: (finding: TriageFinding) => void;
 }
 
 export function OutcomePanel({
   outcome,
   severityCounts,
   triage,
+  onOpenFinding,
 }: OutcomePanelProps) {
   return (
     <section
@@ -37,7 +39,11 @@ export function OutcomePanel({
             <p className="outcome-note">{outcome.withheldNote}</p>
           )}
           {severityCounts === null ? null : (
-            <FindingsTriage counts={severityCounts} findings={triage} />
+            <FindingsTriage
+              counts={severityCounts}
+              findings={triage}
+              onOpenFinding={onOpenFinding}
+            />
           )}
         </>
       ) : (

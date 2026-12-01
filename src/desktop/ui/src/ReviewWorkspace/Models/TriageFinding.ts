@@ -1,4 +1,5 @@
 import type { ReadingFindingSeverity } from "../../Analysis/Models/ReadingFindingSeverity";
+import type { ReviewDestination } from "./ReviewDestination";
 
 export interface TriageFinding {
   readonly id: string;
@@ -6,5 +7,5 @@ export interface TriageFinding {
   readonly title: string;
   readonly areaLabel: string;
   readonly location: string | null;
-  readonly anchorId: string;
+  readonly destination: ReviewDestination;
 }

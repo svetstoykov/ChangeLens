@@ -4,6 +4,7 @@ import type { ValidationRemoval } from "../../Analysis/Models/ValidationRemoval"
 import type { OverviewChecks } from "../Models/OverviewChecks";
 import type { OverviewOutcome } from "../Models/OverviewOutcome";
 import { keyByOccurrence } from "./keyByOccurrence";
+import { pluralize } from "./pluralize";
 import { projectRemovals } from "./projectRemovals";
 
 const summarisedAssuranceKinds: readonly ReadingAssuranceKind[] = [
@@ -26,10 +27,36 @@ export function projectChecks(
   const keptLimitations = model.limitations.filter(
     (limitation) => limitation.kind !== "uncommittedWorkExcluded",
   );
+  const checkerNotRun = hasAssurance("checkerNotRun");
+  const buildAndTestsNotRun =
+    hasAssurance("buildNotExecuted") || hasAssurance("testsNotExecuted");
+  const omissionCount = model.omissionSummaries.length;
+  const withheldCount = model.review.withheldCount;
+  const removalCount = validationRemovals?.length ?? 0;
+  const summaryParts = [
+    checkerNotRun ? "Claims not independently checked" : null,
+    buildAndTestsNotRun ? "Build and tests not run" : null,
+    describeReviewShortState(model.review.status),
+    keptLimitations.length > 0
+      ? `${keptLimitations.length} ${pluralize(keptLimitations.length, "limitation", "limitations")}`
+      : null,
+    omissionCount > 0
+      ? `${omissionCount} ${pluralize(omissionCount, "omission summary", "omission summaries")}`
+      : null,
+    withheldCount > 0
+      ? `${withheldCount} ${pluralize(withheldCount, "finding", "findings")} withheld`
+      : null,
+    removalCount > 0
+      ? `${removalCount} validation ${pluralize(removalCount, "removal", "removals")}`
+      : null,
+  ].filter((part): part is string => part !== null);
   return {
-    checkerNotRun: hasAssurance("checkerNotRun"),
-    buildAndTestsNotRun:
-      hasAssurance("buildNotExecuted") || hasAssurance("testsNotExecuted"),
+    summary:
+      summaryParts.length > 0
+        ? summaryParts.join(" · ")
+        : "No gaps recorded for this run",
+    checkerNotRun,
+    buildAndTestsNotRun,
     reviewState:
       outcome.kind === "available" ? "The AI review ran." : outcome.reason,
     notes: keyByOccurrence(
@@ -55,4 +82,19 @@ export function projectChecks(
     ),
     removals: projectRemovals(validationRemovals),
   };
+}
+
+function describeReviewShortState(
+  status: ReadingModel["review"]["status"],
+): string | null {
+  switch (status) {
+    case "ran":
+      return null;
+    case "notRun":
+      return "Review not run";
+    case "failed":
+      return "Review failed";
+    case "tooLarge":
+      return "Review too large";
+  }
 }

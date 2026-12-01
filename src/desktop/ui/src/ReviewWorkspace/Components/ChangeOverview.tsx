@@ -1,7 +1,10 @@
+import type { ActionError } from "../../Actions/Models/ActionError";
 import type { ClaimQuoteIndex } from "../Models/ClaimQuoteIndex";
 import type { ReviewOverview } from "../Models/ReviewOverview";
+import type { TriageFinding } from "../Models/TriageFinding";
 import { AreaCardList } from "./AreaCardList";
 import { ChecksPanel } from "./ChecksPanel";
+import { CoverageSummary } from "./CoverageSummary";
 import { InspectDiffAction } from "./InspectDiffAction";
 import { OutcomePanel } from "./OutcomePanel";
 import { ThesisCard } from "./ThesisCard";
@@ -10,9 +13,18 @@ import { UncommittedNotice } from "./UncommittedNotice";
 export interface ChangeOverviewProps {
   readonly overview: ReviewOverview;
   readonly quoteIndex: ClaimQuoteIndex;
+  readonly changedFilesError: ActionError | null;
+  readonly onOpenArea: (areaId: string) => void;
+  readonly onOpenFinding: (finding: TriageFinding) => void;
 }
 
-export function ChangeOverview({ overview, quoteIndex }: ChangeOverviewProps) {
+export function ChangeOverview({
+  overview,
+  quoteIndex,
+  changedFilesError,
+  onOpenArea,
+  onOpenFinding,
+}: ChangeOverviewProps) {
   const onlyArea =
     overview.areaCards.length === 1 ? overview.areaCards[0] : undefined;
 
@@ -25,6 +37,7 @@ export function ChangeOverview({ overview, quoteIndex }: ChangeOverviewProps) {
         outcome={overview.outcome}
         severityCounts={overview.severityCounts}
         triage={overview.triage}
+        onOpenFinding={onOpenFinding}
       />
       <UncommittedNotice notices={overview.uncommittedNotices} />
       <section
@@ -33,12 +46,15 @@ export function ChangeOverview({ overview, quoteIndex }: ChangeOverviewProps) {
       >
         <header className="overview-areas-heading">
           <h3 id="overview-areas-heading">Areas</h3>
-          <p className="overview-coverage">{overview.coverage}</p>
           {onlyArea === undefined ? null : (
-            <InspectDiffAction anchorId={onlyArea.anchorId} />
+            <InspectDiffAction onInspect={() => onOpenArea(onlyArea.id)} />
           )}
         </header>
-        <AreaCardList cards={overview.areaCards} />
+        <CoverageSummary
+          coverage={overview.coverage}
+          loadError={changedFilesError}
+        />
+        <AreaCardList cards={overview.areaCards} onOpenArea={onOpenArea} />
       </section>
       <ChecksPanel checks={overview.checks} />
     </div>

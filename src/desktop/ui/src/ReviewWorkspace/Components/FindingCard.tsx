@@ -2,6 +2,7 @@ import type { ReadingFinding } from "../../Analysis/Models/ReadingFinding";
 import { findingClaimIdPrefix } from "../Constants/findingConstants";
 import type { ClaimQuoteIndex } from "../Models/ClaimQuoteIndex";
 import { describeFindingSeverity } from "../Services/describeFindingSeverity";
+import { findingAnchorId } from "../Services/findingAnchorId";
 import { ReadingClaimQuotes } from "./ReadingClaimQuotes";
 
 export interface FindingCardProps {
@@ -11,7 +12,12 @@ export interface FindingCardProps {
 
 export function FindingCard({ finding, quoteIndex }: FindingCardProps) {
   return (
-    <li className="finding-card" data-severity={finding.severity}>
+    <li
+      id={findingAnchorId(finding.id)}
+      className="finding-card"
+      data-severity={finding.severity}
+      tabIndex={-1}
+    >
       <header className="finding-card-heading">
         <span className="severity-badge" data-severity={finding.severity}>
           {describeFindingSeverity(finding.severity)}

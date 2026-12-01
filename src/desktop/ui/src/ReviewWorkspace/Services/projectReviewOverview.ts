@@ -1,3 +1,4 @@
+import type { AnalysisChangedFile } from "../../Analysis/Models/AnalysisChangedFile";
 import type { AnalysisRunSummary } from "../../Analysis/Models/AnalysisRunSummary";
 import type { ReadingModel } from "../../Analysis/Models/ReadingModel";
 import type { ClaimQuoteIndex } from "../Models/ClaimQuoteIndex";
@@ -12,11 +13,12 @@ import { projectOutcome } from "./projectOutcome";
 import { projectThesis } from "./projectThesis";
 import { projectTriage } from "./projectTriage";
 
-/** Projects a completed run's reading model into everything the overview shows. */
+/** Projects a completed run's reading model and changed files into everything the overview and rail show; changed files are null until loaded. */
 export function projectReviewOverview(
   summary: AnalysisRunSummary,
   model: ReadingModel,
   quoteIndex: ClaimQuoteIndex,
+  changedFiles: readonly AnalysisChangedFile[] | null,
 ): ReviewOverview {
   const evidenceByNodeId = new Map(
     model.evidence.map((item) => [item.nodeId, item] as const),
@@ -31,7 +33,12 @@ export function projectReviewOverview(
       ? countFindingsBySeverity(model.findings)
       : null,
     triage: findingsAvailable ? projectTriage(model, quoteIndex) : [],
-    coverage: projectCoverage(model, summary.facts, evidenceByNodeId),
+    coverage: projectCoverage(
+      model,
+      changedFiles,
+      summary.facts,
+      evidenceByNodeId,
+    ),
     uncommittedNotices: keyByOccurrence(
       model.limitations.filter(
         (limitation) => limitation.kind === "uncommittedWorkExcluded",
@@ -45,6 +52,10 @@ export function projectReviewOverview(
       findingsAvailable,
     ),
     findingGroups,
+    acrossTheChangeCounts:
+      findingsAvailable && findingGroups.acrossTheChange.length > 0
+        ? countFindingsBySeverity(findingGroups.acrossTheChange)
+        : null,
     checks: projectChecks(model, outcome, summary.validationRemovals),
   };
 }

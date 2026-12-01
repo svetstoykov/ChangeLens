@@ -1,15 +1,13 @@
 import type { ReadingModel } from "../../Analysis/Models/ReadingModel";
-import { reviewAcrossTheChangeAnchorId } from "../Constants/reviewAnchors";
 import { findingClaimIdPrefix } from "../Constants/findingConstants";
 import type { ClaimQuote } from "../Models/ClaimQuote";
 import type { ClaimQuoteIndex } from "../Models/ClaimQuoteIndex";
 import type { TriageFinding } from "../Models/TriageFinding";
-import { areaAnchorId } from "./areaAnchorId";
 import { sortBySeverity } from "./groupFindingsByArea";
 
 const acrossTheChangeLabel = "Across the change";
 
-/** Lists every finding, most severe first, with its area, primary cited location, and jump target. */
+/** Lists every finding, most severe first, with its area, primary cited location, and the destination that shows it. */
 export function projectTriage(
   model: ReadingModel,
   quoteIndex: ClaimQuoteIndex,
@@ -29,10 +27,10 @@ export function projectTriage(
       title: finding.title,
       areaLabel: areaTitle ?? acrossTheChangeLabel,
       location,
-      anchorId:
+      destination:
         finding.areaId !== null && areaTitle !== undefined
-          ? areaAnchorId(finding.areaId)
-          : reviewAcrossTheChangeAnchorId,
+          ? { kind: "area", areaId: finding.areaId }
+          : { kind: "acrossTheChange" },
     };
   });
 }

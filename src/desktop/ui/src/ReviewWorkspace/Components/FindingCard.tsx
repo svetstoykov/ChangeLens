@@ -1,16 +1,13 @@
 import type { ReadingFinding } from "../../Analysis/Models/ReadingFinding";
-import { findingClaimIdPrefix } from "../Constants/findingConstants";
-import type { ClaimQuoteIndex } from "../Models/ClaimQuoteIndex";
 import { describeFindingSeverity } from "../Services/describeFindingSeverity";
 import { findingAnchorId } from "../Services/findingAnchorId";
-import { ReadingClaimQuotes } from "./ReadingClaimQuotes";
 
 export interface FindingCardProps {
   readonly finding: ReadingFinding;
-  readonly quoteIndex: ClaimQuoteIndex;
+  readonly onShowEvidence: () => void;
 }
 
-export function FindingCard({ finding, quoteIndex }: FindingCardProps) {
+export function FindingCard({ finding, onShowEvidence }: FindingCardProps) {
   return (
     <li
       id={findingAnchorId(finding.id)}
@@ -38,10 +35,13 @@ export function FindingCard({ finding, quoteIndex }: FindingCardProps) {
           <dd>{finding.fix}</dd>
         </div>
       </dl>
-      <ReadingClaimQuotes
-        claimId={`${findingClaimIdPrefix}${finding.id}`}
-        quoteIndex={quoteIndex}
-      />
+      <button
+        type="button"
+        className="finding-card-evidence"
+        onClick={onShowEvidence}
+      >
+        Show evidence
+      </button>
     </li>
   );
 }

@@ -528,3 +528,13 @@ button.current-navigation-item:not([aria-current="page"]) {
   height: 100%;
   min-height: 0;
 }
+
+@media (max-width: 760px) {
+  .app-shell[data-review-workspace="true"] .app-main {
+    overflow: auto;
+  }
+
+  .app-shell[data-review-workspace="true"] .review-workspace-host {
+    height: auto;
+  }
+}

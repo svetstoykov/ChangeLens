@@ -160,6 +160,16 @@ function projectQuotes(
   );
   if (area === null) return cited;
 
+  const claimIdsByNodeId = areaClaimIdsByNodeId(area);
+  const withNodeClaims = (
+    nodeId: string,
+    claimIds: readonly string[],
+  ): readonly string[] => [
+    ...claimIds,
+    ...(claimIdsByNodeId.get(nodeId) ?? []).filter(
+      (claimId) => !claimIds.includes(claimId),
+    ),
+  ];
   const quotedNodeIds = new Set(cited.map((quote) => quote.key));
   const extras = listAreaEvidence(area, evidenceByNodeId).flatMap((evidence) =>
     quotedNodeIds.has(evidence.nodeId)
@@ -169,11 +179,40 @@ function projectQuotes(
             key: evidence.nodeId,
             evidence,
             focus: [],
-            claimIds: [],
+            claimIds: withNodeClaims(evidence.nodeId, []),
           },
         ],
   );
-  return [...cited, ...extras];
+  return [
+    ...cited.map((quote) => ({
+      ...quote,
+      claimIds: withNodeClaims(quote.key, quote.claimIds),
+    })),
+    ...extras,
+  ];
+}
+
+function areaClaimIdsByNodeId(
+  area: ReadingArea,
+): ReadonlyMap<string, readonly string[]> {
+  const claims: readonly {
+    readonly claimId: string;
+    readonly evidenceNodeIds: readonly string[];
+  }[] = [
+    ...(area.summary === null ? [] : [area.summary]),
+    ...area.orderedSteps,
+    ...area.purposes,
+    ...area.relationships,
+  ];
+  const claimIdsByNodeId = new Map<string, string[]>();
+  for (const claim of claims) {
+    for (const nodeId of claim.evidenceNodeIds) {
+      const claimIds = claimIdsByNodeId.get(nodeId) ?? [];
+      if (!claimIds.includes(claim.claimId)) claimIds.push(claim.claimId);
+      claimIdsByNodeId.set(nodeId, claimIds);
+    }
+  }
+  return claimIdsByNodeId;
 }
 
 function projectRailFiles(

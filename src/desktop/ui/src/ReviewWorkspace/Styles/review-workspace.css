@@ -46,8 +46,7 @@
 .overview-thesis,
 .overview-outcome,
 .overview-areas,
-.overview-checks,
-.area-view {
+.overview-checks {
   display: grid;
   min-width: 0;
   gap: 12px;
@@ -69,8 +68,7 @@
 .overview-thesis h3,
 .overview-outcome h3,
 .overview-areas h3,
-.overview-checks h3,
-.area-view h3 {
+.overview-checks h3 {
   font-size: 16px;
 }
 
@@ -607,8 +605,7 @@
   .overview-thesis,
   .overview-outcome,
   .overview-areas,
-  .overview-checks,
-  .area-view {
+  .overview-checks {
     padding: 14px;
   }
 }

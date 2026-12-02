@@ -1,9 +1,3 @@
-.reading-statement {
-  display: grid;
-  min-width: 0;
-  gap: 10px;
-}
-
 .reading-statement-text {
   color: var(--text);
   font-size: 14px;
@@ -12,31 +6,7 @@
   overflow-wrap: anywhere;
 }
 
-.reading-area {
-  display: grid;
-  min-width: 0;
-  gap: 14px;
-  padding-top: 20px;
-  border-top: 1px solid var(--border);
-}
-
-.reading-shape-label {
-  padding: 2px 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-chip);
-  background: var(--surface-subtle);
-  color: var(--text-secondary);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.reading-participants,
-.reading-purposes,
-.reading-relationships,
-.reading-quotes,
-.reading-steps {
+.reading-quotes {
   display: grid;
   min-width: 0;
   gap: 8px;
@@ -45,42 +15,6 @@
   list-style: none;
 }
 
-.reading-participants {
-  gap: 6px;
-}
-
-.reading-participants > li {
-  display: flex;
-  min-width: 0;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px;
-  font-size: 12px;
-}
-
-.reading-participant-name {
-  font-weight: 600;
-}
-
-.reading-participant-role {
-  color: var(--text-secondary);
-}
-
-.reading-participant-changed {
-  padding: 1px 7px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-chip);
-  background: var(--surface-muted);
-  color: var(--text-secondary);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.reading-step,
-.reading-purpose,
-.reading-relationship,
 .reading-quote {
   display: grid;
   min-width: 0;
@@ -89,54 +23,6 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-control);
   background: var(--surface-subtle);
-}
-
-.reading-step {
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 10px;
-}
-
-.reading-step-number {
-  color: var(--text-tertiary);
-  font-family: "IBM Plex Mono", monospace;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.55;
-}
-
-.reading-step-body {
-  display: grid;
-  min-width: 0;
-  gap: 8px;
-}
-
-.reading-relationship-line {
-  display: flex;
-  min-width: 0;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px;
-  font-size: 12px;
-}
-
-.reading-relationship-endpoint {
-  font-weight: 600;
-}
-
-.reading-relationship-kind {
-  padding: 1px 7px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-chip);
-  background: var(--surface);
-  color: var(--text-secondary);
-  font-family: "IBM Plex Mono", monospace;
-  font-size: 10px;
-}
-
-.reading-relationship-explanation {
-  color: var(--text-secondary);
-  font-size: 12px;
-  line-height: 1.5;
 }
 
 .reading-quote {
@@ -185,17 +71,6 @@
   border-radius: 2px;
   background: var(--accent-soft);
   color: var(--accent-strong);
-}
-
-.area-findings {
-  display: grid;
-  min-width: 0;
-  gap: 10px;
-}
-
-.area-findings > h5 {
-  color: var(--text-secondary);
-  font-size: 13px;
 }
 
 .reading-quote-chips {

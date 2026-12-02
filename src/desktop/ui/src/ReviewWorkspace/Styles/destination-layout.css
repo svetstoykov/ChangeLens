@@ -68,3 +68,33 @@
     box-shadow: var(--shadow-md);
   }
 }
+
+@media (max-width: 760px) {
+  .review-workspace {
+    height: auto;
+  }
+
+  .review-body {
+    flex: 0 0 auto;
+  }
+
+  .review-content,
+  .review-content:has(> .destination-workspace) {
+    overflow: visible;
+  }
+
+  .destination-workspace {
+    height: auto;
+  }
+
+  .workspace-tab-panel,
+  .explanation-drawer {
+    overflow: visible;
+  }
+
+  .explanation-drawer {
+    position: static;
+    width: auto;
+    box-shadow: none;
+  }
+}

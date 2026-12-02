@@ -52,7 +52,8 @@ export function ReadingClaimQuotes({
       {openQuote !== undefined ? (
         <ReadingQuotePanel
           id={panelId}
-          quote={openQuote}
+          evidence={openQuote.evidence}
+          focus={openQuote.citation.focus}
           showAll={showAll}
           onShowAll={() => setShowAll(true)}
         />

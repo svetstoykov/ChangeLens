@@ -125,6 +125,10 @@ export function ReviewWorkspace({
           areaCards={overview.areaCards}
           acrossTheChangeCounts={overview.acrossTheChangeCounts}
           destination={destination}
+          unexplainedFileCount={null}
+          files={[]}
+          selectedFilePath={null}
+          onSelectFile={() => {}}
           onNavigate={(next) => navigate(next)}
         />
         <section

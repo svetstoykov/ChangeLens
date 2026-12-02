@@ -123,6 +123,98 @@
   color: var(--warning);
 }
 
+.review-rail-muted {
+  color: var(--text-tertiary);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.review-rail-files {
+  display: grid;
+  min-width: 0;
+  gap: 1px;
+  margin: 2px 0 4px;
+  padding: 0 0 0 10px;
+  list-style: none;
+}
+
+.review-rail-files-label {
+  padding: 6px 8px 2px;
+  color: var(--text-tertiary);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.review-rail-file,
+.review-rail-file:hover:not(:disabled, [aria-disabled="true"]) {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  min-height: 28px;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  align-items: baseline;
+  justify-content: stretch;
+  gap: 0 6px;
+  padding: 4px 8px;
+  border-color: transparent;
+  font-weight: 500;
+  text-align: left;
+}
+
+.review-rail-file {
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.review-rail-file:hover:not(:disabled, [aria-disabled="true"]) {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.review-rail-file[aria-current="true"],
+.review-rail-file[aria-current="true"]:hover:not(
+    :disabled,
+    [aria-disabled="true"]
+  ) {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.review-rail-file-name,
+.review-rail-file-dir {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.review-rail-file-name {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 12px;
+}
+
+.review-rail-file-dir {
+  color: var(--text-tertiary);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11px;
+}
+
+.review-rail-file-note {
+  grid-column: 1 / -1;
+  min-width: 0;
+  color: var(--text-tertiary);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.review-rail-file:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
 .review-content {
   display: grid;
   align-content: start;

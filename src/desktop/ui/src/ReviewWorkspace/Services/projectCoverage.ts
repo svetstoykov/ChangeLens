@@ -1,12 +1,13 @@
 import type { AnalysisChangedFile } from "../../Analysis/Models/AnalysisChangedFile";
 import type { AnalysisFact } from "../../Analysis/Models/AnalysisFact";
 import type { ReadingEvidence } from "../../Analysis/Models/ReadingEvidence";
-import type { ReadingLimitationKind } from "../../Analysis/Models/ReadingLimitationKind";
+import type { ReadingLimitation } from "../../Analysis/Models/ReadingLimitation";
 import type { ReadingModel } from "../../Analysis/Models/ReadingModel";
 import { changedFilesCapturedFactKind } from "../Constants/analysisFactKinds";
 import type { OverviewCoverage } from "../Models/OverviewCoverage";
 import type { OverviewCoverageFile } from "../Models/OverviewCoverageFile";
 import type { OverviewCoverageGroup } from "../Models/OverviewCoverageGroup";
+import { describeLimitationReason } from "./describeLimitationReason";
 import { keyByOccurrence } from "./keyByOccurrence";
 import { listAreaEvidence } from "./listAreaEvidence";
 
@@ -73,33 +74,75 @@ function groupUnexplained(
   files: readonly AnalysisChangedFile[],
   model: ReadingModel,
 ): readonly OverviewCoverageGroup[] {
-  const limitationDetail = (
-    kind: ReadingLimitationKind,
+  const collectLimitations = (
     file: AnalysisChangedFile,
-  ): string | null => {
-    const detailFor = (path: string): string | undefined =>
-      model.limitations.find(
-        (limitation) => limitation.kind === kind && limitation.path === path,
-      )?.detail;
-    return (
-      detailFor(file.path) ??
-      (file.previousPath === null ? undefined : detailFor(file.previousPath)) ??
-      null
+  ): readonly ReadingLimitation[] =>
+    model.limitations.filter(
+      (limitation) =>
+        (limitation.kind === "fileNotRead" ||
+          limitation.kind === "fileNotQuoted") &&
+        (limitation.path === file.path ||
+          (file.previousPath !== null &&
+            limitation.path === file.previousPath)),
     );
+
+  const buildDetails = (
+    limitations: readonly ReadingLimitation[],
+    withheld: boolean,
+  ): readonly string[] => {
+    const lines: string[] = [];
+    const seen = new Set<string>();
+
+    if (withheld && !seen.has("Withheld")) {
+      lines.push("Withheld");
+      seen.add("Withheld");
+    }
+
+    for (const limitation of limitations) {
+      const prefix =
+        limitation.kind === "fileNotRead"
+          ? "Not read by analysis: "
+          : "Not quoted: ";
+      const line = `${prefix}${describeLimitationReason(limitation.detail)}`;
+      if (!seen.has(line)) {
+        seen.add(line);
+        lines.push(line);
+      }
+    }
+    return lines;
   };
 
   const classify = (
     file: AnalysisChangedFile,
-  ): { group: GroupKey; detail: string | null } => {
-    if (file.withheld) return { group: "withheld", detail: null };
-    const notRead = limitationDetail("fileNotRead", file);
-    if (notRead !== null) return { group: "notRead", detail: notRead };
-    const notQuoted = limitationDetail("fileNotQuoted", file);
-    if (notQuoted !== null) return { group: "notQuoted", detail: notQuoted };
-    return { group: "notCited", detail: null };
+    limitations: readonly ReadingLimitation[],
+  ): GroupKey => {
+    if (file.withheld) return "withheld";
+    if (limitations.some((l) => l.kind === "fileNotRead")) return "notRead";
+    if (limitations.some((l) => l.kind === "fileNotQuoted")) return "notQuoted";
+    return "notCited";
   };
 
-  const classified = files.map((file) => ({ file, ...classify(file) }));
+  const classified = files.map((file) => {
+    const limitations = collectLimitations(file);
+    const group = classify(file, limitations);
+
+    const details = buildDetails(limitations, file.withheld);
+    const limitationDetails = file.withheld ? details.slice(1) : details;
+    const onlyLimitation =
+      limitations.length === 1 ? limitations[0] : undefined;
+    const detail =
+      onlyLimitation !== undefined &&
+      !file.withheld &&
+      ((group === "notRead" && onlyLimitation.kind === "fileNotRead") ||
+        (group === "notQuoted" && onlyLimitation.kind === "fileNotQuoted"))
+        ? describeLimitationReason(onlyLimitation.detail)
+        : limitationDetails.length > 0
+          ? limitationDetails.join(" · ")
+          : null;
+
+    return { file, group, detail, details };
+  });
+
   return groupOrder.flatMap((groupKey) => {
     const members = classified.filter(({ group }) => group === groupKey);
     if (members.length === 0) return [];
@@ -112,6 +155,7 @@ function groupUnexplained(
       previousPath: value.file.previousPath,
       status: value.file.status,
       detail: value.detail,
+      details: value.details,
     }));
     return [{ key: groupKey, label: groupLabels[groupKey], files: rows }];
   });

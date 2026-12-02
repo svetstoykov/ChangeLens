@@ -6,4 +6,5 @@ export interface OverviewCoverageFile {
   readonly previousPath: string | null;
   readonly status: AnalysisChangedFileStatus;
   readonly detail: string | null;
+  readonly details: readonly string[];
 }

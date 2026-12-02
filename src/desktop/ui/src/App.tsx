@@ -599,6 +599,13 @@ export function App({
     <AppShell
       {...shellThemeProps}
       hasRepository={workspace !== null}
+      reviewWorkspaceActive={
+        workspace !== null &&
+        displayedRunId !== null &&
+        reviewModel !== null &&
+        reviewSummary !== null &&
+        !showingHistory
+      }
       showRepositoryNavigation
       currentDestination={showingHistory ? "repositories" : "change"}
       onShowRepositories={() => {
@@ -695,7 +702,7 @@ export function App({
         />
       ) : null}
       {workspace && displayedRunId !== null ? (
-        <div hidden={showingHistory}>
+        <div className="review-workspace-host" hidden={showingHistory}>
           {reviewModel !== null && reviewSummary !== null ? (
             <ReviewWorkspace
               analysisClient={analysisClient}

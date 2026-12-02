@@ -1,37 +1,34 @@
-import type { ClaimQuote } from "../Models/ClaimQuote";
+import type { ReadingEvidence } from "../../Analysis/Models/ReadingEvidence";
+import type { ReadingFocusRange } from "../../Analysis/Models/ReadingFocusRange";
 import { splitQuoteByFocus } from "../Services/splitQuoteByFocus";
 import { windowQuoteLines } from "../Services/windowQuoteLines";
 
 export interface ReadingQuotePanelProps {
   readonly id: string;
-  readonly quote: ClaimQuote;
+  readonly evidence: ReadingEvidence;
+  readonly focus: readonly ReadingFocusRange[];
   readonly showAll: boolean;
   readonly onShowAll: () => void;
 }
 
 export function ReadingQuotePanel({
   id,
-  quote,
+  evidence,
+  focus,
   showAll,
   onShowAll,
 }: ReadingQuotePanelProps) {
-  const { citation, evidence } = quote;
   const quoteWindow = windowQuoteLines(
     evidence.text,
     evidence.startLine,
     evidence.nodeId,
-    citation.focus,
+    focus,
   );
   const full = showAll || !quoteWindow.isWindowed;
   const text = full ? evidence.text : quoteWindow.text;
   const startLine = full ? evidence.startLine : quoteWindow.startLine;
   const endLine = full ? evidence.endLine : quoteWindow.endLine;
-  const segments = splitQuoteByFocus(
-    text,
-    startLine,
-    evidence.nodeId,
-    citation.focus,
-  );
+  const segments = splitQuoteByFocus(text, startLine, evidence.nodeId, focus);
 
   return (
     <div id={id} className="reading-quote">

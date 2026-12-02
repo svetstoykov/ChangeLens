@@ -1,22 +1,22 @@
 .review-body {
   display: grid;
   min-width: 0;
-  grid-template-columns: minmax(200px, 240px) minmax(0, 1fr);
-  align-items: start;
-  gap: 24px;
+  min-height: 0;
+  flex: 1 1 auto;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 0;
+  margin: 0;
 }
 
 .review-rail {
-  position: sticky;
-  top: 0;
   display: grid;
-  max-height: calc(100dvh - 140px);
+  align-content: start;
+  height: 100%;
   min-width: 0;
+  min-height: 0;
   gap: 6px;
   padding: 8px;
   overflow-y: auto;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-panel);
   background: var(--surface);
 }
 
@@ -123,9 +123,114 @@
   color: var(--warning);
 }
 
-.review-content {
+.review-rail-muted {
+  color: var(--text-tertiary);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.review-rail-files-group {
   display: grid;
   min-width: 0;
+  gap: 2px;
+  margin: 2px 0 4px;
+  padding: 0 0 0 10px;
+}
+
+.review-rail-files {
+  display: grid;
+  min-width: 0;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.review-rail-files-label {
+  margin: 0;
+  padding: 6px 8px 2px;
+  color: var(--text-tertiary);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.review-rail-file,
+.review-rail-file:hover:not(:disabled, [aria-disabled="true"]) {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  min-height: 28px;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  align-items: baseline;
+  justify-content: stretch;
+  gap: 0 6px;
+  padding: 4px 8px;
+  border-color: transparent;
+  font-weight: 500;
+  text-align: left;
+}
+
+.review-rail-file {
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.review-rail-file:hover:not(:disabled, [aria-disabled="true"]) {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.review-rail-file[aria-current="true"],
+.review-rail-file[aria-current="true"]:hover:not(
+    :disabled,
+    [aria-disabled="true"]
+  ) {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.review-rail-file-name,
+.review-rail-file-dir {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.review-rail-file-name {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 12px;
+}
+
+.review-rail-file-dir {
+  color: var(--text-tertiary);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11px;
+}
+
+.review-rail-file-note {
+  grid-column: 1 / -1;
+  min-width: 0;
+  color: var(--text-tertiary);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.review-rail-file:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.review-content {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  min-height: 0;
+  padding: 24px;
+  overflow-y: auto;
   scroll-margin-top: 16px;
 }
 
@@ -133,79 +238,18 @@
   scroll-margin-top: 16px;
 }
 
-.area-view-heading {
-  display: grid;
-  min-width: 0;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: baseline;
-  gap: 6px 12px;
-}
-
-.area-view-heading .eyebrow {
-  grid-column: 1 / -1;
-}
-
-.area-view-heading h3 {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.area-view-note {
-  color: var(--text-secondary);
-  font-size: 13px;
-}
-
-.area-pager {
-  display: grid;
-  min-width: 0;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  padding-top: 8px;
-}
-
-.area-pager button {
-  display: grid;
-  min-width: 0;
-  justify-items: start;
-  gap: 2px;
-  padding: 10px 14px;
-  text-align: left;
-}
-
-.area-pager .area-pager-next {
-  grid-column: 2;
-  justify-items: end;
-  text-align: right;
-}
-
-.area-pager-direction {
-  color: var(--text-tertiary);
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.area-pager-title {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-@media (max-width: 880px) {
+@media (max-width: 760px) {
   .review-body {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
   }
 
   .review-rail {
-    position: static;
-    max-height: 320px;
+    height: auto;
+    max-height: 40vh;
   }
 }
 
-@media (max-width: 460px) {
-  .area-pager {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .area-pager .area-pager-next {
-    grid-column: 1;
-  }
+.review-overview {
+  min-width: 0;
 }

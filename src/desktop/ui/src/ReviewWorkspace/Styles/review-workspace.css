@@ -1,19 +1,28 @@
 .review-workspace {
-  display: grid;
-  width: min(100%, 1180px);
+  display: flex;
+  height: 100%;
   min-width: 0;
-  margin: 0 auto;
-  gap: 24px;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
 }
 
 .review-header {
   display: grid;
   min-width: 0;
+  flex: 0 0 auto;
   grid-template-columns: minmax(280px, 1fr) minmax(320px, 0.9fr);
   align-items: end;
   gap: 16px 24px;
-  padding-bottom: 24px;
+  padding: 16px 24px 24px;
   border-bottom: 1px solid var(--border);
+}
+
+.review-workspace > .action-alert {
+  flex: 0 0 auto;
+  margin: 12px 24px 0;
 }
 
 .review-heading {
@@ -30,6 +39,43 @@
   grid-column: 1 / -1;
 }
 
+.review-workspace[data-destination="workspace"] .review-header {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 8px 24px;
+}
+
+.review-workspace[data-destination="workspace"] .review-heading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.review-workspace[data-destination="workspace"] .workspace-repository {
+  flex: 1 1 320px;
+  padding: 4px 10px;
+}
+
+.review-workspace[data-destination="workspace"] .review-actions {
+  flex: 0 0 auto;
+}
+
+.review-workspace[data-destination="workspace"] .review-actions button {
+  min-height: 32px;
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
 .change-overview {
   display: grid;
   min-width: 0;
@@ -39,8 +85,7 @@
 .overview-thesis,
 .overview-outcome,
 .overview-areas,
-.overview-checks,
-.area-view {
+.overview-checks {
   display: grid;
   min-width: 0;
   gap: 12px;
@@ -62,8 +107,7 @@
 .overview-thesis h3,
 .overview-outcome h3,
 .overview-areas h3,
-.overview-checks h3,
-.area-view h3 {
+.overview-checks h3 {
   font-size: 16px;
 }
 
@@ -571,7 +615,7 @@
 }
 
 @media (max-width: 1180px) {
-  .review-header {
+  .review-workspace[data-destination="overview"] .review-header {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -600,8 +644,7 @@
   .overview-thesis,
   .overview-outcome,
   .overview-areas,
-  .overview-checks,
-  .area-view {
+  .overview-checks {
     padding: 14px;
   }
 }

@@ -11,7 +11,7 @@ Read these two files before doing anything else in a session. They are short and
 | File | Contents |
 | --- | --- |
 | [`docs/ai-rules/core-principles.md`](docs/ai-rules/core-principles.md) | Product and technology stack, repository structure, design priority order, vertical-slice organization rules. |
-| [`docs/ai-rules/workflow-and-boundaries.md`](docs/ai-rules/workflow-and-boundaries.md) | Superpowers skill approval, UI/UX validation boundaries, trust and security boundaries, Git workflow and commit format. |
+| [`docs/ai-rules/workflow-and-boundaries.md`](docs/ai-rules/workflow-and-boundaries.md) | Roadmap upkeep, decision log, Superpowers skill approval, UI/UX validation boundaries, trust and security boundaries, Git workflow and commit format. |
 
 ## Read when the trigger applies
 

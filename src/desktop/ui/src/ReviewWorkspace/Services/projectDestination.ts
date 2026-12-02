@@ -2,10 +2,13 @@ import type { ReadingArea } from "../../Analysis/Models/ReadingArea";
 import type { ReadingEvidence } from "../../Analysis/Models/ReadingEvidence";
 import type { ReadingFinding } from "../../Analysis/Models/ReadingFinding";
 import type { ReadingFocusRange } from "../../Analysis/Models/ReadingFocusRange";
+import type { ReadingLimitationKind } from "../../Analysis/Models/ReadingLimitationKind";
 import type { ReadingModel } from "../../Analysis/Models/ReadingModel";
+import type { ReadingOmissionSourceKind } from "../../Analysis/Models/ReadingOmissionSourceKind";
 import type { ReadingParticipant } from "../../Analysis/Models/ReadingParticipant";
 import type { ReadingStatement } from "../../Analysis/Models/ReadingStatement";
 import { findingClaimIdPrefix } from "../Constants/findingConstants";
+import { limitationReasonSeparator } from "../Constants/readingLimitationConstants";
 import type { ClaimQuoteIndex } from "../Models/ClaimQuoteIndex";
 import type { DestinationContent } from "../Models/DestinationContent";
 import type { EvidenceChip } from "../Models/EvidenceChip";
@@ -14,8 +17,10 @@ import type { ExplanationEntry } from "../Models/ExplanationEntry";
 import type { FlowChip } from "../Models/FlowChip";
 import type { RailFile } from "../Models/RailFile";
 import type { ReviewOverview } from "../Models/ReviewOverview";
+import type { UnexplainedOmission } from "../Models/UnexplainedOmission";
 import type { WorkspaceDestination } from "../Models/WorkspaceDestination";
 import { describeClaimTrust } from "./describeClaimTrust";
+import { describeLimitationReason } from "./describeLimitationReason";
 import { listAreaEvidence } from "./listAreaEvidence";
 
 interface AreaFlow {
@@ -26,6 +31,7 @@ interface AreaFlow {
 interface CitedQuoteGroup {
   readonly evidence: ReadingEvidence;
   readonly focus: ReadingFocusRange[];
+  readonly focusByClaimId: Map<string, ReadingFocusRange[]>;
   readonly claimIds: string[];
 }
 
@@ -67,11 +73,12 @@ export function projectDestination(
       return {
         context: `Area ${areaIndex + 1} of ${model.areas.length}`,
         title: area.title,
-        summary: area.summary?.text ?? null,
+        summary: null,
         chips: flow.chips,
         files: projectRailFiles(quotes),
         entries: flow.entries,
         findings,
+        omissions: [],
         quotes,
         checkerRan,
       };
@@ -92,6 +99,7 @@ export function projectDestination(
         files: projectRailFiles(quotes),
         entries: [],
         findings,
+        omissions: [],
         quotes,
         checkerRan,
       };
@@ -103,12 +111,59 @@ export function projectDestination(
           key: file.key,
           path: file.path,
           changed: true,
-          note:
-            file.detail === null
-              ? group.label
-              : `${group.label}: ${file.detail}`,
+          note: file.details[0] ?? group.label,
+          details: file.details,
         })),
       );
+
+      const unexplainedFiles = groups.flatMap((g) => g.files);
+
+      const limitationKindBySourceKind: Record<
+        ReadingOmissionSourceKind,
+        ReadingLimitationKind
+      > = {
+        fileNotRead: "fileNotRead",
+        noEvidenceSelected: "fileNotQuoted",
+        policyExcluded: "fileNotQuoted",
+      };
+
+      const sourceKindLabels: Record<ReadingOmissionSourceKind, string> = {
+        fileNotRead: "Not read by analysis",
+        noEvidenceSelected: "Not quoted",
+        policyExcluded: "Excluded by policy",
+      };
+
+      const omissions: readonly UnexplainedOmission[] =
+        model.omissionSummaries.map((summary, index) => {
+          const targetKind = limitationKindBySourceKind[summary.sourceKind];
+          const sampledPaths = unexplainedFiles
+            .filter((file) =>
+              model.limitations.some(
+                (limitation) =>
+                  limitation.kind === targetKind &&
+                  limitation.path !== null &&
+                  (limitation.path === file.path ||
+                    (file.previousPath !== null &&
+                      limitation.path === file.previousPath)) &&
+                  limitation.detail
+                    .split(limitationReasonSeparator)
+                    .includes(summary.reason),
+              ),
+            )
+            .map((file) => file.path);
+
+          return {
+            key: `${summary.sourceKind}:${summary.reason}:${index}`,
+            sourceKind: summary.sourceKind,
+            label: sourceKindLabels[summary.sourceKind],
+            reason: describeLimitationReason(summary.reason),
+            totalCount: summary.totalCount,
+            resolvedSampleCount: summary.resolvedSampleCount,
+            hasUnsampledFiles: summary.totalCount > summary.resolvedSampleCount,
+            sampledPaths,
+          };
+        });
+
       return {
         context: "Unexplained files",
         title: "Unexplained files",
@@ -117,6 +172,7 @@ export function projectDestination(
         files,
         entries: [],
         findings: [],
+        omissions,
         quotes: [],
         checkerRan,
       };
@@ -140,11 +196,18 @@ function projectQuotes(
       groups.set(citation.nodeId, {
         evidence,
         focus: [...citation.focus],
+        focusByClaimId: new Map([[citation.claimId, [...citation.focus]]]),
         claimIds: [citation.claimId],
       });
       continue;
     }
     group.focus.push(...citation.focus);
+    const byClaim = group.focusByClaimId.get(citation.claimId);
+    if (byClaim === undefined) {
+      group.focusByClaimId.set(citation.claimId, [...citation.focus]);
+    } else {
+      byClaim.push(...citation.focus);
+    }
     if (!group.claimIds.includes(citation.claimId)) {
       group.claimIds.push(citation.claimId);
     }
@@ -155,6 +218,7 @@ function projectQuotes(
       key: nodeId,
       evidence: group.evidence,
       focus: group.focus,
+      focusByClaimId: group.focusByClaimId,
       claimIds: group.claimIds,
     }),
   );
@@ -179,6 +243,7 @@ function projectQuotes(
             key: evidence.nodeId,
             evidence,
             focus: [],
+            focusByClaimId: new Map(),
             claimIds: withNodeClaims(evidence.nodeId, []),
           },
         ],
@@ -227,6 +292,7 @@ function projectRailFiles(
       path,
       changed: quote.evidence.isChangedFile,
       note: null,
+      details: [],
     });
   }
   const files = [...filesByPath.values()];
@@ -262,6 +328,42 @@ function findingClaimIds(
 }
 
 function projectAreaFlow(
+  area: ReadingArea,
+  checkerRan: boolean,
+  evidenceByNodeId: ReadonlyMap<string, ReadingEvidence>,
+  quoteIndex: ClaimQuoteIndex,
+): AreaFlow {
+  const shapeFlow = projectShapeFlow(
+    area,
+    checkerRan,
+    evidenceByNodeId,
+    quoteIndex,
+  );
+  const { chips } = shapeFlow;
+
+  if (area.summary === null) return shapeFlow;
+
+  const startNumber = 2;
+  const summaryEntry: ExplanationEntry = {
+    key: area.summary.claimId,
+    number: 1,
+    text: area.summary.text,
+    detail: "Area summary",
+    trustLabel: describeClaimTrust(area.summary.trust, checkerRan),
+    focus: { kind: "claim", claimId: area.summary.claimId },
+    chips: claimChips(area.summary.claimId, quoteIndex),
+  };
+  const entries: readonly ExplanationEntry[] = [
+    summaryEntry,
+    ...shapeFlow.entries.map((entry, index) => ({
+      ...entry,
+      number: startNumber + index,
+    })),
+  ];
+  return { chips, entries };
+}
+
+function projectShapeFlow(
   area: ReadingArea,
   checkerRan: boolean,
   evidenceByNodeId: ReadonlyMap<string, ReadingEvidence>,
@@ -350,6 +452,7 @@ function projectParticipants(
       endpoints: null,
       focus: {
         kind: "nodes",
+        key: participant.id,
         label: participant.name,
         nodeIds: participant.evidenceNodeIds,
       },
@@ -364,10 +467,11 @@ function projectParticipants(
       trustLabel: null,
       focus: {
         kind: "nodes",
+        key: participant.id,
         label: participant.name,
         nodeIds: participant.evidenceNodeIds,
       },
-      chips: nodeChips(participant.evidenceNodeIds, evidenceByNodeId),
+      chips: nodeChips(participant, evidenceByNodeId),
     })),
   };
 }
@@ -378,23 +482,36 @@ function claimChips(
 ): readonly EvidenceChip[] {
   return (quoteIndex.get(claimId) ?? []).map((quote) => ({
     key: quote.key,
-    label: `${basename(quote.evidence.path)}:${quote.citation.startLine}`,
+    fileName: basename(quote.evidence.path),
+    line: quote.citation.startLine,
     title: `${quote.evidence.path}, lines ${quote.citation.startLine}–${quote.citation.endLine}`,
+    focus: {
+      kind: "claim",
+      claimId,
+      nodeId: quote.citation.nodeId,
+    },
   }));
 }
 
 function nodeChips(
-  nodeIds: readonly string[],
+  participant: ReadingParticipant,
   evidenceByNodeId: ReadonlyMap<string, ReadingEvidence>,
 ): readonly EvidenceChip[] {
-  return nodeIds.flatMap((nodeId) => {
+  return participant.evidenceNodeIds.flatMap((nodeId) => {
     const evidence = evidenceByNodeId.get(nodeId);
     if (evidence === undefined) return [];
     return [
       {
         key: nodeId,
-        label: `${basename(evidence.path)}:${evidence.startLine}`,
+        fileName: basename(evidence.path),
+        line: evidence.startLine,
         title: `${evidence.path}, lines ${evidence.startLine}–${evidence.endLine}`,
+        focus: {
+          kind: "nodes",
+          key: `${participant.id}:${nodeId}`,
+          label: `${participant.name} (${basename(evidence.path)}:${evidence.startLine})`,
+          nodeIds: [nodeId],
+        },
       },
     ];
   });

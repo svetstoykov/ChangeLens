@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MouseEvent } from "react";
 import { ActionAlert } from "../../Actions/Components/ActionAlert";
 import type { ActionError } from "../../Actions/Models/ActionError";
@@ -22,7 +22,10 @@ import { isTextEntryTarget } from "../Services/isTextEntryTarget";
 import { listRailDestinations } from "../Services/listRailDestinations";
 import { projectDestination } from "../Services/projectDestination";
 import { projectReviewOverview } from "../Services/projectReviewOverview";
-import { restoreDestinationScroll } from "../Services/restoreDestinationScroll";
+import {
+  restoreDestinationDrawerScroll,
+  restoreDestinationScroll,
+} from "../Services/restoreDestinationScroll";
 import { revealDestination } from "../Services/revealDestination";
 import { ChangeOverview } from "./ChangeOverview";
 import { DestinationWorkspace } from "./DestinationWorkspace";
@@ -63,9 +66,11 @@ export function ReviewWorkspace({
   const [explanationOpen, setExplanationOpen] = useState(true);
   const workspaceRef = useRef<HTMLElement>(null);
   const contentRef = useRef<HTMLElement>(null);
-  const overviewRef = useRef<HTMLDivElement>(null);
-  const clickedOverviewControlRef = useRef<HTMLElement | null>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const clickedBodyControlRef = useRef<HTMLElement | null>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
+  const overviewScrollTopRef = useRef(0);
+  const wasExplanationOpenRef = useRef(explanationOpen);
   const scrollByDestinationRef = useRef(new Map<string, DestinationScroll>());
   const changedFiles = useRunChangedFiles(analysisClient, summary.runId);
   const quoteIndex = useMemo(() => buildClaimQuoteIndex(model), [model]);
@@ -105,18 +110,67 @@ export function ReviewWorkspace({
           0,
         );
 
+  const showEvidence = useCallback(
+    (target: ReviewDestination, next: EvidenceFocus): void => {
+      setFocusByDestination((current) =>
+        new Map(current).set(destinationKey(target), next),
+      );
+      setTab("evidence");
+    },
+    [],
+  );
+
+  const navigate = useCallback(
+    (next: ReviewDestination, findingId: string | null = null): void => {
+      const contentElement = contentRef.current;
+      if (destination.kind === "overview" && next.kind !== "overview") {
+        const active = document.activeElement;
+        returnFocusRef.current =
+          clickedBodyControlRef.current ??
+          (active instanceof HTMLElement &&
+          bodyRef.current?.contains(active) === true
+            ? active
+            : null);
+        clickedBodyControlRef.current = null;
+        if (contentElement !== null) {
+          overviewScrollTopRef.current = contentElement.scrollTop;
+        }
+      } else if (destination.kind !== "overview" && contentElement !== null) {
+        const currentKey = destinationKey(destination);
+        scrollByDestinationRef.current.set(
+          currentKey,
+          captureDestinationScroll(
+            contentElement,
+            scrollByDestinationRef.current.get(currentKey),
+          ),
+        );
+      }
+      if (findingId !== null) {
+        setExplanationOpen(true);
+        showEvidence(next, {
+          kind: "claim",
+          claimId: `${findingClaimIdPrefix}${findingId}`,
+        });
+      }
+      setNavigation({ destination: next, findingId });
+    },
+    [destination, showEvidence],
+  );
+
   useEffect(() => {
     const contentElement = contentRef.current;
     if (navigation === overviewNavigation || contentElement === null) return;
     if (navigation.destination.kind === "overview") {
+      contentElement.scrollTop = overviewScrollTopRef.current;
       const target = returnFocusRef.current;
       if (target !== null && target.isConnected) {
-        target.focus();
+        target.focus({ preventScroll: true });
       } else {
-        contentElement.focus();
+        contentElement.focus({ preventScroll: true });
       }
       return;
     }
+    contentElement.scrollTop = 0;
     const saved =
       navigation.findingId === null
         ? scrollByDestinationRef.current.get(
@@ -128,6 +182,27 @@ export function ReviewWorkspace({
   }, [navigation]);
 
   useEffect(() => {
+    const wasOpen = wasExplanationOpenRef.current;
+    wasExplanationOpenRef.current = explanationOpen;
+    if (
+      wasOpen ||
+      !explanationOpen ||
+      navigation.destination.kind === "overview" ||
+      navigation.findingId !== null
+    ) {
+      return;
+    }
+    const contentElement = contentRef.current;
+    if (contentElement === null) return;
+    const saved = scrollByDestinationRef.current.get(
+      destinationKey(navigation.destination),
+    );
+    if (saved !== undefined) {
+      restoreDestinationDrawerScroll(contentElement, saved.drawer);
+    }
+  }, [explanationOpen, navigation]);
+
+  useEffect(() => {
     function handleKeyDown(event: KeyboardEvent): void {
       const workspace = workspaceRef.current;
       if (
@@ -137,7 +212,8 @@ export function ReviewWorkspace({
         event.ctrlKey ||
         event.metaKey ||
         workspace.getClientRects().length === 0 ||
-        isTextEntryTarget(event.target)
+        isTextEntryTarget(event.target) ||
+        document.querySelector("dialog[open]") !== null
       ) {
         return;
       }
@@ -164,54 +240,40 @@ export function ReviewWorkspace({
     }
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  });
-
-  function navigate(
-    next: ReviewDestination,
-    findingId: string | null = null,
-  ): void {
-    const contentElement = contentRef.current;
-    if (destination.kind === "overview") {
-      const active = document.activeElement;
-      returnFocusRef.current =
-        clickedOverviewControlRef.current ??
-        (active instanceof HTMLElement &&
-        overviewRef.current?.contains(active) === true
-          ? active
-          : null);
-      clickedOverviewControlRef.current = null;
-    } else if (contentElement !== null) {
-      scrollByDestinationRef.current.set(
-        destinationKey(destination),
-        captureDestinationScroll(contentElement),
-      );
-    }
-    if (findingId !== null) {
-      setExplanationOpen(true);
-      showEvidence(next, {
-        kind: "claim",
-        claimId: `${findingClaimIdPrefix}${findingId}`,
-      });
-    }
-    setNavigation({ destination: next, findingId });
-  }
-
-  function showEvidence(target: ReviewDestination, next: EvidenceFocus): void {
-    setFocusByDestination((current) =>
-      new Map(current).set(destinationKey(target), next),
-    );
-    setTab("evidence");
-  }
+  }, [destination, railDestinations, navigate]);
 
   function selectFile(file: RailFile): void {
     showEvidence(destination, { kind: "file", path: file.path });
   }
 
-  function rememberClickedOverviewControl(event: MouseEvent<HTMLElement>) {
-    clickedOverviewControlRef.current =
+  function toggleExplanation(): void {
+    const contentElement = contentRef.current;
+    if (
+      explanationOpen &&
+      destination.kind !== "overview" &&
+      contentElement !== null
+    ) {
+      const currentKey = destinationKey(destination);
+      scrollByDestinationRef.current.set(
+        currentKey,
+        captureDestinationScroll(
+          contentElement,
+          scrollByDestinationRef.current.get(currentKey),
+        ),
+      );
+    }
+    setExplanationOpen((open) => !open);
+  }
+
+  function rememberClickedBodyControl(event: MouseEvent<HTMLElement>): void {
+    clickedBodyControlRef.current =
       event.target instanceof Element
         ? event.target.closest<HTMLElement>("button, a[href]")
         : null;
+  }
+
+  function clearClickedBodyControl(): void {
+    clickedBodyControlRef.current = null;
   }
 
   return (
@@ -219,6 +281,11 @@ export function ReviewWorkspace({
       ref={workspaceRef}
       className="review-workspace"
       aria-labelledby="review-heading"
+      data-destination={
+        destination.kind !== "overview" && content !== null
+          ? "workspace"
+          : "overview"
+      }
     >
       <header className="review-header">
         <div className="review-heading">
@@ -262,7 +329,12 @@ export function ReviewWorkspace({
           </button>
         </ActionAlert>
       )}
-      <div className="review-body">
+      <div
+        ref={bodyRef}
+        className="review-body"
+        onClickCapture={rememberClickedBodyControl}
+        onClick={clearClickedBodyControl}
+      >
         <ReviewRail
           areaCards={overview.areaCards}
           acrossTheChangeCounts={overview.acrossTheChangeCounts}
@@ -289,15 +361,13 @@ export function ReviewWorkspace({
               tab={tab}
               onTab={setTab}
               explanationOpen={explanationOpen}
-              onToggleExplanation={() => setExplanationOpen((open) => !open)}
+              onToggleExplanation={toggleExplanation}
               selectedFile={selectedFile}
             />
           ) : null}
           <div
-            ref={overviewRef}
             className="review-overview"
             hidden={destination.kind !== "overview" && content !== null}
-            onClickCapture={rememberClickedOverviewControl}
           >
             <ChangeOverview
               overview={overview}

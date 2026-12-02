@@ -1,3 +1,4 @@
+import { useId } from "react";
 import type { RailFile } from "../Models/RailFile";
 import { ReviewRailFile } from "./ReviewRailFile";
 
@@ -15,25 +16,22 @@ export function ReviewRailFiles({
   selectedFilePath,
   onSelectFile,
 }: ReviewRailFilesProps) {
+  const contextHeadingId = useId();
   if (files.length === 0) return null;
   const changedFiles = files.filter((file) => file.changed);
   const contextFiles = files.filter((file) => !file.changed);
   return (
-    <ul className="review-rail-files" aria-label={`Files in ${title}`}>
-      {changedFiles.map((file) => (
-        <ReviewRailFile
-          key={file.key}
-          file={file}
-          isSelected={file.path === selectedFilePath}
-          onSelect={onSelectFile}
-        />
-      ))}
-      {contextFiles.length === 0 ? null : (
-        <>
-          <li className="review-rail-files-label" aria-hidden="true">
-            Context
-          </li>
-          {contextFiles.map((file) => (
+    <div className="review-rail-files-group">
+      {changedFiles.length === 0 ? null : (
+        <ul
+          className="review-rail-files"
+          aria-label={
+            contextFiles.length === 0
+              ? `Files in ${title}`
+              : `Changed files in ${title}`
+          }
+        >
+          {changedFiles.map((file) => (
             <ReviewRailFile
               key={file.key}
               file={file}
@@ -41,8 +39,25 @@ export function ReviewRailFiles({
               onSelect={onSelectFile}
             />
           ))}
+        </ul>
+      )}
+      {contextFiles.length === 0 ? null : (
+        <>
+          <p className="review-rail-files-label" id={contextHeadingId}>
+            Context
+          </p>
+          <ul className="review-rail-files" aria-labelledby={contextHeadingId}>
+            {contextFiles.map((file) => (
+              <ReviewRailFile
+                key={file.key}
+                file={file}
+                isSelected={file.path === selectedFilePath}
+                onSelect={onSelectFile}
+              />
+            ))}
+          </ul>
         </>
       )}
-    </ul>
+    </div>
   );
 }

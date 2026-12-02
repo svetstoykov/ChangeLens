@@ -376,6 +376,79 @@ button.current-navigation-item:not([aria-current="page"]) {
   margin-top: 6px;
 }
 
+.app-shell[data-review-workspace="true"] {
+  grid-template-areas:
+    "topbar"
+    "main";
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 58px minmax(0, 1fr);
+}
+
+.app-shell[data-review-workspace="true"] .app-sidebar,
+.app-shell[data-review-workspace="true"] .mobile-navigation {
+  display: none;
+}
+
+.app-shell[data-review-workspace="true"] .mobile-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.app-shell[data-review-workspace="true"] .mobile-brand-mark {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: var(--radius-control);
+}
+
+.app-shell[data-review-workspace="true"] .mobile-brand-mark .icon {
+  width: 21px;
+  height: 21px;
+}
+
+.app-shell[data-review-workspace="true"] .mobile-brand h1 {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.app-shell[data-review-workspace="true"] .workspace-location {
+  margin-right: auto;
+}
+
+.app-shell[data-review-workspace="true"] .mobile-repository-button {
+  display: inline-flex;
+  min-height: 34px;
+  padding: 6px 10px;
+  font-size: 11px;
+}
+
+.app-shell[data-review-workspace="true"] .mobile-repository-button .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.app-shell[data-review-workspace="true"] .app-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+
+.app-shell[data-review-workspace="true"] .theme-alert {
+  flex: 0 0 auto;
+  margin: 12px 24px 0;
+}
+
+.app-shell[data-review-workspace="true"] .review-workspace-host {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+}
+
 @media (max-width: 920px) {
   .app-shell {
     grid-template-areas:
@@ -486,47 +559,11 @@ button.current-navigation-item:not([aria-current="page"]) {
     display: none;
   }
 
-  .mobile-repository-button {
+  .mobile-repository-button,
+  .app-shell[data-review-workspace="true"] .mobile-repository-button {
     width: 36px;
     padding: 0;
   }
-}
-
-.app-shell[data-review-workspace="true"] {
-  grid-template-areas:
-    "topbar"
-    "main";
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: 58px minmax(0, 1fr);
-}
-
-.app-shell[data-review-workspace="true"] .app-sidebar,
-.app-shell[data-review-workspace="true"] .mobile-navigation {
-  display: none;
-}
-
-.app-shell[data-review-workspace="true"] .mobile-repository-button {
-  display: inline-flex;
-  min-height: 34px;
-  padding: 6px 10px;
-  font-size: 11px;
-}
-
-.app-shell[data-review-workspace="true"] .mobile-repository-button .icon {
-  width: 16px;
-  height: 16px;
-}
-
-.app-shell[data-review-workspace="true"] .app-main {
-  min-height: 0;
-  padding: 0;
-  overflow: hidden;
-  scrollbar-gutter: auto;
-}
-
-.app-shell[data-review-workspace="true"] .review-workspace-host {
-  height: 100%;
-  min-height: 0;
 }
 
 @media (max-width: 760px) {
@@ -535,6 +572,18 @@ button.current-navigation-item:not([aria-current="page"]) {
   }
 
   .app-shell[data-review-workspace="true"] .review-workspace-host {
+    flex: 0 0 auto;
+    height: auto;
+  }
+}
+
+@media (max-height: 540px) {
+  .app-shell[data-review-workspace="true"] .app-main {
+    overflow: auto;
+  }
+
+  .app-shell[data-review-workspace="true"] .review-workspace-host {
+    flex: 0 0 auto;
     height: auto;
   }
 }

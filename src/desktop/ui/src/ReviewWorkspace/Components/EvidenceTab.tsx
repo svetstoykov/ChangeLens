@@ -26,25 +26,36 @@ export function EvidenceTab({
 
   return (
     <div className="evidence-tab">
-      <p className="evidence-caption">
-        <span>{describeEvidenceFocus(focus)}</span>
-        {focus.kind === "all" ? null : (
-          <button
-            type="button"
-            className="evidence-show-all"
-            onClick={() => onFocus({ kind: "all" })}
-          >
-            Show all evidence
-          </button>
-        )}
-      </p>
+      {unexplained ? null : (
+        <p className="evidence-caption">
+          <span>{describeEvidenceFocus(focus)}</span>
+          {focus.kind === "all" ? null : (
+            <button
+              type="button"
+              className="evidence-show-all"
+              onClick={() => onFocus({ kind: "all" })}
+            >
+              Show all evidence
+            </button>
+          )}
+        </p>
+      )}
       {unexplained ? (
         <>
           <p className="unknown-state">Not explained by any area</p>
-          {selectedFile === null ? null : (
-            <p className="unknown-state">
-              <code>{selectedFile.path}</code>
+          {selectedFile === null ? (
+            <p className="explanation-unknown-note">
+              Select a file in the rail to inspect why no area explains it.
             </p>
+          ) : (
+            <>
+              <p className="unknown-state">
+                <code>{selectedFile.path}</code>
+              </p>
+              {selectedFile.note === null ? null : (
+                <p className="explanation-unknown-note">{selectedFile.note}</p>
+              )}
+            </>
           )}
         </>
       ) : shown.length === 0 ? (

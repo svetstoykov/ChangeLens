@@ -66,57 +66,58 @@ export function DestinationWorkspace({
         focus={focus}
         onFocus={onFocus}
       />
+      <div className="workspace-tab-bar">
+        <div
+          className="workspace-tabs"
+          role="tablist"
+          aria-label="Destination content"
+          onKeyDown={handleTabKeyDown}
+        >
+          <button
+            ref={evidenceTabRef}
+            type="button"
+            role="tab"
+            id={evidenceTabId}
+            className="workspace-tab"
+            aria-selected={tab === "evidence"}
+            aria-controls={panelId}
+            tabIndex={tab === "evidence" ? 0 : -1}
+            onClick={() => onTab("evidence")}
+          >
+            Evidence
+          </button>
+          <button
+            ref={testsTabRef}
+            type="button"
+            role="tab"
+            id={testsTabId}
+            className="workspace-tab"
+            aria-selected={tab === "tests"}
+            aria-controls={panelId}
+            tabIndex={tab === "tests" ? 0 : -1}
+            onClick={() => onTab("tests")}
+          >
+            Tests
+          </button>
+        </div>
+        <button
+          type="button"
+          className="explanation-toggle"
+          aria-expanded={explanationOpen}
+          aria-controls={explanationOpen ? drawerId : undefined}
+          onClick={onToggleExplanation}
+        >
+          {explanationOpen ? "Hide explanation" : "Show explanation"}
+        </button>
+      </div>
       <div className="destination-body">
         <section className="destination-center" aria-label="Code and evidence">
-          <div className="workspace-tab-bar">
-            <div
-              className="workspace-tabs"
-              role="tablist"
-              aria-label="Destination content"
-              onKeyDown={handleTabKeyDown}
-            >
-              <button
-                ref={evidenceTabRef}
-                type="button"
-                role="tab"
-                id={evidenceTabId}
-                className="workspace-tab"
-                aria-selected={tab === "evidence"}
-                aria-controls={panelId}
-                tabIndex={tab === "evidence" ? 0 : -1}
-                onClick={() => onTab("evidence")}
-              >
-                Evidence
-              </button>
-              <button
-                ref={testsTabRef}
-                type="button"
-                role="tab"
-                id={testsTabId}
-                className="workspace-tab"
-                aria-selected={tab === "tests"}
-                aria-controls={panelId}
-                tabIndex={tab === "tests" ? 0 : -1}
-                onClick={() => onTab("tests")}
-              >
-                Tests
-              </button>
-            </div>
-            <button
-              type="button"
-              className="explanation-toggle"
-              aria-expanded={explanationOpen}
-              aria-controls={drawerId}
-              onClick={onToggleExplanation}
-            >
-              {explanationOpen ? "Hide explanation" : "Show explanation"}
-            </button>
-          </div>
           <div
             className="workspace-tab-panel"
             role="tabpanel"
             id={panelId}
             aria-labelledby={activeTabId}
+            tabIndex={0}
           >
             {tab === "evidence" ? (
               <EvidenceTab

@@ -23,7 +23,11 @@ export function FlowStrip({ chips, focus, onFocus }: FlowStripProps) {
             <button
               type="button"
               className="flow-chip"
-              title={chip.label}
+              title={
+                chip.endpoints === null
+                  ? chip.label
+                  : `${chip.label} (${chip.endpoints})`
+              }
               aria-pressed={pressed}
               onClick={() => onFocus(pressed ? { kind: "all" } : chip.focus)}
             >

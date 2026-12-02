@@ -22,7 +22,7 @@
   align-items: center;
   gap: 6px;
   margin: 0;
-  padding: 2px 0;
+  padding: 4px;
   overflow-x: auto;
   list-style: none;
 }
@@ -100,7 +100,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px 12px;
-  padding: 10px 24px 0;
+  padding: 8px 24px;
 }
 
 .workspace-tabs {
@@ -136,6 +136,11 @@
   background: var(--accent-soft);
   color: var(--accent-strong);
   font-weight: 600;
+}
+
+.workspace-tab-panel:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
 }
 
 .explanation-toggle {
@@ -243,6 +248,42 @@
   color: var(--text-secondary);
   font-size: 11px;
   overflow-wrap: anywhere;
+}
+
+.explanation-omissions-group {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+
+.explanation-unknown-details,
+.explanation-omissions {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.explanation-unknown-details > li,
+.explanation-omissions > li {
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.explanation-omissions-heading {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .explanation-entries {
@@ -355,6 +396,11 @@
 }
 
 .evidence-chip {
+  display: inline-flex;
+  justify-content: flex-start;
+  align-items: baseline;
+  gap: 0;
+  min-width: 0;
   min-height: 0;
   max-width: 100%;
   padding: 2px 7px;
@@ -366,9 +412,29 @@
   font-family: "IBM Plex Mono", monospace;
   font-size: 11px;
   font-weight: 400;
+  cursor: pointer;
+}
+
+.evidence-chip[aria-pressed="true"],
+.evidence-chip[aria-pressed="true"]:hover:not(
+    :disabled,
+    [aria-disabled="true"]
+  ) {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.evidence-chip-name {
+  min-width: 0;
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  cursor: pointer;
+}
+
+.evidence-chip-line {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 .explanation-findings {

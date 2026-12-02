@@ -21,9 +21,12 @@ export function ExplanationEntryItem({
   onFocus,
 }: ExplanationEntryItemProps) {
   const selected = isSameEvidenceFocus(focus, entry.focus);
+  const chipSelected = entry.chips.some((chip) =>
+    isSameEvidenceFocus(focus, chip.focus),
+  );
 
   return (
-    <li className="explanation-entry" data-selected={selected}>
+    <li className="explanation-entry" data-selected={selected || chipSelected}>
       <span className="explanation-entry-number" aria-hidden="true">
         {numberGlyph(entry.number)}
       </span>
@@ -32,6 +35,7 @@ export function ExplanationEntryItem({
           type="button"
           className="explanation-entry-select"
           aria-label={`Claim ${entry.number}: ${entry.text}`}
+          aria-pressed={selected}
           onClick={() => onFocus(entry.focus)}
         >
           {entry.text}
@@ -48,6 +52,8 @@ export function ExplanationEntryItem({
             <span
               className="trust-label"
               data-trust="verified"
+              role="img"
+              aria-label="Verified"
               title="Verified"
             >
               ✓
@@ -55,18 +61,26 @@ export function ExplanationEntryItem({
           ) : null}
           {entry.chips.length === 0 ? null : (
             <ul className="evidence-chips">
-              {entry.chips.map((chip) => (
-                <li key={chip.key}>
-                  <button
-                    type="button"
-                    className="evidence-chip"
-                    title={chip.title}
-                    onClick={() => onFocus(entry.focus)}
-                  >
-                    {chip.label}
-                  </button>
-                </li>
-              ))}
+              {entry.chips.map((chip) => {
+                const isChipActive = isSameEvidenceFocus(focus, chip.focus);
+                return (
+                  <li key={chip.key}>
+                    <button
+                      type="button"
+                      className="evidence-chip"
+                      title={chip.title}
+                      aria-label={chip.title}
+                      aria-pressed={isChipActive}
+                      onClick={() => onFocus(chip.focus)}
+                    >
+                      <span className="evidence-chip-name">
+                        {chip.fileName}
+                      </span>
+                      <span className="evidence-chip-line">:{chip.line}</span>
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>

@@ -11,8 +11,12 @@ export function isSameEvidenceFocus(
     case "file":
       return target.kind === "file" && target.path === current.path;
     case "claim":
-      return target.kind === "claim" && target.claimId === current.claimId;
+      return (
+        target.kind === "claim" &&
+        target.claimId === current.claimId &&
+        (target.nodeId ?? null) === (current.nodeId ?? null)
+      );
     case "nodes":
-      return target.kind === "nodes" && target.label === current.label;
+      return target.kind === "nodes" && target.key === current.key;
   }
 }

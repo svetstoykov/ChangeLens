@@ -14,3 +14,12 @@ export function restoreDestinationScroll(
   const drawer = content.querySelector(destinationDrawerSelector);
   if (drawer !== null) drawer.scrollTop = scroll.drawer;
 }
+
+/** Puts the explanation drawer rendered inside the content column back at a saved scroll offset. */
+export function restoreDestinationDrawerScroll(
+  content: HTMLElement,
+  scrollTop: number,
+): void {
+  const drawer = content.querySelector(destinationDrawerSelector);
+  if (drawer !== null) drawer.scrollTop = scrollTop;
+}

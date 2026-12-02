@@ -12,7 +12,16 @@ export function selectFocusedQuotes(
     case "file":
       return quotes.filter((quote) => quote.evidence.path === focus.path);
     case "claim":
-      return quotes.filter((quote) => quote.claimIds.includes(focus.claimId));
+      return quotes
+        .filter(
+          (quote) =>
+            quote.claimIds.includes(focus.claimId) &&
+            (focus.nodeId === undefined || quote.key === focus.nodeId),
+        )
+        .map((quote) => ({
+          ...quote,
+          focus: quote.focusByClaimId.get(focus.claimId) ?? [],
+        }));
     case "nodes":
       return quotes.filter((quote) => focus.nodeIds.includes(quote.key));
   }

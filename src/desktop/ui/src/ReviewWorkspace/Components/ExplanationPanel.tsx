@@ -2,6 +2,7 @@ import { findingClaimIdPrefix } from "../Constants/findingConstants";
 import type { DestinationContent } from "../Models/DestinationContent";
 import type { EvidenceFocus } from "../Models/EvidenceFocus";
 import type { RailFile } from "../Models/RailFile";
+import type { UnexplainedOmission } from "../Models/UnexplainedOmission";
 import type { WorkspaceDestination } from "../Models/WorkspaceDestination";
 import { ExplanationEntryItem } from "./ExplanationEntryItem";
 import { FindingCard } from "./FindingCard";
@@ -12,6 +13,15 @@ export interface ExplanationPanelProps {
   readonly focus: EvidenceFocus;
   readonly onFocus: (focus: EvidenceFocus) => void;
   readonly selectedFile: RailFile | null;
+}
+
+function describeOmissionCounts(omission: UnexplainedOmission): string {
+  if (omission.hasUnsampledFiles) {
+    return `${omission.totalCount} total, ${omission.resolvedSampleCount} with individual paths`;
+  }
+  return `${omission.totalCount} ${
+    omission.totalCount === 1 ? "file" : "files"
+  }`;
 }
 
 export function ExplanationPanel({
@@ -26,6 +36,16 @@ export function ExplanationPanel({
     content.entries.length === 0 &&
     content.findings.length === 0 &&
     !unexplained;
+  const matchingOmissions =
+    unexplained && selectedFile !== null
+      ? content.omissions.filter((omission) =>
+          omission.sampledPaths.includes(selectedFile.path),
+        )
+      : [];
+  const unsampledOmissions =
+    unexplained && selectedFile !== null && selectedFile.details.length === 0
+      ? content.omissions.filter((omission) => omission.hasUnsampledFiles)
+      : [];
 
   return (
     <div className="explanation-panel">
@@ -39,17 +59,73 @@ export function ExplanationPanel({
         <div className="explanation-unknown">
           <p className="unknown-state">Not explained by any area</p>
           {selectedFile === null ? (
-            <p className="explanation-unknown-note">
-              Select a file in the rail to see why no area explains it.
-            </p>
+            <>
+              <p className="explanation-unknown-note">
+                Select a file in the rail to see why no area explains it.
+              </p>
+              {content.omissions.length === 0 ? null : (
+                <div className="explanation-omissions-group">
+                  <h4 className="explanation-omissions-heading">
+                    Omission summaries
+                  </h4>
+                  <ul className="explanation-omissions">
+                    {content.omissions.map((omission) => (
+                      <li key={omission.key}>
+                        {omission.label}: {omission.reason} (
+                        {describeOmissionCounts(omission)})
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </>
           ) : (
             <>
               <code className="explanation-unknown-path">
                 {selectedFile.path}
               </code>
-              {selectedFile.note === null ? null : (
+              {selectedFile.details.length > 1 ? (
+                <ul className="explanation-unknown-details">
+                  {selectedFile.details.map((detail) => (
+                    <li key={detail}>{detail}</li>
+                  ))}
+                </ul>
+              ) : selectedFile.details.length === 1 ? (
+                <p className="explanation-unknown-note">
+                  {selectedFile.details[0]}
+                </p>
+              ) : selectedFile.note !== null ? (
                 <p className="explanation-unknown-note">{selectedFile.note}</p>
-              )}
+              ) : null}
+              {matchingOmissions.length > 0 ? (
+                <div className="explanation-omissions-group">
+                  <h4 className="explanation-omissions-heading">
+                    Omission summary
+                  </h4>
+                  <ul className="explanation-omissions">
+                    {matchingOmissions.map((omission) => (
+                      <li key={omission.key}>
+                        {omission.label}: {omission.reason} (
+                        {describeOmissionCounts(omission)})
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : unsampledOmissions.length > 0 ? (
+                <div className="explanation-omissions-group">
+                  <h4 className="explanation-omissions-heading">
+                    Unsampled omissions in this run
+                  </h4>
+                  <ul className="explanation-omissions">
+                    {unsampledOmissions.map((omission) => (
+                      <li key={omission.key}>
+                        {omission.label}: {omission.reason} (
+                        {describeOmissionCounts(omission)})
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
             </>
           )}
         </div>

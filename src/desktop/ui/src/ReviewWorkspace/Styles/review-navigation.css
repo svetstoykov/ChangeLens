@@ -130,16 +130,25 @@
   font-weight: 600;
 }
 
+.review-rail-files-group {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+  margin: 2px 0 4px;
+  padding: 0 0 0 10px;
+}
+
 .review-rail-files {
   display: grid;
   min-width: 0;
   gap: 1px;
-  margin: 2px 0 4px;
-  padding: 0 0 0 10px;
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
 .review-rail-files-label {
+  margin: 0;
   padding: 6px 8px 2px;
   color: var(--text-tertiary);
   font-size: 10px;

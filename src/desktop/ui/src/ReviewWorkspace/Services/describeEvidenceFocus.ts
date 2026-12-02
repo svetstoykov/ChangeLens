@@ -8,7 +8,9 @@ export function describeEvidenceFocus(focus: EvidenceFocus): string {
     case "file":
       return `Evidence in ${focus.path}`;
     case "claim":
-      return "Evidence for the selected claim";
+      return focus.nodeId === undefined
+        ? "Evidence for the selected claim"
+        : "Evidence for the selected citation";
     case "nodes":
       return `Evidence for ${focus.label}`;
   }

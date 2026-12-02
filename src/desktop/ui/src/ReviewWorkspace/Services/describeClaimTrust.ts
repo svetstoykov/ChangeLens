@@ -6,7 +6,6 @@ export function describeClaimTrust(
   trust: ReadingTrust,
   checkerRan: boolean,
 ): ClaimTrustLabel {
-  void trust;
-  void checkerRan;
-  throw new Error("Not implemented.");
+  if (!checkerRan) return null;
+  return trust === "unchecked" ? "notVerified" : "verified";
 }

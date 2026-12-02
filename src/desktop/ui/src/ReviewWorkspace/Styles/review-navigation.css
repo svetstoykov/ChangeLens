@@ -1,22 +1,22 @@
 .review-body {
   display: grid;
   min-width: 0;
-  grid-template-columns: minmax(200px, 240px) minmax(0, 1fr);
-  align-items: start;
-  gap: 24px;
+  min-height: 0;
+  flex: 1 1 auto;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 0;
+  margin: 0;
 }
 
 .review-rail {
-  position: sticky;
-  top: 0;
   display: grid;
-  max-height: calc(100dvh - 140px);
+  align-content: start;
+  height: 100%;
   min-width: 0;
+  min-height: 0;
   gap: 6px;
   padding: 8px;
   overflow-y: auto;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-panel);
   background: var(--surface);
 }
 
@@ -125,7 +125,11 @@
 
 .review-content {
   display: grid;
+  align-content: start;
   min-width: 0;
+  min-height: 0;
+  padding: 24px;
+  overflow-y: auto;
   scroll-margin-top: 16px;
 }
 
@@ -189,14 +193,15 @@
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 880px) {
+@media (max-width: 760px) {
   .review-body {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
   }
 
   .review-rail {
-    position: static;
-    max-height: 320px;
+    height: auto;
+    max-height: 40vh;
   }
 }
 

@@ -7,7 +7,19 @@ export function listRailDestinations(
   model: ReadingModel,
   overview: ReviewOverview,
 ): readonly WorkspaceDestination[] {
-  void model;
-  void overview;
-  throw new Error("Not implemented.");
+  const destinations: WorkspaceDestination[] = model.areas.map((area) => ({
+    kind: "area",
+    areaId: area.id,
+  }));
+  if (overview.acrossTheChangeCounts !== null) {
+    destinations.push({ kind: "acrossTheChange" });
+  }
+  const unexplained = overview.coverage.unexplained;
+  if (
+    unexplained !== null &&
+    unexplained.some((group) => group.files.length > 0)
+  ) {
+    destinations.push({ kind: "unexplainedFiles" });
+  }
+  return destinations;
 }

@@ -6,7 +6,14 @@ export function selectFocusedQuotes(
   quotes: readonly EvidenceQuote[],
   focus: EvidenceFocus,
 ): readonly EvidenceQuote[] {
-  void quotes;
-  void focus;
-  throw new Error("Not implemented.");
+  switch (focus.kind) {
+    case "all":
+      return quotes;
+    case "file":
+      return quotes.filter((quote) => quote.evidence.path === focus.path);
+    case "claim":
+      return quotes.filter((quote) => quote.claimIds.includes(focus.claimId));
+    case "nodes":
+      return quotes.filter((quote) => focus.nodeIds.includes(quote.key));
+  }
 }

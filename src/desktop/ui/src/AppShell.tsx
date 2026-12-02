@@ -11,6 +11,7 @@ interface AppShellProps {
   readonly onShowCurrentChange?: () => void;
   readonly currentDestination?: "change" | "repositories";
   readonly showRepositoryNavigation?: boolean;
+  readonly reviewWorkspaceActive?: boolean;
   readonly colorTheme: ColorTheme;
   readonly onToggleColorTheme: () => void;
   readonly themeError?: ActionError | null;
@@ -25,6 +26,7 @@ export function AppShell({
   onShowCurrentChange,
   currentDestination = "change",
   showRepositoryNavigation = hasRepository,
+  reviewWorkspaceActive = false,
   colorTheme,
   onToggleColorTheme,
   themeError = null,
@@ -34,7 +36,11 @@ export function AppShell({
   const nextTheme = colorTheme === "light" ? "dark" : "light";
 
   return (
-    <div className="app-shell" data-has-repository={hasRepository}>
+    <div
+      className="app-shell"
+      data-has-repository={hasRepository}
+      data-review-workspace={reviewWorkspaceActive ? "true" : undefined}
+    >
       <aside className="app-sidebar">
         <div className="brand">
           <span className="brand-mark" aria-hidden="true">

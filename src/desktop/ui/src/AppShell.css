@@ -491,3 +491,40 @@ button.current-navigation-item:not([aria-current="page"]) {
     padding: 0;
   }
 }
+
+.app-shell[data-review-workspace="true"] {
+  grid-template-areas:
+    "topbar"
+    "main";
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 58px minmax(0, 1fr);
+}
+
+.app-shell[data-review-workspace="true"] .app-sidebar,
+.app-shell[data-review-workspace="true"] .mobile-navigation {
+  display: none;
+}
+
+.app-shell[data-review-workspace="true"] .mobile-repository-button {
+  display: inline-flex;
+  min-height: 34px;
+  padding: 6px 10px;
+  font-size: 11px;
+}
+
+.app-shell[data-review-workspace="true"] .mobile-repository-button .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.app-shell[data-review-workspace="true"] .app-main {
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+
+.app-shell[data-review-workspace="true"] .review-workspace-host {
+  height: 100%;
+  min-height: 0;
+}

@@ -412,6 +412,14 @@ export class FakeEngine {
   ): AnalysisFileContent {
     this.findCompletedRun(runId);
     if (this.scenario !== null) {
+      if (this.scenario.files !== undefined) {
+        const resolved = resolveFromScenarioFiles(
+          this.scenario.files,
+          path,
+          side,
+        );
+        if (resolved !== null) return resolved;
+      }
       const content = composeScenarioFileContent(
         this.scenario.readingModel,
         this.scenario.changedFiles,
@@ -460,4 +468,29 @@ export class FakeEngine {
       errors: [{ type, code, message: `The fake engine reported ${code}.` }],
     };
   }
+}
+
+function resolveFromScenarioFiles(
+  files: readonly FakeFile[],
+  path: string,
+  side: ReadingSide,
+): AnalysisFileContent | null {
+  const file = files.find(
+    (item) =>
+      item.path === path || (side === "before" && item.previousPath === path),
+  );
+  if (file === undefined) return null;
+  const content = side === "before" ? file.before : file.after;
+  const isAvailableAfter = side === "after" && content.state === "available";
+  return {
+    path: file.path,
+    previousPath: file.previousPath,
+    status: file.status,
+    side,
+    state: content.state,
+    text: content.text,
+    redactedLineCount: content.redactedLineCount,
+    changedLines: isAvailableAfter ? file.changedLines : null,
+    exceededAnalysisBlobLimit: content.exceededAnalysisBlobLimit,
+  };
 }

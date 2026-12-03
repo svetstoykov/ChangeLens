@@ -4,6 +4,8 @@ import type { ReadingEvidence } from "../../Analysis/Models/ReadingEvidence";
 import type { ReadingLimitation } from "../../Analysis/Models/ReadingLimitation";
 import type { ReadingModel } from "../../Analysis/Models/ReadingModel";
 import { changedFilesCapturedFactKind } from "../Constants/analysisFactKinds";
+import type { OverviewChangedFile } from "../Models/OverviewChangedFile";
+import type { OverviewChangedFileArea } from "../Models/OverviewChangedFileArea";
 import type { OverviewCoverage } from "../Models/OverviewCoverage";
 import type { OverviewCoverageFile } from "../Models/OverviewCoverageFile";
 import type { OverviewCoverageGroup } from "../Models/OverviewCoverageGroup";
@@ -47,6 +49,7 @@ export function projectCoverage(
       explained: new Set(citedChangedFiles.map((item) => item.path)).size,
       changed: capturedCount,
       unexplained: null,
+      files: null,
     };
   }
 
@@ -63,10 +66,18 @@ export function projectCoverage(
       !citedAfterPaths.has(file.path) &&
       !citedBeforePaths.has(file.previousPath ?? file.path),
   );
+  const unexplainedDetails = buildUnexplainedFileDetails(unexplained, model);
+  const files = projectChangedFiles(
+    changedFiles,
+    model,
+    evidenceByNodeId,
+    unexplainedDetails,
+  );
   return {
     explained: changedFiles.length - unexplained.length,
     changed: changedFiles.length,
     unexplained: groupUnexplained(unexplained, model),
+    files,
   };
 }
 
@@ -159,4 +170,108 @@ function groupUnexplained(
     }));
     return [{ key: groupKey, label: groupLabels[groupKey], files: rows }];
   });
+}
+
+function computeUnexplainedDetail(
+  file: AnalysisChangedFile,
+  limitations: readonly ReadingLimitation[],
+  group: GroupKey,
+): string | null {
+  const lines: string[] = [];
+  const seen = new Set<string>();
+  if (file.withheld && !seen.has("Withheld")) {
+    lines.push("Withheld");
+    seen.add("Withheld");
+  }
+  for (const limitation of limitations) {
+    const prefix =
+      limitation.kind === "fileNotRead"
+        ? "Not read by analysis: "
+        : "Not quoted: ";
+    const line = `${prefix}${describeLimitationReason(limitation.detail)}`;
+    if (!seen.has(line)) {
+      seen.add(line);
+      lines.push(line);
+    }
+  }
+  const limitationDetails = file.withheld ? lines.slice(1) : lines;
+  const onlyLimitation = limitations.length === 1 ? limitations[0] : undefined;
+  if (
+    onlyLimitation !== undefined &&
+    !file.withheld &&
+    ((group === "notRead" && onlyLimitation.kind === "fileNotRead") ||
+      (group === "notQuoted" && onlyLimitation.kind === "fileNotQuoted"))
+  ) {
+    return describeLimitationReason(onlyLimitation.detail);
+  }
+  return limitationDetails.length > 0 ? limitationDetails.join(" · ") : null;
+}
+
+function buildUnexplainedFileDetails(
+  unexplained: readonly AnalysisChangedFile[],
+  model: ReadingModel,
+): ReadonlyMap<string, string | null> {
+  const map = new Map<string, string | null>();
+  for (const file of unexplained) {
+    const limitations = model.limitations.filter(
+      (limitation) =>
+        (limitation.kind === "fileNotRead" ||
+          limitation.kind === "fileNotQuoted") &&
+        (limitation.path === file.path ||
+          (file.previousPath !== null &&
+            limitation.path === file.previousPath)),
+    );
+    const group: GroupKey = file.withheld
+      ? "withheld"
+      : limitations.some((l) => l.kind === "fileNotRead")
+        ? "notRead"
+        : limitations.some((l) => l.kind === "fileNotQuoted")
+          ? "notQuoted"
+          : "notCited";
+    map.set(file.path, computeUnexplainedDetail(file, limitations, group));
+  }
+  return map;
+}
+
+function projectChangedFiles(
+  changedFiles: readonly AnalysisChangedFile[],
+  model: ReadingModel,
+  evidenceByNodeId: ReadonlyMap<string, ReadingEvidence>,
+  unexplainedDetails: ReadonlyMap<string, string | null>,
+): readonly OverviewChangedFile[] {
+  return keyByOccurrence(changedFiles, (file) => file.path).map(
+    ({ key, value: file }) => {
+      const explainingAreas: readonly OverviewChangedFileArea[] =
+        model.areas.flatMap((area, index) => {
+          const evidence = listAreaEvidence(area, evidenceByNodeId);
+          const cites = evidence.some(
+            (item) =>
+              (item.side === "after" && item.path === file.path) ||
+              (item.side === "before" &&
+                item.path === (file.previousPath ?? file.path)),
+          );
+          if (!cites) return [];
+          return [{ id: area.id, number: index + 1, title: area.title }];
+        });
+
+      const firstArea = explainingAreas[0];
+
+      return {
+        key,
+        path: file.path,
+        previousPath: file.previousPath,
+        status: file.status,
+        withheld: file.withheld,
+        explainingAreas,
+        detail:
+          firstArea !== undefined
+            ? null
+            : (unexplainedDetails.get(file.path) ?? null),
+        targetDestination:
+          firstArea !== undefined
+            ? { kind: "area", areaId: firstArea.id }
+            : { kind: "unexplainedFiles" },
+      };
+    },
+  );
 }

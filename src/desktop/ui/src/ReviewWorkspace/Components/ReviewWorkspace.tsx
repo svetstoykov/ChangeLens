@@ -9,19 +9,42 @@ import type { ReadingModel } from "../../Analysis/Models/ReadingModel";
 import { Icon } from "../../Visuals/Components/Icon";
 import { findingClaimIdPrefix } from "../Constants/findingConstants";
 import { useRunChangedFiles } from "../Hooks/useRunChangedFiles";
+import { useRunFileContent } from "../Hooks/useRunFileContent";
+import type { CodeJumpRequest } from "../Models/CodeJumpRequest";
+import type { CodeMarker } from "../Models/CodeMarker";
+import type { CodeViewMode } from "../Models/CodeViewMode";
+import type { DestinationCodeState } from "../Models/DestinationCodeState";
+import type { DestinationContent } from "../Models/DestinationContent";
 import type { DestinationScroll } from "../Models/DestinationScroll";
+import type { DiffLayoutMode } from "../Models/DiffLayoutMode";
 import type { EvidenceFocus } from "../Models/EvidenceFocus";
+import type { OverviewChangedFile } from "../Models/OverviewChangedFile";
 import type { RailFile } from "../Models/RailFile";
 import type { ReviewDestination } from "../Models/ReviewDestination";
 import type { ReviewNavigation } from "../Models/ReviewNavigation";
+import type { TriageFinding } from "../Models/TriageFinding";
+import type { WorkspaceDestination } from "../Models/WorkspaceDestination";
 import type { WorkspaceTab } from "../Models/WorkspaceTab";
 import { buildClaimQuoteIndex } from "../Services/buildClaimQuoteIndex";
 import { captureDestinationScroll } from "../Services/captureDestinationScroll";
 import { destinationKey } from "../Services/destinationKey";
+import { explanationEntryAnchorId } from "../Services/explanationEntryAnchorId";
+import { findingAnchorId } from "../Services/findingAnchorId";
 import { isTextEntryTarget } from "../Services/isTextEntryTarget";
 import { listRailDestinations } from "../Services/listRailDestinations";
+import { disposeRunMonacoModels } from "../Services/loadMonacoRuntime";
 import { projectDestination } from "../Services/projectDestination";
+import {
+  findDefaultDestinationFile,
+  projectDestinationMarkers,
+  resolveMarkerForFocus,
+} from "../Services/projectDestinationMarkers";
 import { projectReviewOverview } from "../Services/projectReviewOverview";
+import {
+  isCodeViewTab,
+  resolveCodeModeForFile,
+  resolveCodeModeForJump,
+} from "../Services/resolveCodeModeForFile";
 import {
   restoreDestinationDrawerScroll,
   restoreDestinationScroll,
@@ -40,6 +63,11 @@ export interface ReviewWorkspaceProps {
   readonly onReturnToSetup: () => void;
 }
 
+interface DrawerAnchorRequest {
+  readonly sequence: number;
+  readonly elementId: string;
+}
+
 const overviewDestination: ReviewDestination = { kind: "overview" };
 
 const overviewNavigation: ReviewNavigation = {
@@ -48,6 +76,22 @@ const overviewNavigation: ReviewNavigation = {
 };
 
 const allEvidence: EvidenceFocus = { kind: "all" };
+
+const emptyCodeModeMap: ReadonlyMap<string, CodeViewMode> = new Map();
+
+const defaultDestinationCodeState: DestinationCodeState = {
+  selectedFilePath: null,
+  tab: null,
+  codeModeByFile: emptyCodeModeMap,
+  diffLayout: "sideBySide",
+  activeMarkerId: null,
+};
+
+function anchorIdForMarker(marker: CodeMarker): string {
+  return marker.kind === "claim"
+    ? explanationEntryAnchorId(marker.entryKey)
+    : findingAnchorId(marker.findingId);
+}
 
 export function ReviewWorkspace({
   summary,
@@ -62,8 +106,14 @@ export function ReviewWorkspace({
   const [focusByDestination, setFocusByDestination] = useState<
     ReadonlyMap<string, EvidenceFocus>
   >(() => new Map());
-  const [tab, setTab] = useState<WorkspaceTab>("evidence");
+  const [codeStateByDestination, setCodeStateByDestination] = useState<
+    ReadonlyMap<string, DestinationCodeState>
+  >(() => new Map());
   const [explanationOpen, setExplanationOpen] = useState(true);
+  const [jumpRequest, setJumpRequest] = useState<CodeJumpRequest | null>(null);
+  const [drawerAnchor, setDrawerAnchor] = useState<DrawerAnchorRequest | null>(
+    null,
+  );
   const workspaceRef = useRef<HTMLElement>(null);
   const contentRef = useRef<HTMLElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -72,17 +122,16 @@ export function ReviewWorkspace({
   const overviewScrollTopRef = useRef(0);
   const wasExplanationOpenRef = useRef(explanationOpen);
   const scrollByDestinationRef = useRef(new Map<string, DestinationScroll>());
+  const jumpSequenceRef = useRef(0);
+  const drawerAnchorSequenceRef = useRef(0);
+
   const changedFiles = useRunChangedFiles(analysisClient, summary.runId);
+  const changedFilesList =
+    changedFiles.kind === "loaded" ? changedFiles.files : null;
   const quoteIndex = useMemo(() => buildClaimQuoteIndex(model), [model]);
   const overview = useMemo(
-    () =>
-      projectReviewOverview(
-        summary,
-        model,
-        quoteIndex,
-        changedFiles.kind === "loaded" ? changedFiles.files : null,
-      ),
-    [summary, model, quoteIndex, changedFiles],
+    () => projectReviewOverview(summary, model, quoteIndex, changedFilesList),
+    [summary, model, quoteIndex, changedFilesList],
   );
   const railDestinations = useMemo(
     () => listRailDestinations(model, overview),
@@ -90,18 +139,54 @@ export function ReviewWorkspace({
   );
 
   const { destination } = navigation;
+  const currentDestKey = destinationKey(destination);
   const content = useMemo(
     () =>
       destination.kind === "overview"
         ? null
-        : projectDestination(destination, model, overview, quoteIndex),
-    [destination, model, overview, quoteIndex],
+        : projectDestination(
+            destination,
+            model,
+            overview,
+            quoteIndex,
+            changedFilesList,
+          ),
+    [destination, model, overview, quoteIndex, changedFilesList],
   );
-  const focus =
-    focusByDestination.get(destinationKey(destination)) ?? allEvidence;
-  const selectedFilePath = focus.kind === "file" ? focus.path : null;
+  const markers = useMemo(
+    () =>
+      content === null
+        ? []
+        : projectDestinationMarkers(content, model, changedFilesList),
+    [content, model, changedFilesList],
+  );
+
+  const destCodeState =
+    codeStateByDestination.get(currentDestKey) ?? defaultDestinationCodeState;
+  const focus = focusByDestination.get(currentDestKey) ?? allEvidence;
   const selectedFile =
-    content?.files.find((file) => file.path === selectedFilePath) ?? null;
+    content === null
+      ? null
+      : (content.files.find(
+          (file) => file.path === destCodeState.selectedFilePath,
+        ) ?? findDefaultDestinationFile(content.files));
+  const selectedFilePath = selectedFile?.path ?? null;
+  const activeTab: WorkspaceTab =
+    destCodeState.tab !== null
+      ? destCodeState.tab
+      : selectedFile !== null
+        ? resolveCodeModeForFile(selectedFile, destCodeState.codeModeByFile)
+        : "evidence";
+  const activeDiffLayout: DiffLayoutMode = destCodeState.diffLayout;
+  const activeMarkerId: string | null = destCodeState.activeMarkerId;
+
+  const { content: fileContent, retry: retryFileContent } = useRunFileContent(
+    analysisClient,
+    summary.runId,
+    destination.kind === "overview" ? null : selectedFile,
+    model.citations,
+  );
+
   const unexplainedFileCount =
     overview.coverage.unexplained === null
       ? null
@@ -110,14 +195,81 @@ export function ReviewWorkspace({
           0,
         );
 
-  const showEvidence = useCallback(
-    (target: ReviewDestination, next: EvidenceFocus): void => {
-      setFocusByDestination((current) =>
-        new Map(current).set(destinationKey(target), next),
-      );
-      setTab("evidence");
+  useEffect(() => {
+    const currentRunId = summary.runId;
+    return () => {
+      // React runs this cleanup before the code view's on unmount; deferring
+      // lets the diff editor release the run's models before they are disposed.
+      queueMicrotask(() => disposeRunMonacoModels(currentRunId));
+    };
+  }, [summary.runId]);
+
+  const updateCodeState = useCallback(
+    (
+      target: ReviewDestination,
+      updater: (current: DestinationCodeState) => DestinationCodeState,
+    ): void => {
+      const key = destinationKey(target);
+      setCodeStateByDestination((current) => {
+        const existing = current.get(key) ?? defaultDestinationCodeState;
+        return new Map(current).set(key, updater(existing));
+      });
     },
     [],
+  );
+
+  const requestDrawerScroll = useCallback((elementId: string): void => {
+    drawerAnchorSequenceRef.current += 1;
+    setDrawerAnchor({
+      sequence: drawerAnchorSequenceRef.current,
+      elementId,
+    });
+  }, []);
+
+  const jumpToMarker = useCallback(
+    (
+      target: WorkspaceDestination,
+      targetContent: DestinationContent,
+      marker: CodeMarker,
+      scrollDrawer: boolean,
+    ): void => {
+      const targetKey = destinationKey(target);
+      const targetFile =
+        targetContent.files.find((file) => file.path === marker.path) ?? null;
+
+      setFocusByDestination((current) =>
+        new Map(current).set(targetKey, marker.focus),
+      );
+      updateCodeState(target, (current) => {
+        const sameFile = current.selectedFilePath === marker.path;
+        const currentMode =
+          sameFile && current.tab !== null && isCodeViewTab(current.tab)
+            ? current.tab
+            : (current.codeModeByFile.get(marker.path) ?? null);
+        const nextMode = resolveCodeModeForJump(
+          targetFile,
+          marker,
+          currentMode,
+        );
+        const nextModes = new Map(current.codeModeByFile);
+        nextModes.set(marker.path, nextMode);
+        return {
+          ...current,
+          selectedFilePath: marker.path,
+          tab: nextMode,
+          codeModeByFile: nextModes,
+          activeMarkerId: marker.id,
+        };
+      });
+
+      jumpSequenceRef.current += 1;
+      setJumpRequest({ sequence: jumpSequenceRef.current, marker });
+
+      if (scrollDrawer) {
+        requestDrawerScroll(anchorIdForMarker(marker));
+      }
+    },
+    [updateCodeState, requestDrawerScroll],
   );
 
   const navigate = useCallback(
@@ -147,14 +299,238 @@ export function ReviewWorkspace({
       }
       if (findingId !== null) {
         setExplanationOpen(true);
-        showEvidence(next, {
-          kind: "claim",
-          claimId: `${findingClaimIdPrefix}${findingId}`,
-        });
       }
       setNavigation({ destination: next, findingId });
     },
-    [destination, showEvidence],
+    [destination],
+  );
+
+  const handleOpenFinding = useCallback(
+    (finding: TriageFinding): void => {
+      const target = finding.destination;
+      if (target.kind !== "overview") {
+        const targetContent = projectDestination(
+          target,
+          model,
+          overview,
+          quoteIndex,
+          changedFilesList,
+        );
+        if (targetContent !== null) {
+          const targetMarkers = projectDestinationMarkers(
+            targetContent,
+            model,
+            changedFilesList,
+          );
+          const findingFocus: EvidenceFocus = {
+            kind: "claim",
+            claimId: `${findingClaimIdPrefix}${finding.id}`,
+          };
+          const marker = resolveMarkerForFocus(targetMarkers, findingFocus);
+          if (marker !== null) {
+            jumpToMarker(target, targetContent, marker, false);
+          } else {
+            setFocusByDestination((current) =>
+              new Map(current).set(destinationKey(target), findingFocus),
+            );
+            updateCodeState(target, (current) => ({
+              ...current,
+              tab: "evidence",
+              activeMarkerId: null,
+            }));
+          }
+        }
+      }
+      navigate(target, finding.id);
+    },
+    [
+      model,
+      overview,
+      quoteIndex,
+      changedFilesList,
+      jumpToMarker,
+      updateCodeState,
+      navigate,
+    ],
+  );
+
+  const handleOpenChangedFile = useCallback(
+    (file: OverviewChangedFile): void => {
+      const target = file.targetDestination;
+      const targetKey = destinationKey(target);
+      setFocusByDestination((current) =>
+        new Map(current).set(targetKey, { kind: "file", path: file.path }),
+      );
+      updateCodeState(target, (current) => {
+        const nextMode = current.codeModeByFile.get(file.path) ?? "keyChanges";
+        const nextModes = new Map(current.codeModeByFile);
+        nextModes.set(file.path, nextMode);
+        return {
+          ...current,
+          selectedFilePath: file.path,
+          tab: nextMode,
+          codeModeByFile: nextModes,
+          activeMarkerId: null,
+        };
+      });
+      navigate(target);
+    },
+    [updateCodeState, navigate],
+  );
+
+  const handleFocus = useCallback(
+    (nextFocus: EvidenceFocus): void => {
+      if (destination.kind === "overview" || content === null) return;
+      const targetKey = destinationKey(destination);
+      setFocusByDestination((current) =>
+        new Map(current).set(targetKey, nextFocus),
+      );
+      if (nextFocus.kind === "all") {
+        updateCodeState(destination, (current) => ({
+          ...current,
+          activeMarkerId: null,
+        }));
+        return;
+      }
+      if (nextFocus.kind === "file") {
+        const targetFile =
+          content.files.find((file) => file.path === nextFocus.path) ?? null;
+        if (targetFile !== null) {
+          updateCodeState(destination, (current) => {
+            const previousFile =
+              content.files.find(
+                (item) => item.path === current.selectedFilePath,
+              ) ?? null;
+            const inheritCurrentMode =
+              (previousFile === null || previousFile.changed) &&
+              current.tab !== null &&
+              isCodeViewTab(current.tab);
+            const currentCodeMode = inheritCurrentMode ? current.tab : null;
+            const nextMode = resolveCodeModeForFile(
+              targetFile,
+              current.codeModeByFile,
+              currentCodeMode,
+            );
+            const nextModes = new Map(current.codeModeByFile);
+            nextModes.set(targetFile.path, nextMode);
+            return {
+              ...current,
+              selectedFilePath: targetFile.path,
+              tab: nextMode,
+              codeModeByFile: nextModes,
+              activeMarkerId: null,
+            };
+          });
+        }
+        return;
+      }
+      const marker = resolveMarkerForFocus(markers, nextFocus);
+      if (marker !== null) {
+        jumpToMarker(destination, content, marker, false);
+        return;
+      }
+      updateCodeState(destination, (current) => ({
+        ...current,
+        tab: "evidence",
+        activeMarkerId: null,
+      }));
+    },
+    [destination, content, markers, updateCodeState, jumpToMarker],
+  );
+
+  const handleSelectGutterMarker = useCallback(
+    (marker: CodeMarker): void => {
+      if (destination.kind === "overview") return;
+      const targetKey = destinationKey(destination);
+      setFocusByDestination((current) =>
+        new Map(current).set(targetKey, marker.focus),
+      );
+      updateCodeState(destination, (current) => ({
+        ...current,
+        activeMarkerId: marker.id,
+      }));
+      setExplanationOpen(true);
+      requestDrawerScroll(anchorIdForMarker(marker));
+    },
+    [destination, updateCodeState, requestDrawerScroll],
+  );
+
+  const handleTabChange = useCallback(
+    (nextTab: WorkspaceTab): void => {
+      if (destination.kind === "overview") return;
+      updateCodeState(destination, (current) => {
+        const nextModes = new Map(current.codeModeByFile);
+        if (selectedFilePath !== null && isCodeViewTab(nextTab)) {
+          nextModes.set(selectedFilePath, nextTab);
+        }
+        return {
+          ...current,
+          tab: nextTab,
+          codeModeByFile: nextModes,
+        };
+      });
+    },
+    [destination, selectedFilePath, updateCodeState],
+  );
+
+  const handleCodeModeChange = useCallback(
+    (nextMode: CodeViewMode): void => {
+      handleTabChange(nextMode);
+    },
+    [handleTabChange],
+  );
+
+  const handleDiffLayoutChange = useCallback(
+    (layout: DiffLayoutMode): void => {
+      if (destination.kind === "overview") return;
+      updateCodeState(destination, (current) => ({
+        ...current,
+        diffLayout: layout,
+      }));
+    },
+    [destination, updateCodeState],
+  );
+
+  const selectFile = useCallback(
+    (file: RailFile): void => {
+      if (destination.kind === "overview") return;
+      const targetKey = destinationKey(destination);
+      setFocusByDestination((current) =>
+        new Map(current).set(targetKey, { kind: "file", path: file.path }),
+      );
+      updateCodeState(destination, (current) => {
+        const previousFile =
+          content?.files.find(
+            (item) => item.path === current.selectedFilePath,
+          ) ?? null;
+        const inheritCurrentMode =
+          (previousFile === null || previousFile.changed) &&
+          current.tab !== null &&
+          isCodeViewTab(current.tab);
+        const currentCodeMode = inheritCurrentMode ? current.tab : null;
+        const nextMode = resolveCodeModeForFile(
+          file,
+          current.codeModeByFile,
+          currentCodeMode,
+        );
+        const nextModes = new Map(current.codeModeByFile);
+        nextModes.set(file.path, nextMode);
+        const keepMarker =
+          current.activeMarkerId !== null &&
+          markers.some(
+            (marker) =>
+              marker.id === current.activeMarkerId && marker.path === file.path,
+          );
+        return {
+          ...current,
+          selectedFilePath: file.path,
+          tab: nextMode,
+          codeModeByFile: nextModes,
+          activeMarkerId: keepMarker ? current.activeMarkerId : null,
+        };
+      });
+    },
+    [destination, content, markers, updateCodeState],
   );
 
   useEffect(() => {
@@ -188,7 +564,8 @@ export function ReviewWorkspace({
       wasOpen ||
       !explanationOpen ||
       navigation.destination.kind === "overview" ||
-      navigation.findingId !== null
+      navigation.findingId !== null ||
+      drawerAnchor !== null
     ) {
       return;
     }
@@ -200,7 +577,15 @@ export function ReviewWorkspace({
     if (saved !== undefined) {
       restoreDestinationDrawerScroll(contentElement, saved.drawer);
     }
-  }, [explanationOpen, navigation]);
+  }, [explanationOpen, navigation, drawerAnchor]);
+
+  useEffect(() => {
+    if (!explanationOpen || drawerAnchor === null) return;
+    const target = document.getElementById(drawerAnchor.elementId);
+    if (target !== null) {
+      target.scrollIntoView({ block: "nearest" });
+    }
+  }, [explanationOpen, drawerAnchor]);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent): void {
@@ -227,6 +612,34 @@ export function ReviewWorkspace({
         navigate(overviewDestination);
         return;
       }
+      if (
+        (event.key === "j" || event.key === "k") &&
+        destination.kind !== "overview" &&
+        content !== null &&
+        markers.length > 0
+      ) {
+        const currentIndex =
+          activeMarkerId === null
+            ? -1
+            : markers.findIndex((marker) => marker.id === activeMarkerId);
+        let nextIndex: number;
+        if (event.key === "j") {
+          nextIndex =
+            currentIndex < 0
+              ? 0
+              : Math.min(currentIndex + 1, markers.length - 1);
+        } else {
+          nextIndex =
+            currentIndex < 0
+              ? markers.length - 1
+              : Math.max(currentIndex - 1, 0);
+        }
+        const nextMarker = markers[nextIndex];
+        if (nextMarker === undefined) return;
+        event.preventDefault();
+        jumpToMarker(destination, content, nextMarker, explanationOpen);
+        return;
+      }
       if (event.key !== "[" && event.key !== "]") return;
       const order = [overviewDestination, ...railDestinations];
       const currentKey = destinationKey(destination);
@@ -240,11 +653,16 @@ export function ReviewWorkspace({
     }
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [destination, railDestinations, navigate]);
-
-  function selectFile(file: RailFile): void {
-    showEvidence(destination, { kind: "file", path: file.path });
-  }
+  }, [
+    destination,
+    content,
+    markers,
+    activeMarkerId,
+    explanationOpen,
+    railDestinations,
+    navigate,
+    jumpToMarker,
+  ]);
 
   function toggleExplanation(): void {
     const contentElement = contentRef.current;
@@ -353,16 +771,26 @@ export function ReviewWorkspace({
         >
           {destination.kind !== "overview" && content !== null ? (
             <DestinationWorkspace
-              key={destinationKey(destination)}
+              key={currentDestKey}
+              runId={summary.runId}
               destination={destination}
               content={content}
               focus={focus}
-              onFocus={(next) => showEvidence(destination, next)}
-              tab={tab}
-              onTab={setTab}
+              onFocus={handleFocus}
+              tab={activeTab}
+              onTab={handleTabChange}
               explanationOpen={explanationOpen}
               onToggleExplanation={toggleExplanation}
               selectedFile={selectedFile}
+              diffLayout={activeDiffLayout}
+              onDiffLayoutChange={handleDiffLayoutChange}
+              fileContent={fileContent}
+              onRetryFileContent={retryFileContent}
+              markers={markers}
+              activeMarkerId={activeMarkerId}
+              jumpRequest={jumpRequest}
+              onSelectMarker={handleSelectGutterMarker}
+              onCodeModeChange={handleCodeModeChange}
             />
           ) : null}
           <div
@@ -376,9 +804,8 @@ export function ReviewWorkspace({
                 changedFiles.kind === "failed" ? changedFiles.error : null
               }
               onOpenArea={(areaId) => navigate({ kind: "area", areaId })}
-              onOpenFinding={(finding) =>
-                navigate(finding.destination, finding.id)
-              }
+              onOpenFinding={handleOpenFinding}
+              onOpenChangedFile={handleOpenChangedFile}
             />
           </div>
         </section>

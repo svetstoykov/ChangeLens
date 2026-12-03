@@ -1,3 +1,4 @@
+import type { AnalysisChangedFile } from "../../Analysis/Models/AnalysisChangedFile";
 import type { ReadingArea } from "../../Analysis/Models/ReadingArea";
 import type { ReadingEvidence } from "../../Analysis/Models/ReadingEvidence";
 import type { ReadingFinding } from "../../Analysis/Models/ReadingFinding";
@@ -22,6 +23,7 @@ import type { WorkspaceDestination } from "../Models/WorkspaceDestination";
 import { describeClaimTrust } from "./describeClaimTrust";
 import { describeLimitationReason } from "./describeLimitationReason";
 import { listAreaEvidence } from "./listAreaEvidence";
+import { resolveCanonicalFile } from "./resolveCanonicalFile";
 
 interface AreaFlow {
   readonly chips: readonly FlowChip[];
@@ -41,6 +43,7 @@ export function projectDestination(
   model: ReadingModel,
   overview: ReviewOverview,
   quoteIndex: ClaimQuoteIndex,
+  changedFiles: readonly AnalysisChangedFile[] | null = null,
 ): DestinationContent | null {
   const checkerRan = !model.assurances.some(
     (assurance) =>
@@ -75,7 +78,7 @@ export function projectDestination(
         title: area.title,
         summary: null,
         chips: flow.chips,
-        files: projectRailFiles(quotes),
+        files: projectRailFiles(quotes, changedFiles),
         entries: flow.entries,
         findings,
         omissions: [],
@@ -96,7 +99,7 @@ export function projectDestination(
         title: "Across the change",
         summary: "Findings that span the change rather than one area.",
         chips: [],
-        files: projectRailFiles(quotes),
+        files: projectRailFiles(quotes, changedFiles),
         entries: [],
         findings,
         omissions: [],
@@ -110,7 +113,11 @@ export function projectDestination(
         group.files.map((file) => ({
           key: file.key,
           path: file.path,
+          previousPath: file.previousPath,
+          status: file.status,
           changed: true,
+          withheld: group.key === "withheld",
+          unexplained: true,
           note: file.details[0] ?? group.label,
           details: file.details,
         })),
@@ -282,18 +289,48 @@ function areaClaimIdsByNodeId(
 
 function projectRailFiles(
   quotes: readonly EvidenceQuote[],
+  changedFiles: readonly AnalysisChangedFile[] | null,
 ): readonly RailFile[] {
   const filesByPath = new Map<string, RailFile>();
   for (const quote of quotes) {
-    const path = quote.evidence.path;
-    if (filesByPath.has(path)) continue;
-    filesByPath.set(path, {
-      key: path,
-      path,
-      changed: quote.evidence.isChangedFile,
-      note: null,
-      details: [],
-    });
+    const resolved =
+      changedFiles !== null
+        ? resolveCanonicalFile(
+            quote.evidence.path,
+            quote.evidence.side,
+            changedFiles,
+          )
+        : null;
+
+    const canonicalPath = resolved?.path ?? quote.evidence.path;
+
+    if (filesByPath.has(canonicalPath)) continue;
+
+    if (resolved !== null) {
+      filesByPath.set(canonicalPath, {
+        key: canonicalPath,
+        path: canonicalPath,
+        previousPath: resolved.previousPath,
+        status: resolved.status,
+        changed: true,
+        withheld: resolved.withheld,
+        unexplained: false,
+        note: null,
+        details: [],
+      });
+    } else {
+      filesByPath.set(canonicalPath, {
+        key: canonicalPath,
+        path: canonicalPath,
+        previousPath: null,
+        status: "unchanged",
+        changed: false,
+        withheld: false,
+        unexplained: false,
+        note: null,
+        details: [],
+      });
+    }
   }
   const files = [...filesByPath.values()];
   return [

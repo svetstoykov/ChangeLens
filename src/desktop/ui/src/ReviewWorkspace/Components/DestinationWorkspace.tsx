@@ -1,17 +1,25 @@
 import { useId, useRef } from "react";
 import type { KeyboardEvent } from "react";
 import { reviewDestinationHeadingId } from "../Constants/reviewNavigationConstants";
+import type { CodeJumpRequest } from "../Models/CodeJumpRequest";
+import type { CodeMarker } from "../Models/CodeMarker";
+import type { CodeViewMode } from "../Models/CodeViewMode";
 import type { DestinationContent } from "../Models/DestinationContent";
+import type { DiffLayoutMode } from "../Models/DiffLayoutMode";
 import type { EvidenceFocus } from "../Models/EvidenceFocus";
+import type { FilePairContent } from "../Models/FilePairContent";
 import type { RailFile } from "../Models/RailFile";
 import type { WorkspaceDestination } from "../Models/WorkspaceDestination";
 import type { WorkspaceTab } from "../Models/WorkspaceTab";
+import { isCodeViewTab } from "../Services/resolveCodeModeForFile";
+import { CodeView } from "./CodeView";
 import { DestinationHeader } from "./DestinationHeader";
 import { EvidenceTab } from "./EvidenceTab";
 import { ExplanationPanel } from "./ExplanationPanel";
 import { TestsTab } from "./TestsTab";
 
 export interface DestinationWorkspaceProps {
+  readonly runId: string;
   readonly destination: WorkspaceDestination;
   readonly content: DestinationContent;
   readonly focus: EvidenceFocus;
@@ -21,9 +29,30 @@ export interface DestinationWorkspaceProps {
   readonly explanationOpen: boolean;
   readonly onToggleExplanation: () => void;
   readonly selectedFile: RailFile | null;
+  readonly diffLayout: DiffLayoutMode;
+  readonly onDiffLayoutChange: (layout: DiffLayoutMode) => void;
+  readonly fileContent: FilePairContent;
+  readonly onRetryFileContent: () => void;
+  readonly markers: readonly CodeMarker[];
+  readonly activeMarkerId: string | null;
+  readonly jumpRequest: CodeJumpRequest | null;
+  readonly onSelectMarker: (marker: CodeMarker) => void;
+  readonly onCodeModeChange: (mode: CodeViewMode) => void;
 }
 
+const tabOrder: readonly {
+  readonly id: WorkspaceTab;
+  readonly label: string;
+}[] = [
+  { id: "keyChanges", label: "Key changes" },
+  { id: "fullDiff", label: "Full diff" },
+  { id: "fullFile", label: "Full file" },
+  { id: "evidence", label: "Evidence" },
+  { id: "tests", label: "Tests" },
+];
+
 export function DestinationWorkspace({
+  runId,
   destination,
   content,
   focus,
@@ -33,23 +62,50 @@ export function DestinationWorkspace({
   explanationOpen,
   onToggleExplanation,
   selectedFile,
+  diffLayout,
+  onDiffLayoutChange,
+  fileContent,
+  onRetryFileContent,
+  markers,
+  activeMarkerId,
+  jumpRequest,
+  onSelectMarker,
+  onCodeModeChange,
 }: DestinationWorkspaceProps) {
-  const evidenceTabId = useId();
-  const testsTabId = useId();
+  const tabIdPrefix = useId();
   const panelId = useId();
   const drawerId = useId();
-  const evidenceTabRef = useRef<HTMLButtonElement>(null);
-  const testsTabRef = useRef<HTMLButtonElement>(null);
+  const tabRefs = useRef<
+    Partial<Record<WorkspaceTab, HTMLButtonElement | null>>
+  >({});
 
-  const activeTabId = tab === "evidence" ? evidenceTabId : testsTabId;
+  const tabDomId = (id: WorkspaceTab): string => `${tabIdPrefix}-${id}`;
+  const isCodeTab = isCodeViewTab(tab);
 
   function handleTabKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    if (
+      event.key !== "ArrowLeft" &&
+      event.key !== "ArrowRight" &&
+      event.key !== "Home" &&
+      event.key !== "End"
+    ) {
+      return;
+    }
     event.preventDefault();
-    const nextTab: WorkspaceTab = tab === "evidence" ? "tests" : "evidence";
+    const currentIndex = tabOrder.findIndex((item) => item.id === tab);
+    let nextIndex: number;
+    if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = tabOrder.length - 1;
+    } else {
+      const delta = event.key === "ArrowRight" ? 1 : -1;
+      nextIndex = (currentIndex + delta + tabOrder.length) % tabOrder.length;
+    }
+    const nextTab = tabOrder[nextIndex]?.id;
+    if (nextTab === undefined) return;
     onTab(nextTab);
-    const nextTabRef = nextTab === "evidence" ? evidenceTabRef : testsTabRef;
-    nextTabRef.current?.focus();
+    tabRefs.current[nextTab]?.focus();
   }
 
   return (
@@ -73,32 +129,27 @@ export function DestinationWorkspace({
           aria-label="Destination content"
           onKeyDown={handleTabKeyDown}
         >
-          <button
-            ref={evidenceTabRef}
-            type="button"
-            role="tab"
-            id={evidenceTabId}
-            className="workspace-tab"
-            aria-selected={tab === "evidence"}
-            aria-controls={panelId}
-            tabIndex={tab === "evidence" ? 0 : -1}
-            onClick={() => onTab("evidence")}
-          >
-            Evidence
-          </button>
-          <button
-            ref={testsTabRef}
-            type="button"
-            role="tab"
-            id={testsTabId}
-            className="workspace-tab"
-            aria-selected={tab === "tests"}
-            aria-controls={panelId}
-            tabIndex={tab === "tests" ? 0 : -1}
-            onClick={() => onTab("tests")}
-          >
-            Tests
-          </button>
+          {tabOrder.map((item) => {
+            const isSelected = tab === item.id;
+            return (
+              <button
+                key={item.id}
+                ref={(element) => {
+                  tabRefs.current[item.id] = element;
+                }}
+                type="button"
+                role="tab"
+                id={tabDomId(item.id)}
+                className="workspace-tab"
+                aria-selected={isSelected}
+                aria-controls={panelId}
+                tabIndex={isSelected ? 0 : -1}
+                onClick={() => onTab(item.id)}
+              >
+                {item.label}
+              </button>
+            );
+          })}
         </div>
         <button
           type="button"
@@ -114,12 +165,39 @@ export function DestinationWorkspace({
         <section className="destination-center" aria-label="Code and evidence">
           <div
             className="workspace-tab-panel"
+            data-view={isCodeTab ? "code" : tab}
             role="tabpanel"
             id={panelId}
-            aria-labelledby={activeTabId}
+            aria-labelledby={tabDomId(tab)}
             tabIndex={0}
           >
-            {tab === "evidence" ? (
+            {isCodeTab ? (
+              selectedFile !== null ? (
+                <CodeView
+                  runId={runId}
+                  path={selectedFile.path}
+                  previousPath={selectedFile.previousPath}
+                  isChangedFile={selectedFile.changed}
+                  isUnexplained={selectedFile.unexplained}
+                  mode={tab}
+                  diffLayout={diffLayout}
+                  content={fileContent}
+                  markers={markers}
+                  activeMarkerId={activeMarkerId}
+                  jumpRequest={jumpRequest}
+                  hasEvidenceQuotes={content.quotes.length > 0}
+                  onModeChange={onCodeModeChange}
+                  onDiffLayoutChange={onDiffLayoutChange}
+                  onSelectMarker={onSelectMarker}
+                  onRetryLoad={onRetryFileContent}
+                  onOpenEvidenceTab={() => onTab("evidence")}
+                />
+              ) : (
+                <p className="unknown-state">
+                  No files are linked to this section.
+                </p>
+              )
+            ) : tab === "evidence" ? (
               <EvidenceTab
                 destination={destination}
                 quotes={content.quotes}

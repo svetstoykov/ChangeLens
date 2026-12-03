@@ -115,6 +115,7 @@ export function App({
 
   const activeDisplayedRunIdRef = useRef<string | null>(null);
   const openEpochRef = useRef(0);
+  const lastChangeContextRef = useRef<Map<string, string | null>>(new Map());
   const repositoriesHeadingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -384,6 +385,58 @@ export function App({
     });
   }
 
+  async function startPreparedAnalysis(
+    workspace: Workspace,
+    request: AnalysisStartRequest,
+    isStale: () => boolean = () => false,
+  ): Promise<AnalysisStartOutcome> {
+    const result = await analysisClient.start(
+      workspace.repository.canonicalPath,
+      request.target,
+      request.freshnessToken,
+      request.changeContext,
+    );
+    if (isStale()) return "unavailable";
+    if (result.state === "rejectedStale") return "stale";
+    if (result.state === "accepted") {
+      forgetLastAnalysis(workspace.repositoryId);
+      attachToAnalysisRun(workspace, {
+        runId: result.runId,
+        attached: false,
+      });
+      return "accepted";
+    }
+
+    const existingRun = await readRunSummary(
+      analysisClient,
+      result.activeRunId,
+    );
+    if (isStale()) return "unavailable";
+    if (
+      existingRun === null ||
+      existingRun.repository.repositoryId !== workspace.repositoryId
+    ) {
+      setAnalysisError(
+        new ActionError("operation", [
+          {
+            type: "Conflict",
+            code: analysisErrorCodes.activeRunUnavailable,
+            message:
+              "An analysis run is already active for this repository, but ChangeLens could not read it. Try again in a moment.",
+          },
+        ]),
+      );
+      return "unavailable";
+    }
+
+    forgetLastAnalysis(workspace.repositoryId);
+    attachToAnalysisRun(workspace, {
+      runId: existingRun.runId,
+      attached: true,
+    });
+    return "attached";
+  }
+
   async function startAnalysis(
     workspace: Workspace,
     request: AnalysisStartRequest,
@@ -402,52 +455,14 @@ export function App({
       return "unavailable";
     }
 
+    lastChangeContextRef.current.set(
+      workspace.repositoryId,
+      request.changeContext,
+    );
     setAnalysisError(null);
     setBusyRepositoryId(workspace.repositoryId);
     try {
-      const result = await analysisClient.start(
-        workspace.repository.canonicalPath,
-        request.target,
-        request.freshnessToken,
-        request.changeContext,
-      );
-      if (result.state === "rejectedStale") return "stale";
-      if (result.state === "accepted") {
-        forgetLastAnalysis(workspace.repositoryId);
-        attachToAnalysisRun(workspace, {
-          runId: result.runId,
-          attached: false,
-        });
-        return "accepted";
-      }
-
-      const existingRun = await readRunSummary(
-        analysisClient,
-        result.activeRunId,
-      );
-      if (
-        existingRun === null ||
-        existingRun.repository.repositoryId !== workspace.repositoryId
-      ) {
-        setAnalysisError(
-          new ActionError("operation", [
-            {
-              type: "Conflict",
-              code: analysisErrorCodes.activeRunUnavailable,
-              message:
-                "An analysis run is already active for this repository, but ChangeLens could not read it. Try again in a moment.",
-            },
-          ]),
-        );
-        return "unavailable";
-      }
-
-      forgetLastAnalysis(workspace.repositoryId);
-      attachToAnalysisRun(workspace, {
-        runId: existingRun.runId,
-        attached: true,
-      });
-      return "attached";
+      return await startPreparedAnalysis(workspace, request);
     } catch (reason: unknown) {
       const error = normalizeActionError(reason);
       if (isLocalStateError(error)) {
@@ -458,6 +473,98 @@ export function App({
       return "unavailable";
     } finally {
       setBusyRepositoryId(null);
+    }
+  }
+
+  async function retryAnalysisRun(
+    workspace: Workspace,
+    summary: AnalysisRunSummary,
+  ): Promise<void> {
+    if (busyRepositoryId !== null) {
+      setAnalysisError(
+        new ActionError("operation", [
+          {
+            type: "Conflict",
+            code: analysisErrorCodes.startInProgress,
+            message:
+              "Another action is still running for this repository. Wait for it to finish, then retry the analysis.",
+          },
+        ]),
+      );
+      return;
+    }
+
+    const openEpoch = openEpochRef.current;
+    setAnalysisError(null);
+    setBusyRepositoryId(workspace.repositoryId);
+    try {
+      const prepared = await comparisonClient.prepare({
+        path: workspace.repository.canonicalPath,
+        target: summary.comparison.target,
+      });
+      if (openEpoch !== openEpochRef.current) {
+        return;
+      }
+      if (
+        prepared.readiness.state === "conflicts" ||
+        prepared.readiness.state === "empty" ||
+        prepared.currentWorkCommitCount === 0
+      ) {
+        setAnalysisError(
+          new ActionError("operation", [
+            {
+              type: "Conflict",
+              code: analysisErrorCodes.retryUnavailable,
+              message:
+                prepared.readiness.state === "conflicts"
+                  ? "The repository changed and now has unresolved conflicts, so this run cannot be retried directly. Return to repository setup to review the comparison."
+                  : "The repository changed and no longer has committed changes for this target, so this run cannot be retried directly. Return to repository setup to choose a comparison.",
+            },
+          ]),
+        );
+        return;
+      }
+
+      const lastChangeContext =
+        lastChangeContextRef.current.get(workspace.repositoryId) ?? null;
+      const outcome = await startPreparedAnalysis(
+        workspace,
+        {
+          target: summary.comparison.target,
+          freshnessToken: prepared.freshnessToken,
+          changeContext: lastChangeContext,
+        },
+        () => openEpoch !== openEpochRef.current,
+      );
+      if (openEpoch !== openEpochRef.current) {
+        return;
+      }
+      if (outcome === "stale") {
+        setAnalysisError(
+          new ActionError("operation", [
+            {
+              type: "Conflict",
+              code: analysisErrorCodes.comparisonStale,
+              message:
+                "The repository changed before the retried run could start. Retry again or return to repository setup.",
+            },
+          ]),
+        );
+      }
+    } catch (reason: unknown) {
+      if (openEpoch !== openEpochRef.current) {
+        return;
+      }
+      const error = normalizeActionError(reason);
+      if (isLocalStateError(error)) {
+        setState({ status: "localStateError", error });
+      } else {
+        setAnalysisError(error);
+      }
+    } finally {
+      setBusyRepositoryId((current) =>
+        current === workspace.repositoryId ? null : current,
+      );
     }
   }
 
@@ -718,7 +825,13 @@ export function App({
               error={analysisRun.error}
               actionError={analysisError}
               attached={displayedRunAttached}
+              retrying={busyRepositoryId === workspace.repositoryId}
               onRetry={analysisRun.retry}
+              onRetryRun={() => {
+                if (analysisRun.summary !== null) {
+                  void retryAnalysisRun(workspace, analysisRun.summary);
+                }
+              }}
               onCancel={() => cancelAnalysisRun(displayedRunId)}
               onDismissActionError={() => setAnalysisError(null)}
               onReturnToSetup={() => void returnToSetup(workspace)}

@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { AnalysisStartControl } from "../../Analysis/Components/AnalysisStartControl";
 import type { AnalysisStartRequest } from "../../Analysis/Models/AnalysisStartRequest";
 import type { AnalysisStartOutcome } from "../../Analysis/Models/AnalysisStartOutcome";
@@ -10,7 +11,7 @@ import type { LastAnalysisResult } from "../Models/LastAnalysisResult";
 import { ComparisonSummary } from "./ComparisonSummary";
 import { FreshnessControl } from "./FreshnessControl";
 import { LastAnalysisLink } from "./LastAnalysisLink";
-import { TargetCombobox } from "./TargetCombobox";
+import { TargetCombobox, type TargetComboboxHandle } from "./TargetCombobox";
 import { Icon } from "../../Visuals/Components/Icon";
 import type { AnalysisStartBlockedReason } from "../../Analysis/Models/AnalysisStartBlockedReason";
 import { comparisonErrorCodes } from "../Constants/comparisonErrorCodes";
@@ -42,6 +43,9 @@ export function RepositoryWorkspace({
   onDismissAnalysisError,
   onOpenLastAnalysis,
 }: RepositoryWorkspaceProps) {
+  const comboboxRef = useRef<TargetComboboxHandle>(null);
+  const summaryHeadingRef = useRef<HTMLHeadingElement>(null);
+  const analysisHeadingRef = useRef<HTMLHeadingElement>(null);
   const controller = useComparisonController({
     repository,
     preferredTarget,
@@ -77,27 +81,57 @@ export function RepositoryWorkspace({
   const comparisonAlert = state.error ? (
     <ActionAlert error={state.error}>
       {errorCode === comparisonErrorCodes.invalidTargetQuery ? (
-        <button type="button" onClick={controller.resetSearch}>
+        <button
+          type="button"
+          onClick={() => {
+            comboboxRef.current?.focusInput({ expand: false });
+            controller.resetSearch();
+          }}
+        >
           Reset search
         </button>
       ) : null}
       {discoveryFailed ? (
-        <button type="button" onClick={controller.retryDiscovery}>
+        <button
+          type="button"
+          onClick={() => {
+            comboboxRef.current?.focusInput({ expand: false });
+            controller.retryDiscovery();
+          }}
+        >
           Retry loading targets
         </button>
       ) : null}
       {canRetryError && state.errorSource === "preparation" ? (
-        <button type="button" onClick={controller.retryPreparation}>
+        <button
+          type="button"
+          onClick={() => {
+            comboboxRef.current?.focusInput({ expand: false });
+            controller.retryPreparation();
+          }}
+        >
           Retry preparation
         </button>
       ) : null}
       {canRetryError && state.errorSource === "refresh" ? (
-        <button type="button" onClick={controller.refresh}>
+        <button
+          type="button"
+          onClick={() => {
+            summaryHeadingRef.current?.focus();
+            controller.refresh();
+          }}
+        >
           Retry refresh
         </button>
       ) : null}
       {canRetryError && state.errorSource === "remoteBaseline" ? (
-        <button type="button" onClick={controller.refreshRemoteBaseline}>
+        <button
+          type="button"
+          onClick={() => {
+            summaryHeadingRef.current?.focus();
+            controller.refreshRemoteBaseline();
+          }}
+        >
           Retry refresh
         </button>
       ) : null}
@@ -155,6 +189,7 @@ export function RepositoryWorkspace({
       <div className="comparison-layout">
         <section className="comparison-setup" aria-label="Comparison setup">
           <TargetCombobox
+            comboboxRef={comboboxRef}
             targets={state.targets}
             selectedTarget={state.selectedTarget}
             query={state.query}
@@ -170,12 +205,19 @@ export function RepositoryWorkspace({
           {isTargetError ? null : comparisonAlert}
           {analysisError !== null ? (
             <ActionAlert error={analysisError}>
-              <button type="button" onClick={onDismissAnalysisError}>
+              <button
+                type="button"
+                onClick={() => {
+                  analysisHeadingRef.current?.focus();
+                  onDismissAnalysisError();
+                }}
+              >
                 Dismiss
               </button>
             </ActionAlert>
           ) : null}
           <AnalysisStartControl
+            headingRef={analysisHeadingRef}
             blockedReason={startBlockedReason}
             starting={startingAnalysis}
             onStart={(changeContext) => void startAnalysis(changeContext)}
@@ -200,6 +242,7 @@ export function RepositoryWorkspace({
             </p>
           ) : null}
           <ComparisonSummary
+            headingRef={summaryHeadingRef}
             preparedComparison={state.preparedComparison}
             freshness={state.freshness}
             preparationFailedTarget={

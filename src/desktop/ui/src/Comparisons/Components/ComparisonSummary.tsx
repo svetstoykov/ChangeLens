@@ -1,3 +1,4 @@
+import type { RefObject } from "react";
 import type { IconName } from "../../Visuals/Components/Icon";
 import { Icon } from "../../Visuals/Components/Icon";
 import type { ComparisonReadiness } from "../Models/ComparisonReadiness";
@@ -8,6 +9,7 @@ import type {
 import type { PreparedComparison } from "../Models/PreparedComparison";
 
 interface ComparisonSummaryProps {
+  readonly headingRef?: RefObject<HTMLHeadingElement | null>;
   readonly preparedComparison: PreparedComparison | null;
   readonly freshness: ComparisonFreshnessState;
   readonly preparationFailedTarget: string | null;
@@ -17,6 +19,7 @@ interface ComparisonSummaryProps {
 }
 
 export function ComparisonSummary({
+  headingRef,
   preparedComparison,
   freshness,
   preparationFailedTarget,
@@ -30,7 +33,7 @@ export function ComparisonSummary({
         className="comparison-summary"
         aria-labelledby="comparison-summary-heading"
       >
-        <SummaryHeading />
+        <SummaryHeading headingRef={headingRef} />
         <div className="empty-comparison">
           <span>
             <Icon
@@ -65,7 +68,7 @@ export function ComparisonSummary({
       className="comparison-summary"
       aria-labelledby="comparison-summary-heading"
     >
-      <SummaryHeading />
+      <SummaryHeading headingRef={headingRef} />
       {preparedComparison.target.kind === "remoteTracking" ? (
         <RemoteBaselineIndicator
           name={preparedComparison.target.name}
@@ -173,7 +176,11 @@ export function ComparisonSummary({
   );
 }
 
-function SummaryHeading() {
+function SummaryHeading({
+  headingRef,
+}: {
+  readonly headingRef?: RefObject<HTMLHeadingElement | null>;
+}) {
   return (
     <header className="summary-heading">
       <span className="summary-heading-icon">
@@ -181,7 +188,9 @@ function SummaryHeading() {
       </span>
       <div>
         <p className="eyebrow">Comparison overview</p>
-        <h3 id="comparison-summary-heading">Current change</h3>
+        <h3 id="comparison-summary-heading" ref={headingRef} tabIndex={-1}>
+          Current change
+        </h3>
       </div>
     </header>
   );

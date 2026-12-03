@@ -1,6 +1,7 @@
+import { useRef } from "react";
 import type { ActionError } from "../../Actions/Models/ActionError";
 import { ActionAlert } from "../../Actions/Components/ActionAlert";
-import { Icon } from "../../Visuals/Components/Icon";
+import { Icon, type IconName } from "../../Visuals/Components/Icon";
 import type { AnalysisFact } from "../Models/AnalysisFact";
 import type { AnalysisRunSummary } from "../Models/AnalysisRunSummary";
 import type { AnalysisActiveStage } from "../Models/AnalysisRunState";
@@ -11,6 +12,8 @@ import { shortenTargetRef } from "./shortenTargetRef";
 type StageStatus = "complete" | "active" | "pending";
 
 type RunTone = "running" | "verified" | "warning" | "danger" | "unknown";
+
+type FactTone = "verified" | "warning" | "neutral";
 
 interface StageCopy {
   readonly label: string;
@@ -23,12 +26,20 @@ interface RunStatus {
   readonly tone: RunTone;
 }
 
+interface FactPresentation {
+  readonly label: string;
+  readonly icon: IconName;
+  readonly tone: FactTone;
+}
+
 export interface AnalysisProgressViewProps {
   readonly summary: AnalysisRunSummary | null;
   readonly error: ActionError | null;
   readonly actionError: ActionError | null;
   readonly attached: boolean;
+  readonly retrying: boolean;
   readonly onRetry: () => void;
+  readonly onRetryRun: () => void;
   readonly onCancel: () => void;
   readonly onDismissActionError: () => void;
   readonly onReturnToSetup: () => void;
@@ -39,16 +50,35 @@ export function AnalysisProgressView({
   error,
   actionError,
   attached,
+  retrying,
   onRetry,
+  onRetryRun,
   onCancel,
   onDismissActionError,
   onReturnToSetup,
 }: AnalysisProgressViewProps) {
+  const sectionRef = useRef<HTMLElement>(null);
+
+  const focusContainer = (): void => {
+    sectionRef.current?.focus();
+  };
+
   if (error !== null) {
     return (
-      <section className="analysis-progress" aria-label="Analysis progress">
+      <section
+        ref={sectionRef}
+        tabIndex={-1}
+        className="analysis-progress"
+        aria-label="Analysis progress"
+      >
         <ActionAlert error={error}>
-          <button type="button" onClick={onRetry}>
+          <button
+            type="button"
+            onClick={() => {
+              focusContainer();
+              onRetry();
+            }}
+          >
             <Icon name="refresh" />
             Retry
           </button>
@@ -63,7 +93,12 @@ export function AnalysisProgressView({
 
   if (summary === null) {
     return (
-      <section className="analysis-progress" aria-label="Analysis progress">
+      <section
+        ref={sectionRef}
+        tabIndex={-1}
+        className="analysis-progress"
+        aria-label="Analysis progress"
+      >
         <p className="workspace-progress" aria-live="polite">
           <Icon name="refresh" />
           Loading analysis run…
@@ -74,6 +109,10 @@ export function AnalysisProgressView({
 
   const isTerminalOrInterrupted =
     summary.terminal !== null || summary.state === "interrupted";
+  const canRetryRun =
+    summary.state === "cancelled" ||
+    summary.state === "failed" ||
+    summary.state === "interrupted";
   const currentStageIndex = ANALYSIS_ACTIVE_STAGE_ORDER.findIndex(
     (stage) => stage === summary.state,
   );
@@ -81,6 +120,8 @@ export function AnalysisProgressView({
 
   return (
     <section
+      ref={sectionRef}
+      tabIndex={-1}
       className="analysis-progress"
       aria-labelledby="analysis-progress-heading"
     >
@@ -109,13 +150,21 @@ export function AnalysisProgressView({
       {attached ? (
         <p className="analysis-attachment-notice" role="status">
           <Icon name="info" />
-          This analysis run was already in progress for this repository.
-          ChangeLens reattached to it instead of starting a new one.
+          <span>
+            This analysis run was already in progress for this repository.
+            ChangeLens reattached to it instead of starting a new one.
+          </span>
         </p>
       ) : null}
       {actionError !== null ? (
         <ActionAlert error={actionError}>
-          <button type="button" onClick={onDismissActionError}>
+          <button
+            type="button"
+            onClick={() => {
+              focusContainer();
+              onDismissActionError();
+            }}
+          >
             Dismiss
           </button>
         </ActionAlert>
@@ -131,12 +180,28 @@ export function AnalysisProgressView({
               );
               const copy = describeStage(stage);
               return (
-                <li key={stage} data-status={stageStatus}>
+                <li
+                  key={stage}
+                  className="analysis-stage-item"
+                  data-status={stageStatus}
+                  aria-current={stageStatus === "active" ? "step" : undefined}
+                >
+                  {stageStatus === "active" ? (
+                    <span
+                      className="analysis-stage-shimmer"
+                      aria-hidden="true"
+                    />
+                  ) : null}
                   <span className="analysis-stage-marker" aria-hidden="true">
                     {stageStatus === "complete" ? (
                       <Icon name="check" />
                     ) : (
-                      <span className="analysis-stage-dot" />
+                      <>
+                        {stageStatus === "active" ? (
+                          <span className="analysis-stage-pulse" />
+                        ) : null}
+                        <span className="analysis-stage-dot" />
+                      </>
                     )}
                   </span>
                   <span className="analysis-stage-copy">
@@ -147,73 +212,126 @@ export function AnalysisProgressView({
               );
             })}
           </ol>
-          <p
-            className="analysis-run-status"
-            data-tone={status.tone}
-            role="status"
-          >
-            <Icon name={statusIconName(status.tone)} />
-            <span>{status.heading}</span>
-          </p>
-          <div className="analysis-run-actions">
-            {isTerminalOrInterrupted ? (
-              <button
-                className="primary-button"
-                type="button"
-                onClick={onReturnToSetup}
-              >
-                <Icon name="currentChange" />
-                Back to repository setup
-              </button>
-            ) : (
-              <button
-                type="button"
-                disabled={summary.cancellationRequested}
-                onClick={onCancel}
-              >
-                <Icon name="conflict" />
-                {summary.cancellationRequested
-                  ? "Cancelling…"
-                  : "Cancel analysis"}
-              </button>
-            )}
-          </div>
+          {isTerminalOrInterrupted ? (
+            <section
+              className="analysis-terminal-card"
+              data-tone={status.tone}
+              role={status.tone === "danger" ? "alert" : "status"}
+            >
+              <div className="analysis-terminal-header">
+                <span className="analysis-terminal-icon" aria-hidden="true">
+                  <Icon name={statusIconName(status.tone)} />
+                </span>
+                <div className="analysis-terminal-copy">
+                  <strong>{status.heading}</strong>
+                  <p>{status.detail}</p>
+                  {summary.terminal?.kind === "failed" ? (
+                    <p className="analysis-failure-code">
+                      <span>Code:</span>
+                      <code>{summary.terminal.failureCode}</code>
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+              <div className="analysis-run-actions">
+                {canRetryRun ? (
+                  <button
+                    className="primary-button"
+                    type="button"
+                    disabled={retrying}
+                    data-retrying={retrying}
+                    onClick={() => {
+                      focusContainer();
+                      onRetryRun();
+                    }}
+                  >
+                    <Icon name="refresh" />
+                    {retrying ? "Retrying…" : "Retry"}
+                  </button>
+                ) : null}
+                <button
+                  className={
+                    canRetryRun ? "secondary-button" : "primary-button"
+                  }
+                  type="button"
+                  disabled={retrying}
+                  onClick={onReturnToSetup}
+                >
+                  <Icon name="currentChange" />
+                  Back to repository setup
+                </button>
+              </div>
+            </section>
+          ) : (
+            <div className="analysis-active-footer">
+              {summary.cancellationRequested ? (
+                <p
+                  className="analysis-run-status"
+                  data-tone="warning"
+                  role="status"
+                >
+                  <Icon name="warning" />
+                  <span>
+                    Waiting for the engine to stop this run at a safe point.
+                  </span>
+                </p>
+              ) : null}
+              <div className="analysis-run-actions">
+                <button
+                  className="secondary-button"
+                  type="button"
+                  disabled={summary.cancellationRequested}
+                  onClick={() => {
+                    focusContainer();
+                    onCancel();
+                  }}
+                >
+                  <Icon name="conflict" />
+                  {summary.cancellationRequested
+                    ? "Cancelling…"
+                    : "Cancel analysis"}
+                </button>
+              </div>
+            </div>
+          )}
         </section>
-        <section className="analysis-fact-rail" aria-label="Discovered so far">
-          <header className="summary-heading">
-            <span className="summary-heading-icon">
+        <aside className="analysis-fact-rail" aria-label="Discovered so far">
+          <header className="analysis-fact-rail-header">
+            <span className="analysis-fact-rail-icon" aria-hidden="true">
               <Icon name="compare" />
             </span>
-            <div>
-              <p className="eyebrow">Discovered so far</p>
-              <h3>Repository facts</h3>
-            </div>
+            <h3>Discovered so far</h3>
           </header>
           {summary.facts.length === 0 ? (
-            <p className="fact-note">
+            <p className="analysis-facts-empty">
               Facts appear here as ChangeLens reads the captured snapshot.
             </p>
           ) : (
-            <dl className="analysis-facts">
-              {summary.facts.map((fact) => (
-                <div
-                  key={fact.kind}
-                  data-tone={
-                    fact.kind === "excludedUncommittedFiles"
-                      ? "warning"
-                      : "neutral"
-                  }
-                >
-                  <dt>{describeFactKind(fact)}</dt>
-                  <dd>{fact.count}</dd>
-                  {fact.detail === null ? null : (
-                    <dd className="fact-note">{fact.detail}</dd>
-                  )}
-                </div>
-              ))}
-            </dl>
+            <ul className="analysis-facts">
+              {summary.facts.map((fact) => {
+                const presentation = describeFact(fact);
+                return (
+                  <li
+                    key={fact.kind}
+                    className="analysis-fact-card"
+                    data-tone={presentation.tone}
+                  >
+                    <div className="analysis-fact-row">
+                      <span className="analysis-fact-label">
+                        <Icon name={presentation.icon} />
+                        <span>{presentation.label}</span>
+                      </span>
+                      <span className="analysis-fact-count">{fact.count}</span>
+                    </div>
+                    {fact.detail === null ? null : (
+                      <p className="analysis-fact-detail">{fact.detail}</p>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
           )}
-        </section>
+        </aside>
       </div>
     </section>
   );
@@ -327,15 +445,13 @@ function describeTerminalStatus(
     case "failed":
       return {
         heading: "Analysis failed",
-        detail: `The engine reported ${terminal.failureCode}.`,
+        detail: "The engine stopped before completing this analysis run.",
         tone: "danger",
       };
   }
 }
 
-function statusIconName(
-  tone: RunTone,
-): "refresh" | "check" | "warning" | "conflict" | "info" {
+function statusIconName(tone: RunTone): IconName {
   switch (tone) {
     case "running":
       return "refresh";
@@ -350,17 +466,43 @@ function statusIconName(
   }
 }
 
-function describeFactKind(fact: AnalysisFact): string {
-  return factKindLabels[fact.kind] ?? splitCamelCase(fact.kind);
-}
-
-const factKindLabels: Readonly<Record<string, string>> = {
-  changedFilesCaptured: "Changed files captured",
-  excludedUncommittedFiles: "Uncommitted files excluded",
-  correspondenceCandidates: "Unchanged files ranked",
-  disclosedEvidenceNodes: "Evidence nodes disclosed",
-  validationRemovals: "Draft items removed",
+const factPresentations: Readonly<Record<string, FactPresentation>> = {
+  changedFilesCaptured: {
+    label: "Changed files captured",
+    icon: "file",
+    tone: "verified",
+  },
+  excludedUncommittedFiles: {
+    label: "Uncommitted files excluded",
+    icon: "warning",
+    tone: "warning",
+  },
+  correspondenceCandidates: {
+    label: "Unchanged files ranked",
+    icon: "branch",
+    tone: "verified",
+  },
+  disclosedEvidenceNodes: {
+    label: "Evidence nodes disclosed",
+    icon: "shield",
+    tone: "verified",
+  },
+  validationRemovals: {
+    label: "Draft items removed",
+    icon: "info",
+    tone: "neutral",
+  },
 };
+
+function describeFact(fact: AnalysisFact): FactPresentation {
+  return (
+    factPresentations[fact.kind] ?? {
+      label: splitCamelCase(fact.kind),
+      icon: "info",
+      tone: "neutral",
+    }
+  );
+}
 
 function splitCamelCase(value: string): string {
   return value

@@ -1,9 +1,11 @@
 import type { InvokeArgs } from "@tauri-apps/api/core";
 import { analysisErrorCodes } from "../../Analysis/Constants/analysisErrorCodes";
+import type { AnalysisFact } from "../../Analysis/Models/AnalysisFact";
 import type { AnalysisFileContent } from "../../Analysis/Models/AnalysisFileContent";
 import type { AnalysisGetActiveResult } from "../../Analysis/Models/AnalysisGetActiveResult";
 import {
   ANALYSIS_ACTIVE_STAGE_ORDER,
+  type AnalysisActiveStage,
   type AnalysisRunState,
 } from "../../Analysis/Models/AnalysisRunState";
 import type { AnalysisListChangedFilesResult } from "../../Analysis/Models/AnalysisListChangedFilesResult";
@@ -33,7 +35,10 @@ import {
 import { composeScenarioFileContent } from "./scenarioFileContent";
 
 const stageDurationMs = 1500;
+const outcomeDurationMs = 400;
 const snapshotStorageKey = "changelens.fakeEngine";
+
+export type FakeRunOutcome = "failed" | "interrupted" | "cancelled";
 
 /**
  * Stand-in for the Tauri commands the UI invokes, used when the UI runs in a
@@ -43,11 +48,15 @@ const snapshotStorageKey = "changelens.fakeEngine";
  * Rust shell sends. When `scenario` is set, every completed run takes its
  * reading model, changed files, and facts from it. When `reviewFailureReason`
  * is set, every completed run reports a failed review with that reason.
+ * Optional `fakeStage` pins active runs at a single stage, and `fakeRunOutcome`
+ * terminates started runs rapidly in that state.
  */
 export class FakeEngine {
   private readonly failingCommands: ReadonlySet<string>;
   private readonly reviewFailureReason: ReadingReviewFailureReason | null;
   private readonly scenario: FakeScenario | null;
+  private readonly fakeStage: AnalysisActiveStage | null;
+  private readonly fakeRunOutcome: FakeRunOutcome | null;
   private readonly runs = new Map<string, FakeRun>();
   private colorTheme: ColorTheme | null = null;
   private isInHistory = false;
@@ -58,10 +67,14 @@ export class FakeEngine {
     failingCommands: ReadonlySet<string>,
     reviewFailureReason: ReadingReviewFailureReason | null,
     scenario: FakeScenario | null,
+    fakeStage: AnalysisActiveStage | null = null,
+    fakeRunOutcome: FakeRunOutcome | null = null,
   ) {
     this.failingCommands = failingCommands;
     this.reviewFailureReason = reviewFailureReason;
     this.scenario = scenario;
+    this.fakeStage = fakeStage;
+    this.fakeRunOutcome = fakeRunOutcome;
     this.load();
   }
 
@@ -283,7 +296,12 @@ export class FakeEngine {
 
   private isTerminal(run: FakeRun): boolean {
     const state = this.stateOf(run);
-    return this.isCompletedState(state) || state === "cancelled";
+    return (
+      this.isCompletedState(state) ||
+      state === "cancelled" ||
+      state === "failed" ||
+      state === "interrupted"
+    );
   }
 
   private isCompletedState(state: AnalysisRunState): boolean {
@@ -293,6 +311,14 @@ export class FakeEngine {
   private stateOf(run: FakeRun): AnalysisRunState {
     if (run.cancelledAt !== null) {
       return "cancelled";
+    }
+    if (this.fakeRunOutcome !== null) {
+      return Date.now() - run.requestedAt >= outcomeDurationMs
+        ? this.fakeRunOutcome
+        : (this.fakeStage ?? "capturing");
+    }
+    if (this.fakeStage !== null) {
+      return this.fakeStage;
     }
     const stageIndex = Math.floor(
       (Date.now() - run.requestedAt) / stageDurationMs,
@@ -308,12 +334,22 @@ export class FakeEngine {
     const state = this.stateOf(run);
     const captureStartedAt = run.requestedAt;
     const captureEndsAt = run.requestedAt + stageDurationMs;
-    const capturedAt =
-      (run.cancelledAt ?? Date.now()) < captureEndsAt ? null : captureEndsAt;
+    const isOutcomeReached =
+      run.cancelledAt === null &&
+      this.fakeRunOutcome !== null &&
+      Date.now() - run.requestedAt >= outcomeDurationMs;
+    const capturedAt = this.resolveCapturedAt(
+      run,
+      captureEndsAt,
+      isOutcomeReached,
+    );
     const isCompleted = this.isCompletedState(state);
     const terminalAt =
       run.cancelledAt ??
-      run.requestedAt + stageDurationMs * ANALYSIS_ACTIVE_STAGE_ORDER.length;
+      (isOutcomeReached
+        ? run.requestedAt + outcomeDurationMs
+        : run.requestedAt +
+          stageDurationMs * ANALYSIS_ACTIVE_STAGE_ORDER.length);
 
     return {
       runId: run.runId,
@@ -333,26 +369,11 @@ export class FakeEngine {
       captureStartedAt,
       capturedAt,
       snapshotId: capturedAt === null ? null : `fake-snapshot-${run.runId}`,
-      cancellationRequested: run.cancelledAt !== null,
+      cancellationRequested:
+        run.cancelledAt !== null || (isOutcomeReached && state === "cancelled"),
       changeContextProvided:
         this.scenario?.changeContextProvided ?? run.changeContextProvided,
-      facts:
-        capturedAt === null
-          ? []
-          : this.scenario !== null
-            ? this.scenario.facts
-            : [
-                {
-                  kind: "changedFilesCaptured",
-                  count: run.prepared.changedFileTotal,
-                  detail: null,
-                },
-                {
-                  kind: "excludedUncommittedFiles",
-                  count: run.prepared.uncommittedFileTotal,
-                  detail: "Uncommitted work is not part of the analysis.",
-                },
-              ],
+      facts: this.resolveFacts(run, state, capturedAt, isOutcomeReached),
       terminal:
         state === "completed"
           ? { kind: "completed", terminalAt }
@@ -364,14 +385,130 @@ export class FakeEngine {
               }
             : state === "cancelled"
               ? { kind: "cancelled", terminalAt }
-              : null,
-      interruptedAt: null,
-      interruptionReason: null,
+              : state === "failed"
+                ? {
+                    kind: "failed",
+                    failureCode: "analysis.providerUnavailable",
+                    terminalAt,
+                  }
+                : null,
+      interruptedAt: state === "interrupted" ? terminalAt : null,
+      interruptionReason: state === "interrupted" ? "engineStopped" : null,
       readingModel: isCompleted ? this.readingModel() : null,
       validationRemovals: isCompleted
         ? (this.scenario?.validationRemovals ?? [])
         : null,
     };
+  }
+
+  private resolveCapturedAt(
+    run: FakeRun,
+    captureEndsAt: number,
+    isOutcomeReached: boolean,
+  ): number | null {
+    if (isOutcomeReached) {
+      return run.requestedAt + 100;
+    }
+    if (this.fakeStage !== null) {
+      return this.fakeStage === "capturing" ? null : run.requestedAt + 100;
+    }
+    return (run.cancelledAt ?? Date.now()) < captureEndsAt
+      ? null
+      : captureEndsAt;
+  }
+
+  private resolveFacts(
+    run: FakeRun,
+    state: AnalysisRunState,
+    capturedAt: number | null,
+    isOutcomeReached: boolean,
+  ): readonly AnalysisFact[] {
+    if (capturedAt === null) {
+      return [];
+    }
+    const baseFacts = this.baseFacts(run);
+    if (this.fakeStage !== null) {
+      return this.factsForStage(run, this.fakeStage, baseFacts);
+    }
+    if (isOutcomeReached) {
+      return baseFacts.slice(0, 2);
+    }
+    if (state === "capturing") {
+      return [];
+    }
+    return this.scenario !== null ? this.scenario.facts : baseFacts;
+  }
+
+  private baseFacts(run: FakeRun): readonly AnalysisFact[] {
+    if (this.scenario !== null) {
+      return this.scenario.facts;
+    }
+    return [
+      {
+        kind: "changedFilesCaptured",
+        count: run.prepared.changedFileTotal,
+        detail: null,
+      },
+      {
+        kind: "excludedUncommittedFiles",
+        count: run.prepared.uncommittedFileTotal,
+        detail: "Uncommitted work is not part of the analysis.",
+      },
+    ];
+  }
+
+  private factsForStage(
+    run: FakeRun,
+    stage: AnalysisActiveStage,
+    baseFacts: readonly AnalysisFact[],
+  ): readonly AnalysisFact[] {
+    if (stage === "capturing") {
+      return [];
+    }
+    const findOrDefault = (
+      kind: string,
+      fallback: AnalysisFact,
+    ): AnalysisFact => baseFacts.find((fact) => fact.kind === kind) ?? fallback;
+
+    const discoveringFacts: readonly AnalysisFact[] = [
+      findOrDefault("changedFilesCaptured", {
+        kind: "changedFilesCaptured",
+        count: run.prepared.changedFileTotal,
+        detail: null,
+      }),
+      findOrDefault("excludedUncommittedFiles", {
+        kind: "excludedUncommittedFiles",
+        count: run.prepared.uncommittedFileTotal,
+        detail: "Uncommitted work is not part of the analysis.",
+      }),
+    ];
+    if (stage === "discovering") {
+      return discoveringFacts;
+    }
+
+    const collectingFacts: readonly AnalysisFact[] = [
+      ...discoveringFacts,
+      findOrDefault("correspondenceCandidates", {
+        kind: "correspondenceCandidates",
+        count: 8,
+        detail: null,
+      }),
+      findOrDefault("disclosedEvidenceNodes", {
+        kind: "disclosedEvidenceNodes",
+        count: 14,
+        detail: null,
+      }),
+    ];
+    if (stage === "collecting") {
+      return collectingFacts;
+    }
+
+    const validationRemovals = baseFacts.find(
+      (fact) => fact.kind === "validationRemovals",
+    );
+    return validationRemovals === undefined
+      ? collectingFacts
+      : [...collectingFacts, validationRemovals];
   }
 
   private readingModel(): ReadingModel {

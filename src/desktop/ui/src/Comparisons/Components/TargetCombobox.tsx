@@ -1,8 +1,21 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+} from "react";
 import type { ComparisonTarget } from "../Models/ComparisonTarget";
 import { Icon } from "../../Visuals/Components/Icon";
 
+export interface TargetComboboxHandle {
+  readonly focusInput: (options?: { readonly expand?: boolean }) => void;
+}
+
 interface TargetComboboxProps {
+  readonly comboboxRef?: Ref<TargetComboboxHandle>;
   readonly targets: readonly ComparisonTarget[];
   readonly selectedTarget: ComparisonTarget | null;
   readonly query: string;
@@ -17,6 +30,7 @@ interface TargetComboboxProps {
 }
 
 export function TargetCombobox({
+  comboboxRef,
   targets,
   selectedTarget,
   query,
@@ -30,9 +44,23 @@ export function TargetCombobox({
   onLoadMore,
 }: TargetComboboxProps) {
   const listId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const suppressFocusExpandRef = useRef(false);
   const listboxRef = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
+
+  useImperativeHandle(
+    comboboxRef,
+    () => ({
+      focusInput({ expand = false } = {}) {
+        suppressFocusExpandRef.current = !expand;
+        if (!expand) setExpanded(false);
+        inputRef.current?.focus();
+      },
+    }),
+    [],
+  );
   const localTargets = targets.filter((target) => target.kind === "local");
   const remoteTargets = targets.filter(
     (target) => target.kind === "remoteTracking",
@@ -104,6 +132,7 @@ export function TargetCombobox({
         <div className="combobox-field" data-expanded={expanded}>
           <Icon name="branch" />
           <input
+            ref={inputRef}
             id={`${listId}-input`}
             role="combobox"
             aria-autocomplete="list"
@@ -122,7 +151,17 @@ export function TargetCombobox({
               setExpanded(true);
               setActiveIndex(-1);
             }}
-            onFocus={() => setExpanded(true)}
+            onClick={() => {
+              suppressFocusExpandRef.current = false;
+              setExpanded(true);
+            }}
+            onFocus={() => {
+              if (suppressFocusExpandRef.current) {
+                suppressFocusExpandRef.current = false;
+                return;
+              }
+              setExpanded(true);
+            }}
             onKeyDown={(event) => {
               switch (event.key) {
                 case "ArrowDown":

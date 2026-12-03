@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import type { editor, IRange } from "monaco-editor/editor.js";
-import type { ActionError } from "../../Actions/Models/ActionError";
+import { ActionAlert } from "../../Actions/Components/ActionAlert";
+import { ActionError } from "../../Actions/Models/ActionError";
 import type { AnalysisFileContent } from "../../Analysis/Models/AnalysisFileContent";
+import type { AnalysisFileStatus } from "../../Analysis/Models/AnalysisFileStatus";
 import type { AnalysisLineRange } from "../../Analysis/Models/AnalysisLineRange";
 import type { ReadingSide } from "../../Analysis/Models/ReadingSide";
 import { Icon } from "../../Visuals/Components/Icon";
@@ -19,6 +21,7 @@ import type { DiffLayoutMode } from "../Models/DiffLayoutMode";
 import type { FilePairContent } from "../Models/FilePairContent";
 import type { MonacoApi, MonacoRuntime } from "../Models/MonacoRuntime";
 import { describeFindingSeverity } from "../Services/describeFindingSeverity";
+import { copyPathLine, openInVsCode } from "../Services/editorLinksClient";
 import { isRangeHiddenInKeyChanges } from "../Services/isLineHiddenInKeyChanges";
 import { loadMonacoRuntime } from "../Services/loadMonacoRuntime";
 import { CodeViewBanners } from "./CodeViewBanners";
@@ -28,8 +31,10 @@ import type { CodeViewStatePanelKind } from "./CodeViewStatePanel";
 
 export interface CodeViewProps {
   readonly runId: string;
+  readonly repositoryPath: string;
   readonly path: string;
   readonly previousPath: string | null;
+  readonly fileStatus: AnalysisFileStatus;
   readonly isChangedFile: boolean;
   readonly isUnexplained: boolean;
   readonly mode: CodeViewMode;
@@ -466,8 +471,10 @@ function clampRange(range: CodeMarkerLineRange, totalLines: number): IRange {
 
 export function CodeView({
   runId,
+  repositoryPath,
   path,
   previousPath,
+  fileStatus,
   isChangedFile,
   isUnexplained,
   mode,
@@ -488,6 +495,60 @@ export function CodeView({
   });
   const [retryToken, setRetryToken] = useState(0);
   const [isNarrowDiffHost, setIsNarrowDiffHost] = useState(false);
+
+  const activeMarker =
+    activeMarkerId === null
+      ? null
+      : (markers.find(
+          (marker) => marker.id === activeMarkerId && marker.path === path,
+        ) ?? null);
+  const selectedLine = Math.max(
+    1,
+    activeMarker !== null
+      ? (activeMarker.focusRanges[0]?.startLine ?? activeMarker.startLine)
+      : 1,
+  );
+  const isAfterSideAbsent =
+    fileStatus === "deleted" ||
+    (content.kind === "loaded" && content.after?.state === "absent");
+  const linkKey = `${path}\0${selectedLine}`;
+
+  type EditorLinkError =
+    | { readonly kind: "action"; readonly error: ActionError }
+    | {
+        readonly kind: "message";
+        readonly title: string;
+        readonly message: string;
+      };
+
+  const [copyFeedback, setCopyFeedback] = useState<{
+    readonly key: string;
+    readonly status: "copied" | "failed";
+  } | null>(null);
+  const [openingLinkKey, setOpeningLinkKey] = useState<string | null>(null);
+  const [editorErrorState, setEditorErrorState] = useState<{
+    readonly key: string;
+    readonly error: EditorLinkError;
+  } | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+  const isMountedRef = useRef(true);
+
+  const copyState: "idle" | "copied" | "failed" =
+    copyFeedback?.key === linkKey ? copyFeedback.status : "idle";
+  const openingVsCode = openingLinkKey === linkKey;
+  const editorError: EditorLinkError | null =
+    editorErrorState?.key === linkKey ? editorErrorState.error : null;
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const runtime = runtimeOf(loadState);
   const screen = evaluateScreen(content, mode, isChangedFile);
@@ -935,18 +996,127 @@ export function CodeView({
   const inlineFallback =
     screenKind === "diff" && diffLayout === "sideBySide" && isNarrowDiffHost;
 
+  function dismissEditorError(): void {
+    setEditorErrorState(null);
+  }
+
+  async function handleCopyPathLine(): Promise<void> {
+    const requestLinkKey = linkKey;
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
+    setEditorErrorState((current) =>
+      current?.key === requestLinkKey ? null : current,
+    );
+    try {
+      await copyPathLine(path, selectedLine);
+      if (!isMountedRef.current) return;
+      setCopyFeedback({ key: requestLinkKey, status: "copied" });
+      copyTimerRef.current = window.setTimeout(() => {
+        copyTimerRef.current = null;
+        setCopyFeedback((current) =>
+          current?.key === requestLinkKey ? null : current,
+        );
+      }, 2000);
+    } catch (error: unknown) {
+      if (!isMountedRef.current) return;
+      setCopyFeedback({ key: requestLinkKey, status: "failed" });
+      setEditorErrorState({
+        key: requestLinkKey,
+        error: {
+          kind: "message",
+          title: "Could not copy path:line",
+          message:
+            error instanceof Error && error.message.trim().length > 0
+              ? error.message
+              : "Could not copy path:line to the clipboard.",
+        },
+      });
+    }
+  }
+
+  async function handleOpenInVsCode(): Promise<void> {
+    if (isAfterSideAbsent || openingVsCode) return;
+    const requestLinkKey = linkKey;
+    setOpeningLinkKey(requestLinkKey);
+    setEditorErrorState((current) =>
+      current?.key === requestLinkKey ? null : current,
+    );
+    try {
+      await openInVsCode(repositoryPath, path, selectedLine);
+    } catch (error: unknown) {
+      if (!isMountedRef.current) return;
+      setEditorErrorState({
+        key: requestLinkKey,
+        error:
+          error instanceof ActionError
+            ? { kind: "action", error }
+            : {
+                kind: "message",
+                title: "Could not open in VS Code",
+                message:
+                  error instanceof Error && error.message.trim().length > 0
+                    ? error.message
+                    : "Could not open the file in VS Code.",
+              },
+      });
+    } finally {
+      if (isMountedRef.current) {
+        setOpeningLinkKey((current) =>
+          current === requestLinkKey ? null : current,
+        );
+      }
+    }
+  }
+
   return (
     <section className="code-view" aria-label="Code view">
       <CodeViewHeader
         path={path}
         previousPath={previousPath}
+        selectedLine={selectedLine}
         isChangedFile={isChangedFile}
         deletedFile={deletedInFullFile}
+        afterSideAbsent={isAfterSideAbsent}
         mode={mode}
         diffLayout={diffLayout}
         inlineFallback={inlineFallback}
+        copyState={copyState}
+        openingVsCode={openingVsCode}
+        onCopyPathLine={() => {
+          void handleCopyPathLine();
+        }}
+        onOpenInVsCode={() => {
+          void handleOpenInVsCode();
+        }}
         onDiffLayoutChange={onDiffLayoutChange}
       />
+      {editorError === null ? null : editorError.kind === "message" ? (
+        <section className="action-alert code-view-editor-error" role="alert">
+          <Icon name="warning" />
+          <div>
+            <strong>{editorError.title}</strong>
+            <p className="code-view-editor-error-message">
+              {editorError.message}
+            </p>
+            <div className="alert-actions">
+              <button type="button" onClick={dismissEditorError}>
+                Dismiss
+              </button>
+            </div>
+          </div>
+        </section>
+      ) : (
+        <ActionAlert
+          error={editorError.error}
+          className="action-alert code-view-editor-error"
+        >
+          <button type="button" onClick={dismissEditorError}>
+            Dismiss
+          </button>
+        </ActionAlert>
+      )}
       {content.kind === "loaded" && screenKind !== "state" ? (
         <CodeViewBanners
           before={content.before}

@@ -8,6 +8,7 @@ use changelens_desktop_lib::comparisons::{
     ComparisonTargetKind, ComparisonTargetPage, PreparedComparison,
 };
 use changelens_desktop_lib::configure_desktop;
+use changelens_desktop_lib::editor_links::EditorLinkOpenerState;
 use changelens_desktop_lib::engine_protocol::{
     ActionErrorDetail, ActionErrorKind, EngineActionError, EngineClient, OperationErrorType,
 };
@@ -20,7 +21,8 @@ use std::process::Command;
 use std::sync::{Arc, Mutex};
 use std::thread::ThreadId;
 use support::{
-    SuccessfulEngineStatusService, UnusedRepositoryFolderPicker, UnusedRepositoryService,
+    SuccessfulEngineStatusService, UnusedEditorLinkOpener, UnusedRepositoryFolderPicker,
+    UnusedRepositoryService,
 };
 use tauri::test::{INVOKE_KEY, get_ipc_response, mock_builder, mock_context, noop_assets};
 
@@ -778,6 +780,7 @@ fn invoke_command(
         ComparisonState::new(comparison_service),
         AnalysisState::new(Arc::new(EngineClient::new())),
         PreferenceState::new(Arc::new(EngineClient::new())),
+        EditorLinkOpenerState::new(Arc::new(UnusedEditorLinkOpener)),
     )
     .build(mock_context(noop_assets()))
     .expect("the test desktop application should build");

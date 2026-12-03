@@ -4,6 +4,7 @@ mod support;
 use changelens_desktop_lib::analysis::AnalysisState;
 use changelens_desktop_lib::comparisons::ComparisonState;
 use changelens_desktop_lib::configure_desktop;
+use changelens_desktop_lib::editor_links::EditorLinkOpenerState;
 use changelens_desktop_lib::engine_protocol::{
     ActionErrorDetail, ActionErrorKind, EngineActionError, EngineClient, OperationErrorType,
 };
@@ -11,7 +12,10 @@ use changelens_desktop_lib::engine_status::{EngineStatusService, EngineStatusSta
 use changelens_desktop_lib::preferences::PreferenceState;
 use changelens_desktop_lib::repositories::{RepositoryFolderPickerState, RepositoryState};
 use std::sync::Arc;
-use support::{UnusedComparisonService, UnusedRepositoryFolderPicker, UnusedRepositoryService};
+use support::{
+    UnusedComparisonService, UnusedEditorLinkOpener, UnusedRepositoryFolderPicker,
+    UnusedRepositoryService,
+};
 use tauri::test::{INVOKE_KEY, get_ipc_response, mock_builder, mock_context, noop_assets};
 
 struct FixedEngineStatusService {
@@ -112,6 +116,7 @@ fn invoke_engine_status(
         ComparisonState::new(Arc::new(UnusedComparisonService)),
         AnalysisState::new(Arc::new(EngineClient::new())),
         PreferenceState::new(Arc::new(EngineClient::new())),
+        EditorLinkOpenerState::new(Arc::new(UnusedEditorLinkOpener)),
     )
     .build(mock_context(noop_assets()))
     .expect("the test desktop application should build");

@@ -10,18 +10,26 @@
   display: flex;
   flex: 0 0 auto;
   min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.code-view-header-row {
+  display: flex;
+  min-width: 0;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-  padding: 8px 16px;
-  border-bottom: 1px solid var(--border);
 }
 
 .code-view-path {
   display: flex;
   min-width: 0;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 6px;
+  gap: 0 6px;
   margin: 0;
   font-family: "IBM Plex Mono", monospace;
   font-size: 12px;
@@ -40,6 +48,11 @@
 .code-view-current-path {
   min-width: 0;
   color: var(--text);
+}
+
+.code-view-line-indicator {
+  flex: 0 0 auto;
+  color: var(--text-tertiary);
 }
 
 .code-view-badges {
@@ -70,6 +83,93 @@
   color: var(--text-secondary);
 }
 
+.code-view-header-actions {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-left: auto;
+}
+
+.code-view-editor-links {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+
+.code-view-editor-link {
+  min-height: 26px;
+  padding: 3px 10px;
+  gap: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-chip);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.code-view-editor-link .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.code-view-editor-link:hover:not(:disabled, [aria-disabled="true"]) {
+  border-color: var(--accent-border);
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.code-view-editor-link[data-copy-state="copied"],
+.code-view-editor-link[data-copy-state="copied"]:hover:not(
+    :disabled,
+    [aria-disabled="true"]
+  ) {
+  border-color: var(--success-border);
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.code-view-editor-note {
+  margin: 0;
+  color: var(--text-tertiary);
+  font-size: 11px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.code-view-sr-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.code-view-editor-error {
+  flex: 0 0 auto;
+  margin: 8px 16px 0;
+}
+
+.code-view-editor-error-message {
+  margin: 6px 0 0;
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
 .code-view-layout-toggle {
   display: flex;
   flex: 0 0 auto;
@@ -78,7 +178,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 6px;
-  margin-left: auto;
 }
 
 .code-view-layout-toggle button {

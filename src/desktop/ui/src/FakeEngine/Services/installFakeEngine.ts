@@ -1,7 +1,17 @@
 import { mockIPC } from "@tauri-apps/api/mocks";
+import {
+  ANALYSIS_ACTIVE_STAGE_ORDER,
+  type AnalysisActiveStage,
+} from "../../Analysis/Models/AnalysisRunState";
 import type { ReadingReviewFailureReason } from "../../Analysis/Models/ReadingReviewFailureReason";
-import { FakeEngine } from "./FakeEngine";
+import { FakeEngine, type FakeRunOutcome } from "./FakeEngine";
 import { findFakeScenario } from "./fakeScenarios";
+
+const fakeRunOutcomes: readonly FakeRunOutcome[] = [
+  "failed",
+  "interrupted",
+  "cancelled",
+];
 
 /**
  * Routes every Tauri `invoke` call to an in-memory fake engine. The
@@ -12,21 +22,51 @@ import { findFakeScenario } from "./fakeScenarios";
  * a failed review with that reason. The `fakeScenario` query parameter names
  * the completed-run shape, for example `?fakeScenario=findings` or
  * `?fakeScenario=real-refit-2263`; the names are listed in `fakeScenarios.ts`.
+ * The `fakeStage` query parameter pins active runs at a single active stage,
+ * and `fakeRunOutcome` terminates started runs rapidly in `failed`,
+ * `interrupted`, or `cancelled`.
  */
 export function installFakeEngine(): void {
+  const params = new URLSearchParams(window.location.search);
   const failingCommands = new Set(
-    (new URLSearchParams(window.location.search).get("fakeFail") ?? "")
+    (params.get("fakeFail") ?? "")
       .split(",")
       .map((command) => command.trim())
       .filter((command) => command.length > 0),
   );
-  const reviewFailureReason = new URLSearchParams(window.location.search).get(
+  const reviewFailureReason = params.get(
     "fakeReviewFailure",
   ) as ReadingReviewFailureReason | null;
-  const scenario = findFakeScenario(
-    new URLSearchParams(window.location.search).get("fakeScenario"),
+  const scenario = findFakeScenario(params.get("fakeScenario"));
+  const fakeStage = parseFakeStage(params.get("fakeStage"));
+  const fakeRunOutcome = parseFakeRunOutcome(params.get("fakeRunOutcome"));
+  const engine = new FakeEngine(
+    failingCommands,
+    reviewFailureReason,
+    scenario,
+    fakeStage,
+    fakeRunOutcome,
   );
-  const engine = new FakeEngine(failingCommands, reviewFailureReason, scenario);
 
   mockIPC((command, args) => engine.handle(command, args));
+}
+
+function parseFakeStage(value: string | null): AnalysisActiveStage | null {
+  if (value === null || value.length === 0) return null;
+  if ((ANALYSIS_ACTIVE_STAGE_ORDER as readonly string[]).includes(value)) {
+    return value as AnalysisActiveStage;
+  }
+  throw new Error(
+    `Unknown fakeStage "${value}". Known: ${ANALYSIS_ACTIVE_STAGE_ORDER.join(", ")}.`,
+  );
+}
+
+function parseFakeRunOutcome(value: string | null): FakeRunOutcome | null {
+  if (value === null || value.length === 0) return null;
+  if ((fakeRunOutcomes as readonly string[]).includes(value)) {
+    return value as FakeRunOutcome;
+  }
+  throw new Error(
+    `Unknown fakeRunOutcome "${value}". Known: ${fakeRunOutcomes.join(", ")}.`,
+  );
 }

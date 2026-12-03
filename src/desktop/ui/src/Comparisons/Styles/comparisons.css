@@ -5,6 +5,15 @@
   gap: 24px;
 }
 
+.repository-workspace h3[tabindex="-1"]:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.repository-workspace h3[tabindex="-1"]:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 4px;
+}
+
 .comparison-layout {
   display: grid;
   min-width: 0;

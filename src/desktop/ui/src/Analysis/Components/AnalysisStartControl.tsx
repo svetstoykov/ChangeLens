@@ -1,16 +1,18 @@
-import { useState } from "react";
+import { useState, type RefObject } from "react";
 import { Icon } from "../../Visuals/Components/Icon";
 import type { AnalysisStartBlockedReason } from "../Models/AnalysisStartBlockedReason";
 
 const changeContextLimit = 8192;
 
 export interface AnalysisStartControlProps {
+  readonly headingRef?: RefObject<HTMLHeadingElement | null>;
   readonly blockedReason: AnalysisStartBlockedReason | null;
   readonly starting: boolean;
   readonly onStart: (changeContext: string | null) => void;
 }
 
 export function AnalysisStartControl({
+  headingRef,
   blockedReason,
   starting,
   onStart,
@@ -37,7 +39,9 @@ export function AnalysisStartControl({
           <p className="eyebrow">
             Change context <span className="optional-badge">Optional</span>
           </p>
-          <h3 id="analysis-start-heading">Tell ChangeLens what matters</h3>
+          <h3 id="analysis-start-heading" ref={headingRef} tabIndex={-1}>
+            Tell ChangeLens what matters
+          </h3>
           <p>
             Add the task, acceptance criteria, or implementation notes that
             should stay with this analysis run.
@@ -88,10 +92,10 @@ function describeStartHint(
     case "comparisonNotReady":
       return "Prepare a current comparison before starting an analysis.";
     case "noCommittedChanges":
-      return "There are no committed branch changes available for analysis.";
+      return "There are no committed branch changes to analyze. Uncommitted files will not be analyzed.";
     case "conflicts":
       return "Resolve the conflicts outside ChangeLens, then refresh the comparison.";
     default:
-      return "ChangeLens records an immutable snapshot of the committed branch changes and collects repository facts.";
+      return "ChangeLens analyzes committed branch changes only. Uncommitted files will not be analyzed.";
   }
 }

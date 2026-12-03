@@ -146,18 +146,24 @@ export function ExplanationPanel({
         <section className="explanation-findings" aria-label="Findings">
           <h4>Findings ({content.findings.length})</h4>
           <ul className="finding-list">
-            {content.findings.map((finding) => (
-              <FindingCard
-                key={finding.id}
-                finding={finding}
-                onShowEvidence={() =>
-                  onFocus({
-                    kind: "claim",
-                    claimId: `${findingClaimIdPrefix}${finding.id}`,
-                  })
-                }
-              />
-            ))}
+            {content.findings.map((finding) => {
+              const findingClaimId = `${findingClaimIdPrefix}${finding.id}`;
+              const isSelected =
+                focus.kind === "claim" && focus.claimId === findingClaimId;
+              return (
+                <FindingCard
+                  key={finding.id}
+                  finding={finding}
+                  selected={isSelected}
+                  onShowEvidence={() =>
+                    onFocus({
+                      kind: "claim",
+                      claimId: findingClaimId,
+                    })
+                  }
+                />
+              );
+            })}
           </ul>
         </section>
       )}

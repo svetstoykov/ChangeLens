@@ -449,6 +449,11 @@
   font-weight: 600;
 }
 
+.finding-card[data-selected="true"] {
+  outline: 2px solid var(--accent-border);
+  outline-offset: -2px;
+}
+
 .finding-card-evidence {
   justify-self: start;
   min-height: 0;

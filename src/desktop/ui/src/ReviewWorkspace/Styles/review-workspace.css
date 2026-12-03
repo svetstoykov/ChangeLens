@@ -346,6 +346,54 @@
   background: var(--surface-subtle);
 }
 
+.coverage-file-header {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.coverage-file-open {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-strong);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.coverage-file-open:hover:not(:disabled, [aria-disabled="true"]) {
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.coverage-file-open:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-chip);
+}
+
+.coverage-file-label {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.coverage-file-label[data-unexplained="true"] {
+  color: var(--unknown);
+}
+
 .coverage-file-status {
   color: var(--text-tertiary);
   font-size: 11px;

@@ -1,5 +1,6 @@
 import type { ActionError } from "../../Actions/Models/ActionError";
 import type { ClaimQuoteIndex } from "../Models/ClaimQuoteIndex";
+import type { OverviewChangedFile } from "../Models/OverviewChangedFile";
 import type { ReviewOverview } from "../Models/ReviewOverview";
 import type { TriageFinding } from "../Models/TriageFinding";
 import { AreaCardList } from "./AreaCardList";
@@ -16,6 +17,7 @@ export interface ChangeOverviewProps {
   readonly changedFilesError: ActionError | null;
   readonly onOpenArea: (areaId: string) => void;
   readonly onOpenFinding: (finding: TriageFinding) => void;
+  readonly onOpenChangedFile: (file: OverviewChangedFile) => void;
 }
 
 export function ChangeOverview({
@@ -24,6 +26,7 @@ export function ChangeOverview({
   changedFilesError,
   onOpenArea,
   onOpenFinding,
+  onOpenChangedFile,
 }: ChangeOverviewProps) {
   const onlyArea =
     overview.areaCards.length === 1 ? overview.areaCards[0] : undefined;
@@ -53,6 +56,7 @@ export function ChangeOverview({
         <CoverageSummary
           coverage={overview.coverage}
           loadError={changedFilesError}
+          onOpenChangedFile={onOpenChangedFile}
         />
         <AreaCardList cards={overview.areaCards} onOpenArea={onOpenArea} />
       </section>

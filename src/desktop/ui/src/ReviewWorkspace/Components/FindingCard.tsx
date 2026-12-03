@@ -4,15 +4,21 @@ import { findingAnchorId } from "../Services/findingAnchorId";
 
 export interface FindingCardProps {
   readonly finding: ReadingFinding;
+  readonly selected?: boolean;
   readonly onShowEvidence: () => void;
 }
 
-export function FindingCard({ finding, onShowEvidence }: FindingCardProps) {
+export function FindingCard({
+  finding,
+  selected = false,
+  onShowEvidence,
+}: FindingCardProps) {
   return (
     <li
       id={findingAnchorId(finding.id)}
       className="finding-card"
       data-severity={finding.severity}
+      data-selected={selected}
       tabIndex={-1}
     >
       <header className="finding-card-heading">

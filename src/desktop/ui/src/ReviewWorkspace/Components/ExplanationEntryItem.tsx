@@ -1,5 +1,6 @@
 import type { EvidenceFocus } from "../Models/EvidenceFocus";
 import type { ExplanationEntry } from "../Models/ExplanationEntry";
+import { explanationEntryAnchorId } from "../Services/explanationEntryAnchorId";
 import { isSameEvidenceFocus } from "../Services/isSameEvidenceFocus";
 
 export interface ExplanationEntryItemProps {
@@ -26,7 +27,12 @@ export function ExplanationEntryItem({
   );
 
   return (
-    <li className="explanation-entry" data-selected={selected || chipSelected}>
+    <li
+      id={explanationEntryAnchorId(entry.key)}
+      className="explanation-entry"
+      data-selected={selected || chipSelected}
+      tabIndex={-1}
+    >
       <span className="explanation-entry-number" aria-hidden="true">
         {numberGlyph(entry.number)}
       </span>

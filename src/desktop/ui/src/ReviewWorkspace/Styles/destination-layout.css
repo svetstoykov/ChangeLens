@@ -44,6 +44,11 @@
   overflow: auto;
 }
 
+.workspace-tab-panel[data-view="code"] {
+  padding: 0;
+  overflow: hidden;
+}
+
 .explanation-drawer {
   min-width: 0;
   min-height: 0;

@@ -1,2 +1,3 @@
-/** The centre column tab of a workspace destination. */
-export type WorkspaceTab = "evidence" | "tests";
+import type { CodeViewMode } from "./CodeViewMode";
+
+export type WorkspaceTab = CodeViewMode | "evidence" | "tests";

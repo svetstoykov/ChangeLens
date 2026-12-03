@@ -198,7 +198,9 @@ export function ReviewWorkspace({
   useEffect(() => {
     const currentRunId = summary.runId;
     return () => {
-      disposeRunMonacoModels(currentRunId);
+      // React runs this cleanup before the code view's on unmount; deferring
+      // lets the diff editor release the run's models before they are disposed.
+      queueMicrotask(() => disposeRunMonacoModels(currentRunId));
     };
   }, [summary.runId]);
 

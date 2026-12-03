@@ -487,6 +487,7 @@ export function CodeView({
     kind: "loading",
   });
   const [retryToken, setRetryToken] = useState(0);
+  const [isNarrowDiffHost, setIsNarrowDiffHost] = useState(false);
 
   const runtime = runtimeOf(loadState);
   const screen = evaluateScreen(content, mode, isChangedFile);
@@ -499,6 +500,7 @@ export function CodeView({
   const fileText = fileScreen?.text ?? null;
   const fileChangedLines = fileScreen?.changedLines ?? null;
 
+  const editorHostRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const diffEditorRef = useRef<editor.IStandaloneDiffEditor | null>(null);
   const fileEditorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
@@ -532,6 +534,29 @@ export function CodeView({
     onSelectMarkerRef.current = onSelectMarker;
     onModeChangeRef.current = onModeChange;
   });
+
+  useEffect(() => {
+    const element = editorHostRef.current;
+    if (element === null) {
+      return undefined;
+    }
+    const updateNarrow = (width: number) => {
+      if (width > 0) {
+        setIsNarrowDiffHost(width <= monacoSideBySideBreakpointPx);
+      }
+    };
+    updateNarrow(element.getBoundingClientRect().width);
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (entry !== undefined) {
+        updateNarrow(entry.contentRect.width);
+      }
+    });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
 
   useEffect(() => {
     let isActive = true;
@@ -907,6 +932,9 @@ export function CodeView({
         (content.after?.redactedLineCount ?? 0)
       : 0;
 
+  const inlineFallback =
+    screenKind === "diff" && diffLayout === "sideBySide" && isNarrowDiffHost;
+
   return (
     <section className="code-view" aria-label="Code view">
       <CodeViewHeader
@@ -916,6 +944,7 @@ export function CodeView({
         deletedFile={deletedInFullFile}
         mode={mode}
         diffLayout={diffLayout}
+        inlineFallback={inlineFallback}
         onDiffLayoutChange={onDiffLayoutChange}
       />
       {content.kind === "loaded" && screenKind !== "state" ? (
@@ -927,7 +956,7 @@ export function CodeView({
           totalRedacted={totalRedacted}
         />
       ) : null}
-      <div className="code-view-editor-host">
+      <div className="code-view-editor-host" ref={editorHostRef}>
         {loadState.kind === "failed" ? (
           <section className="action-alert code-view-monaco-error" role="alert">
             <Icon name="warning" />

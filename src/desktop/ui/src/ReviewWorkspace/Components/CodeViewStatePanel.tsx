@@ -65,6 +65,7 @@ export function CodeViewStatePanel({
   if (state === "failed" && error !== null) {
     return (
       <div className="code-view-state" data-state={state}>
+        <p className="code-view-state-message">{stateMessage(state)}</p>
         <ActionAlert error={error}>
           <button
             type="button"

@@ -116,7 +116,7 @@ export const fakeFiles: readonly FakeFile[] = [
     withheld: false,
     before: available(captureServiceText(false).replace("_retry", "_unused")),
     after: available(captureServiceText(true), 1),
-    changedLines: [{ startLine: 40, endLine: 46 }],
+    changedLines: [{ startLine: 40, endLine: 45 }],
   },
   {
     path: "src/Payments/GatewayOptions.cs",

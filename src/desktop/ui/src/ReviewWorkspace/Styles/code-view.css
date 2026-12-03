@@ -1,6 +1,6 @@
 .code-view {
-  display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
   height: 100%;
   min-width: 0;
   min-height: 0;
@@ -8,6 +8,7 @@
 
 .code-view-header {
   display: flex;
+  flex: 0 0 auto;
   min-width: 0;
   flex-wrap: wrap;
   align-items: center;
@@ -72,7 +73,11 @@
 .code-view-layout-toggle {
   display: flex;
   flex: 0 0 auto;
-  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
   margin-left: auto;
 }
 
@@ -104,6 +109,7 @@
 
 .code-view-banners {
   display: grid;
+  flex: 0 0 auto;
   min-width: 0;
   gap: 4px;
   padding: 8px 16px;
@@ -123,15 +129,17 @@
 
 .code-view-editor-host {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
   min-width: 0;
   min-height: 0;
-  height: 100%;
   overflow: hidden;
 }
 
 .code-view-editor-surface {
+  flex: 1 1 0;
   width: 100%;
-  height: 100%;
   min-width: 0;
   min-height: 0;
 }
@@ -142,12 +150,14 @@
 
 .code-view-state {
   display: grid;
+  flex: 1 1 0;
   min-width: 0;
   min-height: 0;
   align-content: center;
   justify-items: center;
   gap: 10px;
   padding: 32px 24px;
+  overflow-y: auto;
   text-align: center;
 }
 

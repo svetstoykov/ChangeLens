@@ -3,7 +3,7 @@ export const monacoLightThemeName = "changelens-light";
 
 export const monacoDarkThemeName = "changelens-dark";
 
-/** Viewport width in pixels below which a side-by-side diff switches to the inline layout. */
+/** Diff-editor container width in pixels at or below which Monaco switches a side-by-side diff to inline. */
 export const monacoSideBySideBreakpointPx = 900;
 
 /** Unchanged lines kept visible around each changed hunk when key changes are shown. */

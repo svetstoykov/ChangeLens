@@ -1,3 +1,4 @@
+import { monacoSideBySideBreakpointPx } from "../Constants/monacoConstants";
 import type { CodeViewMode } from "../Models/CodeViewMode";
 import type { DiffLayoutMode } from "../Models/DiffLayoutMode";
 
@@ -8,6 +9,7 @@ export interface CodeViewHeaderProps {
   readonly deletedFile: boolean;
   readonly mode: CodeViewMode;
   readonly diffLayout: DiffLayoutMode;
+  readonly inlineFallback: boolean;
   readonly onDiffLayoutChange: (layout: DiffLayoutMode) => void;
 }
 
@@ -18,6 +20,7 @@ export function CodeViewHeader({
   deletedFile,
   mode,
   diffLayout,
+  inlineFallback,
   onDiffLayoutChange,
 }: CodeViewHeaderProps) {
   const isDiffMode = mode === "keyChanges" || mode === "fullDiff";
@@ -57,6 +60,15 @@ export function CodeViewHeader({
           role="group"
           aria-label="Diff layout"
         >
+          {inlineFallback ? (
+            <span
+              className="code-view-badge"
+              data-kind="narrow-inline"
+              title={`Side-by-side resumes when the code pane is wider than ${monacoSideBySideBreakpointPx} px (hide explanation or widen the window).`}
+            >
+              Inline below {monacoSideBySideBreakpointPx} px
+            </span>
+          ) : null}
           <button
             type="button"
             aria-pressed={diffLayout === "sideBySide"}

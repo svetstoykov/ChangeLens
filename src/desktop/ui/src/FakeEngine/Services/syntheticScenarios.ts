@@ -397,12 +397,12 @@ const codeViewLimitations: readonly ReadingLimitation[] = [
   {
     kind: "fileNotRead",
     path: "docs/exports/orders-dump.json",
-    detail: "exceededMaximumBlobBytes",
+    detail: "larger than the configured blob bound",
   },
   {
     kind: "fileNotRead",
     path: "src/Payments/CurrencyCatalog.cs",
-    detail: "exceededMaximumBlobBytes",
+    detail: "larger than the configured blob bound",
   },
   {
     kind: "fileNotRead",
@@ -437,17 +437,10 @@ const codeViewReadingModel: ReadingModel = {
     },
     {
       sourceKind: "fileNotRead",
-      reason: "exceededMaximumBlobBytes",
-      totalCount: 2,
-      sampleCount: 2,
-      resolvedSampleCount: 2,
-    },
-    {
-      sourceKind: "fileNotRead",
       reason: "larger than the configured blob bound",
-      totalCount: 1,
-      sampleCount: 1,
-      resolvedSampleCount: 1,
+      totalCount: 3,
+      sampleCount: 3,
+      resolvedSampleCount: 3,
     },
     {
       sourceKind: "fileNotRead",

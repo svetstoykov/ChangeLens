@@ -56,6 +56,18 @@ type MonacoLoadState =
   | { readonly kind: "ready"; readonly runtime: MonacoRuntime }
   | { readonly kind: "failed" };
 
+interface DiffLineMap {
+  readonly key: string;
+  readonly lineChanges: readonly editor.ILineChange[];
+  readonly modifiedLineCount: number;
+}
+
+interface AttachedDiffModel {
+  readonly key: string;
+  readonly original: editor.ITextModel;
+  readonly modified: editor.ITextModel;
+}
+
 type CodeViewScreen =
   | {
       readonly kind: "state";
@@ -414,38 +426,37 @@ function handleGutterMouseDown(
 }
 
 function mapOriginalLineToModified(
-  lineChanges: readonly editor.ILineChange[] | null,
+  lineChanges: readonly editor.ILineChange[],
   originalLine: number,
   modifiedLineCount: number,
 ): number {
+  const maxLine = Math.max(modifiedLineCount, 1);
   let offset = 0;
-  for (const change of lineChanges ?? []) {
+  for (const change of lineChanges) {
     const origStart = change.originalStartLineNumber;
-    const origEnd =
-      change.originalEndLineNumber === 0
-        ? origStart
-        : change.originalEndLineNumber;
+    const isPureInsertion = change.originalEndLineNumber === 0;
+    const origEnd = isPureInsertion ? origStart : change.originalEndLineNumber;
     const modStart = change.modifiedStartLineNumber;
-    const modEnd =
-      change.modifiedEndLineNumber === 0
-        ? modStart
-        : change.modifiedEndLineNumber;
+    const isPureDeletion = change.modifiedEndLineNumber === 0;
+    const modEnd = isPureDeletion ? modStart : change.modifiedEndLineNumber;
+    if (isPureInsertion) {
+      if (originalLine <= origStart) {
+        break;
+      }
+      offset += isPureDeletion ? 0 : modEnd - modStart + 1;
+      continue;
+    }
     if (originalLine < origStart) {
       break;
     }
     if (originalLine <= origEnd) {
-      return Math.min(Math.max(modStart, 1), Math.max(modifiedLineCount, 1));
+      return Math.min(Math.max(modStart, 1), maxLine);
     }
-    const origDelta =
-      change.originalEndLineNumber === 0 ? 0 : origEnd - origStart + 1;
-    const modDelta =
-      change.modifiedEndLineNumber === 0 ? 0 : modEnd - modStart + 1;
+    const origDelta = origEnd - origStart + 1;
+    const modDelta = isPureDeletion ? 0 : modEnd - modStart + 1;
     offset += modDelta - origDelta;
   }
-  return Math.min(
-    Math.max(originalLine + offset, 1),
-    Math.max(modifiedLineCount, 1),
-  );
+  return Math.min(Math.max(originalLine + offset, 1), maxLine);
 }
 
 function jumpTargetRange(marker: CodeMarker): CodeMarkerLineRange {
@@ -495,6 +506,7 @@ export function CodeView({
   });
   const [retryToken, setRetryToken] = useState(0);
   const [isNarrowDiffHost, setIsNarrowDiffHost] = useState(false);
+  const [diffLineMap, setDiffLineMap] = useState<DiffLineMap | null>(null);
 
   const activeMarker =
     activeMarkerId === null
@@ -502,7 +514,7 @@ export function CodeView({
       : (markers.find(
           (marker) => marker.id === activeMarkerId && marker.path === path,
         ) ?? null);
-  const selectedLine = Math.max(
+  const rawMarkerLine = Math.max(
     1,
     activeMarker !== null
       ? (activeMarker.focusRanges[0]?.startLine ?? activeMarker.startLine)
@@ -511,6 +523,33 @@ export function CodeView({
   const isAfterSideAbsent =
     fileStatus === "deleted" ||
     (content.kind === "loaded" && content.after?.state === "absent");
+  const needsBeforeMapping =
+    activeMarker !== null &&
+    activeMarker.side === "before" &&
+    isChangedFile &&
+    fileStatus !== "unchanged" &&
+    !isAfterSideAbsent;
+  const pairDiffKey =
+    content.kind === "loaded" &&
+    content.before?.state === "available" &&
+    content.after?.state === "available"
+      ? `${runId}\0${path}\0${(content.before.text ?? "").length}\0${(content.after.text ?? "").length}`
+      : null;
+  const activeDiffLineMap =
+    pairDiffKey !== null && diffLineMap?.key === pairDiffKey
+      ? diffLineMap
+      : null;
+  const beforeSourceLine = needsBeforeMapping ? rawMarkerLine : null;
+  const beforeLineMapped = needsBeforeMapping && activeDiffLineMap !== null;
+  const selectedLine = needsBeforeMapping
+    ? activeDiffLineMap !== null
+      ? mapOriginalLineToModified(
+          activeDiffLineMap.lineChanges,
+          rawMarkerLine,
+          activeDiffLineMap.modifiedLineCount,
+        )
+      : 1
+    : rawMarkerLine;
   const linkKey = `${path}\0${selectedLine}`;
 
   type EditorLinkError =
@@ -581,7 +620,7 @@ export function CodeView({
   const onModeChangeRef = useRef(onModeChange);
   const handledJumpSequenceRef = useRef<number | null>(null);
   const pendingJumpSequenceRef = useRef<number | null>(null);
-  const currentDiffModelKeyRef = useRef<string | null>(null);
+  const currentDiffModelRef = useRef<AttachedDiffModel | null>(null);
   const diffReadyModelKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -657,11 +696,27 @@ export function CodeView({
         ),
       });
       diffEditorRef.current = diffEditor;
-      currentDiffModelKeyRef.current = null;
+      currentDiffModelRef.current = null;
       diffReadyModelKeyRef.current = null;
       const diffReadyDisposable = diffEditor.onDidUpdateDiff(() => {
-        if (currentDiffModelKeyRef.current !== null) {
-          diffReadyModelKeyRef.current = currentDiffModelKeyRef.current;
+        const attached = currentDiffModelRef.current;
+        const model = diffEditor.getModel();
+        if (
+          attached === null ||
+          model === null ||
+          model.original !== attached.original ||
+          model.modified !== attached.modified
+        ) {
+          return;
+        }
+        diffReadyModelKeyRef.current = attached.key;
+        const lineChanges = diffEditor.getLineChanges();
+        if (lineChanges !== null) {
+          setDiffLineMap({
+            key: attached.key,
+            lineChanges,
+            modifiedLineCount: model.modified.getLineCount(),
+          });
         }
       });
       const mouseDownDisposables = [
@@ -698,7 +753,7 @@ export function CodeView({
         diffEditor.setModel(null);
         diffEditor.dispose();
         diffEditorRef.current = null;
-        currentDiffModelKeyRef.current = null;
+        currentDiffModelRef.current = null;
         diffReadyModelKeyRef.current = null;
         originalDecorationsRef.current = null;
         modifiedDecorationsRef.current = null;
@@ -764,9 +819,13 @@ export function CodeView({
       if (
         currentModel?.original !== original ||
         currentModel?.modified !== modified ||
-        currentDiffModelKeyRef.current !== nextModelKey
+        currentDiffModelRef.current?.key !== nextModelKey
       ) {
-        currentDiffModelKeyRef.current = nextModelKey;
+        currentDiffModelRef.current = {
+          key: nextModelKey,
+          original,
+          modified,
+        };
         diffReadyModelKeyRef.current = null;
         diffEditor.setModel({ original, modified });
       }
@@ -907,7 +966,7 @@ export function CodeView({
         diffEditor.getOriginalEditor().getLayoutInfo().width > 0;
       if (marker.side === "before" && !originalVisible) {
         const mappedLine = mapOriginalLineToModified(
-          diffEditor.getLineChanges(),
+          diffEditor.getLineChanges() ?? [],
           clampedRange.startLineNumber,
           diffModel.modified.getLineCount(),
         );
@@ -953,7 +1012,7 @@ export function CodeView({
 
     if (
       diffReadyModelKeyRef.current !== null &&
-      diffReadyModelKeyRef.current === currentDiffModelKeyRef.current &&
+      diffReadyModelKeyRef.current === currentDiffModelRef.current?.key &&
       diffEditor.getLineChanges() !== null
     ) {
       revealOrEscalate();
@@ -1076,6 +1135,8 @@ export function CodeView({
         path={path}
         previousPath={previousPath}
         selectedLine={selectedLine}
+        beforeSourceLine={beforeSourceLine}
+        beforeLineMapped={beforeLineMapped}
         isChangedFile={isChangedFile}
         deletedFile={deletedInFullFile}
         afterSideAbsent={isAfterSideAbsent}

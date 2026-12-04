@@ -12,6 +12,8 @@ export interface CodeViewHeaderProps {
   readonly path: string;
   readonly previousPath: string | null;
   readonly selectedLine: number;
+  readonly beforeSourceLine: number | null;
+  readonly beforeLineMapped: boolean;
   readonly isChangedFile: boolean;
   readonly deletedFile: boolean;
   readonly afterSideAbsent: boolean;
@@ -29,6 +31,8 @@ export function CodeViewHeader({
   path,
   previousPath,
   selectedLine,
+  beforeSourceLine,
+  beforeLineMapped,
   isChangedFile,
   deletedFile,
   afterSideAbsent,
@@ -65,6 +69,18 @@ export function CodeViewHeader({
             <span className="code-view-current-path">{path}</span>
           )}
           <span className="code-view-line-indicator">:{selectedLine}</span>
+          {beforeSourceLine !== null ? (
+            <span
+              className="code-view-before-source"
+              title={
+                beforeLineMapped
+                  ? `Mapped to after-change line ${selectedLine} from before-change citation line ${beforeSourceLine}.`
+                  : `Defaulted to line ${selectedLine} because the citation is on before-change line ${beforeSourceLine}.`
+              }
+            >
+              (before :{beforeSourceLine})
+            </span>
+          ) : null}
         </p>
         <div className="code-view-badges">
           {isChangedFile ? null : (

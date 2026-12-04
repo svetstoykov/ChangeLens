@@ -50,7 +50,8 @@
   color: var(--text);
 }
 
-.code-view-line-indicator {
+.code-view-line-indicator,
+.code-view-before-source {
   flex: 0 0 auto;
   color: var(--text-tertiary);
 }

@@ -474,9 +474,11 @@
 }
 
 .area-card-summary {
+  min-width: 0;
   color: var(--text-secondary);
   font-size: 12px;
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .area-card-meta {

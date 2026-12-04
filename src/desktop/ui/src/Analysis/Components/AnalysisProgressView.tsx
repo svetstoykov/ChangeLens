@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import type { ActionError } from "../../Actions/Models/ActionError";
 import { ActionAlert } from "../../Actions/Components/ActionAlert";
 import { Icon, type IconName } from "../../Visuals/Components/Icon";
@@ -58,6 +58,13 @@ export function AnalysisProgressView({
   onReturnToSetup,
 }: AnalysisProgressViewProps) {
   const sectionRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (section !== null && !section.contains(document.activeElement)) {
+      section.focus();
+    }
+  }, []);
 
   const focusContainer = (): void => {
     sectionRef.current?.focus();
@@ -147,7 +154,7 @@ export function AnalysisProgressView({
           </span>
         </section>
       </header>
-      {attached ? (
+      {attached && !isTerminalOrInterrupted ? (
         <p className="analysis-attachment-notice" role="status">
           <Icon name="info" />
           <span>
@@ -353,10 +360,29 @@ function describeStageStatus(
     summary.state === "failed" ||
     summary.state === "interrupted"
   ) {
-    return index === 0 && summary.capturedAt !== null ? "complete" : "pending";
+    return index < completedStagesBeforeStop(summary) ? "complete" : "pending";
   }
   if (index < currentStageIndex) return "complete";
   return index === currentStageIndex ? "active" : "pending";
+}
+
+function completedStagesBeforeStop(summary: AnalysisRunSummary): number {
+  if (summary.capturedAt === null) {
+    return 0;
+  }
+  let completed = 1;
+  for (const fact of summary.facts) {
+    if (fact.kind === "validationRemovals") {
+      return 3;
+    }
+    if (
+      fact.kind === "correspondenceCandidates" ||
+      fact.kind === "disclosedEvidenceNodes"
+    ) {
+      completed = 2;
+    }
+  }
+  return completed;
 }
 
 function describeStage(stage: AnalysisActiveStage): StageCopy {

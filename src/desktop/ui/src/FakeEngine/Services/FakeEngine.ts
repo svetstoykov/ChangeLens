@@ -433,11 +433,11 @@ export class FakeEngine {
     captureEndsAt: number,
     isOutcomeReached: boolean,
   ): number | null {
-    if (isOutcomeReached) {
-      return run.requestedAt + 100;
-    }
     if (this.fakeStage !== null) {
       return this.fakeStage === "capturing" ? null : run.requestedAt + 100;
+    }
+    if (isOutcomeReached) {
+      return run.requestedAt + 100;
     }
     return (run.cancelledAt ?? Date.now()) < captureEndsAt
       ? null
@@ -458,10 +458,17 @@ export class FakeEngine {
       return this.factsForStage(run, this.fakeStage, baseFacts);
     }
     if (isOutcomeReached) {
-      return baseFacts.slice(0, 2);
+      return this.factsForStage(run, "discovering", baseFacts);
     }
-    if (state === "capturing") {
-      return [];
+    if (state === "cancelled" && run.cancelledAt !== null) {
+      const stageAtCancel =
+        ANALYSIS_ACTIVE_STAGE_ORDER[
+          Math.floor((run.cancelledAt - run.requestedAt) / stageDurationMs)
+        ] ?? "persisting";
+      return this.factsForStage(run, stageAtCancel, baseFacts);
+    }
+    if (isActiveStage(state)) {
+      return this.factsForStage(run, state, baseFacts);
     }
     return this.scenario !== null ? this.scenario.facts : baseFacts;
   }
@@ -530,12 +537,14 @@ export class FakeEngine {
       return collectingFacts;
     }
 
-    const validationRemovals = baseFacts.find(
-      (fact) => fact.kind === "validationRemovals",
-    );
-    return validationRemovals === undefined
-      ? collectingFacts
-      : [...collectingFacts, validationRemovals];
+    return [
+      ...collectingFacts,
+      findOrDefault("validationRemovals", {
+        kind: "validationRemovals",
+        count: 0,
+        detail: null,
+      }),
+    ];
   }
 
   private readingModel(): ReadingModel {
@@ -632,6 +641,10 @@ export class FakeEngine {
       errors: [{ type, code, message: `The fake engine reported ${code}.` }],
     };
   }
+}
+
+function isActiveStage(state: AnalysisRunState): state is AnalysisActiveStage {
+  return (ANALYSIS_ACTIVE_STAGE_ORDER as readonly string[]).includes(state);
 }
 
 function resolveFromScenarioFiles(

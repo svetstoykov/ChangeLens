@@ -1,0 +1,1328 @@
+{
+  "facts": [
+    {
+      "kind": "changedFilesCaptured",
+      "count": 7,
+      "detail": null
+    },
+    {
+      "kind": "correspondenceCandidates",
+      "count": 40,
+      "detail": null
+    },
+    {
+      "kind": "disclosedEvidenceNodes",
+      "count": 118,
+      "detail": null
+    },
+    {
+      "kind": "validationRemovals",
+      "count": 4,
+      "detail": null
+    }
+  ],
+  "validationRemovals": [
+    {
+      "scope": "relationship",
+      "id": "r3",
+      "reason": "cites no evidence node held by the to endpoint 'jsImageAlias'"
+    },
+    {
+      "scope": "relationship",
+      "id": "r4",
+      "reason": "cites no evidence node held by the to endpoint 'jsImageAlias'"
+    },
+    {
+      "scope": "relationship",
+      "id": "r5",
+      "reason": "cites no evidence node held by the to endpoint 'jsImageAlias'"
+    },
+    {
+      "scope": "relationship",
+      "id": "r6",
+      "reason": "cites no evidence node held by the to endpoint 'jsImageAlias'"
+    }
+  ],
+  "readingModel": {
+    "thesis": {
+      "claimId": "thesis",
+      "text": "The commit adds an exported `JsImage` TypeScript union in packages/api/src/image.ts, rebuilds `MenuIcon` and `transformImage` on it, and switches the predefined menu item icon field plus the tray icon field, `setIcon` and `setIconWithAsTemplate` to it, while the Rust `JsImage` variant docs gain the cargo feature requirement.",
+      "trust": "unchecked",
+      "evidenceNodeIds": [
+        "n001",
+        "n014",
+        "n012",
+        "n016",
+        "n021",
+        "n028",
+        "n029",
+        "n010"
+      ]
+    },
+    "areas": [
+      {
+        "id": "js-image-alias",
+        "title": "JsImage type alias and its adopters",
+        "summary": {
+          "claimId": "track:js-image-alias:summary",
+          "text": "packages/api/src/image.ts gains an exported `JsImage` union whose doc maps each variant to the Rust enum; `MenuIcon`, `transformImage`, the predefined menu item icon field and the tray icon field and methods now use that alias instead of repeating the inline union.",
+          "trust": "unchecked",
+          "evidenceNodeIds": [
+            "n014",
+            "n012",
+            "n016",
+            "n021",
+            "n028",
+            "n029",
+            "n030"
+          ]
+        },
+        "shape": "participantMap",
+        "participants": [
+          {
+            "id": "jsImageAlias",
+            "name": "JsImage",
+            "role": "exported TypeScript union of accepted image inputs",
+            "changed": true,
+            "evidenceNodeIds": ["n014", "n016"]
+          },
+          {
+            "id": "menuIcon",
+            "name": "MenuIcon",
+            "role": "menu icon union redefined on top of JsImage",
+            "changed": true,
+            "evidenceNodeIds": ["n012", "n014"]
+          },
+          {
+            "id": "transformImage",
+            "name": "transformImage",
+            "role": "converts a JsImage value into an invoke argument",
+            "changed": true,
+            "evidenceNodeIds": ["n013", "n016"]
+          },
+          {
+            "id": "imageClass",
+            "name": "Image",
+            "role": "resource-backed image class, one member of the union",
+            "changed": true,
+            "evidenceNodeIds": ["n014"]
+          },
+          {
+            "id": "aboutIcon",
+            "name": "AboutMetadata.icon",
+            "role": "predefined menu item icon field",
+            "changed": true,
+            "evidenceNodeIds": ["n018", "n021"]
+          },
+          {
+            "id": "trayIconField",
+            "name": "icon",
+            "role": "tray icon option field",
+            "changed": true,
+            "evidenceNodeIds": ["n024", "n028"]
+          },
+          {
+            "id": "setIcon",
+            "name": "setIcon",
+            "role": "tray method that sends an icon",
+            "changed": true,
+            "evidenceNodeIds": ["n025", "n029"]
+          },
+          {
+            "id": "setIconWithAsTemplate",
+            "name": "setIconWithAsTemplate",
+            "role": "tray method that sends a template icon",
+            "changed": true,
+            "evidenceNodeIds": ["n026", "n030"]
+          },
+          {
+            "id": "changeset",
+            "name": "changeset note",
+            "role": "release note announcing the alias",
+            "changed": true,
+            "evidenceNodeIds": ["n001"]
+          }
+        ],
+        "relationships": [
+          {
+            "claimId": "track:js-image-alias:relationship:r1",
+            "id": "r1",
+            "fromParticipantId": "menuIcon",
+            "toParticipantId": "jsImageAlias",
+            "kind": "depends-on",
+            "explanation": "`MenuIcon` was the inline union of `NativeIcon`, `string`, `Image`, `Uint8Array`, `ArrayBuffer` and `number[]`; it is now `JsImage | NativeIcon`.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n012", "n014"]
+          },
+          {
+            "claimId": "track:js-image-alias:relationship:r2",
+            "id": "r2",
+            "fromParticipantId": "transformImage",
+            "toParticipantId": "jsImageAlias",
+            "kind": "depends-on",
+            "explanation": "`transformImage` took the inline union before and now takes `image: JsImage | null`.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n013", "n016"]
+          },
+          {
+            "claimId": "track:js-image-alias:relationship:r7",
+            "id": "r7",
+            "fromParticipantId": "setIcon",
+            "toParticipantId": "transformImage",
+            "kind": "invokes",
+            "explanation": "`setIcon` assigns `trayIcon = transformImage(icon)` before invoking the tray command.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n029", "n016"]
+          },
+          {
+            "claimId": "track:js-image-alias:relationship:r8",
+            "id": "r8",
+            "fromParticipantId": "setIconWithAsTemplate",
+            "toParticipantId": "transformImage",
+            "kind": "invokes",
+            "explanation": "`setIconWithAsTemplate` assigns `trayIcon = transformImage(icon)` before invoking the tray command.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n030", "n016"]
+          },
+          {
+            "claimId": "track:js-image-alias:relationship:r9",
+            "id": "r9",
+            "fromParticipantId": "jsImageAlias",
+            "toParticipantId": "imageClass",
+            "kind": "depends-on",
+            "explanation": "`Image` is one of the members of the `JsImage` union.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n014"]
+          },
+          {
+            "claimId": "track:js-image-alias:relationship:r10",
+            "id": "r10",
+            "fromParticipantId": "transformImage",
+            "toParticipantId": "imageClass",
+            "kind": "reads",
+            "explanation": "`transformImage` tests `image instanceof Image` and returns `image.rid`.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n016", "n014"]
+          },
+          {
+            "claimId": "track:js-image-alias:relationship:r11",
+            "id": "r11",
+            "fromParticipantId": "changeset",
+            "toParticipantId": "jsImageAlias",
+            "kind": "documents",
+            "explanation": "The changeset states that a `JsImage` type alias was added and its relationship to the Rust `JsImage` documented.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n001", "n014"]
+          }
+        ],
+        "orderedSteps": [],
+        "purposes": [
+          {
+            "claimId": "track:js-image-alias:purpose:0",
+            "text": "Gives callers one named union instead of repeating the inline image union at each API surface.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n014", "n012"]
+          },
+          {
+            "claimId": "track:js-image-alias:purpose:1",
+            "text": "Documents each variant's mapping to the Rust enum and notes that the `string` and bytes variants require the `image-ico` or `image-png` Cargo features.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n014"]
+          },
+          {
+            "claimId": "track:js-image-alias:purpose:2",
+            "text": "`fromBytes` now passes `bytes` straight through instead of wrapping them in `transformImage`.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n013", "n015"]
+          }
+        ]
+      },
+      {
+        "id": "rust-jsimage-docs",
+        "title": "Rust JsImage variant docs",
+        "summary": {
+          "claimId": "track:rust-jsimage-docs:summary",
+          "text": "The doc comments on the Rust `JsImage` enum's `Path` and `Bytes` variants now state the cargo feature requirement, and the bytes variant is described as ICO or PNG.",
+          "trust": "unchecked",
+          "evidenceNodeIds": ["n006", "n010"]
+        },
+        "shape": "purposeCards",
+        "participants": [
+          {
+            "id": "jsImageEnum",
+            "name": "JsImage",
+            "role": "Rust enum of accepted image inputs",
+            "changed": true,
+            "evidenceNodeIds": ["n010"]
+          },
+          {
+            "id": "pathVariant",
+            "name": "JsImage::Path",
+            "role": "filesystem path variant",
+            "changed": true,
+            "evidenceNodeIds": ["n006", "n010"]
+          },
+          {
+            "id": "bytesVariant",
+            "name": "JsImage::Bytes",
+            "role": "raw bytes variant",
+            "changed": true,
+            "evidenceNodeIds": ["n006", "n010"]
+          }
+        ],
+        "relationships": [
+          {
+            "claimId": "track:rust-jsimage-docs:relationship:r12",
+            "id": "r12",
+            "fromParticipantId": "jsImageEnum",
+            "toParticipantId": "pathVariant",
+            "kind": "contains",
+            "explanation": "The `JsImage` enum lexically holds the `Path` variant.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n010", "n006"]
+          },
+          {
+            "claimId": "track:rust-jsimage-docs:relationship:r13",
+            "id": "r13",
+            "fromParticipantId": "jsImageEnum",
+            "toParticipantId": "bytesVariant",
+            "kind": "contains",
+            "explanation": "The `JsImage` enum lexically holds the `Bytes` variant.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n010", "n006"]
+          }
+        ],
+        "orderedSteps": [],
+        "purposes": [
+          {
+            "claimId": "track:rust-jsimage-docs:purpose:0",
+            "text": "The `Path` variant doc now says it requires `image-ico` or `image-png` cargo features.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n010", "n006"]
+          },
+          {
+            "claimId": "track:rust-jsimage-docs:purpose:1",
+            "text": "The `Bytes` variant doc now describes the payload as ICO or PNG and states the same feature requirement.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n010", "n006"]
+          },
+          {
+            "claimId": "track:rust-jsimage-docs:purpose:2",
+            "text": "The `Path` doc also fixes the article, changing \"a image\" to \"an image\".",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n006", "n010"]
+          }
+        ]
+      }
+    ],
+    "citations": [
+      {
+        "claimId": "thesis",
+        "nodeId": "n001",
+        "side": "after",
+        "path": ".changes/js-image-type-alias.md",
+        "objectId": "7d2bb89ccfd481cb85dac82c93b3cab9fa604973",
+        "startLine": 1,
+        "endLine": 5,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n014",
+        "side": "after",
+        "path": "packages/api/src/image.ts",
+        "objectId": "1f8e6151110a718f4aadf98f33ce23d49e7821fe",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n012",
+        "side": "before",
+        "path": "packages/api/src/image.ts",
+        "objectId": "e1711d97318f8455cad3c08a11e163bcd8769c65",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n016",
+        "side": "after",
+        "path": "packages/api/src/image.ts",
+        "objectId": "1f8e6151110a718f4aadf98f33ce23d49e7821fe",
+        "startLine": 121,
+        "endLine": 135,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n021",
+        "side": "after",
+        "path": "packages/api/src/menu/predefinedMenuItem.ts",
+        "objectId": "4c8f0227134225b793303e293a8de1360d5dc74f",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n028",
+        "side": "after",
+        "path": "packages/api/src/tray.ts",
+        "objectId": "6e067eeee18244419472548da109f9490d6c0cfc",
+        "startLine": 81,
+        "endLine": 97,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n029",
+        "side": "after",
+        "path": "packages/api/src/tray.ts",
+        "objectId": "6e067eeee18244419472548da109f9490d6c0cfc",
+        "startLine": 216,
+        "endLine": 230,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n010",
+        "side": "after",
+        "path": "crates/tauri/src/image/mod.rs",
+        "objectId": "4217d4d0a48dee6440aaaeb0209cc4c9b2c4a3c0",
+        "startLine": 121,
+        "endLine": 180,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:summary",
+        "nodeId": "n014",
+        "side": "after",
+        "path": "packages/api/src/image.ts",
+        "objectId": "1f8e6151110a718f4aadf98f33ce23d49e7821fe",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:summary",
+        "nodeId": "n012",
+        "side": "before",
+        "path": "packages/api/src/image.ts",
+        "objectId": "e1711d97318f8455cad3c08a11e163bcd8769c65",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:summary",
+        "nodeId": "n016",
+        "side": "after",
+        "path": "packages/api/src/image.ts",
+        "objectId": "1f8e6151110a718f4aadf98f33ce23d49e7821fe",
+        "startLine": 121,
+        "endLine": 135,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:summary",
+        "nodeId": "n021",
+        "side": "after",
+        "path": "packages/api/src/menu/predefinedMenuItem.ts",
+        "objectId": "4c8f0227134225b793303e293a8de1360d5dc74f",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:summary",
+        "nodeId": "n028",
+        "side": "after",
+        "path": "packages/api/src/tray.ts",
+        "objectId": "6e067eeee18244419472548da109f9490d6c0cfc",
+        "startLine": 81,
+        "endLine": 97,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:summary",
+        "nodeId": "n029",
+        "side": "after",
+        "path": "packages/api/src/tray.ts",
+        "objectId": "6e067eeee18244419472548da109f9490d6c0cfc",
+        "startLine": 216,
+        "endLine": 230,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:summary",
+        "nodeId": "n030",
+        "side": "after",
+        "path": "packages/api/src/tray.ts",
+        "objectId": "6e067eeee18244419472548da109f9490d6c0cfc",
+        "startLine": 300,
+        "endLine": 316,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:purpose:0",
+        "nodeId": "n014",
+        "side": "after",
+        "path": "packages/api/src/image.ts",
+        "objectId": "1f8e6151110a718f4aadf98f33ce23d49e7821fe",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:purpose:0",
+        "nodeId": "n012",
+        "side": "before",
+        "path": "packages/api/src/image.ts",
+        "objectId": "e1711d97318f8455cad3c08a11e163bcd8769c65",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:purpose:1",
+        "nodeId": "n014",
+        "side": "after",
+        "path": "packages/api/src/image.ts",
+        "objectId": "1f8e6151110a718f4aadf98f33ce23d49e7821fe",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:purpose:2",
+        "nodeId": "n013",
+        "side": "before",
+        "path": "packages/api/src/image.ts",
+        "objectId": "e1711d97318f8455cad3c08a11e163bcd8769c65",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:purpose:2",
+        "nodeId": "n015",
+        "side": "after",
+        "path": "packages/api/src/image.ts",
+        "objectId": "1f8e6151110a718f4aadf98f33ce23d49e7821fe",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:relationship:r1",
+        "nodeId": "n012",
+        "side": "before",
+        "path": "packages/api/src/image.ts",
+        "objectId": "e1711d97318f8455cad3c08a11e163bcd8769c65",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:relationship:r1",
+        "nodeId": "n014",
+        "side": "after",
+        "path": "packages/api/src/image.ts",
+        "objectId": "1f8e6151110a718f4aadf98f33ce23d49e7821fe",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:relationship:r2",
+        "nodeId": "n013",
+        "side": "before",
+        "path": "packages/api/src/image.ts",
+        "objectId": "e1711d97318f8455cad3c08a11e163bcd8769c65",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:relationship:r2",
+        "nodeId": "n016",
+        "side": "after",
+        "path": "packages/api/src/image.ts",
+        "objectId": "1f8e6151110a718f4aadf98f33ce23d49e7821fe",
+        "startLine": 121,
+        "endLine": 135,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:relationship:r7",
+        "nodeId": "n029",
+        "side": "after",
+        "path": "packages/api/src/tray.ts",
+        "objectId": "6e067eeee18244419472548da109f9490d6c0cfc",
+        "startLine": 216,
+        "endLine": 230,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:relationship:r7",
+        "nodeId": "n016",
+        "side": "after",
+        "path": "packages/api/src/image.ts",
+        "objectId": "1f8e6151110a718f4aadf98f33ce23d49e7821fe",
+        "startLine": 121,
+        "endLine": 135,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:relationship:r8",
+        "nodeId": "n030",
+        "side": "after",
+        "path": "packages/api/src/tray.ts",
+        "objectId": "6e067eeee18244419472548da109f9490d6c0cfc",
+        "startLine": 300,
+        "endLine": 316,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:relationship:r8",
+        "nodeId": "n016",
+        "side": "after",
+        "path": "packages/api/src/image.ts",
+        "objectId": "1f8e6151110a718f4aadf98f33ce23d49e7821fe",
+        "startLine": 121,
+        "endLine": 135,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:relationship:r9",
+        "nodeId": "n014",
+        "side": "after",
+        "path": "packages/api/src/image.ts",
+        "objectId": "1f8e6151110a718f4aadf98f33ce23d49e7821fe",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:relationship:r10",
+        "nodeId": "n016",
+        "side": "after",
+        "path": "packages/api/src/image.ts",
+        "objectId": "1f8e6151110a718f4aadf98f33ce23d49e7821fe",
+        "startLine": 121,
+        "endLine": 135,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:relationship:r10",
+        "nodeId": "n014",
+        "side": "after",
+        "path": "packages/api/src/image.ts",
+        "objectId": "1f8e6151110a718f4aadf98f33ce23d49e7821fe",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:relationship:r11",
+        "nodeId": "n001",
+        "side": "after",
+        "path": ".changes/js-image-type-alias.md",
+        "objectId": "7d2bb89ccfd481cb85dac82c93b3cab9fa604973",
+        "startLine": 1,
+        "endLine": 5,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:relationship:r11",
+        "nodeId": "n014",
+        "side": "after",
+        "path": "packages/api/src/image.ts",
+        "objectId": "1f8e6151110a718f4aadf98f33ce23d49e7821fe",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:participant:jsImageAlias",
+        "nodeId": "n014",
+        "side": "after",
+        "path": "packages/api/src/image.ts",
+        "objectId": "1f8e6151110a718f4aadf98f33ce23d49e7821fe",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:participant:jsImageAlias",
+        "nodeId": "n016",
+        "side": "after",
+        "path": "packages/api/src/image.ts",
+        "objectId": "1f8e6151110a718f4aadf98f33ce23d49e7821fe",
+        "startLine": 121,
+        "endLine": 135,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:participant:menuIcon",
+        "nodeId": "n012",
+        "side": "before",
+        "path": "packages/api/src/image.ts",
+        "objectId": "e1711d97318f8455cad3c08a11e163bcd8769c65",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:participant:menuIcon",
+        "nodeId": "n014",
+        "side": "after",
+        "path": "packages/api/src/image.ts",
+        "objectId": "1f8e6151110a718f4aadf98f33ce23d49e7821fe",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:participant:transformImage",
+        "nodeId": "n013",
+        "side": "before",
+        "path": "packages/api/src/image.ts",
+        "objectId": "e1711d97318f8455cad3c08a11e163bcd8769c65",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:participant:transformImage",
+        "nodeId": "n016",
+        "side": "after",
+        "path": "packages/api/src/image.ts",
+        "objectId": "1f8e6151110a718f4aadf98f33ce23d49e7821fe",
+        "startLine": 121,
+        "endLine": 135,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:participant:imageClass",
+        "nodeId": "n014",
+        "side": "after",
+        "path": "packages/api/src/image.ts",
+        "objectId": "1f8e6151110a718f4aadf98f33ce23d49e7821fe",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:participant:aboutIcon",
+        "nodeId": "n018",
+        "side": "before",
+        "path": "packages/api/src/menu/predefinedMenuItem.ts",
+        "objectId": "1517a35fa970a08c1f3f36b064ff0c133ac42a94",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:participant:aboutIcon",
+        "nodeId": "n021",
+        "side": "after",
+        "path": "packages/api/src/menu/predefinedMenuItem.ts",
+        "objectId": "4c8f0227134225b793303e293a8de1360d5dc74f",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:participant:trayIconField",
+        "nodeId": "n024",
+        "side": "before",
+        "path": "packages/api/src/tray.ts",
+        "objectId": "c7bce20abb65bef826333b515ad684a3be3e9841",
+        "startLine": 81,
+        "endLine": 97,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:participant:trayIconField",
+        "nodeId": "n028",
+        "side": "after",
+        "path": "packages/api/src/tray.ts",
+        "objectId": "6e067eeee18244419472548da109f9490d6c0cfc",
+        "startLine": 81,
+        "endLine": 97,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:participant:setIcon",
+        "nodeId": "n025",
+        "side": "before",
+        "path": "packages/api/src/tray.ts",
+        "objectId": "c7bce20abb65bef826333b515ad684a3be3e9841",
+        "startLine": 216,
+        "endLine": 232,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:participant:setIcon",
+        "nodeId": "n029",
+        "side": "after",
+        "path": "packages/api/src/tray.ts",
+        "objectId": "6e067eeee18244419472548da109f9490d6c0cfc",
+        "startLine": 216,
+        "endLine": 230,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:participant:setIconWithAsTemplate",
+        "nodeId": "n026",
+        "side": "before",
+        "path": "packages/api/src/tray.ts",
+        "objectId": "c7bce20abb65bef826333b515ad684a3be3e9841",
+        "startLine": 302,
+        "endLine": 318,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:participant:setIconWithAsTemplate",
+        "nodeId": "n030",
+        "side": "after",
+        "path": "packages/api/src/tray.ts",
+        "objectId": "6e067eeee18244419472548da109f9490d6c0cfc",
+        "startLine": 300,
+        "endLine": 316,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:js-image-alias:participant:changeset",
+        "nodeId": "n001",
+        "side": "after",
+        "path": ".changes/js-image-type-alias.md",
+        "objectId": "7d2bb89ccfd481cb85dac82c93b3cab9fa604973",
+        "startLine": 1,
+        "endLine": 5,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:rust-jsimage-docs:summary",
+        "nodeId": "n006",
+        "side": "before",
+        "path": "crates/tauri/src/image/mod.rs",
+        "objectId": "c25e98de5f29a89b0f1d7041bb85277348b04f6b",
+        "startLine": 121,
+        "endLine": 180,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:rust-jsimage-docs:summary",
+        "nodeId": "n010",
+        "side": "after",
+        "path": "crates/tauri/src/image/mod.rs",
+        "objectId": "4217d4d0a48dee6440aaaeb0209cc4c9b2c4a3c0",
+        "startLine": 121,
+        "endLine": 180,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:rust-jsimage-docs:purpose:0",
+        "nodeId": "n010",
+        "side": "after",
+        "path": "crates/tauri/src/image/mod.rs",
+        "objectId": "4217d4d0a48dee6440aaaeb0209cc4c9b2c4a3c0",
+        "startLine": 121,
+        "endLine": 180,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:rust-jsimage-docs:purpose:0",
+        "nodeId": "n006",
+        "side": "before",
+        "path": "crates/tauri/src/image/mod.rs",
+        "objectId": "c25e98de5f29a89b0f1d7041bb85277348b04f6b",
+        "startLine": 121,
+        "endLine": 180,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:rust-jsimage-docs:purpose:1",
+        "nodeId": "n010",
+        "side": "after",
+        "path": "crates/tauri/src/image/mod.rs",
+        "objectId": "4217d4d0a48dee6440aaaeb0209cc4c9b2c4a3c0",
+        "startLine": 121,
+        "endLine": 180,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:rust-jsimage-docs:purpose:1",
+        "nodeId": "n006",
+        "side": "before",
+        "path": "crates/tauri/src/image/mod.rs",
+        "objectId": "c25e98de5f29a89b0f1d7041bb85277348b04f6b",
+        "startLine": 121,
+        "endLine": 180,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:rust-jsimage-docs:purpose:2",
+        "nodeId": "n006",
+        "side": "before",
+        "path": "crates/tauri/src/image/mod.rs",
+        "objectId": "c25e98de5f29a89b0f1d7041bb85277348b04f6b",
+        "startLine": 121,
+        "endLine": 180,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:rust-jsimage-docs:purpose:2",
+        "nodeId": "n010",
+        "side": "after",
+        "path": "crates/tauri/src/image/mod.rs",
+        "objectId": "4217d4d0a48dee6440aaaeb0209cc4c9b2c4a3c0",
+        "startLine": 121,
+        "endLine": 180,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:rust-jsimage-docs:relationship:r12",
+        "nodeId": "n010",
+        "side": "after",
+        "path": "crates/tauri/src/image/mod.rs",
+        "objectId": "4217d4d0a48dee6440aaaeb0209cc4c9b2c4a3c0",
+        "startLine": 121,
+        "endLine": 180,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:rust-jsimage-docs:relationship:r12",
+        "nodeId": "n006",
+        "side": "before",
+        "path": "crates/tauri/src/image/mod.rs",
+        "objectId": "c25e98de5f29a89b0f1d7041bb85277348b04f6b",
+        "startLine": 121,
+        "endLine": 180,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:rust-jsimage-docs:relationship:r13",
+        "nodeId": "n010",
+        "side": "after",
+        "path": "crates/tauri/src/image/mod.rs",
+        "objectId": "4217d4d0a48dee6440aaaeb0209cc4c9b2c4a3c0",
+        "startLine": 121,
+        "endLine": 180,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:rust-jsimage-docs:relationship:r13",
+        "nodeId": "n006",
+        "side": "before",
+        "path": "crates/tauri/src/image/mod.rs",
+        "objectId": "c25e98de5f29a89b0f1d7041bb85277348b04f6b",
+        "startLine": 121,
+        "endLine": 180,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:rust-jsimage-docs:participant:jsImageEnum",
+        "nodeId": "n010",
+        "side": "after",
+        "path": "crates/tauri/src/image/mod.rs",
+        "objectId": "4217d4d0a48dee6440aaaeb0209cc4c9b2c4a3c0",
+        "startLine": 121,
+        "endLine": 180,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:rust-jsimage-docs:participant:pathVariant",
+        "nodeId": "n006",
+        "side": "before",
+        "path": "crates/tauri/src/image/mod.rs",
+        "objectId": "c25e98de5f29a89b0f1d7041bb85277348b04f6b",
+        "startLine": 121,
+        "endLine": 180,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:rust-jsimage-docs:participant:pathVariant",
+        "nodeId": "n010",
+        "side": "after",
+        "path": "crates/tauri/src/image/mod.rs",
+        "objectId": "4217d4d0a48dee6440aaaeb0209cc4c9b2c4a3c0",
+        "startLine": 121,
+        "endLine": 180,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:rust-jsimage-docs:participant:bytesVariant",
+        "nodeId": "n006",
+        "side": "before",
+        "path": "crates/tauri/src/image/mod.rs",
+        "objectId": "c25e98de5f29a89b0f1d7041bb85277348b04f6b",
+        "startLine": 121,
+        "endLine": 180,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:rust-jsimage-docs:participant:bytesVariant",
+        "nodeId": "n010",
+        "side": "after",
+        "path": "crates/tauri/src/image/mod.rs",
+        "objectId": "4217d4d0a48dee6440aaaeb0209cc4c9b2c4a3c0",
+        "startLine": 121,
+        "endLine": 180,
+        "focus": [],
+        "provenance": "unchecked"
+      }
+    ],
+    "evidence": [
+      {
+        "nodeId": "n001",
+        "path": ".changes/js-image-type-alias.md",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 5,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "---\n'@tauri-apps/api': 'minor:feat'\n---\n\nAdded `JsImage` type alias and documented its relationship to the Rust `JsImage`"
+      },
+      {
+        "nodeId": "n014",
+        "path": "packages/api/src/image.ts",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 60,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "// Copyright 2019-2024 Tauri Programme within The Commons Conservancy\n// SPDX-License-Identifier: Apache-2.0\n// SPDX-License-Identifier: MIT\n\nimport { Resource, invoke } from './core'\nimport { NativeIcon } from './menu/iconMenuItem'\n\n/// Image dimensions type.\nexport interface ImageSize {\n  /// Image width.\n  width: number\n  /// Image height.\n  height: number\n}\n\n/**\n * A type that can be passed to Rust side as [`tauri::image::JsImage`](https://docs.rs/tauri/2/tauri/image/enum.JsImage.html) through {@linkcode transformImage}\n *\n * Values of this type must go through {@linkcode transformImage} before being placed in `invoke` arguments;\n * an {@linkcode Image} instance is not serializable on its own.\n *\n * ## Variants\n *\n * - **string:** Path to an image in the filesystem. Maps to [`JsImage::Path`](https://docs.rs/tauri/2/tauri/image/enum.JsImage.html#variant.Path)\n * - **Uint8Array | ArrayBuffer | number[]:** ICO or PNG image in raw bytes. Maps to [`JsImage::Bytes`](https://docs.rs/tauri/2/tauri/image/enum.JsImage.html#variant.Bytes)\n * - **Image:** An image that was previously loaded with the API and is stored in the resource table. Maps to [`JsImage::Resource`](https://docs.rs/tauri/2/tauri/image/enum.JsImage.html#variant.Resource)\n *\n * The `string` and bytes variants require the `image-ico` or `image-png` Cargo features.\n * To enable them, change your Cargo.toml file:\n * ```toml\n * [dependencies]\n * tauri = { version = \"...\", features = [\"...\", \"image-png\"] }\n * ```\n *\n * The Rust [`JsImage::Rgba`](https://docs.rs/tauri/2/tauri/image/enum.JsImage.html#variant.Rgba) variant is intentionally not exposed here;\n * use {@linkcode Image.new} to create an image from raw RGBA data instead.\n */\nexport type JsImage = string | Uint8Array | ArrayBuffer | number[] | Image\n\n/** A type that represents an icon that can be used in menu items. */\nexport type MenuIcon = JsImage | NativeIcon\n\n/** An RGBA Image in row-major order from top to bottom. */\nexport class Image extends Resource {\n  /**\n   * Creates an Image from a resource ID. For internal use only.\n   *\n   * @ignore\n   */\n  constructor(rid: number) {\n    super(rid)\n  }\n\n  /** Creates a new Image using RGBA data, in row-major order from top to bottom, and with specified width and height. */\n  static async new(\n    rgba: number[] | Uint8Array | ArrayBuffer,\n    width: number,\n    height: number\n  ): Promise<Image> {\n    return invoke<number>('plugin:image|new', {"
+      },
+      {
+        "nodeId": "n012",
+        "path": "packages/api/src/image.ts",
+        "side": "before",
+        "startLine": 1,
+        "endLine": 60,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "// Copyright 2019-2024 Tauri Programme within The Commons Conservancy\n// SPDX-License-Identifier: Apache-2.0\n// SPDX-License-Identifier: MIT\n\nimport { Resource, invoke } from './core'\nimport { NativeIcon } from './menu/iconMenuItem'\n\n/// Image dimensions type.\nexport interface ImageSize {\n  /// Image width.\n  width: number\n  /// Image height.\n  height: number\n}\n\n/** A type that represents an icon that can be used in menu items. */\nexport type MenuIcon =\n  | NativeIcon\n  | string\n  | Image\n  | Uint8Array\n  | ArrayBuffer\n  | number[]\n\n/** An RGBA Image in row-major order from top to bottom. */\nexport class Image extends Resource {\n  /**\n   * Creates an Image from a resource ID. For internal use only.\n   *\n   * @ignore\n   */\n  constructor(rid: number) {\n    super(rid)\n  }\n\n  /** Creates a new Image using RGBA data, in row-major order from top to bottom, and with specified width and height. */\n  static async new(\n    rgba: number[] | Uint8Array | ArrayBuffer,\n    width: number,\n    height: number\n  ): Promise<Image> {\n    return invoke<number>('plugin:image|new', {\n      rgba: transformImage(rgba),\n      width,\n      height\n    }).then((rid) => new Image(rid))\n  }\n\n  /**\n   * Creates a new image using the provided bytes by inferring the file format.\n   * If the format is known, prefer [@link Image.fromPngBytes] or [@link Image.fromIcoBytes].\n   *\n   * Only `ico` and `png` are supported (based on activated feature flag).\n   *\n   * Note that you need the `image-ico` or `image-png` Cargo features to use this API.\n   * To enable it, change your Cargo.toml file:\n   * ```toml\n   * [dependencies]\n   * tauri = { version = \"...\", features = [\"...\", \"image-png\"] }\n   * ```"
+      },
+      {
+        "nodeId": "n016",
+        "path": "packages/api/src/image.ts",
+        "side": "after",
+        "startLine": 121,
+        "endLine": 135,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": " * See [`tauri::image::JsImage`](https://docs.rs/tauri/2/tauri/image/enum.JsImage.html) for more information.\n * Note the API signature is not stable and might change.\n */\nexport function transformImage<T>(image: JsImage | null): T {\n  const ret =\n    image == null\n      ? null\n      : typeof image === 'string'\n        ? image\n        : image instanceof Image\n          ? image.rid\n          : image\n\n  return ret as T\n}"
+      },
+      {
+        "nodeId": "n021",
+        "path": "packages/api/src/menu/predefinedMenuItem.ts",
+        "side": "after",
+        "startLine": 61,
+        "endLine": 120,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "   *\n   * - **macOS:** Unsupported.\n   */\n  websiteLabel?: string\n  /**\n   * The credits.\n   *\n   * #### Platform-specific\n   *\n   * - **Windows / Linux:** Unsupported.\n   */\n  credits?: string\n  /**\n   * The application icon.\n   *\n   * #### Platform-specific\n   *\n   * - **Windows:** Unsupported.\n   */\n  icon?: JsImage\n}\n\n/** Options for creating a new predefined menu item. */\nexport interface PredefinedMenuItemOptions {\n  /** The text of the new predefined menu item. */\n  text?: string\n  /** The predefined item type */\n  item:\n    | 'Separator'\n    | 'Copy'\n    | 'Cut'\n    | 'Paste'\n    | 'SelectAll'\n    | 'Undo'\n    | 'Redo'\n    | 'Minimize'\n    | 'Maximize'\n    | 'Fullscreen'\n    | 'Hide'\n    | 'HideOthers'\n    | 'ShowAll'\n    | 'CloseWindow'\n    | 'Quit'\n    | 'Services'\n    | 'BringAllToFront'\n    | {\n        About: AboutMetadata | null\n      }\n}\n\n/** A predefined (native) menu item which has a predefined behavior by the OS or by tauri.  */\nexport class PredefinedMenuItem extends MenuItemBase {\n  /** @ignore */\n  protected constructor(rid: number, id: string) {\n    super(rid, id, 'Predefined')\n  }\n\n  /** Create a new predefined menu item. */\n  static async new(\n    opts?: PredefinedMenuItemOptions"
+      },
+      {
+        "nodeId": "n028",
+        "path": "packages/api/src/tray.ts",
+        "side": "after",
+        "startLine": 81,
+        "endLine": 97,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "   *\n   * Note that you may need the `image-ico` or `image-png` Cargo features to use this API.\n   * To enable it, change your Cargo.toml file:\n   * ```toml\n   * [dependencies]\n   * tauri = { version = \"...\", features = [\"...\", \"image-png\"] }\n   * ```\n   */\n  icon?: JsImage\n  /** The tray icon tooltip */\n  tooltip?: string\n  /**\n   * The tray title\n   *\n   * #### Platform-specific\n   *\n   * - **Linux:** The title will not be shown unless there is an icon"
+      },
+      {
+        "nodeId": "n029",
+        "path": "packages/api/src/tray.ts",
+        "side": "after",
+        "startLine": 216,
+        "endLine": 230,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "   *\n   * Note that you may need the `image-ico` or `image-png` Cargo features to use this API.\n   * To enable it, change your Cargo.toml file:\n   * ```toml\n   * [dependencies]\n   * tauri = { version = \"...\", features = [\"...\", \"image-png\"] }\n   * ```\n   */\n  async setIcon(icon: JsImage | null): Promise<void> {\n    let trayIcon = null\n    if (icon) {\n      trayIcon = transformImage(icon)\n    }\n    return invoke('plugin:tray|set_icon', { rid: this.rid, icon: trayIcon })\n  }"
+      },
+      {
+        "nodeId": "n010",
+        "path": "crates/tauri/src/image/mod.rs",
+        "side": "after",
+        "startLine": 121,
+        "endLine": 180,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "        Cow::Owned(v) => Cow::Owned(v),\n        Cow::Borrowed(v) => Cow::Owned(v.to_vec()),\n      },\n      height: self.height,\n      width: self.width,\n    }\n  }\n}\n\nimpl<'a> From<Image<'a>> for crate::runtime::Icon<'a> {\n  fn from(img: Image<'a>) -> Self {\n    Self {\n      rgba: img.rgba,\n      width: img.width,\n      height: img.height,\n    }\n  }\n}\n\n#[cfg(desktop)]\nimpl TryFrom<Image<'_>> for muda::Icon {\n  type Error = crate::Error;\n\n  fn try_from(img: Image<'_>) -> Result<Self, Self::Error> {\n    muda::Icon::from_rgba(img.rgba.to_vec(), img.width, img.height).map_err(Into::into)\n  }\n}\n\n#[cfg(all(desktop, feature = \"tray-icon\"))]\nimpl TryFrom<Image<'_>> for tray_icon::Icon {\n  type Error = crate::Error;\n\n  fn try_from(img: Image<'_>) -> Result<Self, Self::Error> {\n    tray_icon::Icon::from_rgba(img.rgba.to_vec(), img.width, img.height).map_err(Into::into)\n  }\n}\n\n/// An image type that accepts file paths, raw bytes, previously loaded images and image objects.\n///\n/// This type is meant to be used along the [transformImage](https://v2.tauri.app/reference/javascript/api/namespaceimage/#transformimage) API.\n///\n/// # Stability\n///\n/// The stability of the variants are not guaranteed, and matching against them is not recommended.\n/// Use [`JsImage::into_img`] instead.\n#[derive(serde::Deserialize)]\n#[serde(untagged)]\n#[non_exhaustive]\npub enum JsImage {\n  /// A reference to an image in the filesystem. This requires `image-ico` or `image-png` cargo features.\n  #[non_exhaustive]\n  Path(std::path::PathBuf),\n  /// ICO or PNG image in raw bytes. This requires `image-ico` or `image-png` cargo features.\n  #[non_exhaustive]\n  Bytes(Vec<u8>),\n  /// An image that was previously loaded with the API and is stored in the resource table.\n  #[non_exhaustive]\n  Resource(ResourceId),\n  /// Raw RGBA definition of an image.\n  #[non_exhaustive]"
+      },
+      {
+        "nodeId": "n030",
+        "path": "packages/api/src/tray.ts",
+        "side": "after",
+        "startLine": 300,
+        "endLine": 316,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "   * Note that you may need the `image-ico` or `image-png` Cargo features to use this API.\n   * To enable it, change your Cargo.toml file:\n   * ```toml\n   * [dependencies]\n   * tauri = { version = \"...\", features = [\"...\", \"image-png\"] }\n   * ```\n   */\n  async setIconWithAsTemplate(\n    icon: JsImage | null,\n    asTemplate: boolean\n  ): Promise<void> {\n    let trayIcon = null\n    if (icon) {\n      trayIcon = transformImage(icon)\n    }\n    return invoke('plugin:tray|set_icon_with_as_template', {\n      rid: this.rid,"
+      },
+      {
+        "nodeId": "n013",
+        "path": "packages/api/src/image.ts",
+        "side": "before",
+        "startLine": 61,
+        "endLine": 120,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "   */\n  static async fromBytes(\n    bytes: number[] | Uint8Array | ArrayBuffer\n  ): Promise<Image> {\n    return invoke<number>('plugin:image|from_bytes', {\n      bytes: transformImage(bytes)\n    }).then((rid) => new Image(rid))\n  }\n\n  /**\n   * Creates a new image using the provided path.\n   *\n   * Only `ico` and `png` are supported (based on activated feature flag).\n   *\n   * Note that you need the `image-ico` or `image-png` Cargo features to use this API.\n   * To enable it, change your Cargo.toml file:\n   * ```toml\n   * [dependencies]\n   * tauri = { version = \"...\", features = [\"...\", \"image-png\"] }\n   * ```\n   */\n  static async fromPath(path: string): Promise<Image> {\n    return invoke<number>('plugin:image|from_path', { path }).then(\n      (rid) => new Image(rid)\n    )\n  }\n\n  /** Returns the RGBA data for this image, in row-major order from top to bottom.  */\n  async rgba(): Promise<Uint8Array<ArrayBuffer>> {\n    return invoke<number[]>('plugin:image|rgba', {\n      rid: this.rid\n    }).then((buffer) => new Uint8Array(buffer))\n  }\n\n  /** Returns the size of this image.  */\n  async size(): Promise<ImageSize> {\n    return invoke<ImageSize>('plugin:image|size', { rid: this.rid })\n  }\n}\n\n/**\n * Transforms image from various types into a type acceptable by Rust.\n *\n * See [tauri::image::JsImage](https://docs.rs/tauri/2/tauri/image/enum.JsImage.html) for more information.\n * Note the API signature is not stable and might change.\n */\nexport function transformImage<T>(\n  image: string | Image | Uint8Array | ArrayBuffer | number[] | null\n): T {\n  const ret =\n    image == null\n      ? null\n      : typeof image === 'string'\n        ? image\n        : image instanceof Image\n          ? image.rid\n          : image\n\n  return ret as T\n}"
+      },
+      {
+        "nodeId": "n015",
+        "path": "packages/api/src/image.ts",
+        "side": "after",
+        "startLine": 61,
+        "endLine": 120,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "      rgba,\n      width,\n      height\n    }).then((rid) => new Image(rid))\n  }\n\n  /**\n   * Creates a new image using the provided bytes by inferring the file format.\n   *\n   * Only `ico` and `png` are supported (based on activated feature flag).\n   *\n   * Note that you need the `image-ico` or `image-png` Cargo features to use this API.\n   * To enable it, change your Cargo.toml file:\n   * ```toml\n   * [dependencies]\n   * tauri = { version = \"...\", features = [\"...\", \"image-png\"] }\n   * ```\n   */\n  static async fromBytes(\n    bytes: number[] | Uint8Array | ArrayBuffer\n  ): Promise<Image> {\n    return invoke<number>('plugin:image|from_bytes', {\n      bytes\n    }).then((rid) => new Image(rid))\n  }\n\n  /**\n   * Creates a new image using the provided path.\n   *\n   * Only `ico` and `png` are supported (based on activated feature flag).\n   *\n   * Note that you need the `image-ico` or `image-png` Cargo features to use this API.\n   * To enable it, change your Cargo.toml file:\n   * ```toml\n   * [dependencies]\n   * tauri = { version = \"...\", features = [\"...\", \"image-png\"] }\n   * ```\n   */\n  static async fromPath(path: string): Promise<Image> {\n    return invoke<number>('plugin:image|from_path', { path }).then(\n      (rid) => new Image(rid)\n    )\n  }\n\n  /** Returns the RGBA data for this image, in row-major order from top to bottom.  */\n  async rgba(): Promise<Uint8Array<ArrayBuffer>> {\n    return invoke<number[]>('plugin:image|rgba', {\n      rid: this.rid\n    }).then((buffer) => new Uint8Array(buffer))\n  }\n\n  /** Returns the size of this image.  */\n  async size(): Promise<ImageSize> {\n    return invoke<ImageSize>('plugin:image|size', { rid: this.rid })\n  }\n}\n\n/**\n * Transforms image from various types into a type acceptable by Rust.\n *"
+      },
+      {
+        "nodeId": "n018",
+        "path": "packages/api/src/menu/predefinedMenuItem.ts",
+        "side": "before",
+        "startLine": 61,
+        "endLine": 120,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "   *\n   * - **macOS:** Unsupported.\n   */\n  websiteLabel?: string\n  /**\n   * The credits.\n   *\n   * #### Platform-specific\n   *\n   * - **Windows / Linux:** Unsupported.\n   */\n  credits?: string\n  /**\n   * The application icon.\n   *\n   * #### Platform-specific\n   *\n   * - **Windows:** Unsupported.\n   */\n  icon?: string | Uint8Array | ArrayBuffer | number[] | Image\n}\n\n/** Options for creating a new predefined menu item. */\nexport interface PredefinedMenuItemOptions {\n  /** The text of the new predefined menu item. */\n  text?: string\n  /** The predefined item type */\n  item:\n    | 'Separator'\n    | 'Copy'\n    | 'Cut'\n    | 'Paste'\n    | 'SelectAll'\n    | 'Undo'\n    | 'Redo'\n    | 'Minimize'\n    | 'Maximize'\n    | 'Fullscreen'\n    | 'Hide'\n    | 'HideOthers'\n    | 'ShowAll'\n    | 'CloseWindow'\n    | 'Quit'\n    | 'Services'\n    | 'BringAllToFront'\n    | {\n        About: AboutMetadata | null\n      }\n}\n\n/** A predefined (native) menu item which has a predefined behavior by the OS or by tauri.  */\nexport class PredefinedMenuItem extends MenuItemBase {\n  /** @ignore */\n  protected constructor(rid: number, id: string) {\n    super(rid, id, 'Predefined')\n  }\n\n  /** Create a new predefined menu item. */\n  static async new(\n    opts?: PredefinedMenuItemOptions"
+      },
+      {
+        "nodeId": "n024",
+        "path": "packages/api/src/tray.ts",
+        "side": "before",
+        "startLine": 81,
+        "endLine": 97,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "   *\n   * Note that you may need the `image-ico` or `image-png` Cargo features to use this API.\n   * To enable it, change your Cargo.toml file:\n   * ```toml\n   * [dependencies]\n   * tauri = { version = \"...\", features = [\"...\", \"image-png\"] }\n   * ```\n   */\n  icon?: string | Uint8Array | ArrayBuffer | number[] | Image\n  /** The tray icon tooltip */\n  tooltip?: string\n  /**\n   * The tray title\n   *\n   * #### Platform-specific\n   *\n   * - **Linux:** The title will not be shown unless there is an icon"
+      },
+      {
+        "nodeId": "n025",
+        "path": "packages/api/src/tray.ts",
+        "side": "before",
+        "startLine": 216,
+        "endLine": 232,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "   *\n   * Note that you may need the `image-ico` or `image-png` Cargo features to use this API.\n   * To enable it, change your Cargo.toml file:\n   * ```toml\n   * [dependencies]\n   * tauri = { version = \"...\", features = [\"...\", \"image-png\"] }\n   * ```\n   */\n  async setIcon(\n    icon: string | Image | Uint8Array | ArrayBuffer | number[] | null\n  ): Promise<void> {\n    let trayIcon = null\n    if (icon) {\n      trayIcon = transformImage(icon)\n    }\n    return invoke('plugin:tray|set_icon', { rid: this.rid, icon: trayIcon })\n  }"
+      },
+      {
+        "nodeId": "n026",
+        "path": "packages/api/src/tray.ts",
+        "side": "before",
+        "startLine": 302,
+        "endLine": 318,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "   * Note that you may need the `image-ico` or `image-png` Cargo features to use this API.\n   * To enable it, change your Cargo.toml file:\n   * ```toml\n   * [dependencies]\n   * tauri = { version = \"...\", features = [\"...\", \"image-png\"] }\n   * ```\n   */\n  async setIconWithAsTemplate(\n    icon: string | Image | Uint8Array | ArrayBuffer | number[] | null,\n    asTemplate: boolean\n  ): Promise<void> {\n    let trayIcon = null\n    if (icon) {\n      trayIcon = transformImage(icon)\n    }\n    return invoke('plugin:tray|set_icon_with_as_template', {\n      rid: this.rid,"
+      },
+      {
+        "nodeId": "n006",
+        "path": "crates/tauri/src/image/mod.rs",
+        "side": "before",
+        "startLine": 121,
+        "endLine": 180,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "        Cow::Owned(v) => Cow::Owned(v),\n        Cow::Borrowed(v) => Cow::Owned(v.to_vec()),\n      },\n      height: self.height,\n      width: self.width,\n    }\n  }\n}\n\nimpl<'a> From<Image<'a>> for crate::runtime::Icon<'a> {\n  fn from(img: Image<'a>) -> Self {\n    Self {\n      rgba: img.rgba,\n      width: img.width,\n      height: img.height,\n    }\n  }\n}\n\n#[cfg(desktop)]\nimpl TryFrom<Image<'_>> for muda::Icon {\n  type Error = crate::Error;\n\n  fn try_from(img: Image<'_>) -> Result<Self, Self::Error> {\n    muda::Icon::from_rgba(img.rgba.to_vec(), img.width, img.height).map_err(Into::into)\n  }\n}\n\n#[cfg(all(desktop, feature = \"tray-icon\"))]\nimpl TryFrom<Image<'_>> for tray_icon::Icon {\n  type Error = crate::Error;\n\n  fn try_from(img: Image<'_>) -> Result<Self, Self::Error> {\n    tray_icon::Icon::from_rgba(img.rgba.to_vec(), img.width, img.height).map_err(Into::into)\n  }\n}\n\n/// An image type that accepts file paths, raw bytes, previously loaded images and image objects.\n///\n/// This type is meant to be used along the [transformImage](https://v2.tauri.app/reference/javascript/api/namespaceimage/#transformimage) API.\n///\n/// # Stability\n///\n/// The stability of the variants are not guaranteed, and matching against them is not recommended.\n/// Use [`JsImage::into_img`] instead.\n#[derive(serde::Deserialize)]\n#[serde(untagged)]\n#[non_exhaustive]\npub enum JsImage {\n  /// A reference to a image in the filesystem.\n  #[non_exhaustive]\n  Path(std::path::PathBuf),\n  /// Image from raw bytes.\n  #[non_exhaustive]\n  Bytes(Vec<u8>),\n  /// An image that was previously loaded with the API and is stored in the resource table.\n  #[non_exhaustive]\n  Resource(ResourceId),\n  /// Raw RGBA definition of an image.\n  #[non_exhaustive]"
+      }
+    ],
+    "limitations": [
+      {
+        "kind": "fileNotRead",
+        "path": "packages/api/src/window.ts",
+        "detail": "larger than the configured blob bound"
+      },
+      {
+        "kind": "fileNotQuoted",
+        "path": "crates/tauri/scripts/bundle.global.js",
+        "detail": "more than 8000 characters; noDisclosedNodeForChangedFile"
+      }
+    ],
+    "omissionSummaries": [
+      {
+        "sourceKind": "fileNotRead",
+        "reason": "larger than the configured blob bound",
+        "totalCount": 1,
+        "sampleCount": 1,
+        "resolvedSampleCount": 1
+      },
+      {
+        "sourceKind": "noEvidenceSelected",
+        "reason": "noDisclosedNodeForChangedFile",
+        "totalCount": 1,
+        "sampleCount": 1,
+        "resolvedSampleCount": 1
+      },
+      {
+        "sourceKind": "policyExcluded",
+        "reason": "more than 8000 characters",
+        "totalCount": 2,
+        "sampleCount": 2,
+        "resolvedSampleCount": 2
+      }
+    ],
+    "assurances": [
+      {
+        "kind": "checkerNotRun",
+        "detail": "Claim checking was not run.",
+        "claimId": null
+      },
+      {
+        "kind": "buildNotExecuted",
+        "detail": "The build was not executed by publication.",
+        "claimId": null
+      },
+      {
+        "kind": "repositoryNotFullyRead",
+        "detail": "The repository evidence was bounded or at least one changed file has no evidence.",
+        "claimId": null
+      }
+    ],
+    "findings": [],
+    "review": {
+      "status": "ran",
+      "recommendation": "noDefectsFound",
+      "withheldCount": 0,
+      "failureReason": null
+    }
+  },
+  "changedFiles": [
+    {
+      "path": ".changes/js-image-type-alias.md",
+      "previousPath": null,
+      "status": "added",
+      "withheld": false
+    },
+    {
+      "path": "crates/tauri/scripts/bundle.global.js",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "crates/tauri/src/image/mod.rs",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "packages/api/src/image.ts",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "packages/api/src/menu/predefinedMenuItem.ts",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "packages/api/src/tray.ts",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "packages/api/src/window.ts",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    }
+  ]
+}

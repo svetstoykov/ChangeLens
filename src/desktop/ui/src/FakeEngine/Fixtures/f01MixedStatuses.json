@@ -1,0 +1,800 @@
+{
+  "facts": [
+    {
+      "kind": "changedFilesCaptured",
+      "count": 7,
+      "detail": null
+    },
+    {
+      "kind": "correspondenceCandidates",
+      "count": 2,
+      "detail": null
+    },
+    {
+      "kind": "disclosedEvidenceNodes",
+      "count": 10,
+      "detail": null
+    },
+    {
+      "kind": "validationRemovals",
+      "count": 0,
+      "detail": null
+    }
+  ],
+  "validationRemovals": [],
+  "readingModel": {
+    "thesis": {
+      "claimId": "thesis",
+      "text": "The commit tightens the name-parsing path — parseName now rejects empty input with a new test case asserting that behavior, and label uppercases the parsed result — while separately doing repository housekeeping: dropping the executable bit on scripts/check.sh, renaming src/old-format.ts to src/format-name.ts, and deleting src/unused.ts.",
+      "trust": "unchecked",
+      "evidenceNodeIds": [
+        "n001",
+        "n002",
+        "n003",
+        "n004",
+        "n005",
+        "n006",
+        "m001",
+        "m002"
+      ]
+    },
+    "areas": [
+      {
+        "id": "parse-name-validation",
+        "title": "parseName rejects empty input",
+        "summary": {
+          "claimId": "track:parse-name-validation:summary",
+          "text": "parseName previously returned value.trim() directly; the After version trims into a local, checks whether the trimmed length is zero, and throws an error when it is. A newly added test case file states that empty input must be rejected.",
+          "trust": "unchecked",
+          "evidenceNodeIds": ["n003", "n004", "n006"]
+        },
+        "shape": "participantMap",
+        "participants": [
+          {
+            "id": "parseName",
+            "name": "parseName",
+            "role": "name parser that now rejects empty input",
+            "changed": true,
+            "evidenceNodeIds": ["n003", "n004"]
+          },
+          {
+            "id": "testCase",
+            "name": "tests/parse-name.case.txt",
+            "role": "test case asserting empty input is rejected",
+            "changed": true,
+            "evidenceNodeIds": ["n006"]
+          }
+        ],
+        "relationships": [
+          {
+            "claimId": "track:parse-name-validation:relationship:r1",
+            "id": "r1",
+            "fromParticipantId": "testCase",
+            "toParticipantId": "parseName",
+            "kind": "covers",
+            "explanation": "The added test case text states the empty-input rejection that the After parseName implements with its length check and throw.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n006", "n004"]
+          }
+        ],
+        "orderedSteps": [],
+        "purposes": []
+      },
+      {
+        "id": "label-uppercase",
+        "title": "label uppercases the parsed name",
+        "summary": {
+          "claimId": "track:label-uppercase:summary",
+          "text": "label previously returned parseName(raw) directly; the After version stores the parsed value in a local and returns it uppercased. The call into parseName is unchanged in both sides.",
+          "trust": "unchecked",
+          "evidenceNodeIds": ["n001", "n002", "n003", "n004"]
+        },
+        "shape": "walk",
+        "participants": [
+          {
+            "id": "label",
+            "name": "label",
+            "role": "formatter that now uppercases its result",
+            "changed": true,
+            "evidenceNodeIds": ["n001", "n002"]
+          },
+          {
+            "id": "parseName",
+            "name": "parseName",
+            "role": "parser called by label",
+            "changed": true,
+            "evidenceNodeIds": ["n003", "n004"]
+          }
+        ],
+        "relationships": [
+          {
+            "claimId": "track:label-uppercase:relationship:r1",
+            "id": "r1",
+            "fromParticipantId": "label",
+            "toParticipantId": "parseName",
+            "kind": "invokes",
+            "explanation": "label calls parseName(raw) and assigns the result to parsed before returning it uppercased.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n002", "n004"]
+          }
+        ],
+        "orderedSteps": [
+          {
+            "claimId": "track:label-uppercase:step:0",
+            "text": "Before, label returned parseName(raw) directly.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n001"]
+          },
+          {
+            "claimId": "track:label-uppercase:step:1",
+            "text": "After, label calls parseName(raw) and stores the result in parsed.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n002"]
+          },
+          {
+            "claimId": "track:label-uppercase:step:2",
+            "text": "label returns parsed.toUpperCase().",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n002"]
+          }
+        ],
+        "purposes": []
+      },
+      {
+        "id": "repo-housekeeping",
+        "title": "Repository housekeeping",
+        "summary": {
+          "claimId": "track:repo-housekeeping:summary",
+          "text": "Three independent manifest-level changes accompany the code edits: scripts/check.sh loses its executable bit, src/old-format.ts is renamed to src/format-name.ts, and src/unused.ts is deleted.",
+          "trust": "unchecked",
+          "evidenceNodeIds": ["m001", "m002", "n005"]
+        },
+        "shape": "purposeCards",
+        "participants": [
+          {
+            "id": "checkScript",
+            "name": "scripts/check.sh",
+            "role": "script whose mode changes",
+            "changed": true,
+            "evidenceNodeIds": ["m001"]
+          },
+          {
+            "id": "formatName",
+            "name": "src/format-name.ts",
+            "role": "renamed file",
+            "changed": true,
+            "evidenceNodeIds": ["m002"]
+          },
+          {
+            "id": "unused",
+            "name": "src/unused.ts",
+            "role": "deleted file",
+            "changed": true,
+            "evidenceNodeIds": ["n005"]
+          }
+        ],
+        "relationships": [],
+        "orderedSteps": [],
+        "purposes": [
+          {
+            "claimId": "track:repo-housekeeping:purpose:0",
+            "text": "scripts/check.sh changes mode from 100755 to 100644, dropping its executable bit.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["m001"]
+          },
+          {
+            "claimId": "track:repo-housekeeping:purpose:1",
+            "text": "src/old-format.ts is renamed to src/format-name.ts.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["m002"]
+          },
+          {
+            "claimId": "track:repo-housekeeping:purpose:2",
+            "text": "src/unused.ts, whose only quoted content is the export of unused set to true, is deleted.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n005"]
+          }
+        ]
+      }
+    ],
+    "citations": [
+      {
+        "claimId": "thesis",
+        "nodeId": "n001",
+        "side": "before",
+        "path": "src/label.ts",
+        "objectId": "c9144361a69481ad4373c32bdc8fbada9ee23783",
+        "startLine": 1,
+        "endLine": 5,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n002",
+        "side": "after",
+        "path": "src/label.ts",
+        "objectId": "5672bf1eda7e9d5a00e2f12317bc25bfd37c71dd",
+        "startLine": 1,
+        "endLine": 6,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n003",
+        "side": "before",
+        "path": "src/parse-name.ts",
+        "objectId": "e0a9c5e4d68f345ea75158c8caa5328839b58667",
+        "startLine": 1,
+        "endLine": 3,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n004",
+        "side": "after",
+        "path": "src/parse-name.ts",
+        "objectId": "6a18a40a738a2d9b9ddb3976c39e58f7d825f256",
+        "startLine": 1,
+        "endLine": 7,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n005",
+        "side": "before",
+        "path": "src/unused.ts",
+        "objectId": "b79aa99b63efe3c1e5d87c9a131acd4bc3d1cb85",
+        "startLine": 1,
+        "endLine": 1,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n006",
+        "side": "after",
+        "path": "tests/parse-name.case.txt",
+        "objectId": "f425b2f007d747252b86bf82b55c156e2376b75e",
+        "startLine": 1,
+        "endLine": 1,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "m001",
+        "side": "after",
+        "path": "scripts/check.sh",
+        "objectId": "1adf4bce634aed29fb76b18b2023171b59aa44df",
+        "startLine": 0,
+        "endLine": 0,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "m002",
+        "side": "after",
+        "path": "src/format-name.ts",
+        "objectId": "25e553a8735d77774ca5458178315d4d5342ba4a",
+        "startLine": 0,
+        "endLine": 0,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:parse-name-validation:summary",
+        "nodeId": "n003",
+        "side": "before",
+        "path": "src/parse-name.ts",
+        "objectId": "e0a9c5e4d68f345ea75158c8caa5328839b58667",
+        "startLine": 1,
+        "endLine": 3,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:parse-name-validation:summary",
+        "nodeId": "n004",
+        "side": "after",
+        "path": "src/parse-name.ts",
+        "objectId": "6a18a40a738a2d9b9ddb3976c39e58f7d825f256",
+        "startLine": 1,
+        "endLine": 7,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:parse-name-validation:summary",
+        "nodeId": "n006",
+        "side": "after",
+        "path": "tests/parse-name.case.txt",
+        "objectId": "f425b2f007d747252b86bf82b55c156e2376b75e",
+        "startLine": 1,
+        "endLine": 1,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:parse-name-validation:relationship:r1",
+        "nodeId": "n006",
+        "side": "after",
+        "path": "tests/parse-name.case.txt",
+        "objectId": "f425b2f007d747252b86bf82b55c156e2376b75e",
+        "startLine": 1,
+        "endLine": 1,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:parse-name-validation:relationship:r1",
+        "nodeId": "n004",
+        "side": "after",
+        "path": "src/parse-name.ts",
+        "objectId": "6a18a40a738a2d9b9ddb3976c39e58f7d825f256",
+        "startLine": 1,
+        "endLine": 7,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:parse-name-validation:participant:parseName",
+        "nodeId": "n003",
+        "side": "before",
+        "path": "src/parse-name.ts",
+        "objectId": "e0a9c5e4d68f345ea75158c8caa5328839b58667",
+        "startLine": 1,
+        "endLine": 3,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:parse-name-validation:participant:parseName",
+        "nodeId": "n004",
+        "side": "after",
+        "path": "src/parse-name.ts",
+        "objectId": "6a18a40a738a2d9b9ddb3976c39e58f7d825f256",
+        "startLine": 1,
+        "endLine": 7,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:parse-name-validation:participant:testCase",
+        "nodeId": "n006",
+        "side": "after",
+        "path": "tests/parse-name.case.txt",
+        "objectId": "f425b2f007d747252b86bf82b55c156e2376b75e",
+        "startLine": 1,
+        "endLine": 1,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:label-uppercase:summary",
+        "nodeId": "n001",
+        "side": "before",
+        "path": "src/label.ts",
+        "objectId": "c9144361a69481ad4373c32bdc8fbada9ee23783",
+        "startLine": 1,
+        "endLine": 5,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:label-uppercase:summary",
+        "nodeId": "n002",
+        "side": "after",
+        "path": "src/label.ts",
+        "objectId": "5672bf1eda7e9d5a00e2f12317bc25bfd37c71dd",
+        "startLine": 1,
+        "endLine": 6,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:label-uppercase:summary",
+        "nodeId": "n003",
+        "side": "before",
+        "path": "src/parse-name.ts",
+        "objectId": "e0a9c5e4d68f345ea75158c8caa5328839b58667",
+        "startLine": 1,
+        "endLine": 3,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:label-uppercase:summary",
+        "nodeId": "n004",
+        "side": "after",
+        "path": "src/parse-name.ts",
+        "objectId": "6a18a40a738a2d9b9ddb3976c39e58f7d825f256",
+        "startLine": 1,
+        "endLine": 7,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:label-uppercase:step:0",
+        "nodeId": "n001",
+        "side": "before",
+        "path": "src/label.ts",
+        "objectId": "c9144361a69481ad4373c32bdc8fbada9ee23783",
+        "startLine": 1,
+        "endLine": 5,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:label-uppercase:step:1",
+        "nodeId": "n002",
+        "side": "after",
+        "path": "src/label.ts",
+        "objectId": "5672bf1eda7e9d5a00e2f12317bc25bfd37c71dd",
+        "startLine": 1,
+        "endLine": 6,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:label-uppercase:step:2",
+        "nodeId": "n002",
+        "side": "after",
+        "path": "src/label.ts",
+        "objectId": "5672bf1eda7e9d5a00e2f12317bc25bfd37c71dd",
+        "startLine": 1,
+        "endLine": 6,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:label-uppercase:relationship:r1",
+        "nodeId": "n002",
+        "side": "after",
+        "path": "src/label.ts",
+        "objectId": "5672bf1eda7e9d5a00e2f12317bc25bfd37c71dd",
+        "startLine": 1,
+        "endLine": 6,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:label-uppercase:relationship:r1",
+        "nodeId": "n004",
+        "side": "after",
+        "path": "src/parse-name.ts",
+        "objectId": "6a18a40a738a2d9b9ddb3976c39e58f7d825f256",
+        "startLine": 1,
+        "endLine": 7,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:label-uppercase:participant:label",
+        "nodeId": "n001",
+        "side": "before",
+        "path": "src/label.ts",
+        "objectId": "c9144361a69481ad4373c32bdc8fbada9ee23783",
+        "startLine": 1,
+        "endLine": 5,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:label-uppercase:participant:label",
+        "nodeId": "n002",
+        "side": "after",
+        "path": "src/label.ts",
+        "objectId": "5672bf1eda7e9d5a00e2f12317bc25bfd37c71dd",
+        "startLine": 1,
+        "endLine": 6,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:label-uppercase:participant:parseName",
+        "nodeId": "n003",
+        "side": "before",
+        "path": "src/parse-name.ts",
+        "objectId": "e0a9c5e4d68f345ea75158c8caa5328839b58667",
+        "startLine": 1,
+        "endLine": 3,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:label-uppercase:participant:parseName",
+        "nodeId": "n004",
+        "side": "after",
+        "path": "src/parse-name.ts",
+        "objectId": "6a18a40a738a2d9b9ddb3976c39e58f7d825f256",
+        "startLine": 1,
+        "endLine": 7,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:repo-housekeeping:summary",
+        "nodeId": "m001",
+        "side": "after",
+        "path": "scripts/check.sh",
+        "objectId": "1adf4bce634aed29fb76b18b2023171b59aa44df",
+        "startLine": 0,
+        "endLine": 0,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:repo-housekeeping:summary",
+        "nodeId": "m002",
+        "side": "after",
+        "path": "src/format-name.ts",
+        "objectId": "25e553a8735d77774ca5458178315d4d5342ba4a",
+        "startLine": 0,
+        "endLine": 0,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:repo-housekeeping:summary",
+        "nodeId": "n005",
+        "side": "before",
+        "path": "src/unused.ts",
+        "objectId": "b79aa99b63efe3c1e5d87c9a131acd4bc3d1cb85",
+        "startLine": 1,
+        "endLine": 1,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:repo-housekeeping:purpose:0",
+        "nodeId": "m001",
+        "side": "after",
+        "path": "scripts/check.sh",
+        "objectId": "1adf4bce634aed29fb76b18b2023171b59aa44df",
+        "startLine": 0,
+        "endLine": 0,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:repo-housekeeping:purpose:1",
+        "nodeId": "m002",
+        "side": "after",
+        "path": "src/format-name.ts",
+        "objectId": "25e553a8735d77774ca5458178315d4d5342ba4a",
+        "startLine": 0,
+        "endLine": 0,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:repo-housekeeping:purpose:2",
+        "nodeId": "n005",
+        "side": "before",
+        "path": "src/unused.ts",
+        "objectId": "b79aa99b63efe3c1e5d87c9a131acd4bc3d1cb85",
+        "startLine": 1,
+        "endLine": 1,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:repo-housekeeping:participant:checkScript",
+        "nodeId": "m001",
+        "side": "after",
+        "path": "scripts/check.sh",
+        "objectId": "1adf4bce634aed29fb76b18b2023171b59aa44df",
+        "startLine": 0,
+        "endLine": 0,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:repo-housekeeping:participant:formatName",
+        "nodeId": "m002",
+        "side": "after",
+        "path": "src/format-name.ts",
+        "objectId": "25e553a8735d77774ca5458178315d4d5342ba4a",
+        "startLine": 0,
+        "endLine": 0,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:repo-housekeeping:participant:unused",
+        "nodeId": "n005",
+        "side": "before",
+        "path": "src/unused.ts",
+        "objectId": "b79aa99b63efe3c1e5d87c9a131acd4bc3d1cb85",
+        "startLine": 1,
+        "endLine": 1,
+        "focus": [],
+        "provenance": "unchecked"
+      }
+    ],
+    "evidence": [
+      {
+        "nodeId": "n001",
+        "path": "src/label.ts",
+        "side": "before",
+        "startLine": 1,
+        "endLine": 5,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "import { parseName } from './parse-name';\n\nexport function label(raw: string): string {\n  return parseName(raw);\n}"
+      },
+      {
+        "nodeId": "n002",
+        "path": "src/label.ts",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 6,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "import { parseName } from './parse-name';\n\nexport function label(raw: string): string {\n  const parsed = parseName(raw);\n  return parsed.toUpperCase();\n}"
+      },
+      {
+        "nodeId": "n003",
+        "path": "src/parse-name.ts",
+        "side": "before",
+        "startLine": 1,
+        "endLine": 3,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "export function parseName(value: string): string {\n  return value.trim();\n}"
+      },
+      {
+        "nodeId": "n004",
+        "path": "src/parse-name.ts",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 7,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "export function parseName(value: string): string {\n  const trimmed = value.trim();\n  if (trimmed.length === 0) {\n    throw new Error('name is required');\n  }\n  return trimmed;\n}"
+      },
+      {
+        "nodeId": "n005",
+        "path": "src/unused.ts",
+        "side": "before",
+        "startLine": 1,
+        "endLine": 1,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "export const unused = true;"
+      },
+      {
+        "nodeId": "n006",
+        "path": "tests/parse-name.case.txt",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 1,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "empty input must be rejected"
+      },
+      {
+        "nodeId": "m001",
+        "path": "scripts/check.sh",
+        "side": "after",
+        "startLine": 0,
+        "endLine": 0,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "manifest fact (Modified) — mode: 100755 → 100644"
+      },
+      {
+        "nodeId": "m002",
+        "path": "src/format-name.ts",
+        "side": "after",
+        "startLine": 0,
+        "endLine": 0,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "manifest fact (Renamed) — path: src/old-format.ts → src/format-name.ts"
+      }
+    ],
+    "limitations": [
+      {
+        "kind": "fileNotRead",
+        "path": "assets/blob.bin",
+        "detail": "binary content"
+      }
+    ],
+    "omissionSummaries": [
+      {
+        "sourceKind": "fileNotRead",
+        "reason": "binary content",
+        "totalCount": 1,
+        "sampleCount": 1,
+        "resolvedSampleCount": 1
+      }
+    ],
+    "assurances": [
+      {
+        "kind": "checkerNotRun",
+        "detail": "Claim checking was not run.",
+        "claimId": null
+      },
+      {
+        "kind": "testsNotExecuted",
+        "detail": "The published model contains a covers relationship.",
+        "claimId": null
+      },
+      {
+        "kind": "buildNotExecuted",
+        "detail": "The build was not executed by publication.",
+        "claimId": null
+      },
+      {
+        "kind": "repositoryNotFullyRead",
+        "detail": "The repository evidence was bounded or at least one changed file has no evidence.",
+        "claimId": null
+      }
+    ],
+    "findings": [],
+    "review": {
+      "status": "ran",
+      "recommendation": "noDefectsFound",
+      "withheldCount": 0,
+      "failureReason": null
+    }
+  },
+  "changedFiles": [
+    {
+      "path": "assets/blob.bin",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "scripts/check.sh",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/format-name.ts",
+      "previousPath": "src/old-format.ts",
+      "status": "renamed",
+      "withheld": false
+    },
+    {
+      "path": "src/label.ts",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/parse-name.ts",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "src/unused.ts",
+      "previousPath": null,
+      "status": "deleted",
+      "withheld": false
+    },
+    {
+      "path": "tests/parse-name.case.txt",
+      "previousPath": null,
+      "status": "added",
+      "withheld": false
+    }
+  ]
+}

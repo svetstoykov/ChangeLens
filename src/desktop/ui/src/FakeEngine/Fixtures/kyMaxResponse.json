@@ -1,0 +1,2605 @@
+{
+  "facts": [
+    {
+      "kind": "changedFilesCaptured",
+      "count": 15,
+      "detail": null
+    },
+    {
+      "kind": "correspondenceCandidates",
+      "count": 40,
+      "detail": null
+    },
+    {
+      "kind": "disclosedEvidenceNodes",
+      "count": 120,
+      "detail": null
+    },
+    {
+      "kind": "validationRemovals",
+      "count": 0,
+      "detail": null
+    }
+  ],
+  "validationRemovals": [],
+  "readingModel": {
+    "thesis": {
+      "claimId": "thesis",
+      "text": "The commit adds a maxResponseSize option that caps response body bytes, enforced by a new limitResponseSize stream wrapper in source/utils/body.ts and wired through Ky, alongside a new ResponseSizeError type with its isResponseSizeError guard and exports, a change so download progress consumes the original response body, and extensive tests.",
+      "trust": "unchecked",
+      "evidenceNodeIds": [
+        "n007",
+        "n031",
+        "n019",
+        "n038",
+        "n021",
+        "n006",
+        "n042"
+      ]
+    },
+    "areas": [
+      {
+        "id": "size-limit-enforcement",
+        "title": "maxResponseSize enforcement",
+        "summary": {
+          "claimId": "track:size-limit-enforcement:summary",
+          "text": "A new maxResponseSize option is read and validated by the Ky constructor, then applied by #limitResponseSize and limitResponseSize, which wraps the response body and throws ResponseSizeError once cumulative bytes exceed the limit.",
+          "trust": "unchecked",
+          "evidenceNodeIds": ["n007", "n008", "n013", "n031", "n019"]
+        },
+        "shape": "walk",
+        "participants": [
+          {
+            "id": "opt",
+            "name": "maxResponseSize option",
+            "role": "configures the byte limit",
+            "changed": true,
+            "evidenceNodeIds": ["n024", "n025"]
+          },
+          {
+            "id": "ctor",
+            "name": "Ky constructor",
+            "role": "reads and validates the limit",
+            "changed": true,
+            "evidenceNodeIds": ["n007", "n008"]
+          },
+          {
+            "id": "hooks",
+            "name": "#runAfterResponseHooks",
+            "role": "applies the limit to responses",
+            "changed": true,
+            "evidenceNodeIds": ["n010", "n011"]
+          },
+          {
+            "id": "limitMethod",
+            "name": "#limitResponseSize",
+            "role": "delegates to limitResponseSize",
+            "changed": true,
+            "evidenceNodeIds": ["n013"]
+          },
+          {
+            "id": "limitFn",
+            "name": "limitResponseSize",
+            "role": "wraps the body and enforces the limit",
+            "changed": true,
+            "evidenceNodeIds": ["n031", "n029"]
+          },
+          {
+            "id": "sizeError",
+            "name": "ResponseSizeError",
+            "role": "thrown when the limit is exceeded",
+            "changed": true,
+            "evidenceNodeIds": ["n019", "n031"]
+          },
+          {
+            "id": "errorRead",
+            "name": "error body read",
+            "role": "rethrows size errors instead of swallowing them",
+            "changed": true,
+            "evidenceNodeIds": ["n009", "n003"]
+          },
+          {
+            "id": "keys",
+            "name": "kyOptionKeys",
+            "role": "registers maxResponseSize as a Ky option",
+            "changed": true,
+            "evidenceNodeIds": ["n014"]
+          }
+        ],
+        "relationships": [
+          {
+            "claimId": "track:size-limit-enforcement:relationship:r1",
+            "id": "r1",
+            "fromParticipantId": "ctor",
+            "toParticipantId": "opt",
+            "kind": "reads",
+            "explanation": "The constructor destructures maxResponseSize with a default of Number.POSITIVE_INFINITY and validates it.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n007", "n008", "n024", "n025"]
+          },
+          {
+            "claimId": "track:size-limit-enforcement:relationship:r2",
+            "id": "r2",
+            "fromParticipantId": "hooks",
+            "toParticipantId": "limitMethod",
+            "kind": "invokes",
+            "explanation": "#runAfterResponseHooks calls this.#limitResponseSize(response).",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n010", "n013"]
+          },
+          {
+            "claimId": "track:size-limit-enforcement:relationship:r3",
+            "id": "r3",
+            "fromParticipantId": "limitMethod",
+            "toParticipantId": "limitFn",
+            "kind": "invokes",
+            "explanation": "#limitResponseSize calls limitResponseSize(response, request, this.#options.maxResponseSize).",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n013", "n031"]
+          },
+          {
+            "claimId": "track:size-limit-enforcement:relationship:r4",
+            "id": "r4",
+            "fromParticipantId": "limitFn",
+            "toParticipantId": "sizeError",
+            "kind": "invokes",
+            "explanation": "limitResponseSize constructs new ResponseSizeError(request, maxResponseSize) when transferredBytes exceeds the limit.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n031", "n019"]
+          },
+          {
+            "claimId": "track:size-limit-enforcement:relationship:r5",
+            "id": "r5",
+            "fromParticipantId": "keys",
+            "toParticipantId": "opt",
+            "kind": "configures",
+            "explanation": "kyOptionKeys lists maxResponseSize: true so it is treated as a Ky option.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n014", "n024"]
+          }
+        ],
+        "orderedSteps": [
+          {
+            "claimId": "track:size-limit-enforcement:step:0",
+            "text": "The constructor reads maxResponseSize, defaulting to Number.POSITIVE_INFINITY.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n007"]
+          },
+          {
+            "claimId": "track:size-limit-enforcement:step:1",
+            "text": "The constructor throws a TypeError when maxResponseSize is not a non-negative safe integer or Infinity.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n008"]
+          },
+          {
+            "claimId": "track:size-limit-enforcement:step:2",
+            "text": "The normalized options carry maxResponseSize.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n008", "n025"]
+          },
+          {
+            "claimId": "track:size-limit-enforcement:step:3",
+            "text": "maxResponseSize is destructured out of the options object before the rest is forwarded.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n012"]
+          },
+          {
+            "claimId": "track:size-limit-enforcement:step:4",
+            "text": "#runAfterResponseHooks applies #limitResponseSize to the response.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n010"]
+          },
+          {
+            "claimId": "track:size-limit-enforcement:step:5",
+            "text": "When an afterResponse hook returns a different response, the limit is applied again; before this change the loop had no such call.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n004", "n011"]
+          },
+          {
+            "claimId": "track:size-limit-enforcement:step:6",
+            "text": "#limitResponseSize calls limitResponseSize with the request and the configured limit.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n013"]
+          },
+          {
+            "claimId": "track:size-limit-enforcement:step:7",
+            "text": "limitResponseSize wraps the body in a TransformStream and throws ResponseSizeError once cumulative bytes exceed the limit.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n031"]
+          },
+          {
+            "claimId": "track:size-limit-enforcement:step:8",
+            "text": "copyResponseMetadata propagates the size error to clones and wrappers.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n030"]
+          },
+          {
+            "claimId": "track:size-limit-enforcement:step:9",
+            "text": "The error-body read rethrows ResponseSizeError instead of returning undefined.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n003", "n009"]
+          },
+          {
+            "claimId": "track:size-limit-enforcement:step:10",
+            "text": "Ky.ts now imports limitResponseSize from ../utils/body.js; the Before import did not include it.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n001", "n005"]
+          }
+        ],
+        "purposes": []
+      },
+      {
+        "id": "response-size-error-surface",
+        "title": "ResponseSizeError and its guards",
+        "summary": {
+          "claimId": "track:response-size-error-surface:summary",
+          "text": "A new ResponseSizeError extends KyError; a new isResponseSizeError guard and isKyError both match it; index.ts re-exports both; and the KyError, HTTPError, and beforeError hook docs mention it.",
+          "trust": "unchecked",
+          "evidenceNodeIds": ["n019", "n038", "n036", "n021"]
+        },
+        "shape": "participantMap",
+        "participants": [
+          {
+            "id": "rse",
+            "name": "ResponseSizeError",
+            "role": "new error type for exceeded limits",
+            "changed": true,
+            "evidenceNodeIds": ["n019"]
+          },
+          {
+            "id": "guard",
+            "name": "isResponseSizeError",
+            "role": "type guard for ResponseSizeError",
+            "changed": true,
+            "evidenceNodeIds": ["n038"]
+          },
+          {
+            "id": "isky",
+            "name": "isKyError",
+            "role": "now also matches size errors",
+            "changed": true,
+            "evidenceNodeIds": ["n036", "n033"]
+          },
+          {
+            "id": "index",
+            "name": "index.ts exports",
+            "role": "re-exports the error and guard",
+            "changed": true,
+            "evidenceNodeIds": ["n021"]
+          },
+          {
+            "id": "kyerrordoc",
+            "name": "KyError doc",
+            "role": "lists ResponseSizeError as a subclass",
+            "changed": true,
+            "evidenceNodeIds": ["n018", "n017"]
+          },
+          {
+            "id": "httpdoc",
+            "name": "HTTPError doc",
+            "role": "documents ResponseSizeError on oversized error data",
+            "changed": true,
+            "evidenceNodeIds": ["n016", "n015"]
+          },
+          {
+            "id": "hooksdoc",
+            "name": "beforeError hook doc",
+            "role": "documents ResponseSizeError handling",
+            "changed": true,
+            "evidenceNodeIds": ["n023", "n022"]
+          },
+          {
+            "id": "typetest",
+            "name": "test-d/response-size.ts",
+            "role": "type-level coverage",
+            "changed": true,
+            "evidenceNodeIds": ["n039"]
+          }
+        ],
+        "relationships": [
+          {
+            "claimId": "track:response-size-error-surface:relationship:r1",
+            "id": "r1",
+            "fromParticipantId": "guard",
+            "toParticipantId": "rse",
+            "kind": "depends-on",
+            "explanation": "isResponseSizeError calls isErrorType(error, ResponseSizeError).",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n038", "n019"]
+          },
+          {
+            "claimId": "track:response-size-error-surface:relationship:r2",
+            "id": "r2",
+            "fromParticipantId": "isky",
+            "toParticipantId": "guard",
+            "kind": "invokes",
+            "explanation": "isKyError ORs in isResponseSizeError(error).",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n036", "n038"]
+          },
+          {
+            "claimId": "track:response-size-error-surface:relationship:r3",
+            "id": "r3",
+            "fromParticipantId": "index",
+            "toParticipantId": "rse",
+            "kind": "publishes",
+            "explanation": "index.ts re-exports ResponseSizeError.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n021", "n019"]
+          },
+          {
+            "claimId": "track:response-size-error-surface:relationship:r4",
+            "id": "r4",
+            "fromParticipantId": "index",
+            "toParticipantId": "guard",
+            "kind": "publishes",
+            "explanation": "index.ts re-exports isResponseSizeError.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n021", "n038"]
+          },
+          {
+            "claimId": "track:response-size-error-surface:relationship:r5",
+            "id": "r5",
+            "fromParticipantId": "kyerrordoc",
+            "toParticipantId": "rse",
+            "kind": "documents",
+            "explanation": "The KyError doc lists ResponseSizeError among its subclasses.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n018", "n019"]
+          },
+          {
+            "claimId": "track:response-size-error-surface:relationship:r6",
+            "id": "r6",
+            "fromParticipantId": "httpdoc",
+            "toParticipantId": "rse",
+            "kind": "documents",
+            "explanation": "The HTTPError doc says ResponseSizeError is thrown when maxResponseSize is exceeded.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n016", "n019"]
+          },
+          {
+            "claimId": "track:response-size-error-surface:relationship:r7",
+            "id": "r7",
+            "fromParticipantId": "hooksdoc",
+            "toParticipantId": "rse",
+            "kind": "documents",
+            "explanation": "The beforeError hook doc mentions ResponseSizeError.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n023", "n019"]
+          },
+          {
+            "claimId": "track:response-size-error-surface:relationship:r8",
+            "id": "r8",
+            "fromParticipantId": "typetest",
+            "toParticipantId": "rse",
+            "kind": "covers",
+            "explanation": "The type test asserts ResponseSizeError extends KyError and isResponseSizeError narrows to it.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n039", "n019"]
+          }
+        ],
+        "orderedSteps": [],
+        "purposes": []
+      },
+      {
+        "id": "download-progress-body",
+        "title": "Download progress consumes the original body",
+        "summary": {
+          "claimId": "track:download-progress-body:summary",
+          "text": "Ky now passes the response itself to streamResponse instead of a clone and no longer cancels the original body; the stream tests were renamed and extended to reflect consuming the original body.",
+          "trust": "unchecked",
+          "evidenceNodeIds": ["n002", "n006", "n050", "n051", "n052"]
+        },
+        "shape": "walk",
+        "participants": [
+          {
+            "id": "progress",
+            "name": "Ky download-progress wrapping",
+            "role": "wraps the response for onDownloadProgress",
+            "changed": true,
+            "evidenceNodeIds": ["n002", "n006"]
+          },
+          {
+            "id": "streamresp",
+            "name": "streamResponse",
+            "role": "wraps the body with progress",
+            "changed": true,
+            "evidenceNodeIds": ["n031", "n027"]
+          },
+          {
+            "id": "testconsume",
+            "name": "onDownloadProgress consumes original response body test",
+            "role": "verifies the new behavior",
+            "changed": true,
+            "evidenceNodeIds": ["n051", "n050"]
+          },
+          {
+            "id": "testcancel",
+            "name": "canceling a download with progress test",
+            "role": "verifies cancellation without completion",
+            "changed": true,
+            "evidenceNodeIds": ["n052"]
+          }
+        ],
+        "relationships": [
+          {
+            "claimId": "track:download-progress-body:relationship:r1",
+            "id": "r1",
+            "fromParticipantId": "progress",
+            "toParticipantId": "streamresp",
+            "kind": "invokes",
+            "explanation": "Ky passes response (not response.clone()) to streamResponse.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n006", "n031"]
+          },
+          {
+            "claimId": "track:download-progress-body:relationship:r2",
+            "id": "r2",
+            "fromParticipantId": "testconsume",
+            "toParticipantId": "progress",
+            "kind": "covers",
+            "explanation": "The renamed test exercises the progress wrapping.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n051", "n006"]
+          },
+          {
+            "claimId": "track:download-progress-body:relationship:r3",
+            "id": "r3",
+            "fromParticipantId": "testcancel",
+            "toParticipantId": "streamresp",
+            "kind": "covers",
+            "explanation": "The new test exercises canceling a progress-wrapped stream.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n052", "n031"]
+          }
+        ],
+        "orderedSteps": [
+          {
+            "claimId": "track:download-progress-body:step:0",
+            "text": "Before, Ky passed response.clone() to streamResponse and cancelled the original body.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n002"]
+          },
+          {
+            "claimId": "track:download-progress-body:step:1",
+            "text": "After, Ky passes the response itself to streamResponse.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n006"]
+          },
+          {
+            "claimId": "track:download-progress-body:step:2",
+            "text": "The test was renamed from 'onDownloadProgress cancels original response body' to 'onDownloadProgress consumes original response body'.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n050", "n051"]
+          },
+          {
+            "claimId": "track:download-progress-body:step:3",
+            "text": "A new test verifies canceling a download with progress cancels its source without reporting completion.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n052"]
+          }
+        ],
+        "purposes": []
+      },
+      {
+        "id": "response-size-tests",
+        "title": "Response size test coverage",
+        "summary": {
+          "claimId": "track:response-size-tests:summary",
+          "text": "New and extended tests exercise maxResponseSize across limits, streaming, hooks, retries, and browsers.",
+          "trust": "unchecked",
+          "evidenceNodeIds": ["n042", "n040", "n041"]
+        },
+        "shape": "purposeCards",
+        "participants": [
+          {
+            "id": "runtests",
+            "name": "test/response-size.ts",
+            "role": "runtime coverage",
+            "changed": true,
+            "evidenceNodeIds": ["n042"]
+          },
+          {
+            "id": "browsertests",
+            "name": "test/browser.ts",
+            "role": "browser coverage",
+            "changed": true,
+            "evidenceNodeIds": ["n040", "n041"]
+          }
+        ],
+        "relationships": [],
+        "orderedSteps": [],
+        "purposes": [
+          {
+            "claimId": "track:response-size-tests:purpose:0",
+            "text": "Accepts bodies at 0, 4, and Infinity bytes and rejects invalid limits with TypeError.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n042"]
+          },
+          {
+            "claimId": "track:response-size-tests:purpose:1",
+            "text": "Counts bytes rather than characters and ignores Content-Length.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n042"]
+          },
+          {
+            "claimId": "track:response-size-tests:purpose:2",
+            "text": "Cancels the source stream when cumulative bytes exceed the limit.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n043"]
+          },
+          {
+            "claimId": "track:response-size-tests:purpose:3",
+            "text": "Limits body-method shortcuts and runs beforeError once.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n043"]
+          },
+          {
+            "claimId": "track:response-size-tests:purpose:4",
+            "text": "Limits responses returned by beforeRequest, beforeRetry, and afterResponse hooks.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n044"]
+          },
+          {
+            "claimId": "track:response-size-tests:purpose:5",
+            "text": "Does not swallow or retry HTTP error body size failures.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n045"]
+          },
+          {
+            "claimId": "track:response-size-tests:purpose:6",
+            "text": "Limits decompressed response bytes and combines with download progress.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n046"]
+          },
+          {
+            "claimId": "track:response-size-tests:purpose:7",
+            "text": "Resets the byte count for retries and keeps concurrent requests independent.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n047"]
+          },
+          {
+            "claimId": "track:response-size-tests:purpose:8",
+            "text": "Rejects oversized JSON before calling a custom parser and preserves source stream errors.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n048"]
+          },
+          {
+            "claimId": "track:response-size-tests:purpose:9",
+            "text": "Size errors refer to the replacement request from beforeRequest and streaming responses forward cancellation.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n049"]
+          },
+          {
+            "claimId": "track:response-size-tests:purpose:10",
+            "text": "Browser tests verify maxResponseSize limits and error preservation in native body methods.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n040", "n041"]
+          }
+        ]
+      }
+    ],
+    "citations": [
+      {
+        "claimId": "thesis",
+        "nodeId": "n007",
+        "side": "after",
+        "path": "source/core/Ky.ts",
+        "objectId": "f030b030daa6ee080d726e597ab059f07d99f3f1",
+        "startLine": 380,
+        "endLine": 391,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n031",
+        "side": "after",
+        "path": "source/utils/body.ts",
+        "objectId": "c6bba3b315201fa145f3cc6fe656a07939acaee5",
+        "startLine": 121,
+        "endLine": 180,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n019",
+        "side": "after",
+        "path": "source/errors/ResponseSizeError.ts",
+        "objectId": "dafcb51ee6c70225b809e9c908ef7535fa7bc157",
+        "startLine": 1,
+        "endLine": 30,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n038",
+        "side": "after",
+        "path": "source/utils/type-guards.ts",
+        "objectId": "b047884f8910a63dd79e0253e0eaeba9464e728d",
+        "startLine": 121,
+        "endLine": 154,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n021",
+        "side": "after",
+        "path": "source/index.ts",
+        "objectId": "3896272cbb27a84e8927473d46aa364571fc6e1d",
+        "startLine": 61,
+        "endLine": 90,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n006",
+        "side": "after",
+        "path": "source/core/Ky.ts",
+        "objectId": "f030b030daa6ee080d726e597ab059f07d99f3f1",
+        "startLine": 284,
+        "endLine": 291,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n042",
+        "side": "after",
+        "path": "test/response-size.ts",
+        "objectId": "e2cc5b6b1d00e411c475dbfad6cd0baef80ea099",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:summary",
+        "nodeId": "n007",
+        "side": "after",
+        "path": "source/core/Ky.ts",
+        "objectId": "f030b030daa6ee080d726e597ab059f07d99f3f1",
+        "startLine": 380,
+        "endLine": 391,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:summary",
+        "nodeId": "n008",
+        "side": "after",
+        "path": "source/core/Ky.ts",
+        "objectId": "f030b030daa6ee080d726e597ab059f07d99f3f1",
+        "startLine": 398,
+        "endLine": 418,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:summary",
+        "nodeId": "n013",
+        "side": "after",
+        "path": "source/core/Ky.ts",
+        "objectId": "f030b030daa6ee080d726e597ab059f07d99f3f1",
+        "startLine": 1305,
+        "endLine": 1318,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:summary",
+        "nodeId": "n031",
+        "side": "after",
+        "path": "source/utils/body.ts",
+        "objectId": "c6bba3b315201fa145f3cc6fe656a07939acaee5",
+        "startLine": 121,
+        "endLine": 180,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:summary",
+        "nodeId": "n019",
+        "side": "after",
+        "path": "source/errors/ResponseSizeError.ts",
+        "objectId": "dafcb51ee6c70225b809e9c908ef7535fa7bc157",
+        "startLine": 1,
+        "endLine": 30,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:step:0",
+        "nodeId": "n007",
+        "side": "after",
+        "path": "source/core/Ky.ts",
+        "objectId": "f030b030daa6ee080d726e597ab059f07d99f3f1",
+        "startLine": 380,
+        "endLine": 391,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:step:1",
+        "nodeId": "n008",
+        "side": "after",
+        "path": "source/core/Ky.ts",
+        "objectId": "f030b030daa6ee080d726e597ab059f07d99f3f1",
+        "startLine": 398,
+        "endLine": 418,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:step:2",
+        "nodeId": "n008",
+        "side": "after",
+        "path": "source/core/Ky.ts",
+        "objectId": "f030b030daa6ee080d726e597ab059f07d99f3f1",
+        "startLine": 398,
+        "endLine": 418,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:step:2",
+        "nodeId": "n025",
+        "side": "after",
+        "path": "source/types/options.ts",
+        "objectId": "2ecdb1524faef49b08d515403e613e3cfab9d096",
+        "startLine": 499,
+        "endLine": 510,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:step:3",
+        "nodeId": "n012",
+        "side": "after",
+        "path": "source/core/Ky.ts",
+        "objectId": "f030b030daa6ee080d726e597ab059f07d99f3f1",
+        "startLine": 1263,
+        "endLine": 1275,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:step:4",
+        "nodeId": "n010",
+        "side": "after",
+        "path": "source/core/Ky.ts",
+        "objectId": "f030b030daa6ee080d726e597ab059f07d99f3f1",
+        "startLine": 1023,
+        "endLine": 1032,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:step:5",
+        "nodeId": "n004",
+        "side": "before",
+        "path": "source/core/Ky.ts",
+        "objectId": "ac2c4836236c95843b4172a16d442dd133802d4c",
+        "startLine": 1067,
+        "endLine": 1075,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:step:5",
+        "nodeId": "n011",
+        "side": "after",
+        "path": "source/core/Ky.ts",
+        "objectId": "f030b030daa6ee080d726e597ab059f07d99f3f1",
+        "startLine": 1079,
+        "endLine": 1089,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:step:6",
+        "nodeId": "n013",
+        "side": "after",
+        "path": "source/core/Ky.ts",
+        "objectId": "f030b030daa6ee080d726e597ab059f07d99f3f1",
+        "startLine": 1305,
+        "endLine": 1318,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:step:7",
+        "nodeId": "n031",
+        "side": "after",
+        "path": "source/utils/body.ts",
+        "objectId": "c6bba3b315201fa145f3cc6fe656a07939acaee5",
+        "startLine": 121,
+        "endLine": 180,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:step:8",
+        "nodeId": "n030",
+        "side": "after",
+        "path": "source/utils/body.ts",
+        "objectId": "c6bba3b315201fa145f3cc6fe656a07939acaee5",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:step:9",
+        "nodeId": "n003",
+        "side": "before",
+        "path": "source/core/Ky.ts",
+        "objectId": "ac2c4836236c95843b4172a16d442dd133802d4c",
+        "startLine": 903,
+        "endLine": 931,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:step:9",
+        "nodeId": "n009",
+        "side": "after",
+        "path": "source/core/Ky.ts",
+        "objectId": "f030b030daa6ee080d726e597ab059f07d99f3f1",
+        "startLine": 910,
+        "endLine": 942,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:step:10",
+        "nodeId": "n001",
+        "side": "before",
+        "path": "source/core/Ky.ts",
+        "objectId": "ac2c4836236c95843b4172a16d442dd133802d4c",
+        "startLine": 10,
+        "endLine": 41,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:step:10",
+        "nodeId": "n005",
+        "side": "after",
+        "path": "source/core/Ky.ts",
+        "objectId": "f030b030daa6ee080d726e597ab059f07d99f3f1",
+        "startLine": 10,
+        "endLine": 43,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:relationship:r1",
+        "nodeId": "n007",
+        "side": "after",
+        "path": "source/core/Ky.ts",
+        "objectId": "f030b030daa6ee080d726e597ab059f07d99f3f1",
+        "startLine": 380,
+        "endLine": 391,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:relationship:r1",
+        "nodeId": "n008",
+        "side": "after",
+        "path": "source/core/Ky.ts",
+        "objectId": "f030b030daa6ee080d726e597ab059f07d99f3f1",
+        "startLine": 398,
+        "endLine": 418,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:relationship:r1",
+        "nodeId": "n024",
+        "side": "after",
+        "path": "source/types/options.ts",
+        "objectId": "2ecdb1524faef49b08d515403e613e3cfab9d096",
+        "startLine": 236,
+        "endLine": 267,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:relationship:r1",
+        "nodeId": "n025",
+        "side": "after",
+        "path": "source/types/options.ts",
+        "objectId": "2ecdb1524faef49b08d515403e613e3cfab9d096",
+        "startLine": 499,
+        "endLine": 510,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:relationship:r2",
+        "nodeId": "n010",
+        "side": "after",
+        "path": "source/core/Ky.ts",
+        "objectId": "f030b030daa6ee080d726e597ab059f07d99f3f1",
+        "startLine": 1023,
+        "endLine": 1032,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:relationship:r2",
+        "nodeId": "n013",
+        "side": "after",
+        "path": "source/core/Ky.ts",
+        "objectId": "f030b030daa6ee080d726e597ab059f07d99f3f1",
+        "startLine": 1305,
+        "endLine": 1318,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:relationship:r3",
+        "nodeId": "n013",
+        "side": "after",
+        "path": "source/core/Ky.ts",
+        "objectId": "f030b030daa6ee080d726e597ab059f07d99f3f1",
+        "startLine": 1305,
+        "endLine": 1318,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:relationship:r3",
+        "nodeId": "n031",
+        "side": "after",
+        "path": "source/utils/body.ts",
+        "objectId": "c6bba3b315201fa145f3cc6fe656a07939acaee5",
+        "startLine": 121,
+        "endLine": 180,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:relationship:r4",
+        "nodeId": "n031",
+        "side": "after",
+        "path": "source/utils/body.ts",
+        "objectId": "c6bba3b315201fa145f3cc6fe656a07939acaee5",
+        "startLine": 121,
+        "endLine": 180,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:relationship:r4",
+        "nodeId": "n019",
+        "side": "after",
+        "path": "source/errors/ResponseSizeError.ts",
+        "objectId": "dafcb51ee6c70225b809e9c908ef7535fa7bc157",
+        "startLine": 1,
+        "endLine": 30,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:relationship:r5",
+        "nodeId": "n014",
+        "side": "after",
+        "path": "source/core/constants.ts",
+        "objectId": "8cda23f0f33642bf3e221cc0bb1f35b32bd56585",
+        "startLine": 244,
+        "endLine": 259,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:relationship:r5",
+        "nodeId": "n024",
+        "side": "after",
+        "path": "source/types/options.ts",
+        "objectId": "2ecdb1524faef49b08d515403e613e3cfab9d096",
+        "startLine": 236,
+        "endLine": 267,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:participant:opt",
+        "nodeId": "n024",
+        "side": "after",
+        "path": "source/types/options.ts",
+        "objectId": "2ecdb1524faef49b08d515403e613e3cfab9d096",
+        "startLine": 236,
+        "endLine": 267,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:participant:opt",
+        "nodeId": "n025",
+        "side": "after",
+        "path": "source/types/options.ts",
+        "objectId": "2ecdb1524faef49b08d515403e613e3cfab9d096",
+        "startLine": 499,
+        "endLine": 510,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:participant:ctor",
+        "nodeId": "n007",
+        "side": "after",
+        "path": "source/core/Ky.ts",
+        "objectId": "f030b030daa6ee080d726e597ab059f07d99f3f1",
+        "startLine": 380,
+        "endLine": 391,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:participant:ctor",
+        "nodeId": "n008",
+        "side": "after",
+        "path": "source/core/Ky.ts",
+        "objectId": "f030b030daa6ee080d726e597ab059f07d99f3f1",
+        "startLine": 398,
+        "endLine": 418,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:participant:hooks",
+        "nodeId": "n010",
+        "side": "after",
+        "path": "source/core/Ky.ts",
+        "objectId": "f030b030daa6ee080d726e597ab059f07d99f3f1",
+        "startLine": 1023,
+        "endLine": 1032,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:participant:hooks",
+        "nodeId": "n011",
+        "side": "after",
+        "path": "source/core/Ky.ts",
+        "objectId": "f030b030daa6ee080d726e597ab059f07d99f3f1",
+        "startLine": 1079,
+        "endLine": 1089,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:participant:limitMethod",
+        "nodeId": "n013",
+        "side": "after",
+        "path": "source/core/Ky.ts",
+        "objectId": "f030b030daa6ee080d726e597ab059f07d99f3f1",
+        "startLine": 1305,
+        "endLine": 1318,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:participant:limitFn",
+        "nodeId": "n031",
+        "side": "after",
+        "path": "source/utils/body.ts",
+        "objectId": "c6bba3b315201fa145f3cc6fe656a07939acaee5",
+        "startLine": 121,
+        "endLine": 180,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:participant:limitFn",
+        "nodeId": "n029",
+        "side": "after",
+        "path": "source/utils/body.ts",
+        "objectId": "c6bba3b315201fa145f3cc6fe656a07939acaee5",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:participant:sizeError",
+        "nodeId": "n019",
+        "side": "after",
+        "path": "source/errors/ResponseSizeError.ts",
+        "objectId": "dafcb51ee6c70225b809e9c908ef7535fa7bc157",
+        "startLine": 1,
+        "endLine": 30,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:participant:sizeError",
+        "nodeId": "n031",
+        "side": "after",
+        "path": "source/utils/body.ts",
+        "objectId": "c6bba3b315201fa145f3cc6fe656a07939acaee5",
+        "startLine": 121,
+        "endLine": 180,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:participant:errorRead",
+        "nodeId": "n009",
+        "side": "after",
+        "path": "source/core/Ky.ts",
+        "objectId": "f030b030daa6ee080d726e597ab059f07d99f3f1",
+        "startLine": 910,
+        "endLine": 942,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:participant:errorRead",
+        "nodeId": "n003",
+        "side": "before",
+        "path": "source/core/Ky.ts",
+        "objectId": "ac2c4836236c95843b4172a16d442dd133802d4c",
+        "startLine": 903,
+        "endLine": 931,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:size-limit-enforcement:participant:keys",
+        "nodeId": "n014",
+        "side": "after",
+        "path": "source/core/constants.ts",
+        "objectId": "8cda23f0f33642bf3e221cc0bb1f35b32bd56585",
+        "startLine": 244,
+        "endLine": 259,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-error-surface:summary",
+        "nodeId": "n019",
+        "side": "after",
+        "path": "source/errors/ResponseSizeError.ts",
+        "objectId": "dafcb51ee6c70225b809e9c908ef7535fa7bc157",
+        "startLine": 1,
+        "endLine": 30,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-error-surface:summary",
+        "nodeId": "n038",
+        "side": "after",
+        "path": "source/utils/type-guards.ts",
+        "objectId": "b047884f8910a63dd79e0253e0eaeba9464e728d",
+        "startLine": 121,
+        "endLine": 154,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-error-surface:summary",
+        "nodeId": "n036",
+        "side": "after",
+        "path": "source/utils/type-guards.ts",
+        "objectId": "b047884f8910a63dd79e0253e0eaeba9464e728d",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-error-surface:summary",
+        "nodeId": "n021",
+        "side": "after",
+        "path": "source/index.ts",
+        "objectId": "3896272cbb27a84e8927473d46aa364571fc6e1d",
+        "startLine": 61,
+        "endLine": 90,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-error-surface:relationship:r1",
+        "nodeId": "n038",
+        "side": "after",
+        "path": "source/utils/type-guards.ts",
+        "objectId": "b047884f8910a63dd79e0253e0eaeba9464e728d",
+        "startLine": 121,
+        "endLine": 154,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-error-surface:relationship:r1",
+        "nodeId": "n019",
+        "side": "after",
+        "path": "source/errors/ResponseSizeError.ts",
+        "objectId": "dafcb51ee6c70225b809e9c908ef7535fa7bc157",
+        "startLine": 1,
+        "endLine": 30,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-error-surface:relationship:r2",
+        "nodeId": "n036",
+        "side": "after",
+        "path": "source/utils/type-guards.ts",
+        "objectId": "b047884f8910a63dd79e0253e0eaeba9464e728d",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-error-surface:relationship:r2",
+        "nodeId": "n038",
+        "side": "after",
+        "path": "source/utils/type-guards.ts",
+        "objectId": "b047884f8910a63dd79e0253e0eaeba9464e728d",
+        "startLine": 121,
+        "endLine": 154,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-error-surface:relationship:r3",
+        "nodeId": "n021",
+        "side": "after",
+        "path": "source/index.ts",
+        "objectId": "3896272cbb27a84e8927473d46aa364571fc6e1d",
+        "startLine": 61,
+        "endLine": 90,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-error-surface:relationship:r3",
+        "nodeId": "n019",
+        "side": "after",
+        "path": "source/errors/ResponseSizeError.ts",
+        "objectId": "dafcb51ee6c70225b809e9c908ef7535fa7bc157",
+        "startLine": 1,
+        "endLine": 30,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-error-surface:relationship:r4",
+        "nodeId": "n021",
+        "side": "after",
+        "path": "source/index.ts",
+        "objectId": "3896272cbb27a84e8927473d46aa364571fc6e1d",
+        "startLine": 61,
+        "endLine": 90,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-error-surface:relationship:r4",
+        "nodeId": "n038",
+        "side": "after",
+        "path": "source/utils/type-guards.ts",
+        "objectId": "b047884f8910a63dd79e0253e0eaeba9464e728d",
+        "startLine": 121,
+        "endLine": 154,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-error-surface:relationship:r5",
+        "nodeId": "n018",
+        "side": "after",
+        "path": "source/errors/KyError.ts",
+        "objectId": "511df9fc13a29ef5f37e5fb55ef27f230c953d03",
+        "startLine": 1,
+        "endLine": 14,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-error-surface:relationship:r5",
+        "nodeId": "n019",
+        "side": "after",
+        "path": "source/errors/ResponseSizeError.ts",
+        "objectId": "dafcb51ee6c70225b809e9c908ef7535fa7bc157",
+        "startLine": 1,
+        "endLine": 30,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-error-surface:relationship:r6",
+        "nodeId": "n016",
+        "side": "after",
+        "path": "source/errors/HTTPError.ts",
+        "objectId": "0d12cae7cdc6efdff9f58c9f59ae08783cb0cf96",
+        "startLine": 1,
+        "endLine": 34,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-error-surface:relationship:r6",
+        "nodeId": "n019",
+        "side": "after",
+        "path": "source/errors/ResponseSizeError.ts",
+        "objectId": "dafcb51ee6c70225b809e9c908ef7535fa7bc157",
+        "startLine": 1,
+        "endLine": 30,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-error-surface:relationship:r7",
+        "nodeId": "n023",
+        "side": "after",
+        "path": "source/types/hooks.ts",
+        "objectId": "b4349135f4afa459ed7197b6b1b9dd36cdde2479",
+        "startLine": 251,
+        "endLine": 260,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-error-surface:relationship:r7",
+        "nodeId": "n019",
+        "side": "after",
+        "path": "source/errors/ResponseSizeError.ts",
+        "objectId": "dafcb51ee6c70225b809e9c908ef7535fa7bc157",
+        "startLine": 1,
+        "endLine": 30,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-error-surface:relationship:r8",
+        "nodeId": "n039",
+        "side": "after",
+        "path": "test-d/response-size.ts",
+        "objectId": "123fc25d5da968575ed6f6ef36f3b1e20529f1d8",
+        "startLine": 1,
+        "endLine": 22,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-error-surface:relationship:r8",
+        "nodeId": "n019",
+        "side": "after",
+        "path": "source/errors/ResponseSizeError.ts",
+        "objectId": "dafcb51ee6c70225b809e9c908ef7535fa7bc157",
+        "startLine": 1,
+        "endLine": 30,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-error-surface:participant:rse",
+        "nodeId": "n019",
+        "side": "after",
+        "path": "source/errors/ResponseSizeError.ts",
+        "objectId": "dafcb51ee6c70225b809e9c908ef7535fa7bc157",
+        "startLine": 1,
+        "endLine": 30,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-error-surface:participant:guard",
+        "nodeId": "n038",
+        "side": "after",
+        "path": "source/utils/type-guards.ts",
+        "objectId": "b047884f8910a63dd79e0253e0eaeba9464e728d",
+        "startLine": 121,
+        "endLine": 154,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-error-surface:participant:isky",
+        "nodeId": "n036",
+        "side": "after",
+        "path": "source/utils/type-guards.ts",
+        "objectId": "b047884f8910a63dd79e0253e0eaeba9464e728d",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-error-surface:participant:isky",
+        "nodeId": "n033",
+        "side": "before",
+        "path": "source/utils/type-guards.ts",
+        "objectId": "4c683b7167248ed329bc782b72612ef4dd2d1252",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-error-surface:participant:index",
+        "nodeId": "n021",
+        "side": "after",
+        "path": "source/index.ts",
+        "objectId": "3896272cbb27a84e8927473d46aa364571fc6e1d",
+        "startLine": 61,
+        "endLine": 90,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-error-surface:participant:kyerrordoc",
+        "nodeId": "n018",
+        "side": "after",
+        "path": "source/errors/KyError.ts",
+        "objectId": "511df9fc13a29ef5f37e5fb55ef27f230c953d03",
+        "startLine": 1,
+        "endLine": 14,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-error-surface:participant:kyerrordoc",
+        "nodeId": "n017",
+        "side": "before",
+        "path": "source/errors/KyError.ts",
+        "objectId": "f42dc106307c85194a7b8fee135c4e8ce24101d8",
+        "startLine": 1,
+        "endLine": 14,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-error-surface:participant:httpdoc",
+        "nodeId": "n016",
+        "side": "after",
+        "path": "source/errors/HTTPError.ts",
+        "objectId": "0d12cae7cdc6efdff9f58c9f59ae08783cb0cf96",
+        "startLine": 1,
+        "endLine": 34,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-error-surface:participant:httpdoc",
+        "nodeId": "n015",
+        "side": "before",
+        "path": "source/errors/HTTPError.ts",
+        "objectId": "5eb717f5e192f3602187aae27c326a6384d83826",
+        "startLine": 1,
+        "endLine": 34,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-error-surface:participant:hooksdoc",
+        "nodeId": "n023",
+        "side": "after",
+        "path": "source/types/hooks.ts",
+        "objectId": "b4349135f4afa459ed7197b6b1b9dd36cdde2479",
+        "startLine": 251,
+        "endLine": 260,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-error-surface:participant:hooksdoc",
+        "nodeId": "n022",
+        "side": "before",
+        "path": "source/types/hooks.ts",
+        "objectId": "e2a58b28487fb7a4fd14db7b31573f0b0081fa71",
+        "startLine": 251,
+        "endLine": 258,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-error-surface:participant:typetest",
+        "nodeId": "n039",
+        "side": "after",
+        "path": "test-d/response-size.ts",
+        "objectId": "123fc25d5da968575ed6f6ef36f3b1e20529f1d8",
+        "startLine": 1,
+        "endLine": 22,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:download-progress-body:summary",
+        "nodeId": "n002",
+        "side": "before",
+        "path": "source/core/Ky.ts",
+        "objectId": "ac2c4836236c95843b4172a16d442dd133802d4c",
+        "startLine": 282,
+        "endLine": 293,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:download-progress-body:summary",
+        "nodeId": "n006",
+        "side": "after",
+        "path": "source/core/Ky.ts",
+        "objectId": "f030b030daa6ee080d726e597ab059f07d99f3f1",
+        "startLine": 284,
+        "endLine": 291,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:download-progress-body:summary",
+        "nodeId": "n050",
+        "side": "before",
+        "path": "test/stream.ts",
+        "objectId": "2377dc33a54d7ef5c45231b83ae7ea68d1d2bd85",
+        "startLine": 721,
+        "endLine": 733,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:download-progress-body:summary",
+        "nodeId": "n051",
+        "side": "after",
+        "path": "test/stream.ts",
+        "objectId": "c58a0aa5ba9fef2e3094a7134496245700b8f997",
+        "startLine": 721,
+        "endLine": 733,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:download-progress-body:summary",
+        "nodeId": "n052",
+        "side": "after",
+        "path": "test/stream.ts",
+        "objectId": "c58a0aa5ba9fef2e3094a7134496245700b8f997",
+        "startLine": 759,
+        "endLine": 792,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:download-progress-body:step:0",
+        "nodeId": "n002",
+        "side": "before",
+        "path": "source/core/Ky.ts",
+        "objectId": "ac2c4836236c95843b4172a16d442dd133802d4c",
+        "startLine": 282,
+        "endLine": 293,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:download-progress-body:step:1",
+        "nodeId": "n006",
+        "side": "after",
+        "path": "source/core/Ky.ts",
+        "objectId": "f030b030daa6ee080d726e597ab059f07d99f3f1",
+        "startLine": 284,
+        "endLine": 291,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:download-progress-body:step:2",
+        "nodeId": "n050",
+        "side": "before",
+        "path": "test/stream.ts",
+        "objectId": "2377dc33a54d7ef5c45231b83ae7ea68d1d2bd85",
+        "startLine": 721,
+        "endLine": 733,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:download-progress-body:step:2",
+        "nodeId": "n051",
+        "side": "after",
+        "path": "test/stream.ts",
+        "objectId": "c58a0aa5ba9fef2e3094a7134496245700b8f997",
+        "startLine": 721,
+        "endLine": 733,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:download-progress-body:step:3",
+        "nodeId": "n052",
+        "side": "after",
+        "path": "test/stream.ts",
+        "objectId": "c58a0aa5ba9fef2e3094a7134496245700b8f997",
+        "startLine": 759,
+        "endLine": 792,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:download-progress-body:relationship:r1",
+        "nodeId": "n006",
+        "side": "after",
+        "path": "source/core/Ky.ts",
+        "objectId": "f030b030daa6ee080d726e597ab059f07d99f3f1",
+        "startLine": 284,
+        "endLine": 291,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:download-progress-body:relationship:r1",
+        "nodeId": "n031",
+        "side": "after",
+        "path": "source/utils/body.ts",
+        "objectId": "c6bba3b315201fa145f3cc6fe656a07939acaee5",
+        "startLine": 121,
+        "endLine": 180,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:download-progress-body:relationship:r2",
+        "nodeId": "n051",
+        "side": "after",
+        "path": "test/stream.ts",
+        "objectId": "c58a0aa5ba9fef2e3094a7134496245700b8f997",
+        "startLine": 721,
+        "endLine": 733,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:download-progress-body:relationship:r2",
+        "nodeId": "n006",
+        "side": "after",
+        "path": "source/core/Ky.ts",
+        "objectId": "f030b030daa6ee080d726e597ab059f07d99f3f1",
+        "startLine": 284,
+        "endLine": 291,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:download-progress-body:relationship:r3",
+        "nodeId": "n052",
+        "side": "after",
+        "path": "test/stream.ts",
+        "objectId": "c58a0aa5ba9fef2e3094a7134496245700b8f997",
+        "startLine": 759,
+        "endLine": 792,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:download-progress-body:relationship:r3",
+        "nodeId": "n031",
+        "side": "after",
+        "path": "source/utils/body.ts",
+        "objectId": "c6bba3b315201fa145f3cc6fe656a07939acaee5",
+        "startLine": 121,
+        "endLine": 180,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:download-progress-body:participant:progress",
+        "nodeId": "n002",
+        "side": "before",
+        "path": "source/core/Ky.ts",
+        "objectId": "ac2c4836236c95843b4172a16d442dd133802d4c",
+        "startLine": 282,
+        "endLine": 293,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:download-progress-body:participant:progress",
+        "nodeId": "n006",
+        "side": "after",
+        "path": "source/core/Ky.ts",
+        "objectId": "f030b030daa6ee080d726e597ab059f07d99f3f1",
+        "startLine": 284,
+        "endLine": 291,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:download-progress-body:participant:streamresp",
+        "nodeId": "n031",
+        "side": "after",
+        "path": "source/utils/body.ts",
+        "objectId": "c6bba3b315201fa145f3cc6fe656a07939acaee5",
+        "startLine": 121,
+        "endLine": 180,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:download-progress-body:participant:streamresp",
+        "nodeId": "n027",
+        "side": "before",
+        "path": "source/utils/body.ts",
+        "objectId": "24027159cb0463082cf5232ed404a6d8b7fc28eb",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:download-progress-body:participant:testconsume",
+        "nodeId": "n051",
+        "side": "after",
+        "path": "test/stream.ts",
+        "objectId": "c58a0aa5ba9fef2e3094a7134496245700b8f997",
+        "startLine": 721,
+        "endLine": 733,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:download-progress-body:participant:testconsume",
+        "nodeId": "n050",
+        "side": "before",
+        "path": "test/stream.ts",
+        "objectId": "2377dc33a54d7ef5c45231b83ae7ea68d1d2bd85",
+        "startLine": 721,
+        "endLine": 733,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:download-progress-body:participant:testcancel",
+        "nodeId": "n052",
+        "side": "after",
+        "path": "test/stream.ts",
+        "objectId": "c58a0aa5ba9fef2e3094a7134496245700b8f997",
+        "startLine": 759,
+        "endLine": 792,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-tests:summary",
+        "nodeId": "n042",
+        "side": "after",
+        "path": "test/response-size.ts",
+        "objectId": "e2cc5b6b1d00e411c475dbfad6cd0baef80ea099",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-tests:summary",
+        "nodeId": "n040",
+        "side": "after",
+        "path": "test/browser.ts",
+        "objectId": "91f5b75b6daae8e4d2ba438e9a68afc8558ed684",
+        "startLine": 50,
+        "endLine": 109,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-tests:summary",
+        "nodeId": "n041",
+        "side": "after",
+        "path": "test/browser.ts",
+        "objectId": "91f5b75b6daae8e4d2ba438e9a68afc8558ed684",
+        "startLine": 110,
+        "endLine": 145,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-tests:purpose:0",
+        "nodeId": "n042",
+        "side": "after",
+        "path": "test/response-size.ts",
+        "objectId": "e2cc5b6b1d00e411c475dbfad6cd0baef80ea099",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-tests:purpose:1",
+        "nodeId": "n042",
+        "side": "after",
+        "path": "test/response-size.ts",
+        "objectId": "e2cc5b6b1d00e411c475dbfad6cd0baef80ea099",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-tests:purpose:2",
+        "nodeId": "n043",
+        "side": "after",
+        "path": "test/response-size.ts",
+        "objectId": "e2cc5b6b1d00e411c475dbfad6cd0baef80ea099",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-tests:purpose:3",
+        "nodeId": "n043",
+        "side": "after",
+        "path": "test/response-size.ts",
+        "objectId": "e2cc5b6b1d00e411c475dbfad6cd0baef80ea099",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-tests:purpose:4",
+        "nodeId": "n044",
+        "side": "after",
+        "path": "test/response-size.ts",
+        "objectId": "e2cc5b6b1d00e411c475dbfad6cd0baef80ea099",
+        "startLine": 121,
+        "endLine": 180,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-tests:purpose:5",
+        "nodeId": "n045",
+        "side": "after",
+        "path": "test/response-size.ts",
+        "objectId": "e2cc5b6b1d00e411c475dbfad6cd0baef80ea099",
+        "startLine": 181,
+        "endLine": 240,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-tests:purpose:6",
+        "nodeId": "n046",
+        "side": "after",
+        "path": "test/response-size.ts",
+        "objectId": "e2cc5b6b1d00e411c475dbfad6cd0baef80ea099",
+        "startLine": 241,
+        "endLine": 300,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-tests:purpose:7",
+        "nodeId": "n047",
+        "side": "after",
+        "path": "test/response-size.ts",
+        "objectId": "e2cc5b6b1d00e411c475dbfad6cd0baef80ea099",
+        "startLine": 301,
+        "endLine": 360,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-tests:purpose:8",
+        "nodeId": "n048",
+        "side": "after",
+        "path": "test/response-size.ts",
+        "objectId": "e2cc5b6b1d00e411c475dbfad6cd0baef80ea099",
+        "startLine": 361,
+        "endLine": 420,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-tests:purpose:9",
+        "nodeId": "n049",
+        "side": "after",
+        "path": "test/response-size.ts",
+        "objectId": "e2cc5b6b1d00e411c475dbfad6cd0baef80ea099",
+        "startLine": 421,
+        "endLine": 452,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-tests:purpose:10",
+        "nodeId": "n040",
+        "side": "after",
+        "path": "test/browser.ts",
+        "objectId": "91f5b75b6daae8e4d2ba438e9a68afc8558ed684",
+        "startLine": 50,
+        "endLine": 109,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-tests:purpose:10",
+        "nodeId": "n041",
+        "side": "after",
+        "path": "test/browser.ts",
+        "objectId": "91f5b75b6daae8e4d2ba438e9a68afc8558ed684",
+        "startLine": 110,
+        "endLine": 145,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-tests:participant:runtests",
+        "nodeId": "n042",
+        "side": "after",
+        "path": "test/response-size.ts",
+        "objectId": "e2cc5b6b1d00e411c475dbfad6cd0baef80ea099",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-tests:participant:browsertests",
+        "nodeId": "n040",
+        "side": "after",
+        "path": "test/browser.ts",
+        "objectId": "91f5b75b6daae8e4d2ba438e9a68afc8558ed684",
+        "startLine": 50,
+        "endLine": 109,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:response-size-tests:participant:browsertests",
+        "nodeId": "n041",
+        "side": "after",
+        "path": "test/browser.ts",
+        "objectId": "91f5b75b6daae8e4d2ba438e9a68afc8558ed684",
+        "startLine": 110,
+        "endLine": 145,
+        "focus": [],
+        "provenance": "unchecked"
+      }
+    ],
+    "evidence": [
+      {
+        "nodeId": "n007",
+        "path": "source/core/Ky.ts",
+        "side": "after",
+        "startLine": 380,
+        "endLine": 391,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\t#cachedNormalizedOptions: NormalizedOptions | undefined;\n\treadonly #startTime: number | undefined;\n\t#returnedResponseFromBeforeRetryHook = false;\n\treadonly #responseRequests = new WeakMap<Response, Request>();\n\treadonly #decoratedResponses = new WeakSet<Response>();\n\n\t// eslint-disable-next-line complexity\n\tconstructor(input: Input, options: Options = {}) {\n\t\tconst {maxResponseSize = Number.POSITIVE_INFINITY} = options;\n\t\tif (Object.hasOwn(options, 'prefixUrl')) {\n\t\t\tthrow new Error(prefixUrlRenamedErrorMessage);\n\t\t}"
+      },
+      {
+        "nodeId": "n031",
+        "path": "source/utils/body.ts",
+        "side": "after",
+        "startLine": 121,
+        "endLine": 180,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "\n\t\t\t\treturn copyResponseMetadata(clone, response);\n\t\t\t},\n\t\t\twritable: true,\n\t\t\tconfigurable: true,\n\t\t},\n\t});\n\n\treturn response;\n};\n\nexport const limitResponseSize = (response: Response, request: Request, maxResponseSize: number): Response => {\n\tif (!response.body || maxResponseSize === Number.POSITIVE_INFINITY) {\n\t\treturn response;\n\t}\n\n\tlet transferredBytes = 0;\n\tlet sizeError: ResponseSizeError | undefined;\n\tconst getOriginalSizeError = responseSizeErrors.get(response.body);\n\tconst body = response.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({\n\t\ttransform(chunk, controller) {\n\t\t\ttransferredBytes += chunk.byteLength;\n\t\t\tif (transferredBytes > maxResponseSize) {\n\t\t\t\tsizeError = new ResponseSizeError(request, maxResponseSize);\n\t\t\t\tthrow sizeError;\n\t\t\t}\n\n\t\t\tcontroller.enqueue(chunk);\n\t\t},\n\t}));\n\n\treturn copyResponseMetadata(new Response(body, response), response, () => sizeError ?? getOriginalSizeError?.());\n};\n\nexport const streamResponse = (response: Response, onDownloadProgress: Options['onDownloadProgress']) => {\n\tif (!response.body) {\n\t\treturn response;\n\t}\n\n\tconst totalBytes = Math.max(0, Number(response.headers.get('content-length')) || 0);\n\tconst body = response.status === 204 ? null : withProgress(response.body, totalBytes, onDownloadProgress);\n\n\treturn copyResponseMetadata(new Response(body, response), response);\n};\n\n// eslint-disable-next-line @typescript-eslint/no-restricted-types\nexport const streamRequest = (request: Request, onUploadProgress: Options['onUploadProgress'], originalBody?: BodyInit | null) => {\n\tif (!request.body || request.keepalive || request.mode === 'no-cors') {\n\t\treturn request;\n\t}\n\n\t// Use original body for size calculation since request.body is already a stream\n\tconst totalBytes = getBodySize(originalBody ?? request.body);\n\n\treturn new Request(request, {\n\t\t// @ts-expect-error - Types are outdated.\n\t\tduplex: 'half',\n\t\tbody: withProgress(request.body, totalBytes, onUploadProgress),\n\t\treferrer: request.referrer,\n\t\treferrerPolicy: request.referrerPolicy,"
+      },
+      {
+        "nodeId": "n019",
+        "path": "source/errors/ResponseSizeError.ts",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 30,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "import type {KyRequest} from '../types/request.js';\nimport {KyError} from './KyError.js';\n\n/**\nError thrown when the response body exceeds `maxResponseSize`. It has a `request` property with the `Request` object and a `maxResponseSize` property with the configured limit in bytes.\n\n@example\n```\nimport ky, {isResponseSizeError} from 'ky';\n\ntry {\n\tawait ky('https://example.com/data', {maxResponseSize: 1024}).json();\n} catch (error) {\n\tif (isResponseSizeError(error)) {\n\t\tconsole.log(`Response exceeded ${error.maxResponseSize} bytes`);\n\t}\n}\n```\n*/\nexport class ResponseSizeError extends KyError {\n\toverride name = 'ResponseSizeError';\n\trequest: KyRequest;\n\tmaxResponseSize: number;\n\n\tconstructor(request: Request, maxResponseSize: number) {\n\t\tsuper(`Response body exceeded ${maxResponseSize} bytes: ${request.method} ${request.url}`);\n\t\tthis.request = request;\n\t\tthis.maxResponseSize = maxResponseSize;\n\t}\n}"
+      },
+      {
+        "nodeId": "n038",
+        "path": "source/utils/type-guards.ts",
+        "side": "after",
+        "startLine": 121,
+        "endLine": 154,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "\t\t\t\t\tconsole.log(`Forced retry #${retryCount}: ${error.code}`);\n\t\t\t\t}\n\t\t\t}\n\t\t]\n\t}\n});\n```\n*/\nexport function isForceRetryError(error: unknown): error is ForceRetryError {\n\treturn isErrorType(error, ForceRetryError);\n}\n\n/**\nType guard to check if an error is a `ResponseSizeError`.\n\n@param error - The error to check\n@returns `true` if the error is a `ResponseSizeError`, `false` otherwise\n\n@example\n```\nimport ky, {isResponseSizeError} from 'ky';\n\ntry {\n\tawait ky('https://example.com/data', {maxResponseSize: 1024}).json();\n} catch (error) {\n\tif (isResponseSizeError(error)) {\n\t\tconsole.log(`Response exceeded ${error.maxResponseSize} bytes`);\n\t}\n}\n```\n*/\nexport function isResponseSizeError(error: unknown): error is ResponseSizeError {\n\treturn isErrorType(error, ResponseSizeError);\n}"
+      },
+      {
+        "nodeId": "n021",
+        "path": "source/index.ts",
+        "side": "after",
+        "startLine": 61,
+        "endLine": 90,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "\tAfterResponseState,\n} from './types/hooks.js';\n\nexport type {ResponsePromise} from './types/ResponsePromise.js';\nexport type {\n\tStandardSchemaV1,\n\tStandardSchemaV1InferOutput,\n\tStandardSchemaV1Issue,\n} from './types/standard-schema.js';\nexport type {KyRequest} from './types/request.js';\nexport type {KyResponse} from './types/response.js';\nexport {KyError} from './errors/KyError.js';\nexport {HTTPError} from './errors/HTTPError.js';\nexport {SchemaValidationError} from './errors/SchemaValidationError.js';\nexport {NetworkError} from './errors/NetworkError.js';\nexport {TimeoutError} from './errors/TimeoutError.js';\nexport {ResponseSizeError} from './errors/ResponseSizeError.js';\nexport {ForceRetryError} from './errors/ForceRetryError.js';\nexport {\n\tisKyError,\n\tisHTTPError,\n\tisNetworkError,\n\tisTimeoutError,\n\tisResponseSizeError,\n\tisForceRetryError,\n} from './utils/type-guards.js';\nexport {replaceOption} from './utils/merge.js';\n\n// Intentionally not exporting this for now as it's just an implementation detail and we don't want to commit to a certain API yet at least.\n// export {NonError} from './errors/NonError.js';"
+      },
+      {
+        "nodeId": "n006",
+        "path": "source/core/Ky.ts",
+        "side": "after",
+        "startLine": 284,
+        "endLine": 291,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\t\t\t\tif (!supportsResponseStreams) {\n\t\t\t\t\tthrow new Error('Streams are not supported in your environment. `ReadableStream` is missing.');\n\t\t\t\t}\n\n\t\t\t\tconst progressResponse = streamResponse(response, ky.#options.onDownloadProgress);\n\t\t\t\tky.#setResponseRequest(progressResponse, ky.#getResponseRequest(response));\n\t\t\t\treturn ky.#decorateResponse(progressResponse);\n\t\t\t}"
+      },
+      {
+        "nodeId": "n042",
+        "path": "test/response-size.ts",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 60,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "import {gzipSync} from 'node:zlib';\nimport test from 'ava';\nimport ky, {\n\tHTTPError, KyError, ResponseSizeError, isKyError, isResponseSizeError,\n} from '../source/index.js';\nimport {createHttpTestServer} from './helpers/create-http-test-server.js';\n\nconst url = 'https://example.com/data';\n\nfor (const maxResponseSize of [0, 4, Number.POSITIVE_INFINITY]) {\n\ttest(`allows bodies at the limit of ${maxResponseSize} bytes`, async t => {\n\t\tconst body = maxResponseSize === 0 ? '' : '🦄';\n\t\tconst text = await ky(url, {\n\t\t\tmaxResponseSize,\n\t\t\tfetch: async () => new Response(body),\n\t\t}).text();\n\t\tt.is(text, body);\n\t});\n}\n\nfor (const maxResponseSize of [-1, 1.5, Number.NaN, Number.NEGATIVE_INFINITY, Number.MAX_SAFE_INTEGER + 1, '4', null]) {\n\ttest(`rejects invalid maxResponseSize: ${String(maxResponseSize)}`, t => {\n\t\tt.throws(() => {\n\t\t\tvoid ky(url, {\n\t\t\t\tmaxResponseSize: maxResponseSize as number,\n\t\t\t\tasync fetch() {\n\t\t\t\t\tt.fail('Should validate before fetching');\n\t\t\t\t\treturn new Response();\n\t\t\t\t},\n\t\t\t});\n\t\t}, {instanceOf: TypeError});\n\t});\n}\n\ntest('counts bytes rather than characters and ignores Content-Length', async t => {\n\tconst error = await t.throwsAsync(ky(url, {\n\t\tmaxResponseSize: 3,\n\t\tfetch: async () => new Response('🦄', {headers: {'content-length': '1'}}),\n\t}).text(), {instanceOf: ResponseSizeError});\n\tt.is(error?.maxResponseSize, 3);\n\tt.is(error?.request.url, url);\n\tt.true(error instanceof KyError);\n\tt.true(isKyError(error));\n\tt.true(isResponseSizeError(error));\n\tt.true(isResponseSizeError({name: 'ResponseSizeError', isKyError: true}));\n\tt.true(isKyError({name: 'ResponseSizeError', isKyError: true}));\n\tt.false(isResponseSizeError(new Error('Unrelated error')));\n});\n\ntest('does not reject a body within the limit based on Content-Length', async t => {\n\tconst text = await ky(url, {\n\t\tmaxResponseSize: 4,\n\t\tfetch: async () => new Response('okay', {headers: {'content-length': '1000'}}),\n\t}).text();\n\tt.is(text, 'okay');\n});\n\ntest('does not reject an empty HEAD body based on Content-Length', async t => {\n\tconst response = await ky.head(url, {\n\t\tmaxResponseSize: 0,"
+      },
+      {
+        "nodeId": "n008",
+        "path": "source/core/Ky.ts",
+        "side": "after",
+        "startLine": 398,
+        "endLine": 418,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\t\t\treferrer: options.referrer ?? (input as Request).referrer,\n\t\t\treferrerPolicy: options.referrerPolicy ?? (input as Request).referrerPolicy,\n\t\t\t// eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing\n\t\t\tprefix: String(options.prefix || ''),\n\t\t\tretry: normalizeRetryOptions(options.retry),\n\t\t\tthrowHttpErrors: options.throwHttpErrors ?? true,\n\t\t\ttimeout: options.timeout ?? 10_000,\n\t\t\ttotalTimeout: options.totalTimeout ?? false,\n\t\t\tmaxResponseSize,\n\t\t\tfetch: options.fetch ?? globalThis.fetch.bind(globalThis),\n\t\t\tcontext: options.context ?? {},\n\t\t};\n\t\tthis.#retryLimit = this.#options.retry.limit;\n\n\t\tif (maxResponseSize !== Number.POSITIVE_INFINITY && (!Number.isSafeInteger(maxResponseSize) || maxResponseSize < 0)) {\n\t\t\tthrow new TypeError('The `maxResponseSize` option must be a non-negative safe integer or Infinity');\n\t\t}\n\n\t\tif (typeof input !== 'string' && !(input instanceof URL || input instanceof globalThis.Request)) {\n\t\t\tthrow new TypeError('`input` must be a string, URL, or Request');\n\t\t}"
+      },
+      {
+        "nodeId": "n013",
+        "path": "source/core/Ky.ts",
+        "side": "after",
+        "startLine": 1305,
+        "endLine": 1318,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\t#setResponseRequest(response: Response, request: Request): Response {\n\t\tthis.#responseRequests.set(response, request);\n\t\treturn response;\n\t}\n\n\t#limitResponseSize(response: Response): Response {\n\t\tconst request = this.#getResponseRequest(response);\n\t\treturn this.#setResponseRequest(limitResponseSize(response, request, this.#options.maxResponseSize), request);\n\t}\n\n\t#wrapRequestWithUploadProgress(request: Request, originalBody?: BodyInit): Request {\n\t\tif (!this.#options.onUploadProgress || !supportsRequestStreams || !request.body) {\n\t\t\treturn request;\n\t\t}"
+      },
+      {
+        "nodeId": "n025",
+        "path": "source/types/options.ts",
+        "side": "after",
+        "startLine": 499,
+        "endLine": 510,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "export type InternalOptions = Omit<Options, 'hooks' | 'retry' | 'context' | 'throwHttpErrors'> & {\n\theaders: Headers;\n\thooks: NormalizedHooks;\n\tretry: NormalizedRetryOptions;\n\tfetch: NonNullable<Options['fetch']>;\n\tprefix: string;\n\ttimeout: number | false;\n\ttotalTimeout: number | false;\n\tmaxResponseSize: number;\n\tcontext: Record<string, unknown>;\n\tthrowHttpErrors: boolean | ((status: number) => boolean);\n};"
+      },
+      {
+        "nodeId": "n012",
+        "path": "source/core/Ky.ts",
+        "side": "after",
+        "startLine": 1263,
+        "endLine": 1275,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\t\t\tconst {\n\t\t\t\thooks,\n\t\t\t\tjson,\n\t\t\t\tparseJson,\n\t\t\t\tstringifyJson,\n\t\t\t\tsearchParams,\n\t\t\t\ttimeout,\n\t\t\t\ttotalTimeout,\n\t\t\t\tmaxResponseSize,\n\t\t\t\tthrowHttpErrors,\n\t\t\t\tfetch,\n\t\t\t\t...normalizedOptions\n\t\t\t} = this.#options;"
+      },
+      {
+        "nodeId": "n010",
+        "path": "source/core/Ky.ts",
+        "side": "after",
+        "startLine": 1023,
+        "endLine": 1032,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\t\treturn undefined;\n\t}\n\n\tasync #runAfterResponseHooks(response: Response): Promise<Response> {\n\t\tconst responseRequest = this.#getResponseRequest(response);\n\t\tresponse = this.#limitResponseSize(response);\n\n\t\tfor (const hook of this.#options.hooks.afterResponse) {\n\t\t\tconst hookResponse = this.#setResponseRequest(response.clone(), responseRequest);\n\t\t\tthis.#decorateResponse(hookResponse);"
+      },
+      {
+        "nodeId": "n004",
+        "path": "source/core/Ky.ts",
+        "side": "before",
+        "startLine": 1067,
+        "endLine": 1075,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\t\t\tif (response !== nextResponse && response.body !== nextResponse.body) {\n\t\t\t\tthis.#cancelResponseBody(response);\n\t\t\t}\n\n\t\t\tresponse = nextResponse;\n\t\t}\n\n\t\treturn response;\n\t}"
+      },
+      {
+        "nodeId": "n011",
+        "path": "source/core/Ky.ts",
+        "side": "after",
+        "startLine": 1079,
+        "endLine": 1089,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\t\t\tif (response !== nextResponse && response.body !== nextResponse.body) {\n\t\t\t\tthis.#cancelResponseBody(response);\n\t\t\t}\n\n\t\t\tif (nextResponse !== response) {\n\t\t\t\tresponse = this.#limitResponseSize(nextResponse);\n\t\t\t}\n\t\t}\n\n\t\treturn response;\n\t}"
+      },
+      {
+        "nodeId": "n030",
+        "path": "source/utils/body.ts",
+        "side": "after",
+        "startLine": 61,
+        "endLine": 120,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "\t\t\t\tif (percent >= 1) {\n\t\t\t\t\t// Epsilon is used here to get as close as possible to 100% without reaching it.\n\t\t\t\t\t// If we were to use 0.99 here, percent could potentially go backwards.\n\t\t\t\t\tpercent = 1 - Number.EPSILON;\n\t\t\t\t}\n\n\t\t\t\tonProgress?.({percent, totalBytes: Math.max(totalBytes, transferredBytes), transferredBytes}, previousChunk);\n\t\t\t}\n\n\t\t\tpreviousChunk = currentChunk;\n\t\t},\n\t\tflush() {\n\t\t\tconst finalChunk = previousChunk ?? new Uint8Array();\n\t\t\ttransferredBytes += finalChunk.byteLength;\n\t\t\tonProgress?.({percent: 1, totalBytes: Math.max(totalBytes, transferredBytes), transferredBytes}, finalChunk);\n\t\t},\n\t}));\n};\n\nconst copyResponseMetadata = (response: Response, originalResponse: Response, getError = originalResponse.body ? responseSizeErrors.get(originalResponse.body) : undefined): Response => {\n\tconst nativeClone = response.clone.bind(response);\n\tif (response.body && getError) {\n\t\tresponseSizeErrors.set(response.body, getError);\n\n\t\t// Chromium replaces stream errors with a generic TypeError in native body methods.\n\t\t// Restore the size error, including on clones and download-progress wrappers.\n\t\tfor (const type of Object.keys(responseTypes) as Array<keyof typeof responseTypes>) {\n\t\t\tif (typeof response[type] !== 'function') {\n\t\t\t\tcontinue;\n\t\t\t}\n\n\t\t\tconst nativeMethod = response[type].bind(response);\n\t\t\tObject.defineProperty(response, type, {\n\t\t\t\tasync value() {\n\t\t\t\t\ttry {\n\t\t\t\t\t\treturn await nativeMethod();\n\t\t\t\t\t} catch (error) {\n\t\t\t\t\t\tthrow getError() ?? error;\n\t\t\t\t\t}\n\t\t\t\t},\n\t\t\t\twritable: true,\n\t\t\t\tconfigurable: true,\n\t\t\t});\n\t\t}\n\t}\n\n\tObject.defineProperties(response, {\n\t\t// The `Response` constructor cannot set these, so copy them over from the original response.\n\t\turl: {value: originalResponse.url},\n\t\tredirected: {value: originalResponse.redirected},\n\t\ttype: {value: originalResponse.type},\n\t\t// Native `clone()` creates a new `Response`, which would drop them again.\n\t\t// Keep the shim replaceable like `Response.prototype.clone` for instrumentation and mocks.\n\t\tclone: {\n\t\t\tvalue() {\n\t\t\t\tconst clone = nativeClone();\n\t\t\t\t// Cloning replaces the original body too, so retain the error accessor on both branches.\n\t\t\t\tif (response.body && getError) {\n\t\t\t\t\tresponseSizeErrors.set(response.body, getError);\n\t\t\t\t}"
+      },
+      {
+        "nodeId": "n003",
+        "path": "source/core/Ky.ts",
+        "side": "before",
+        "startLine": 903,
+        "endLine": 931,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\t\t\t\t\ttotalBytes += value.byteLength;\n\t\t\t\t\tif (totalBytes > maxErrorResponseBodySize) {\n\t\t\t\t\t\tvoid reader.cancel().catch(() => undefined);\n\t\t\t\t\t\treturn undefined;\n\t\t\t\t\t}\n\n\t\t\t\t\tchunks.push(decoder.decode(value, {stream: true}));\n\t\t\t\t}\n\t\t\t} catch {\n\t\t\t\treturn undefined;\n\t\t\t}\n\n\t\t\tchunks.push(decoder.decode());\n\t\t\treturn chunks.join('');\n\t\t})();\n\n\t\tconst timeoutPromise = new Promise<typeof timedOutResponseData>(resolve => {\n\t\t\tconst timeoutId = setTimeout(() => {\n\t\t\t\tresolve(timedOutResponseData);\n\t\t\t}, timeoutMs);\n\t\t\tvoid readAll.finally(() => {\n\t\t\t\tclearTimeout(timeoutId);\n\t\t\t});\n\t\t});\n\n\t\tconst result = await Promise.race([readAll, timeoutPromise]);\n\t\tif (result === timedOutResponseData) {\n\t\t\tvoid reader.cancel().catch(() => undefined);\n\t\t}"
+      },
+      {
+        "nodeId": "n009",
+        "path": "source/core/Ky.ts",
+        "side": "after",
+        "startLine": 910,
+        "endLine": 942,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\t\t\t\t\ttotalBytes += value.byteLength;\n\t\t\t\t\tif (totalBytes > maxErrorResponseBodySize) {\n\t\t\t\t\t\tvoid reader.cancel().catch(() => undefined);\n\t\t\t\t\t\treturn undefined;\n\t\t\t\t\t}\n\n\t\t\t\t\tchunks.push(decoder.decode(value, {stream: true}));\n\t\t\t\t}\n\t\t\t} catch (error) {\n\t\t\t\tif (isResponseSizeError(error)) {\n\t\t\t\t\tthrow error;\n\t\t\t\t}\n\n\t\t\t\treturn undefined;\n\t\t\t}\n\n\t\t\tchunks.push(decoder.decode());\n\t\t\treturn chunks.join('');\n\t\t})();\n\n\t\tconst timeoutPromise = new Promise<typeof timedOutResponseData>(resolve => {\n\t\t\tconst timeoutId = setTimeout(() => {\n\t\t\t\tresolve(timedOutResponseData);\n\t\t\t}, timeoutMs);\n\t\t\tvoid readAll.finally(() => {\n\t\t\t\tclearTimeout(timeoutId);\n\t\t\t}).catch(() => undefined);\n\t\t});\n\n\t\tconst result = await Promise.race([readAll, timeoutPromise]);\n\t\tif (result === timedOutResponseData) {\n\t\t\tvoid reader.cancel().catch(() => undefined);\n\t\t}"
+      },
+      {
+        "nodeId": "n001",
+        "path": "source/core/Ky.ts",
+        "side": "before",
+        "startLine": 10,
+        "endLine": 41,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\tInternalOptions,\n\tNormalizedOptions,\n\tOptions,\n\tSearchParamsInit,\n\tSearchParamsOption,\n} from '../types/options.js';\nimport {type ResponsePromise} from '../types/ResponsePromise.js';\nimport type {StandardSchemaV1} from '../types/standard-schema.js';\nimport {streamRequest, streamResponse} from '../utils/body.js';\nimport {\n\tcloneShallow,\n\tcloneDeep,\n\tmergeHeaders,\n\tmergeHooks,\n\tdeletedParametersSymbol,\n} from '../utils/merge.js';\nimport type {RetryOptions} from '../types/retry.js';\nimport {normalizeRequestMethod, normalizeRetryMethod, normalizeRetryOptions} from '../utils/normalize.js';\nimport timeout from '../utils/timeout.js';\nimport delay from '../utils/delay.js';\nimport {type ObjectEntries} from '../utils/types.js';\nimport {findUnknownOptions, hasSearchParameters} from '../utils/options.js';\nimport isRawNetworkError from '../utils/is-network-error.js';\nimport {isHTTPError, isNetworkError, isTimeoutError} from '../utils/type-guards.js';\nimport {\n\tcalculateRetryTimingDelay,\n\tgetRetryTimingHeader,\n} from './retry-timing.js';\nimport {\n\tmaxSafeTimeout,\n\tresponseTypes,\n\tstop,"
+      },
+      {
+        "nodeId": "n005",
+        "path": "source/core/Ky.ts",
+        "side": "after",
+        "startLine": 10,
+        "endLine": 43,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\tInternalOptions,\n\tNormalizedOptions,\n\tOptions,\n\tSearchParamsInit,\n\tSearchParamsOption,\n} from '../types/options.js';\nimport {type ResponsePromise} from '../types/ResponsePromise.js';\nimport type {StandardSchemaV1} from '../types/standard-schema.js';\nimport {limitResponseSize, streamRequest, streamResponse} from '../utils/body.js';\nimport {\n\tcloneShallow,\n\tcloneDeep,\n\tmergeHeaders,\n\tmergeHooks,\n\tdeletedParametersSymbol,\n} from '../utils/merge.js';\nimport type {RetryOptions} from '../types/retry.js';\nimport {normalizeRequestMethod, normalizeRetryMethod, normalizeRetryOptions} from '../utils/normalize.js';\nimport timeout from '../utils/timeout.js';\nimport delay from '../utils/delay.js';\nimport {type ObjectEntries} from '../utils/types.js';\nimport {findUnknownOptions, hasSearchParameters} from '../utils/options.js';\nimport isRawNetworkError from '../utils/is-network-error.js';\nimport {\n\tisHTTPError, isNetworkError, isTimeoutError, isResponseSizeError,\n} from '../utils/type-guards.js';\nimport {\n\tcalculateRetryTimingDelay,\n\tgetRetryTimingHeader,\n} from './retry-timing.js';\nimport {\n\tmaxSafeTimeout,\n\tresponseTypes,\n\tstop,"
+      },
+      {
+        "nodeId": "n024",
+        "path": "source/types/options.ts",
+        "side": "after",
+        "startLine": 236,
+        "endLine": 267,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\t\t\tlimit: 3,\n\t\t\tretryOnTimeout: true,\n\t\t}\n\t}).json();\n\t```\n\t*/\n\ttotalTimeout?: number | false | undefined;\n\n\t/**\n\tMaximum response body size in bytes. Must be a non-negative safe integer or `Infinity`. Set to `0` to allow only empty bodies.\n\n\tThe limit counts bytes from the response stream after decompression, independently of `Content-Length`. It applies as the body is consumed, including in `afterResponse` hooks and for responses returned by hooks. Exceeding the limit cancels the stream and throws a `ResponseSizeError`, without automatically retrying.\n\n\tWith `await ky(url)`, the response can resolve before the limit is exceeded; the body read will reject instead. This limits body bytes, not total memory usage. Parsing, buffering, and concurrent requests can use additional memory.\n\n\t@default Infinity\n\n\t@example\n\t```\n\timport ky from 'ky';\n\n\tconst data = await ky('https://example.com/data', {\n\t\tmaxResponseSize: 20 * 1024 * 1024,\n\t}).json();\n\t```\n\t*/\n\tmaxResponseSize?: number | undefined;\n\n\t/**\n\tHooks allow modifications during the request lifecycle. Hook functions may be async and are run serially, unless otherwise noted.\n\t*/\n\thooks?: Hooks | undefined;"
+      },
+      {
+        "nodeId": "n014",
+        "path": "source/core/constants.ts",
+        "side": "after",
+        "startLine": 244,
+        "endLine": 259,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\tparseJson: true,\n\tstringifyJson: true,\n\tsearchParams: true,\n\tbaseUrl: true,\n\tprefix: true,\n\tretry: true,\n\ttimeout: true,\n\ttotalTimeout: true,\n\tmaxResponseSize: true,\n\thooks: true,\n\tthrowHttpErrors: true,\n\tonDownloadProgress: true,\n\tonUploadProgress: true,\n\tfetch: true,\n\tcontext: true,\n};"
+      },
+      {
+        "nodeId": "n029",
+        "path": "source/utils/body.ts",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 60,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "import type {Options} from '../types/options.js';\nimport {responseTypes, usualFormBoundarySize} from '../core/constants.js';\nimport {ResponseSizeError} from '../errors/ResponseSizeError.js';\n\nconst encoder = new TextEncoder();\nconst responseSizeErrors = new WeakMap<ReadableStream, () => ResponseSizeError | undefined>();\n\n// eslint-disable-next-line @typescript-eslint/no-restricted-types\nexport const getBodySize = (body?: BodyInit | null): number => {\n\tif (!body) {\n\t\treturn 0;\n\t}\n\n\tif (body instanceof FormData) {\n\t\t// This is an approximation, as FormData size calculation is not straightforward\n\t\tlet size = 0;\n\n\t\tfor (const [key, value] of body) {\n\t\t\tsize += usualFormBoundarySize;\n\t\t\tsize += encoder.encode(`Content-Disposition: form-data; name=\"${key}\"`).byteLength;\n\t\t\tsize += typeof value === 'string'\n\t\t\t\t? encoder.encode(value).byteLength\n\t\t\t\t: value.size;\n\t\t}\n\n\t\treturn size;\n\t}\n\n\tif (body instanceof Blob) {\n\t\treturn body.size;\n\t}\n\n\tif (body instanceof ArrayBuffer || ArrayBuffer.isView(body)) {\n\t\treturn body.byteLength;\n\t}\n\n\tif (typeof body === 'string') {\n\t\treturn encoder.encode(body).byteLength;\n\t}\n\n\tif (body instanceof URLSearchParams) {\n\t\treturn encoder.encode(body.toString()).byteLength;\n\t}\n\n\treturn 0;\n};\n\nconst withProgress = (stream: ReadableStream<Uint8Array>, totalBytes: number, onProgress: Options['onDownloadProgress'] | Options['onUploadProgress']): ReadableStream<Uint8Array> => {\n\tlet previousChunk: Uint8Array | undefined;\n\tlet transferredBytes = 0;\n\n\treturn stream.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({\n\t\ttransform(currentChunk, controller) {\n\t\t\tcontroller.enqueue(currentChunk);\n\n\t\t\tif (previousChunk) {\n\t\t\t\ttransferredBytes += previousChunk.byteLength;\n\n\t\t\t\tlet percent = totalBytes === 0 ? 0 : transferredBytes / totalBytes;\n\t\t\t\t// Avoid reporting 100% progress before the stream is actually finished (in case totalBytes is inaccurate)"
+      },
+      {
+        "nodeId": "n036",
+        "path": "source/utils/type-guards.ts",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 60,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "import type {KyError} from '../errors/KyError.js';\nimport {HTTPError} from '../errors/HTTPError.js';\nimport {NetworkError} from '../errors/NetworkError.js';\nimport {ResponseSizeError} from '../errors/ResponseSizeError.js';\nimport {TimeoutError} from '../errors/TimeoutError.js';\nimport {ForceRetryError} from '../errors/ForceRetryError.js';\n\n// Handles cross-realm cases (e.g., iframes, different JS contexts) where `instanceof` fails.\nconst isErrorType = (error: unknown, cls: {name: string}): boolean =>\n\terror instanceof (cls as any) || ((error as any)?.isKyError === true && (error as any)?.name === cls.name);\n\n/**\nType guard to check if an error is a `KyError`.\n\nNote: `SchemaValidationError` is intentionally not considered a Ky error. `KyError` covers failures in Ky's HTTP lifecycle (bad status, timeout, retry), while schema validation errors originate from the user-provided schema, not from Ky itself.\n\n@param error - The error to check\n@returns `true` if the error is a Ky error, `false` otherwise\n\n@example\n```\nimport ky, {isKyError} from 'ky';\ntry {\n\tconst response = await ky.get('/api/data');\n} catch (error) {\n\tif (isKyError(error)) {\n\t\t// Handle Ky-specific errors\n\t\tconsole.log('Ky error occurred:', error.message);\n\t} else {\n\t\t// Handle other errors\n\t\tconsole.log('Unknown error:', error);\n\t}\n}\n```\n*/\nexport function isKyError(error: unknown): error is KyError {\n\treturn (error as any)?.isKyError === true || isHTTPError(error) || isNetworkError(error) || isTimeoutError(error) || isForceRetryError(error) || isResponseSizeError(error);\n}\n\n/**\nType guard to check if an error is an `HTTPError`.\n\n@param error - The error to check\n@returns `true` if the error is an `HTTPError`, `false` otherwise\n\n@example\n```\nimport ky, {isHTTPError} from 'ky';\ntry {\n\tconst response = await ky.get('/api/data');\n} catch (error) {\n\tif (isHTTPError(error)) {\n\t\tconsole.log('HTTP error status:', error.response.status);\n\t}\n}\n```\n*/\nexport function isHTTPError<T = unknown>(error: unknown): error is HTTPError<T> {\n\treturn isErrorType(error, HTTPError);\n}"
+      },
+      {
+        "nodeId": "n018",
+        "path": "source/errors/KyError.ts",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 14,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "/**\nBase class for all Ky-specific errors. `HTTPError`, `NetworkError`, `TimeoutError`, `ResponseSizeError`, and `ForceRetryError` extend this class.\n\nYou can use `instanceof KyError` to check if an error originated from Ky, or use the `isKyError()` type guard for cross-realm compatibility and TypeScript type narrowing.\n\nNote: `SchemaValidationError` is intentionally not considered a Ky error. `KyError` covers failures in Ky's HTTP lifecycle (bad status, timeout, retry), while schema validation errors originate from the user-provided schema, not from Ky itself.\n*/\nexport class KyError extends Error {\n\toverride name = 'KyError';\n\n\tget isKyError(): true {\n\t\treturn true;\n\t}\n}"
+      },
+      {
+        "nodeId": "n016",
+        "path": "source/errors/HTTPError.ts",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 34,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "import type {NormalizedOptions} from '../types/options.js';\nimport type {KyRequest} from '../types/request.js';\nimport type {KyResponse} from '../types/response.js';\nimport {KyError} from './KyError.js';\n\n/**\nError thrown when the response has a non-2xx status code and `throwHttpErrors` is enabled.\n\nThe error has a `response` property with the `Response` object, a `request` property with the `Request` object, an `options` property with the normalized options (either passed to `ky` when creating an instance with `ky.create()` or directly when performing the request), and a `data` property with the pre-parsed response body. For JSON responses (based on `Content-Type`), the body is parsed using the `parseJson` option if set, or `JSON.parse` by default. For other content types, it is set as plain text. If the body is empty, unreadable, too large, parsing fails, or the error-data read/parse timeout is reached, `data` will be `undefined`. To avoid hanging or excessive buffering, `error.data` body reads and async JSON parsing are bounded by the request timeout (or 10 seconds when `timeout` is disabled), any remaining `totalTimeout` budget, and a 10 MiB response body size limit. If `maxResponseSize` is exceeded while populating `error.data`, Ky throws `ResponseSizeError` instead of `HTTPError`. If `totalTimeout` expires while populating `error.data`, Ky throws `TimeoutError` instead of `HTTPError`. The `data` property is populated before `beforeError` hooks run, so hooks can access it.\n\nThe response body is automatically consumed when populating `error.data`, so `error.response.json()` and other body methods will not work. Use `error.data` instead. The `error.response` object is still available for headers, status, etc.\n\nBe aware that some types of errors, such as network errors, inherently mean that a response was not received. In that case, the error will be an instance of `NetworkError` instead of `HTTPError` and will not contain a `response` property.\n*/\nexport class HTTPError<T = unknown> extends KyError {\n\toverride name = 'HTTPError';\n\tresponse: KyResponse<T>;\n\trequest: KyRequest;\n\toptions: Readonly<NormalizedOptions>;\n\tdata: T | string | undefined;\n\n\tconstructor(response: Response, request: Request, options: Readonly<NormalizedOptions>) {\n\t\tconst code = (response.status || response.status === 0) ? response.status : '';\n\t\tconst title = response.statusText ?? '';\n\t\tconst status = `${code} ${title}`.trim();\n\t\tconst reason = status ? `status code ${status}` : 'an unknown error';\n\n\t\tsuper(`Request failed with ${reason}: ${request.method} ${request.url}`);\n\n\t\tthis.response = response;\n\t\tthis.request = request;\n\t\tthis.options = options;\n\t}\n}"
+      },
+      {
+        "nodeId": "n023",
+        "path": "source/types/hooks.ts",
+        "side": "after",
+        "startLine": 251,
+        "endLine": 260,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\t/**\n\tThis hook enables you to modify any error right before it is thrown. The hook function receives a state object with the current request, the normalized Ky options, the error, and retry count, and should return an `Error` instance.\n\n\tThis hook receives errors Ky handles during its request lifecycle, including `HTTPError`, `NetworkError`, `TimeoutError`, `ResponseSizeError`, and `ForceRetryError` (when retry limit is exceeded via `ky.retry()`). Use type guards like `isHTTPError()`, `isNetworkError()`, `isTimeoutError()`, or `isResponseSizeError()` to handle specific error types.\n\n\tErrors raised while consuming an already returned `Response` are outside the request lifecycle. Use a body method shortcut like `await ky(url).json()` to process body-read `ResponseSizeError`, `NetworkError`, and `TimeoutError` instances through this hook.\n\n\tThe `retryCount` is `0` for the initial request and increments with each retry. This allows you to distinguish between the initial request and retries, which is useful when you need different error handling based on retry attempts (e.g., showing different error messages on the final attempt).\n\n\tIf a `beforeRequest` or `beforeRetry` hook returns a new `Request`, inspect `request` for the final request state. `options` remains Ky's normalized options and may not mirror every property of a replacement `Request`."
+      },
+      {
+        "nodeId": "n039",
+        "path": "test-d/response-size.ts",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 22,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "import {expectTypeOf} from 'expect-type';\nimport ky, {\n\ttype Options, type KyRequest, type KyError, ResponseSizeError, isResponseSizeError,\n} from 'ky';\n\nconst options: Options = {maxResponseSize: 1024};\nexpectTypeOf(options.maxResponseSize).toEqualTypeOf<number | undefined>();\n\nconst error = new ResponseSizeError(new Request('https://example.com'), 1024);\nexpectTypeOf(error).toExtend<KyError>();\nexpectTypeOf(error.request).toEqualTypeOf<KyRequest>();\nexpectTypeOf(error.maxResponseSize).toEqualTypeOf<number>();\n\nconst unknownError: unknown = error;\nif (isResponseSizeError(unknownError)) {\n\texpectTypeOf(unknownError).toEqualTypeOf<ResponseSizeError>();\n}\n\nvoid ky('https://example.com', {maxResponseSize: Number.POSITIVE_INFINITY});\n\n// @ts-expect-error - The size limit must be a number.\nvoid ky('https://example.com', {maxResponseSize: '1024'});"
+      },
+      {
+        "nodeId": "n033",
+        "path": "source/utils/type-guards.ts",
+        "side": "before",
+        "startLine": 1,
+        "endLine": 60,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "import type {KyError} from '../errors/KyError.js';\nimport {HTTPError} from '../errors/HTTPError.js';\nimport {NetworkError} from '../errors/NetworkError.js';\nimport {TimeoutError} from '../errors/TimeoutError.js';\nimport {ForceRetryError} from '../errors/ForceRetryError.js';\n\n// Handles cross-realm cases (e.g., iframes, different JS contexts) where `instanceof` fails.\nconst isErrorType = (error: unknown, cls: {name: string}): boolean =>\n\terror instanceof (cls as any) || ((error as any)?.isKyError === true && (error as any)?.name === cls.name);\n\n/**\nType guard to check if an error is a `KyError`.\n\nNote: `SchemaValidationError` is intentionally not considered a Ky error. `KyError` covers failures in Ky's HTTP lifecycle (bad status, timeout, retry), while schema validation errors originate from the user-provided schema, not from Ky itself.\n\n@param error - The error to check\n@returns `true` if the error is a Ky error, `false` otherwise\n\n@example\n```\nimport ky, {isKyError} from 'ky';\ntry {\n\tconst response = await ky.get('/api/data');\n} catch (error) {\n\tif (isKyError(error)) {\n\t\t// Handle Ky-specific errors\n\t\tconsole.log('Ky error occurred:', error.message);\n\t} else {\n\t\t// Handle other errors\n\t\tconsole.log('Unknown error:', error);\n\t}\n}\n```\n*/\nexport function isKyError(error: unknown): error is KyError {\n\treturn (error as any)?.isKyError === true || isHTTPError(error) || isNetworkError(error) || isTimeoutError(error) || isForceRetryError(error);\n}\n\n/**\nType guard to check if an error is an `HTTPError`.\n\n@param error - The error to check\n@returns `true` if the error is an `HTTPError`, `false` otherwise\n\n@example\n```\nimport ky, {isHTTPError} from 'ky';\ntry {\n\tconst response = await ky.get('/api/data');\n} catch (error) {\n\tif (isHTTPError(error)) {\n\t\tconsole.log('HTTP error status:', error.response.status);\n\t}\n}\n```\n*/\nexport function isHTTPError<T = unknown>(error: unknown): error is HTTPError<T> {\n\treturn isErrorType(error, HTTPError);\n}\n"
+      },
+      {
+        "nodeId": "n017",
+        "path": "source/errors/KyError.ts",
+        "side": "before",
+        "startLine": 1,
+        "endLine": 14,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "/**\nBase class for all Ky-specific errors. `HTTPError`, `NetworkError`, `TimeoutError`, and `ForceRetryError` extend this class.\n\nYou can use `instanceof KyError` to check if an error originated from Ky, or use the `isKyError()` type guard for cross-realm compatibility and TypeScript type narrowing.\n\nNote: `SchemaValidationError` is intentionally not considered a Ky error. `KyError` covers failures in Ky's HTTP lifecycle (bad status, timeout, retry), while schema validation errors originate from the user-provided schema, not from Ky itself.\n*/\nexport class KyError extends Error {\n\toverride name = 'KyError';\n\n\tget isKyError(): true {\n\t\treturn true;\n\t}\n}"
+      },
+      {
+        "nodeId": "n015",
+        "path": "source/errors/HTTPError.ts",
+        "side": "before",
+        "startLine": 1,
+        "endLine": 34,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "import type {NormalizedOptions} from '../types/options.js';\nimport type {KyRequest} from '../types/request.js';\nimport type {KyResponse} from '../types/response.js';\nimport {KyError} from './KyError.js';\n\n/**\nError thrown when the response has a non-2xx status code and `throwHttpErrors` is enabled.\n\nThe error has a `response` property with the `Response` object, a `request` property with the `Request` object, an `options` property with the normalized options (either passed to `ky` when creating an instance with `ky.create()` or directly when performing the request), and a `data` property with the pre-parsed response body. For JSON responses (based on `Content-Type`), the body is parsed using the `parseJson` option if set, or `JSON.parse` by default. For other content types, it is set as plain text. If the body is empty, unreadable, too large, parsing fails, or the error-data read/parse timeout is reached, `data` will be `undefined`. To avoid hanging or excessive buffering, `error.data` body reads and async JSON parsing are bounded by the request timeout (or 10 seconds when `timeout` is disabled), any remaining `totalTimeout` budget, and a 10 MiB response body size limit. If `totalTimeout` expires while populating `error.data`, Ky throws `TimeoutError` instead of `HTTPError`. The `data` property is populated before `beforeError` hooks run, so hooks can access it.\n\nThe response body is automatically consumed when populating `error.data`, so `error.response.json()` and other body methods will not work. Use `error.data` instead. The `error.response` object is still available for headers, status, etc.\n\nBe aware that some types of errors, such as network errors, inherently mean that a response was not received. In that case, the error will be an instance of `NetworkError` instead of `HTTPError` and will not contain a `response` property.\n*/\nexport class HTTPError<T = unknown> extends KyError {\n\toverride name = 'HTTPError';\n\tresponse: KyResponse<T>;\n\trequest: KyRequest;\n\toptions: Readonly<NormalizedOptions>;\n\tdata: T | string | undefined;\n\n\tconstructor(response: Response, request: Request, options: Readonly<NormalizedOptions>) {\n\t\tconst code = (response.status || response.status === 0) ? response.status : '';\n\t\tconst title = response.statusText ?? '';\n\t\tconst status = `${code} ${title}`.trim();\n\t\tconst reason = status ? `status code ${status}` : 'an unknown error';\n\n\t\tsuper(`Request failed with ${reason}: ${request.method} ${request.url}`);\n\n\t\tthis.response = response;\n\t\tthis.request = request;\n\t\tthis.options = options;\n\t}\n}"
+      },
+      {
+        "nodeId": "n022",
+        "path": "source/types/hooks.ts",
+        "side": "before",
+        "startLine": 251,
+        "endLine": 258,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\t/**\n\tThis hook enables you to modify any error right before it is thrown. The hook function receives a state object with the current request, the normalized Ky options, the error, and retry count, and should return an `Error` instance.\n\n\tThis hook is called for all error types, including `HTTPError`, `NetworkError`, `TimeoutError`, and `ForceRetryError` (when retry limit is exceeded via `ky.retry()`). Use type guards like `isHTTPError()`, `isNetworkError()`, or `isTimeoutError()` to handle specific error types.\n\n\tThe `retryCount` is `0` for the initial request and increments with each retry. This allows you to distinguish between the initial request and retries, which is useful when you need different error handling based on retry attempts (e.g., showing different error messages on the final attempt).\n\n\tIf a `beforeRequest` or `beforeRetry` hook returns a new `Request`, inspect `request` for the final request state. `options` remains Ky's normalized options and may not mirror every property of a replacement `Request`."
+      },
+      {
+        "nodeId": "n002",
+        "path": "source/core/Ky.ts",
+        "side": "before",
+        "startLine": 282,
+        "endLine": 293,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\t\t\t\tif (!supportsResponseStreams) {\n\t\t\t\t\tthrow new Error('Streams are not supported in your environment. `ReadableStream` is missing.');\n\t\t\t\t}\n\n\t\t\t\tconst progressResponse = streamResponse(response.clone(), ky.#options.onDownloadProgress);\n\t\t\t\tky.#setResponseRequest(progressResponse, ky.#getResponseRequest(response));\n\t\t\t\tky.#cancelResponseBody(response);\n\t\t\t\treturn ky.#decorateResponse(progressResponse);\n\t\t\t}\n\n\t\t\treturn response;\n\t\t};"
+      },
+      {
+        "nodeId": "n050",
+        "path": "test/stream.ts",
+        "side": "before",
+        "startLine": 721,
+        "endLine": 733,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\tt.is(await response.text(), 'ok');\n\tt.is(response.url, `${server.url}/?foo=bar`);\n\tt.false(response.redirected);\n});\n\ntest('onDownloadProgress cancels original response body', async t => {\n\tlet originalResponse: Response | undefined;\n\tlet didReportProgress = false;\n\n\tconst customFetch: typeof fetch = async request => {\n\t\tif (!(request instanceof Request)) {\n\t\t\tthrow new TypeError('Expected input to be a Request');\n\t\t}"
+      },
+      {
+        "nodeId": "n051",
+        "path": "test/stream.ts",
+        "side": "after",
+        "startLine": 721,
+        "endLine": 733,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\tt.is(await response.text(), 'ok');\n\tt.is(response.url, `${server.url}/?foo=bar`);\n\tt.false(response.redirected);\n});\n\ntest('onDownloadProgress consumes original response body', async t => {\n\tlet originalResponse: Response | undefined;\n\tlet didReportProgress = false;\n\n\tconst customFetch: typeof fetch = async request => {\n\t\tif (!(request instanceof Request)) {\n\t\t\tthrow new TypeError('Expected input to be a Request');\n\t\t}"
+      },
+      {
+        "nodeId": "n052",
+        "path": "test/stream.ts",
+        "side": "after",
+        "startLine": 759,
+        "endLine": 792,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\tt.is(responseText, 'ok');\n\tt.true(originalResponse?.bodyUsed);\n\tt.true(didReportProgress);\n});\n\ntest('canceling a download with progress cancels its source without reporting completion', async t => {\n\tt.timeout(2000);\n\tconst cancellation = Promise.withResolvers<void>();\n\tlet reportedCompletion = false;\n\tconst response = await ky('https://example.com', {\n\t\tmaxResponseSize: 4,\n\t\tfetch: async () => new Response(new ReadableStream<Uint8Array>({\n\t\t\tstart(controller) {\n\t\t\t\tcontroller.enqueue(new Uint8Array([1, 2]));\n\t\t\t},\n\t\t\tcancel() {\n\t\t\t\tcancellation.resolve();\n\t\t\t},\n\t\t})),\n\t\tonDownloadProgress({percent}) {\n\t\t\treportedCompletion ||= percent === 1;\n\t\t},\n\t});\n\tconst reader = response.body!.getReader();\n\tconst chunk = await reader.read();\n\tt.deepEqual(chunk, {done: false, value: new Uint8Array([1, 2])});\n\tawait reader.cancel();\n\tawait cancellation.promise;\n\tt.false(reportedCompletion);\n});\n\ntest('forced retry custom request keeps upload progress', async t => {\n\tconst server = await createHttpTestServer(t, {bodyParser: false});\n\tlet requestCount = 0;"
+      },
+      {
+        "nodeId": "n027",
+        "path": "source/utils/body.ts",
+        "side": "before",
+        "startLine": 61,
+        "endLine": 120,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "\t\t\t\t\t// If we were to use 0.99 here, percent could potentially go backwards.\n\t\t\t\t\tpercent = 1 - Number.EPSILON;\n\t\t\t\t}\n\n\t\t\t\tonProgress?.({percent, totalBytes: Math.max(totalBytes, transferredBytes), transferredBytes}, previousChunk);\n\t\t\t}\n\n\t\t\tpreviousChunk = currentChunk;\n\t\t},\n\t\tflush() {\n\t\t\tconst finalChunk = previousChunk ?? new Uint8Array();\n\t\t\ttransferredBytes += finalChunk.byteLength;\n\t\t\tonProgress?.({percent: 1, totalBytes: Math.max(totalBytes, transferredBytes), transferredBytes}, finalChunk);\n\t\t},\n\t}));\n};\n\nconst copyResponseMetadata = (response: Response, originalResponse: Response): Response => {\n\tconst nativeClone = response.clone.bind(response);\n\n\tObject.defineProperties(response, {\n\t\t// The `Response` constructor cannot set these, so copy them over from the original response.\n\t\turl: {value: originalResponse.url},\n\t\tredirected: {value: originalResponse.redirected},\n\t\ttype: {value: originalResponse.type},\n\t\t// Native `clone()` creates a new `Response`, which would drop them again.\n\t\t// Keep the shim replaceable like `Response.prototype.clone` for instrumentation and mocks.\n\t\tclone: {\n\t\t\tvalue: () => copyResponseMetadata(nativeClone(), response),\n\t\t\twritable: true,\n\t\t\tconfigurable: true,\n\t\t},\n\t});\n\n\treturn response;\n};\n\nexport const streamResponse = (response: Response, onDownloadProgress: Options['onDownloadProgress']) => {\n\tif (!response.body) {\n\t\treturn response;\n\t}\n\n\tconst responseInit = {\n\t\tstatus: response.status,\n\t\tstatusText: response.statusText,\n\t\theaders: response.headers,\n\t};\n\n\tconst totalBytes = Math.max(0, Number(response.headers.get('content-length')) || 0);\n\tconst body = response.status === 204 ? null : withProgress(response.body, totalBytes, onDownloadProgress);\n\n\treturn copyResponseMetadata(new Response(body, responseInit), response);\n};\n\n// eslint-disable-next-line @typescript-eslint/no-restricted-types\nexport const streamRequest = (request: Request, onUploadProgress: Options['onUploadProgress'], originalBody?: BodyInit | null) => {\n\tif (!request.body || request.keepalive || request.mode === 'no-cors') {\n\t\treturn request;\n\t}\n"
+      },
+      {
+        "nodeId": "n040",
+        "path": "test/browser.ts",
+        "side": "after",
+        "startLine": 50,
+        "endLine": 109,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "test.afterEach(async () => {\n\tawait server.close();\n});\n\ndefaultBrowsersTest('maxResponseSize limits response bytes', async (t, page) => {\n\tserver.get('/', (_request, response) => {\n\t\tresponse.end('🦄');\n\t});\n\n\tawait page.goto(server.url);\n\tawait addKyScriptToPage(page);\n\n\tconst result = await page.evaluate(async (url: string) => {\n\t\tconst text = await globalThis.ky(url, {maxResponseSize: 4}).text();\n\t\tlet errorName: string | undefined;\n\t\tlet hookErrorName: string | undefined;\n\t\ttry {\n\t\t\tawait globalThis.ky(url, {\n\t\t\t\tmaxResponseSize: 3,\n\t\t\t\thooks: {\n\t\t\t\t\tafterResponse: [async ({response}) => {\n\t\t\t\t\t\tawait response.text();\n\t\t\t\t\t}],\n\t\t\t\t\tbeforeError: [({error}) => {\n\t\t\t\t\t\thookErrorName = error.name;\n\t\t\t\t\t\treturn error;\n\t\t\t\t\t}],\n\t\t\t\t},\n\t\t\t});\n\t\t} catch (error) {\n\t\t\terrorName = (error as Error).name;\n\t\t}\n\n\t\treturn {text, errorName, hookErrorName};\n\t}, server.url);\n\n\tt.deepEqual(result, {text: '🦄', errorName: 'ResponseSizeError', hookErrorName: 'ResponseSizeError'});\n});\n\ndefaultBrowsersTest('maxResponseSize preserves errors in native body methods and progress wrappers', async (t, page) => {\n\tserver.get('/', (_request, response) => {\n\t\tresponse.end('ok');\n\t});\n\tserver.get('/data', (_request, response) => {\n\t\tresponse.set('content-type', 'application/x-www-form-urlencoded').end('a=1');\n\t});\n\n\tawait page.goto(server.url);\n\tawait addKyScriptToPage(page);\n\n\tconst errors = await page.evaluate(async (url: string) => {\n\t\tconst errors: Array<string | undefined> = [];\n\t\tfor (const method of ['text', 'json', 'arrayBuffer', 'blob', 'formData', 'bytes'] as const) {\n\t\t\tif (typeof Response.prototype[method] !== 'function') {\n\t\t\t\tcontinue;\n\t\t\t}\n\n\t\t\t// eslint-disable-next-line no-await-in-loop\n\t\t\tconst response = await globalThis.ky(`${url}/data`, {\n\t\t\t\tmaxResponseSize: 1,"
+      },
+      {
+        "nodeId": "n041",
+        "path": "test/browser.ts",
+        "side": "after",
+        "startLine": 110,
+        "endLine": 145,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "\t\t\t\thooks: {\n\t\t\t\t\tafterResponse: [({response}) => {\n\t\t\t\t\t\t// Exercise both branches of a native clone before wrapping the shared body.\n\t\t\t\t\t\tvoid response.clone().body?.cancel();\n\t\t\t\t\t\treturn new Response(response.body, response);\n\t\t\t\t\t}],\n\t\t\t\t},\n\t\t\t\tonDownloadProgress() {\n\t\t\t\t\treturn undefined;\n\t\t\t\t},\n\t\t\t});\n\n\t\t\tfor (const body of [response.clone(), response]) {\n\t\t\t\tlet errorName: string | undefined;\n\t\t\t\ttry {\n\t\t\t\t\t// eslint-disable-next-line no-await-in-loop\n\t\t\t\t\tawait body[method]();\n\t\t\t\t} catch (error) {\n\t\t\t\t\terrorName = (error as Error).name;\n\t\t\t\t}\n\n\t\t\t\terrors.push(errorName);\n\t\t\t}\n\t\t}\n\n\t\treturn errors;\n\t}, server.url);\n\n\tt.true(errors.length >= 10);\n\tt.true(errors.every(name => name === 'ResponseSizeError'));\n});\n\ndefaultBrowsersTest('baseUrl option', async (t: ExecutionContext, page: Page) => {\n\tserver.get('/', (_request, response) => {\n\t\tresponse.end('zebra');\n\t});"
+      },
+      {
+        "nodeId": "n043",
+        "path": "test/response-size.ts",
+        "side": "after",
+        "startLine": 61,
+        "endLine": 120,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "\t\tfetch: async () => new Response(null, {headers: {'content-length': '1000'}}),\n\t});\n\tt.is(await response.text(), '');\n});\n\ntest('cancels the source when cumulative streamed bytes exceed the limit', async t => {\n\tlet canceledWith: unknown;\n\tlet chunkCount = 0;\n\tconst response = await ky(url, {\n\t\tmaxResponseSize: 4,\n\t\tfetch: async () => new Response(new ReadableStream<Uint8Array>({\n\t\t\tpull(controller) {\n\t\t\t\tchunkCount++;\n\t\t\t\tcontroller.enqueue(new Uint8Array([1, 2]));\n\t\t\t},\n\t\t\tcancel(reason) {\n\t\t\t\tcanceledWith = reason;\n\t\t\t},\n\t\t})),\n\t});\n\tconst reader = response.body!.getReader();\n\tconst first = await reader.read();\n\tconst second = await reader.read();\n\tt.deepEqual(first.value, new Uint8Array([1, 2]));\n\tt.deepEqual(second.value, new Uint8Array([1, 2]));\n\tconst error = await t.throwsAsync(reader.read(), {instanceOf: ResponseSizeError});\n\tawait new Promise(resolve => {\n\t\tsetImmediate(resolve);\n\t});\n\tt.is(canceledWith, error);\n\tt.true(chunkCount <= 4);\n});\n\nfor (const method of ['json', 'text', 'arrayBuffer', 'blob', 'formData', 'bytes'] as const) {\n\ttest(`limits the ${method} shortcut and runs beforeError once`, async t => {\n\t\tif (method === 'bytes' && typeof Response.prototype.bytes !== 'function') {\n\t\t\tt.pass();\n\t\t\treturn;\n\t\t}\n\n\t\tlet errorCount = 0;\n\t\tlet fetchCount = 0;\n\t\tconst error = await t.throwsAsync(ky(url, {\n\t\t\tmaxResponseSize: 1,\n\t\t\tretry: {shouldRetry: () => true},\n\t\t\tasync fetch() {\n\t\t\t\tfetchCount++;\n\t\t\t\treturn new Response('a=1', {headers: {'content-type': 'application/x-www-form-urlencoded'}});\n\t\t\t},\n\t\t\thooks: {\n\t\t\t\tbeforeError: [({error}) => {\n\t\t\t\t\terrorCount++;\n\t\t\t\t\treturn error;\n\t\t\t\t}],\n\t\t\t},\n\t\t})[method](), {instanceOf: ResponseSizeError});\n\t\tt.true(isResponseSizeError(error));\n\t\tt.is(errorCount, 1);\n\t\tt.is(fetchCount, 1);\n\t});"
+      },
+      {
+        "nodeId": "n044",
+        "path": "test/response-size.ts",
+        "side": "after",
+        "startLine": 121,
+        "endLine": 180,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "}\n\ntest('body reads after the response is returned do not run beforeError', async t => {\n\tlet errorCount = 0;\n\tconst response = await ky(url, {\n\t\tmaxResponseSize: 1,\n\t\tfetch: async () => new Response('oversized'),\n\t\thooks: {\n\t\t\tbeforeError: [({error}) => {\n\t\t\t\terrorCount++;\n\t\t\t\treturn error;\n\t\t\t}],\n\t\t},\n\t});\n\n\tawait t.throwsAsync(response.text(), {instanceOf: ResponseSizeError});\n\tt.is(errorCount, 0);\n});\n\ntest('limits afterResponse hook reads before cloning can buffer an oversized body', async t => {\n\tlet errorCount = 0;\n\tawait t.throwsAsync(ky(url, {\n\t\tmaxResponseSize: 1,\n\t\tfetch: async () => new Response('oversized'),\n\t\thooks: {\n\t\t\tafterResponse: [async ({response}) => {\n\t\t\t\tawait response.clone().text();\n\t\t\t}],\n\t\t\tbeforeError: [({error}) => {\n\t\t\t\terrorCount++;\n\t\t\t\treturn error;\n\t\t\t}],\n\t\t},\n\t}), {instanceOf: ResponseSizeError});\n\tt.is(errorCount, 1);\n});\n\nfor (const hook of ['beforeRequest', 'beforeRetry', 'afterResponse'] as const) {\n\ttest(`limits responses returned by ${hook}`, async t => {\n\t\tawait t.throwsAsync(ky(url, {\n\t\t\tmaxResponseSize: 1,\n\t\t\tretry: {delay: () => 0},\n\t\t\tfetch: async () => new Response('', {status: hook === 'beforeRetry' ? 503 : 200}),\n\t\t\thooks: {\n\t\t\t\t[hook]: [() => new Response('oversized')],\n\t\t\t},\n\t\t}).text(), {instanceOf: ResponseSizeError});\n\t});\n}\n\ntest('limits replacement bodies before subsequent afterResponse hooks', async t => {\n\tawait t.throwsAsync(ky(url, {\n\t\tmaxResponseSize: 1,\n\t\tfetch: async () => new Response('a'),\n\t\thooks: {\n\t\t\tafterResponse: [\n\t\t\t\t() => new Response('oversized'),\n\t\t\t\tasync ({response}) => {\n\t\t\t\t\tawait response.text();\n\t\t\t\t},"
+      },
+      {
+        "nodeId": "n045",
+        "path": "test/response-size.ts",
+        "side": "after",
+        "startLine": 181,
+        "endLine": 240,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "\t\t\t],\n\t\t},\n\t}), {instanceOf: ResponseSizeError});\n});\n\ntest('HTTP error body size failures are not swallowed or retried', async t => {\n\tlet fetchCount = 0;\n\tlet errorCount = 0;\n\tawait t.throwsAsync(ky(url, {\n\t\tmaxResponseSize: 1,\n\t\tretry: {shouldRetry: () => true, delay: () => 0},\n\t\tasync fetch() {\n\t\t\tfetchCount++;\n\t\t\treturn new Response('oversized', {status: 503});\n\t\t},\n\t\thooks: {\n\t\t\tbeforeError: [({error}) => {\n\t\t\t\tt.true(error instanceof ResponseSizeError);\n\t\t\t\terrorCount++;\n\t\t\t\treturn error;\n\t\t\t}],\n\t\t},\n\t}), {instanceOf: ResponseSizeError});\n\tt.is(fetchCount, 1);\n\tt.is(errorCount, 1);\n});\n\ntest('HTTP error bodies within the limit retain their data', async t => {\n\tconst error = await t.throwsAsync(ky(url, {\n\t\tmaxResponseSize: 3,\n\t\tfetch: async () => new Response('bad', {status: 400}),\n\t}), {instanceOf: HTTPError});\n\tt.is(error?.data, 'bad');\n});\n\ntest('a response wrapper retains metadata, clones, and custom JSON parsing', async t => {\n\tconst server = await createHttpTestServer(t);\n\tserver.get('/redirect', (_request, response) => {\n\t\tresponse.redirect('/data');\n\t});\n\tserver.get('/data', (_request, response) => {\n\t\tresponse.json({value: 1});\n\t});\n\tconst response = await ky(`${server.url}/redirect`, {\n\t\tmaxResponseSize: 100,\n\t\tparseJson: text => ({...JSON.parse(text), parsed: true}),\n\t});\n\tconst clone = response.clone();\n\tt.is(response.url, `${server.url}/data`);\n\tt.true(response.redirected);\n\tt.is(clone.url, response.url);\n\tt.is(clone.type, response.type);\n\tt.true(clone.redirected);\n\tt.deepEqual(await clone.json(), {value: 1, parsed: true});\n\tt.deepEqual(await response.json(), {value: 1, parsed: true});\n});\n\ntest('limits decompressed response bytes', async t => {\n\tconst server = await createHttpTestServer(t);\n\tconst body = 'a'.repeat(1000);"
+      },
+      {
+        "nodeId": "n046",
+        "path": "test/response-size.ts",
+        "side": "after",
+        "startLine": 241,
+        "endLine": 300,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "\tconst compressed = gzipSync(body);\n\tt.true(compressed.byteLength < 100);\n\tserver.get('/', (_request, response) => {\n\t\tresponse.set('content-encoding', 'gzip').send(compressed);\n\t});\n\tawait t.throwsAsync(ky(server.url, {maxResponseSize: 100}).text(), {instanceOf: ResponseSizeError});\n});\n\ntest('combines with download progress', async t => {\n\tconst sizes: number[] = [];\n\tconst api = ky.create({\n\t\tmaxResponseSize: 4,\n\t\tfetch: async () => new Response('test'),\n\t\tonDownloadProgress({transferredBytes}) {\n\t\t\tsizes.push(transferredBytes);\n\t\t},\n\t});\n\tt.is(await api(url).text(), 'test');\n\tt.is(sizes.at(-1), 4);\n\tawait t.throwsAsync(api(url, {maxResponseSize: 3}).text(), {instanceOf: ResponseSizeError});\n});\n\ntest('does not report completed download progress when the size limit is exceeded', async t => {\n\tconst maxResponseSize = 4;\n\tlet reportedBytes = 0;\n\tawait t.throwsAsync(ky(url, {\n\t\tmaxResponseSize,\n\t\tfetch: async () => new Response(new ReadableStream<Uint8Array>({\n\t\t\tstart(controller) {\n\t\t\t\tcontroller.enqueue(new Uint8Array([1, 2]));\n\t\t\t\tcontroller.enqueue(new Uint8Array([3, 4]));\n\t\t\t\tcontroller.enqueue(new Uint8Array([5, 6]));\n\t\t\t\tcontroller.close();\n\t\t\t},\n\t\t})),\n\t\tonDownloadProgress({percent, transferredBytes}, chunk) {\n\t\t\treportedBytes += chunk.byteLength;\n\t\t\tt.is(transferredBytes, reportedBytes);\n\t\t\tt.true(transferredBytes <= maxResponseSize);\n\t\t\tt.true(percent < 1);\n\t\t},\n\t}).arrayBuffer(), {instanceOf: ResponseSizeError});\n\tt.true(reportedBytes > 0);\n});\n\ntest('defaults to unlimited and allows overriding an inherited limit', async t => {\n\tconst api = ky.create({fetch: async () => new Response('test')});\n\tt.is(await api(url).text(), 'test');\n\tconst limited = api.extend({maxResponseSize: 1});\n\tawait t.throwsAsync(limited(url).text(), {instanceOf: ResponseSizeError});\n\tt.is(await limited(url, {maxResponseSize: Number.POSITIVE_INFINITY}).text(), 'test');\n});\n\ntest('a zero limit rejects a nonempty body', async t => {\n\tawait t.throwsAsync(ky(url, {\n\t\tmaxResponseSize: 0,\n\t\tfetch: async () => new Response(new Uint8Array([0])),\n\t}).arrayBuffer(), {instanceOf: ResponseSizeError});\n});\n"
+      },
+      {
+        "nodeId": "n047",
+        "path": "test/response-size.ts",
+        "side": "after",
+        "startLine": 301,
+        "endLine": 360,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "test('counts chunk view lengths and accepts multiple chunks exactly at the limit', async t => {\n\tconst buffer = new Uint8Array(1024).fill(255);\n\tbuffer.set([1, 2, 3, 4], 100);\n\tconst body = await ky(url, {\n\t\tmaxResponseSize: 4,\n\t\tfetch: async () => new Response(new ReadableStream<Uint8Array>({\n\t\t\tstart(controller) {\n\t\t\t\tcontroller.enqueue(buffer.subarray(100, 102));\n\t\t\t\tcontroller.enqueue(new Uint8Array());\n\t\t\t\tcontroller.enqueue(buffer.subarray(102, 104));\n\t\t\t\tcontroller.close();\n\t\t\t},\n\t\t})),\n\t}).arrayBuffer();\n\tt.deepEqual(new Uint8Array(body), new Uint8Array([1, 2, 3, 4]));\n});\n\nfor (const forced of [false, true]) {\n\ttest(`resets the byte count for ${forced ? 'forced' : 'HTTP'} retries`, async t => {\n\t\tlet fetchCount = 0;\n\t\tconst text = await ky(url, {\n\t\t\tmaxResponseSize: 4,\n\t\t\tretry: {limit: 1, delay: () => 0},\n\t\t\tasync fetch() {\n\t\t\t\tfetchCount++;\n\t\t\t\treturn new Response(fetchCount === 1 ? 'fail' : 'done', {\n\t\t\t\t\tstatus: !forced && fetchCount === 1 ? 503 : 200,\n\t\t\t\t});\n\t\t\t},\n\t\t\thooks: {\n\t\t\t\tafterResponse: [async ({response, retryCount}) => {\n\t\t\t\t\tif (forced && retryCount === 0) {\n\t\t\t\t\t\tt.is(await response.text(), 'fail');\n\t\t\t\t\t\treturn ky.retry();\n\t\t\t\t\t}\n\t\t\t\t}],\n\t\t\t},\n\t\t}).text();\n\t\tt.is(text, 'done');\n\t\tt.is(fetchCount, 2);\n\t});\n}\n\ntest('concurrent requests on one instance have independent byte counts and errors', async t => {\n\tconst api = ky.create({\n\t\tmaxResponseSize: 4,\n\t\tfetch: async request => new Response(new URL((request as Request).url).pathname === '/large' ? 'large' : 'okay'),\n\t});\n\tconst results = await Promise.allSettled([\n\t\tapi('https://example.com/large').text(),\n\t\tapi('https://example.com/small').text(),\n\t]);\n\tconst [large, small] = results;\n\tt.is(large.status, 'rejected');\n\tif (large.status === 'rejected') {\n\t\tt.true(large.reason instanceof ResponseSizeError);\n\t\tt.is((large.reason as ResponseSizeError).request.url, 'https://example.com/large');\n\t}\n\n\tt.deepEqual(small, {status: 'fulfilled', value: 'okay'});"
+      },
+      {
+        "nodeId": "n048",
+        "path": "test/response-size.ts",
+        "side": "after",
+        "startLine": 361,
+        "endLine": 420,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "\tt.is(await api('https://example.com/small').text(), 'okay');\n});\n\ntest('rejects an oversized JSON body before calling a custom parser', async t => {\n\tlet parseCount = 0;\n\tawait t.throwsAsync(ky(url, {\n\t\tmaxResponseSize: 4,\n\t\tfetch: async () => Response.json({value: 1}),\n\t\tparseJson(text) {\n\t\t\tparseCount++;\n\t\t\treturn JSON.parse(text);\n\t\t},\n\t}).json(), {instanceOf: ResponseSizeError});\n\tt.is(parseCount, 0);\n});\n\ntest('preserves custom parser errors for bodies within the limit', async t => {\n\tconst parseError = new Error('Custom parser failed');\n\tconst response = await ky(url, {\n\t\tmaxResponseSize: 4,\n\t\tfetch: async () => new Response('null'),\n\t\tparseJson() {\n\t\t\tthrow parseError;\n\t\t},\n\t});\n\tawait t.throwsAsync(response.clone().json(), {is: parseError});\n\tawait t.throwsAsync(response.json(), {is: parseError});\n});\n\ntest('preserves source stream errors instead of reporting a size failure', async t => {\n\tconst streamError = new Error('Source stream failed');\n\tawait t.throwsAsync(ky(url, {\n\t\tmaxResponseSize: 4,\n\t\tfetch: async () => new Response(new ReadableStream<Uint8Array>({\n\t\t\tpull(controller) {\n\t\t\t\tcontroller.error(streamError);\n\t\t\t},\n\t\t})),\n\t}).text(), {is: streamError});\n});\n\ntest('allows beforeError to replace the size error without running twice', async t => {\n\tconst replacementError = new Error('Response rejected by application');\n\tlet errorCount = 0;\n\tawait t.throwsAsync(ky(url, {\n\t\tmaxResponseSize: 1,\n\t\tfetch: async () => new Response('large'),\n\t\thooks: {\n\t\t\tbeforeError: [({error}) => {\n\t\t\t\tt.true(error instanceof ResponseSizeError);\n\t\t\t\terrorCount++;\n\t\t\t\treturn replacementError;\n\t\t\t}],\n\t\t},\n\t}).text(), {is: replacementError});\n\tt.is(errorCount, 1);\n});\n\ntest('size errors refer to the replacement request from beforeRequest', async t => {\n\tconst replacement = new Request('https://example.com/replacement', {method: 'POST'});"
+      },
+      {
+        "nodeId": "n049",
+        "path": "test/response-size.ts",
+        "side": "after",
+        "startLine": 421,
+        "endLine": 452,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "\tconst error = await t.throwsAsync(ky(url, {\n\t\tmaxResponseSize: 1,\n\t\tfetch: async () => new Response('large'),\n\t\thooks: {\n\t\t\tbeforeRequest: [() => replacement],\n\t\t},\n\t}).text(), {instanceOf: ResponseSizeError});\n\tt.is(error?.request.url, replacement.url);\n\tt.is(error?.request.method, 'POST');\n});\n\ntest('returns a streaming response before completion and forwards caller cancellation', async t => {\n\tt.timeout(2000);\n\tconst cancellation = Promise.withResolvers<unknown>();\n\tconst response = await ky(url, {\n\t\tmaxResponseSize: 4,\n\t\tfetch: async () => new Response(new ReadableStream<Uint8Array>({\n\t\t\tstart(controller) {\n\t\t\t\tcontroller.enqueue(new Uint8Array([1, 2]));\n\t\t\t\t// Leave the stream open to verify Ky does not wait for the whole body.\n\t\t\t},\n\t\t\tcancel(reason) {\n\t\t\t\tcancellation.resolve(reason);\n\t\t\t},\n\t\t})),\n\t});\n\tconst reader = response.body!.getReader();\n\tconst chunk = await reader.read();\n\tt.deepEqual(chunk, {done: false, value: new Uint8Array([1, 2])});\n\tawait reader.cancel('No more data needed');\n\tt.is(await cancellation.promise, 'No more data needed');\n});"
+      }
+    ],
+    "limitations": [
+      {
+        "kind": "fileNotRead",
+        "path": "readme.md",
+        "detail": "larger than the configured blob bound"
+      }
+    ],
+    "omissionSummaries": [
+      {
+        "sourceKind": "fileNotRead",
+        "reason": "larger than the configured blob bound",
+        "totalCount": 1,
+        "sampleCount": 1,
+        "resolvedSampleCount": 1
+      }
+    ],
+    "assurances": [
+      {
+        "kind": "checkerNotRun",
+        "detail": "Claim checking was not run.",
+        "claimId": null
+      },
+      {
+        "kind": "testsNotExecuted",
+        "detail": "The published model contains a covers relationship.",
+        "claimId": null
+      },
+      {
+        "kind": "buildNotExecuted",
+        "detail": "The build was not executed by publication.",
+        "claimId": null
+      },
+      {
+        "kind": "repositoryNotFullyRead",
+        "detail": "The repository evidence was bounded or at least one changed file has no evidence.",
+        "claimId": null
+      }
+    ],
+    "findings": [],
+    "review": {
+      "status": "ran",
+      "recommendation": "noDefectsFound",
+      "withheldCount": 0,
+      "failureReason": null
+    }
+  },
+  "changedFiles": [
+    {
+      "path": "readme.md",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "source/core/Ky.ts",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "source/core/constants.ts",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "source/errors/HTTPError.ts",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "source/errors/KyError.ts",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "source/errors/ResponseSizeError.ts",
+      "previousPath": null,
+      "status": "added",
+      "withheld": false
+    },
+    {
+      "path": "source/index.ts",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "source/types/hooks.ts",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "source/types/options.ts",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "source/utils/body.ts",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "source/utils/type-guards.ts",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "test-d/response-size.ts",
+      "previousPath": null,
+      "status": "added",
+      "withheld": false
+    },
+    {
+      "path": "test/browser.ts",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "test/response-size.ts",
+      "previousPath": null,
+      "status": "added",
+      "withheld": false
+    },
+    {
+      "path": "test/stream.ts",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    }
+  ]
+}

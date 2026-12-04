@@ -1,0 +1,998 @@
+{
+  "facts": [
+    {
+      "kind": "changedFilesCaptured",
+      "count": 3,
+      "detail": null
+    },
+    {
+      "kind": "correspondenceCandidates",
+      "count": 40,
+      "detail": null
+    },
+    {
+      "kind": "disclosedEvidenceNodes",
+      "count": 111,
+      "detail": null
+    },
+    {
+      "kind": "validationRemovals",
+      "count": 1,
+      "detail": null
+    }
+  ],
+  "validationRemovals": [
+    {
+      "scope": "relationship",
+      "id": "r1",
+      "reason": "cites no evidence node held by the to endpoint 'dispatchingLoader'"
+    }
+  ],
+  "readingModel": {
+    "thesis": {
+      "claimId": "thesis",
+      "text": "Flask gains a dispatching Jinja loader that resolves a template name's module prefix against a new per-application modules registry, and Module now registers itself into that registry unconditionally at construction.",
+      "trust": "unchecked",
+      "evidenceNodeIds": ["n007", "n008", "n010", "n013", "n018", "n019"]
+    },
+    "areas": [
+      {
+        "id": "jinja-dispatch",
+        "title": "Dispatching Jinja loader",
+        "summary": {
+          "claimId": "track:jinja-dispatch:summary",
+          "text": "Before, create_jinja_environment returned an Environment built from self.create_jinja_loader() and self.jinja_options, and jinja_options carried autoescape=_select_autoescape, a module-level function. After, the environment is built from a copy of jinja_options with autoescape defaulted to self.select_jinja_autoescape and the loader set to _DispatchingJinjaLoader(self). The new loader splits a template name on '/' to find a module loader in app.modules and otherwise falls back to app.jinja_loader, a new cached property in helpers.py. The jinja2 import line gains BaseLoader and TemplateNotFound where it previously imported PackageLoader.",
+          "trust": "unchecked",
+          "evidenceNodeIds": [
+            "n001",
+            "n002",
+            "n003",
+            "n005",
+            "n006",
+            "n007",
+            "n008",
+            "n010",
+            "n012",
+            "n013"
+          ]
+        },
+        "shape": "participantMap",
+        "participants": [
+          {
+            "id": "dispatchingLoader",
+            "name": "_DispatchingJinjaLoader",
+            "role": "loader that dispatches template lookups to the app or a named module",
+            "changed": true,
+            "evidenceNodeIds": ["n007", "n006", "n001"]
+          },
+          {
+            "id": "createEnv",
+            "name": "create_jinja_environment",
+            "role": "builds the Jinja environment with the dispatching loader",
+            "changed": true,
+            "evidenceNodeIds": ["n010", "n005"]
+          },
+          {
+            "id": "modulesDict",
+            "name": "Flask.modules",
+            "role": "per-application registry of loaded modules by name",
+            "changed": true,
+            "evidenceNodeIds": ["n008"]
+          },
+          {
+            "id": "jinjaLoader",
+            "name": "jinja_loader",
+            "role": "cached property returning a FileSystemLoader for the package templates folder",
+            "changed": true,
+            "evidenceNodeIds": ["n013", "n012"]
+          },
+          {
+            "id": "selectAutoescape",
+            "name": "select_jinja_autoescape",
+            "role": "autoescape predicate, now a method on Flask rather than a module-level function",
+            "changed": true,
+            "evidenceNodeIds": ["n010", "n002"]
+          }
+        ],
+        "relationships": [
+          {
+            "claimId": "track:jinja-dispatch:relationship:r2",
+            "id": "r2",
+            "fromParticipantId": "dispatchingLoader",
+            "toParticipantId": "modulesDict",
+            "kind": "reads",
+            "explanation": "get_source looks the template's module prefix up as self.app.modules[module].jinja_loader, and list_templates iterates self.app.modules.iteritems().",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n007", "n008"]
+          },
+          {
+            "claimId": "track:jinja-dispatch:relationship:r3",
+            "id": "r3",
+            "fromParticipantId": "dispatchingLoader",
+            "toParticipantId": "jinjaLoader",
+            "kind": "reads",
+            "explanation": "When no module loader matches, get_source falls back to self.app.jinja_loader, and list_templates starts from self.app.jinja_loader.list_templates().",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n007", "n013"]
+          },
+          {
+            "claimId": "track:jinja-dispatch:relationship:r4",
+            "id": "r4",
+            "fromParticipantId": "createEnv",
+            "toParticipantId": "selectAutoescape",
+            "kind": "reads",
+            "explanation": "create_jinja_environment sets options['autoescape'] = self.select_jinja_autoescape when autoescape is not already in jinja_options.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n010"]
+          }
+        ],
+        "orderedSteps": [],
+        "purposes": []
+      },
+      {
+        "id": "module-registration",
+        "title": "Modules registered on the application",
+        "summary": {
+          "claimId": "track:module-registration:summary",
+          "text": "The module helper is renamed from _register_module_static to _register_module, and its inner _register now stores the module in state.app.modules under module.name before the static-rule logic runs. Module.__init__ previously started with self._register_events = [] and only recorded the helper under if self.has_static_folder:; it now records self._register_events = [_register_module(self)] for every module.",
+          "trust": "unchecked",
+          "evidenceNodeIds": ["n014", "n015", "n018", "n019", "n008"]
+        },
+        "shape": "participantMap",
+        "participants": [
+          {
+            "id": "registerModule",
+            "name": "_register_module",
+            "role": "renamed helper whose _register stores the module on the app",
+            "changed": true,
+            "evidenceNodeIds": ["n018", "n014"]
+          },
+          {
+            "id": "moduleInit",
+            "name": "Module.__init__",
+            "role": "records the registration helper on every module",
+            "changed": true,
+            "evidenceNodeIds": ["n019", "n015"]
+          },
+          {
+            "id": "modulesDict",
+            "name": "Flask.modules",
+            "role": "registry the module is written into",
+            "changed": true,
+            "evidenceNodeIds": ["n008"]
+          }
+        ],
+        "relationships": [
+          {
+            "claimId": "track:module-registration:relationship:r5",
+            "id": "r5",
+            "fromParticipantId": "registerModule",
+            "toParticipantId": "modulesDict",
+            "kind": "writes",
+            "explanation": "_register begins with state.app.modules[module.name] = module, storing the module in the application's modules dictionary.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n018", "n008"]
+          },
+          {
+            "claimId": "track:module-registration:relationship:r6",
+            "id": "r6",
+            "fromParticipantId": "moduleInit",
+            "toParticipantId": "registerModule",
+            "kind": "invokes",
+            "explanation": "Module.__init__ sets self._register_events = [_register_module(self)], so the helper is queued for every module.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n019", "n018"]
+          }
+        ],
+        "orderedSteps": [],
+        "purposes": []
+      }
+    ],
+    "citations": [
+      {
+        "claimId": "thesis",
+        "nodeId": "n007",
+        "side": "after",
+        "path": "flask/app.py",
+        "objectId": "fc46a4a360f50c075c20b9c731b71b0818b9287f",
+        "startLine": 31,
+        "endLine": 73,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n008",
+        "side": "after",
+        "path": "flask/app.py",
+        "objectId": "fc46a4a360f50c075c20b9c731b71b0818b9287f",
+        "startLine": 264,
+        "endLine": 284,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n010",
+        "side": "after",
+        "path": "flask/app.py",
+        "objectId": "fc46a4a360f50c075c20b9c731b71b0818b9287f",
+        "startLine": 340,
+        "endLine": 376,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n013",
+        "side": "after",
+        "path": "flask/helpers.py",
+        "objectId": "d0b3ac234507ae9f14bfebb4cdef1d6a2f667393",
+        "startLine": 341,
+        "endLine": 357,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n018",
+        "side": "after",
+        "path": "flask/module.py",
+        "objectId": "ee1a342e75fdaca7281cd35be7a0922136d5b1bb",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n019",
+        "side": "after",
+        "path": "flask/module.py",
+        "objectId": "ee1a342e75fdaca7281cd35be7a0922136d5b1bb",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:jinja-dispatch:summary",
+        "nodeId": "n001",
+        "side": "before",
+        "path": "flask/app.py",
+        "objectId": "a818ae624b779924db9b853ceb8b4a1bd79e7c40",
+        "startLine": 12,
+        "endLine": 20,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:jinja-dispatch:summary",
+        "nodeId": "n002",
+        "side": "before",
+        "path": "flask/app.py",
+        "objectId": "a818ae624b779924db9b853ceb8b4a1bd79e7c40",
+        "startLine": 31,
+        "endLine": 48,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:jinja-dispatch:summary",
+        "nodeId": "n003",
+        "side": "before",
+        "path": "flask/app.py",
+        "objectId": "a818ae624b779924db9b853ceb8b4a1bd79e7c40",
+        "startLine": 171,
+        "endLine": 187,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:jinja-dispatch:summary",
+        "nodeId": "n005",
+        "side": "before",
+        "path": "flask/app.py",
+        "objectId": "a818ae624b779924db9b853ceb8b4a1bd79e7c40",
+        "startLine": 312,
+        "endLine": 332,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:jinja-dispatch:summary",
+        "nodeId": "n006",
+        "side": "after",
+        "path": "flask/app.py",
+        "objectId": "fc46a4a360f50c075c20b9c731b71b0818b9287f",
+        "startLine": 12,
+        "endLine": 20,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:jinja-dispatch:summary",
+        "nodeId": "n007",
+        "side": "after",
+        "path": "flask/app.py",
+        "objectId": "fc46a4a360f50c075c20b9c731b71b0818b9287f",
+        "startLine": 31,
+        "endLine": 73,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:jinja-dispatch:summary",
+        "nodeId": "n008",
+        "side": "after",
+        "path": "flask/app.py",
+        "objectId": "fc46a4a360f50c075c20b9c731b71b0818b9287f",
+        "startLine": 264,
+        "endLine": 284,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:jinja-dispatch:summary",
+        "nodeId": "n010",
+        "side": "after",
+        "path": "flask/app.py",
+        "objectId": "fc46a4a360f50c075c20b9c731b71b0818b9287f",
+        "startLine": 340,
+        "endLine": 376,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:jinja-dispatch:summary",
+        "nodeId": "n012",
+        "side": "after",
+        "path": "flask/helpers.py",
+        "objectId": "d0b3ac234507ae9f14bfebb4cdef1d6a2f667393",
+        "startLine": 22,
+        "endLine": 35,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:jinja-dispatch:summary",
+        "nodeId": "n013",
+        "side": "after",
+        "path": "flask/helpers.py",
+        "objectId": "d0b3ac234507ae9f14bfebb4cdef1d6a2f667393",
+        "startLine": 341,
+        "endLine": 357,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:jinja-dispatch:relationship:r2",
+        "nodeId": "n007",
+        "side": "after",
+        "path": "flask/app.py",
+        "objectId": "fc46a4a360f50c075c20b9c731b71b0818b9287f",
+        "startLine": 31,
+        "endLine": 73,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:jinja-dispatch:relationship:r2",
+        "nodeId": "n008",
+        "side": "after",
+        "path": "flask/app.py",
+        "objectId": "fc46a4a360f50c075c20b9c731b71b0818b9287f",
+        "startLine": 264,
+        "endLine": 284,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:jinja-dispatch:relationship:r3",
+        "nodeId": "n007",
+        "side": "after",
+        "path": "flask/app.py",
+        "objectId": "fc46a4a360f50c075c20b9c731b71b0818b9287f",
+        "startLine": 31,
+        "endLine": 73,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:jinja-dispatch:relationship:r3",
+        "nodeId": "n013",
+        "side": "after",
+        "path": "flask/helpers.py",
+        "objectId": "d0b3ac234507ae9f14bfebb4cdef1d6a2f667393",
+        "startLine": 341,
+        "endLine": 357,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:jinja-dispatch:relationship:r4",
+        "nodeId": "n010",
+        "side": "after",
+        "path": "flask/app.py",
+        "objectId": "fc46a4a360f50c075c20b9c731b71b0818b9287f",
+        "startLine": 340,
+        "endLine": 376,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:jinja-dispatch:participant:dispatchingLoader",
+        "nodeId": "n007",
+        "side": "after",
+        "path": "flask/app.py",
+        "objectId": "fc46a4a360f50c075c20b9c731b71b0818b9287f",
+        "startLine": 31,
+        "endLine": 73,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:jinja-dispatch:participant:dispatchingLoader",
+        "nodeId": "n006",
+        "side": "after",
+        "path": "flask/app.py",
+        "objectId": "fc46a4a360f50c075c20b9c731b71b0818b9287f",
+        "startLine": 12,
+        "endLine": 20,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:jinja-dispatch:participant:dispatchingLoader",
+        "nodeId": "n001",
+        "side": "before",
+        "path": "flask/app.py",
+        "objectId": "a818ae624b779924db9b853ceb8b4a1bd79e7c40",
+        "startLine": 12,
+        "endLine": 20,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:jinja-dispatch:participant:createEnv",
+        "nodeId": "n010",
+        "side": "after",
+        "path": "flask/app.py",
+        "objectId": "fc46a4a360f50c075c20b9c731b71b0818b9287f",
+        "startLine": 340,
+        "endLine": 376,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:jinja-dispatch:participant:createEnv",
+        "nodeId": "n005",
+        "side": "before",
+        "path": "flask/app.py",
+        "objectId": "a818ae624b779924db9b853ceb8b4a1bd79e7c40",
+        "startLine": 312,
+        "endLine": 332,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:jinja-dispatch:participant:modulesDict",
+        "nodeId": "n008",
+        "side": "after",
+        "path": "flask/app.py",
+        "objectId": "fc46a4a360f50c075c20b9c731b71b0818b9287f",
+        "startLine": 264,
+        "endLine": 284,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:jinja-dispatch:participant:jinjaLoader",
+        "nodeId": "n013",
+        "side": "after",
+        "path": "flask/helpers.py",
+        "objectId": "d0b3ac234507ae9f14bfebb4cdef1d6a2f667393",
+        "startLine": 341,
+        "endLine": 357,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:jinja-dispatch:participant:jinjaLoader",
+        "nodeId": "n012",
+        "side": "after",
+        "path": "flask/helpers.py",
+        "objectId": "d0b3ac234507ae9f14bfebb4cdef1d6a2f667393",
+        "startLine": 22,
+        "endLine": 35,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:jinja-dispatch:participant:selectAutoescape",
+        "nodeId": "n010",
+        "side": "after",
+        "path": "flask/app.py",
+        "objectId": "fc46a4a360f50c075c20b9c731b71b0818b9287f",
+        "startLine": 340,
+        "endLine": 376,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:jinja-dispatch:participant:selectAutoescape",
+        "nodeId": "n002",
+        "side": "before",
+        "path": "flask/app.py",
+        "objectId": "a818ae624b779924db9b853ceb8b4a1bd79e7c40",
+        "startLine": 31,
+        "endLine": 48,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:module-registration:summary",
+        "nodeId": "n014",
+        "side": "before",
+        "path": "flask/module.py",
+        "objectId": "cc904d208b2cd39828221d5e601c15747a20ba9d",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:module-registration:summary",
+        "nodeId": "n015",
+        "side": "before",
+        "path": "flask/module.py",
+        "objectId": "cc904d208b2cd39828221d5e601c15747a20ba9d",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:module-registration:summary",
+        "nodeId": "n018",
+        "side": "after",
+        "path": "flask/module.py",
+        "objectId": "ee1a342e75fdaca7281cd35be7a0922136d5b1bb",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:module-registration:summary",
+        "nodeId": "n019",
+        "side": "after",
+        "path": "flask/module.py",
+        "objectId": "ee1a342e75fdaca7281cd35be7a0922136d5b1bb",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:module-registration:summary",
+        "nodeId": "n008",
+        "side": "after",
+        "path": "flask/app.py",
+        "objectId": "fc46a4a360f50c075c20b9c731b71b0818b9287f",
+        "startLine": 264,
+        "endLine": 284,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:module-registration:relationship:r5",
+        "nodeId": "n018",
+        "side": "after",
+        "path": "flask/module.py",
+        "objectId": "ee1a342e75fdaca7281cd35be7a0922136d5b1bb",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:module-registration:relationship:r5",
+        "nodeId": "n008",
+        "side": "after",
+        "path": "flask/app.py",
+        "objectId": "fc46a4a360f50c075c20b9c731b71b0818b9287f",
+        "startLine": 264,
+        "endLine": 284,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:module-registration:relationship:r6",
+        "nodeId": "n019",
+        "side": "after",
+        "path": "flask/module.py",
+        "objectId": "ee1a342e75fdaca7281cd35be7a0922136d5b1bb",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:module-registration:relationship:r6",
+        "nodeId": "n018",
+        "side": "after",
+        "path": "flask/module.py",
+        "objectId": "ee1a342e75fdaca7281cd35be7a0922136d5b1bb",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:module-registration:participant:registerModule",
+        "nodeId": "n018",
+        "side": "after",
+        "path": "flask/module.py",
+        "objectId": "ee1a342e75fdaca7281cd35be7a0922136d5b1bb",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:module-registration:participant:registerModule",
+        "nodeId": "n014",
+        "side": "before",
+        "path": "flask/module.py",
+        "objectId": "cc904d208b2cd39828221d5e601c15747a20ba9d",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:module-registration:participant:moduleInit",
+        "nodeId": "n019",
+        "side": "after",
+        "path": "flask/module.py",
+        "objectId": "ee1a342e75fdaca7281cd35be7a0922136d5b1bb",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:module-registration:participant:moduleInit",
+        "nodeId": "n015",
+        "side": "before",
+        "path": "flask/module.py",
+        "objectId": "cc904d208b2cd39828221d5e601c15747a20ba9d",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:module-registration:participant:modulesDict",
+        "nodeId": "n008",
+        "side": "after",
+        "path": "flask/app.py",
+        "objectId": "fc46a4a360f50c075c20b9c731b71b0818b9287f",
+        "startLine": 264,
+        "endLine": 284,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "finding:f1",
+        "nodeId": "n019",
+        "side": "after",
+        "path": "flask/module.py",
+        "objectId": "ee1a342e75fdaca7281cd35be7a0922136d5b1bb",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [
+          {
+            "nodeId": "n019",
+            "startLine": 102,
+            "endLine": 102
+          }
+        ],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "finding:f1",
+        "nodeId": "n018",
+        "side": "after",
+        "path": "flask/module.py",
+        "objectId": "ee1a342e75fdaca7281cd35be7a0922136d5b1bb",
+        "startLine": 1,
+        "endLine": 60,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "finding:f1",
+        "nodeId": "n015",
+        "side": "before",
+        "path": "flask/module.py",
+        "objectId": "cc904d208b2cd39828221d5e601c15747a20ba9d",
+        "startLine": 61,
+        "endLine": 120,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "finding:f2",
+        "nodeId": "n007",
+        "side": "after",
+        "path": "flask/app.py",
+        "objectId": "fc46a4a360f50c075c20b9c731b71b0818b9287f",
+        "startLine": 31,
+        "endLine": 73,
+        "focus": [
+          {
+            "nodeId": "n007",
+            "startLine": 51,
+            "endLine": 54
+          }
+        ],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "finding:f3",
+        "nodeId": "n007",
+        "side": "after",
+        "path": "flask/app.py",
+        "objectId": "fc46a4a360f50c075c20b9c731b71b0818b9287f",
+        "startLine": 31,
+        "endLine": 73,
+        "focus": [
+          {
+            "nodeId": "n007",
+            "startLine": 61,
+            "endLine": 61
+          }
+        ],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "finding:f3",
+        "nodeId": "n013",
+        "side": "after",
+        "path": "flask/helpers.py",
+        "objectId": "d0b3ac234507ae9f14bfebb4cdef1d6a2f667393",
+        "startLine": 341,
+        "endLine": 357,
+        "focus": [],
+        "provenance": "unchecked"
+      }
+    ],
+    "evidence": [
+      {
+        "nodeId": "n007",
+        "path": "flask/app.py",
+        "side": "after",
+        "startLine": 31,
+        "endLine": 73,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "# a lock used for logger initialization\n_logger_lock = Lock()\n\n\nclass _DispatchingJinjaLoader(BaseLoader):\n    \"\"\"A loader that looks for templates in the application and all\n    the module folders.\n    \"\"\"\n\n    def __init__(self, app):\n        self.app = app\n\n    def get_source(self, environment, template):\n        name = template\n        loader = None\n        try:\n            module, name = template.split('/', 1)\n            loader = self.app.modules[module].jinja_loader\n        except (ValueError, KeyError):\n            pass\n        if loader is None:\n            loader = self.app.jinja_loader\n        try:\n            return loader.get_source(environment, name)\n        except TemplateNotFound:\n            # re-raise the exception with the correct fileame here.\n            # (the one that includes the prefix)\n            raise TemplateNotFound(template)\n\n    def list_templates(self):\n        result = self.app.jinja_loader.list_templates()\n        for name, module in self.app.modules.iteritems():\n            if module.jinja_loader is not None:\n                for template in module.jinja_loader.list_templates():\n                    result.append('%s/%s' % (name, template))\n        return result\n\n\nclass Flask(_PackageBoundObject):\n    \"\"\"The flask object implements a WSGI application and acts as the central\n    object.  It is passed the name of the module or package of the\n    application.  Once it is created it will act as a central registry for\n    the view functions, the URL rules, template configuration and much more."
+      },
+      {
+        "nodeId": "n008",
+        "path": "flask/app.py",
+        "side": "after",
+        "startLine": 264,
+        "endLine": 284,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "        #: name of the module this function is active for, `None` for all\n        #: requests.  Each returns a dictionary that the template context is\n        #: updated with.  To register a function here, use the\n        #: :meth:`context_processor` decorator.\n        self.template_context_processors = {\n            None: [_default_template_ctx_processor]\n        }\n\n        #: all the loaded modules in a dictionary by name.\n        #:\n        #: .. versionadded:: 0.5\n        self.modules = {}\n\n        #: The :class:`~werkzeug.routing.Map` for this instance.  You can use\n        #: this to change the routing converters after the class was created\n        #: but before any routes are connected.  Example::\n        #:\n        #:    from werkzeug import BaseConverter\n        #:\n        #:    class ListConverter(BaseConverter):\n        #:        def to_python(self, value):"
+      },
+      {
+        "nodeId": "n010",
+        "path": "flask/app.py",
+        "side": "after",
+        "startLine": 340,
+        "endLine": 376,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "    def create_jinja_environment(self):\n        \"\"\"Creates the Jinja2 environment based on :attr:`jinja_options`\n        and :meth:`create_jinja_loader`.\n\n        .. versionadded:: 0.5\n        \"\"\"\n        options = dict(self.jinja_options)\n        if 'autoescape' not in options:\n            options['autoescape'] = self.select_jinja_autoescape\n        return Environment(loader=_DispatchingJinjaLoader(self), **options)\n\n    def init_jinja_globals(self):\n        \"\"\"Called directly after the environment was created to inject\n        some defaults (like `url_for`, `get_flashed_messages` and the\n        `tojson` filter.\n\n        .. versionadded:: 0.5\n        \"\"\"\n        self.jinja_env.globals.update(\n            url_for=url_for,\n            get_flashed_messages=get_flashed_messages\n        )\n        self.jinja_env.filters['tojson'] = _tojson_filter\n\n    def select_jinja_autoescape(self, filename):\n        \"\"\"Returns `True` if autoescaping should be active for the given\n        template name.\n\n        .. versionadded:: 0.5\n        \"\"\"\n        if filename is None:\n            return False\n        return filename.endswith(('.html', '.htm', '.xml', '.xhtml'))\n\n    def update_template_context(self, context):\n        \"\"\"Update the template context with some commonly used variables.\n        This injects request, session and g into the template context."
+      },
+      {
+        "nodeId": "n013",
+        "path": "flask/helpers.py",
+        "side": "after",
+        "startLine": 341,
+        "endLine": 357,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "        .. versionadded:: 0.5\n        \"\"\"\n        return os.path.isdir(os.path.join(self.root_path, 'static'))\n\n    @cached_property\n    def jinja_loader(self):\n        \"\"\"The Jinja loader for this package bound object.\n\n        .. versionadded:: 0.5\n        \"\"\"\n        template_folder = os.path.join(self.root_path, 'templates')\n        if os.path.isdir(template_folder):\n            return FileSystemLoader(template_folder)\n\n    def send_static_file(self, filename):\n        \"\"\"Function used internally to send static files from the static\n        folder to the browser."
+      },
+      {
+        "nodeId": "n018",
+        "path": "flask/module.py",
+        "side": "after",
+        "startLine": 1,
+        "endLine": 60,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "# -*- coding: utf-8 -*-\n\"\"\"\n    flask.module\n    ~~~~~~~~~~~~\n\n    Implements a class that represents module blueprints.\n\n    :copyright: (c) 2010 by Armin Ronacher.\n    :license: BSD, see LICENSE for more details.\n\"\"\"\n\nfrom flask.helpers import _PackageBoundObject\n\n\ndef _register_module(module):\n    \"\"\"Internal helper function that returns a function for recording\n    that registers the `send_static_file` function for the module on\n    the application of necessary.  It also registers the module on\n    the application.\n    \"\"\"\n    def _register(state):\n        state.app.modules[module.name] = module\n        # do not register the rule if the static folder of the\n        # module is the same as the one from the application.\n        if state.app.root_path == module.root_path:\n            return\n        path = static_path\n        if path is None:\n            path = state.app.static_path\n        if state.url_prefix:\n            path = state.url_prefix + path\n        state.app.add_url_rule(path + '/<filename>',\n                               '%s.static' % module.name,\n                               view_func=module.send_static_file)\n    return _register\n\n\nclass _ModuleSetupState(object):\n\n    def __init__(self, app, url_prefix=None):\n        self.app = app\n        self.url_prefix = url_prefix\n\n\nclass Module(_PackageBoundObject):\n    \"\"\"Container object that enables pluggable applications.  A module can\n    be used to organize larger applications.  They represent blueprints that,\n    in combination with a :class:`Flask` object are used to create a large\n    application.\n\n    A module is like an application bound to an `import_name`.  Multiple\n    modules can share the same import names, but in that case a `name` has\n    to be provided to keep them apart.  If different import names are used,\n    the rightmost part of the import name is used as name.\n\n    Here an example structure for a larger appliation::\n\n        /myapplication\n            /__init__.py\n            /views"
+      },
+      {
+        "nodeId": "n019",
+        "path": "flask/module.py",
+        "side": "after",
+        "startLine": 61,
+        "endLine": 120,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "                /__init__.py\n                /admin.py\n                /frontend.py\n\n    The `myapplication/__init__.py` can look like this::\n\n        from flask import Flask\n        from myapplication.views.admin import admin\n        from myapplication.views.frontend import frontend\n\n        app = Flask(__name__)\n        app.register_module(admin, url_prefix='/admin')\n        app.register_module(frontend)\n\n    And here an example view module (`myapplication/views/admin.py`)::\n\n        from flask import Module\n\n        admin = Module(__name__)\n\n        @admin.route('/')\n        def index():\n            pass\n\n        @admin.route('/login')\n        def login():\n            pass\n\n    For a gentle introduction into modules, checkout the\n    :ref:`working-with-modules` section.\n    \"\"\"\n\n    def __init__(self, import_name, name=None, url_prefix=None,\n                 static_path=None):\n        if name is None:\n            assert '.' in import_name, 'name required if package name ' \\\n                'does not point to a submodule'\n            name = import_name.rsplit('.', 1)[1]\n        _PackageBoundObject.__init__(self, import_name)\n        self.name = name\n        self.url_prefix = url_prefix\n        self._register_events = [_register_module(self)]\n\n    def route(self, rule, **options):\n        \"\"\"Like :meth:`Flask.route` but for a module.  The endpoint for the\n        :func:`url_for` function is prefixed with the name of the module.\n        \"\"\"\n        def decorator(f):\n            self.add_url_rule(rule, f.__name__, f, **options)\n            return f\n        return decorator\n\n    def add_url_rule(self, rule, endpoint, view_func=None, **options):\n        \"\"\"Like :meth:`Flask.add_url_rule` but for a module.  The endpoint for\n        the :func:`url_for` function is prefixed with the name of the module.\n        \"\"\"\n        def register_rule(state):\n            the_rule = rule\n            if state.url_prefix:\n                the_rule = state.url_prefix + rule"
+      },
+      {
+        "nodeId": "n001",
+        "path": "flask/app.py",
+        "side": "before",
+        "startLine": 12,
+        "endLine": 20,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "import os\nfrom threading import Lock\nfrom datetime import timedelta, datetime\nfrom itertools import chain\n\nfrom jinja2 import Environment, PackageLoader, FileSystemLoader\nfrom werkzeug import ImmutableDict, create_environ\nfrom werkzeug.routing import Map, Rule\nfrom werkzeug.exceptions import HTTPException, InternalServerError, NotFound"
+      },
+      {
+        "nodeId": "n002",
+        "path": "flask/app.py",
+        "side": "before",
+        "startLine": 31,
+        "endLine": 48,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "# a lock used for logger initialization\n_logger_lock = Lock()\n\n\ndef _select_autoescape(filename):\n    \"\"\"Returns `True` if autoescaping should be active for the given\n    template name.\n    \"\"\"\n    if filename is None:\n        return False\n    return filename.endswith(('.html', '.htm', '.xml', '.xhtml'))\n\n\nclass Flask(_PackageBoundObject):\n    \"\"\"The flask object implements a WSGI application and acts as the central\n    object.  It is passed the name of the module or package of the\n    application.  Once it is created it will act as a central registry for\n    the view functions, the URL rules, template configuration and much more."
+      },
+      {
+        "nodeId": "n003",
+        "path": "flask/app.py",
+        "side": "before",
+        "startLine": 171,
+        "endLine": 187,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "        '-' * 80 + '\\n' +\n        '%(levelname)s in %(module)s [%(pathname)s:%(lineno)d]:\\n' +\n        '%(message)s\\n' +\n        '-' * 80\n    )\n\n    #: Options that are passed directly to the Jinja2 environment.\n    jinja_options = ImmutableDict(\n        autoescape=_select_autoescape,\n        extensions=['jinja2.ext.autoescape', 'jinja2.ext.with_']\n    )\n\n    #: Default configuration parameters.\n    default_config = ImmutableDict({\n        'DEBUG':                                False,\n        'TESTING':                              False,\n        'SECRET_KEY':                           None,"
+      },
+      {
+        "nodeId": "n005",
+        "path": "flask/app.py",
+        "side": "before",
+        "startLine": 312,
+        "endLine": 332,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "    def create_jinja_environment(self):\n        \"\"\"Creates the Jinja2 environment based on :attr:`jinja_options`\n        and :meth:`create_jinja_loader`.\n\n        .. versionadded:: 0.5\n        \"\"\"\n        return Environment(loader=self.create_jinja_loader(),\n                           **self.jinja_options)\n\n    def create_jinja_loader(self):\n        \"\"\"Creates the Jinja loader.  By default just a package loader for\n        the configured package is returned that looks up templates in the\n        `templates` folder.  To add other loaders it's possible to\n        override this method.\n        \"\"\"\n        return FileSystemLoader(os.path.join(self.root_path, 'templates'))\n\n    def init_jinja_globals(self):\n        \"\"\"Called directly after the environment was created to inject\n        some defaults (like `url_for`, `get_flashed_messages` and the\n        `tojson` filter."
+      },
+      {
+        "nodeId": "n006",
+        "path": "flask/app.py",
+        "side": "after",
+        "startLine": 12,
+        "endLine": 20,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "import os\nfrom threading import Lock\nfrom datetime import timedelta, datetime\nfrom itertools import chain\n\nfrom jinja2 import Environment, BaseLoader, FileSystemLoader, TemplateNotFound\nfrom werkzeug import ImmutableDict, create_environ\nfrom werkzeug.routing import Map, Rule\nfrom werkzeug.exceptions import HTTPException, InternalServerError, NotFound"
+      },
+      {
+        "nodeId": "n012",
+        "path": "flask/helpers.py",
+        "side": "after",
+        "startLine": 22,
+        "endLine": 35,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "try:\n    import simplejson as json\nexcept ImportError:\n    try:\n        import json\n    except ImportError:\n        json_available = False\n\nfrom werkzeug import Headers, wrap_file, is_resource_modified, cached_property\n\nfrom jinja2 import FileSystemLoader\n\nfrom flask.globals import session, _request_ctx_stack, current_app, request\nfrom flask.wrappers import Response"
+      },
+      {
+        "nodeId": "n014",
+        "path": "flask/module.py",
+        "side": "before",
+        "startLine": 1,
+        "endLine": 60,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "# -*- coding: utf-8 -*-\n\"\"\"\n    flask.module\n    ~~~~~~~~~~~~\n\n    Implements a class that represents module blueprints.\n\n    :copyright: (c) 2010 by Armin Ronacher.\n    :license: BSD, see LICENSE for more details.\n\"\"\"\n\nfrom flask.helpers import _PackageBoundObject\n\n\ndef _register_module_static(module):\n    \"\"\"Internal helper function that returns a function for recording\n    that registers the `send_static_file` function for the module on\n    the application of necessary.\n    \"\"\"\n    def _register_static(state):\n        # do not register the rule if the static folder of the\n        # module is the same as the one from the application.\n        if state.app.root_path == module.root_path:\n            return\n        path = static_path\n        if path is None:\n            path = state.app.static_path\n        if state.url_prefix:\n            path = state.url_prefix + path\n        state.app.add_url_rule(path + '/<filename>',\n                               '%s.static' % module.name,\n                               view_func=module.send_static_file)\n    return _register_static\n\n\nclass _ModuleSetupState(object):\n\n    def __init__(self, app, url_prefix=None):\n        self.app = app\n        self.url_prefix = url_prefix\n\n\nclass Module(_PackageBoundObject):\n    \"\"\"Container object that enables pluggable applications.  A module can\n    be used to organize larger applications.  They represent blueprints that,\n    in combination with a :class:`Flask` object are used to create a large\n    application.\n\n    A module is like an application bound to an `import_name`.  Multiple\n    modules can share the same import names, but in that case a `name` has\n    to be provided to keep them apart.  If different import names are used,\n    the rightmost part of the import name is used as name.\n\n    Here an example structure for a larger appliation::\n\n        /myapplication\n            /__init__.py\n            /views\n                /__init__.py\n                /admin.py"
+      },
+      {
+        "nodeId": "n015",
+        "path": "flask/module.py",
+        "side": "before",
+        "startLine": 61,
+        "endLine": 120,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": true,
+        "text": "                /frontend.py\n\n    The `myapplication/__init__.py` can look like this::\n\n        from flask import Flask\n        from myapplication.views.admin import admin\n        from myapplication.views.frontend import frontend\n\n        app = Flask(__name__)\n        app.register_module(admin, url_prefix='/admin')\n        app.register_module(frontend)\n\n    And here an example view module (`myapplication/views/admin.py`)::\n\n        from flask import Module\n\n        admin = Module(__name__)\n\n        @admin.route('/')\n        def index():\n            pass\n\n        @admin.route('/login')\n        def login():\n            pass\n\n    For a gentle introduction into modules, checkout the\n    :ref:`working-with-modules` section.\n    \"\"\"\n\n    def __init__(self, import_name, name=None, url_prefix=None,\n                 static_path=None):\n        if name is None:\n            assert '.' in import_name, 'name required if package name ' \\\n                'does not point to a submodule'\n            name = import_name.rsplit('.', 1)[1]\n        _PackageBoundObject.__init__(self, import_name)\n        self.name = name\n        self.url_prefix = url_prefix\n        self._register_events = []\n\n        # if there is a static folder, register it for this module\n        if self.has_static_folder:\n            self._record(_register_module_static(self))\n\n    def route(self, rule, **options):\n        \"\"\"Like :meth:`Flask.route` but for a module.  The endpoint for the\n        :func:`url_for` function is prefixed with the name of the module.\n        \"\"\"\n        def decorator(f):\n            self.add_url_rule(rule, f.__name__, f, **options)\n            return f\n        return decorator\n\n    def add_url_rule(self, rule, endpoint, view_func=None, **options):\n        \"\"\"Like :meth:`Flask.add_url_rule` but for a module.  The endpoint for\n        the :func:`url_for` function is prefixed with the name of the module.\n        \"\"\"\n        def register_rule(state):\n            the_rule = rule"
+      }
+    ],
+    "limitations": [],
+    "omissionSummaries": [],
+    "assurances": [
+      {
+        "kind": "checkerNotRun",
+        "detail": "Claim checking was not run.",
+        "claimId": null
+      },
+      {
+        "kind": "buildNotExecuted",
+        "detail": "The build was not executed by publication.",
+        "claimId": null
+      }
+    ],
+    "findings": [
+      {
+        "id": "f1",
+        "severity": "critical",
+        "title": "Unconditional module registration runs static-route code for modules without a static folder",
+        "trigger": "app.register_module(module) for a Module whose root_path differs from the application's and that has no 'static' folder (the normal subpackage layout). The changed line `self._register_events = [_register_module(self)]` no longer gates the recorder on `has_static_folder`, so `_register` passes the `state.app.root_path == module.root_path` check and reaches `path = static_path`.",
+        "impact": "`static_path` is not a parameter, attribute, import, or module global anywhere in the quoted flask/module.py, so registering such a module raises NameError('static_path') and the application fails to start. Even if the name resolved, a `.../static/<filename>` rule would be registered for a module that has no static folder, pointing at `module.send_static_file`.",
+        "fix": "Keep `state.app.modules[module.name] = module` unconditional but return before the static block when `not module.has_static_folder`, and use the intended path (e.g. `module.static_path` or `state.app.static_path`) instead of the bare `static_path`.",
+        "areaId": "module-registration"
+      },
+      {
+        "id": "f2",
+        "severity": "warning",
+        "title": "Dispatching loader strips a non-module prefix and can resolve the wrong application template",
+        "trigger": "render_template('admin/index.html') when no module named 'admin' is registered (or its jinja_loader is None): `module, name = template.split('/', 1)` succeeds, the KeyError is swallowed by `except (ValueError, KeyError)`, `loader` falls back to `self.app.jinja_loader`, and get_source is called with the already-stripped `index.html`.",
+        "impact": "An app template `templates/index.html` is rendered instead of `templates/admin/index.html`, or TemplateNotFound is raised for a template that exists, so application templates stored in subdirectories become unreachable and template resolution silently returns different content.",
+        "fix": "Use the stripped name only with the module loader; when falling back, call `self.app.jinja_loader.get_source(environment, template)` with the original template name.",
+        "areaId": "jinja-dispatch"
+      },
+      {
+        "id": "f3",
+        "severity": "warning",
+        "title": "list_templates dereferences a None application jinja_loader",
+        "trigger": "The application root has no `templates` directory, so `_PackageBoundObject.jinja_loader` returns None (helpers quote: `if os.path.isdir(template_folder): return FileSystemLoader(template_folder)`), and the environment's list_templates() is called, executing `result = self.app.jinja_loader.list_templates()`.",
+        "impact": "AttributeError: 'NoneType' object has no attribute 'list_templates' instead of an empty list; template enumeration used by tooling/extensions crashes. The same None loader also makes the get_source fallback raise AttributeError instead of TemplateNotFound for non-module template names.",
+        "fix": "Start with `result = []` and only extend it from `self.app.jinja_loader` when it is not None; guard the get_source fallback the same way (raise TemplateNotFound when no loader is available).",
+        "areaId": "jinja-dispatch"
+      }
+    ],
+    "review": {
+      "status": "ran",
+      "recommendation": "defectsToFix",
+      "withheldCount": 0,
+      "failureReason": null
+    }
+  },
+  "changedFiles": [
+    {
+      "path": "flask/app.py",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "flask/helpers.py",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "flask/module.py",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    }
+  ]
+}

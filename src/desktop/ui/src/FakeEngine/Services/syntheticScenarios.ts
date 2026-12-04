@@ -488,6 +488,441 @@ const codeViewChangedFiles: readonly AnalysisChangedFile[] = fakeFiles
     withheld: file.withheld,
   }));
 
+const longDeepPathA =
+  "services/billing/reconciliation/international/multi-currency-settlement/handlers/InternationalSettlementBatchReconciliationCommandHandler.cs";
+const longDeepPathB =
+  "services/billing/reconciliation/international/multi-currency-settlement/policies/CrossBorderCurrencyRoundingAndFxSpreadCalculationPolicy.cs";
+const longDeepUnexplainedPath =
+  "services/billing/reconciliation/international/multi-currency-settlement/migrations/20261204080000_AddMultiCurrencySettlementAdjustmentLedgerIndexes.cs";
+
+const longPathsAndNamesScenario: FakeScenario = {
+  completionState: "completed",
+  readingModel: {
+    thesis: {
+      claimId: "claim-long-thesis",
+      text: "Reconciles multi-currency international settlement batches with cross-border foreign-exchange spread rounding policies and idempotent retry checkpoints across downstream ledger writers.",
+      trust: "derived",
+      evidenceNodeIds: ["node-long-a"],
+    },
+    areas: [
+      {
+        id: "area-long-1",
+        title:
+          "International multi-currency settlement batch reconciliation and cross-border FX spread rounding orchestration",
+        summary: {
+          claimId: "claim-long-area-1",
+          text: "InternationalSettlementBatchReconciliationCommandHandler delegates currency rounding to CrossBorderCurrencyRoundingAndFxSpreadCalculationPolicy before persisting ledger entries.",
+          trust: "derived",
+          evidenceNodeIds: ["node-long-a", "node-long-b"],
+        },
+        shape: "walk",
+        participants: [
+          {
+            id: "participant-long-handler",
+            name: "InternationalSettlementBatchReconciliationCommandHandler",
+            role: "Coordinates batch reconciliation and settlement ledger writes",
+            changed: true,
+            evidenceNodeIds: ["node-long-a"],
+          },
+          {
+            id: "participant-long-policy",
+            name: "CrossBorderCurrencyRoundingAndFxSpreadCalculationPolicy",
+            role: "Applies currency-specific banker's rounding and FX spread bounds",
+            changed: true,
+            evidenceNodeIds: ["node-long-b"],
+          },
+        ],
+        relationships: [
+          {
+            claimId: "claim-long-rel-1",
+            id: "relationship-long-1",
+            fromParticipantId: "participant-long-handler",
+            toParticipantId: "participant-long-policy",
+            kind: "calls",
+            explanation:
+              "InternationalSettlementBatchReconciliationCommandHandler computes each settlement adjustment through CrossBorderCurrencyRoundingAndFxSpreadCalculationPolicy.",
+            trust: "derived",
+            evidenceNodeIds: ["node-long-a", "node-long-b"],
+          },
+        ],
+        orderedSteps: [
+          {
+            claimId: "claim-long-step-1",
+            text: "Normalize incoming settlement lines and enforce idempotency keys before applying FX rounding.",
+            trust: "derived",
+            evidenceNodeIds: ["node-long-a"],
+          },
+          {
+            claimId: "claim-long-step-2",
+            text: "Calculate the spread-adjusted minor units using the currency precision table.",
+            trust: "derived",
+            evidenceNodeIds: ["node-long-b"],
+          },
+        ],
+        purposes: [
+          {
+            claimId: "claim-long-purpose-1",
+            text: "Prevent sub-cent rounding drift across multi-currency settlement batches.",
+            trust: "derived",
+            evidenceNodeIds: ["node-long-b"],
+          },
+        ],
+      },
+    ],
+    citations: [
+      {
+        claimId: "claim-long-thesis",
+        nodeId: "node-long-a",
+        side: "after",
+        path: longDeepPathA,
+        objectId: "e5f60718293a4b5c6d7e8f901234567890123456",
+        startLine: 10,
+        endLine: 15,
+        focus: [{ nodeId: "node-long-a", startLine: 12, endLine: 14 }],
+        provenance: "derived",
+      },
+      {
+        claimId: "claim-long-area-1",
+        nodeId: "node-long-a",
+        side: "after",
+        path: longDeepPathA,
+        objectId: "e5f60718293a4b5c6d7e8f901234567890123456",
+        startLine: 10,
+        endLine: 15,
+        focus: [{ nodeId: "node-long-a", startLine: 12, endLine: 14 }],
+        provenance: "derived",
+      },
+      {
+        claimId: "claim-long-step-1",
+        nodeId: "node-long-a",
+        side: "after",
+        path: longDeepPathA,
+        objectId: "e5f60718293a4b5c6d7e8f901234567890123456",
+        startLine: 10,
+        endLine: 15,
+        focus: [{ nodeId: "node-long-a", startLine: 11, endLine: 13 }],
+        provenance: "derived",
+      },
+      {
+        claimId: "claim-long-step-2",
+        nodeId: "node-long-b",
+        side: "after",
+        path: longDeepPathB,
+        objectId: "e5f60718293a4b5c6d7e8f901234567890123456",
+        startLine: 18,
+        endLine: 22,
+        focus: [{ nodeId: "node-long-b", startLine: 19, endLine: 21 }],
+        provenance: "derived",
+      },
+      {
+        claimId: "claim-long-purpose-1",
+        nodeId: "node-long-b",
+        side: "after",
+        path: longDeepPathB,
+        objectId: "e5f60718293a4b5c6d7e8f901234567890123456",
+        startLine: 18,
+        endLine: 22,
+        focus: [],
+        provenance: "derived",
+      },
+      {
+        claimId: "finding:finding-long-1",
+        nodeId: "node-long-b",
+        side: "after",
+        path: longDeepPathB,
+        objectId: "e5f60718293a4b5c6d7e8f901234567890123456",
+        startLine: 18,
+        endLine: 22,
+        focus: [{ nodeId: "node-long-b", startLine: 20, endLine: 20 }],
+        provenance: "derived",
+      },
+    ],
+    evidence: [
+      {
+        nodeId: "node-long-a",
+        path: longDeepPathA,
+        side: "after",
+        startLine: 10,
+        endLine: 15,
+        isChangedFile: true,
+        isRedacted: false,
+        isTruncated: false,
+        text: [
+          "public sealed class InternationalSettlementBatchReconciliationCommandHandler",
+          "{",
+          "    public SettlementResult Handle(SettlementBatchCommand command)",
+          "        => policy.ApplyRounding(command.Lines, command.TargetCurrencyCode);",
+          "}",
+          "",
+        ].join("\n"),
+      },
+      {
+        nodeId: "node-long-b",
+        path: longDeepPathB,
+        side: "after",
+        startLine: 18,
+        endLine: 22,
+        isChangedFile: true,
+        isRedacted: false,
+        isTruncated: false,
+        text: [
+          "public SettlementResult ApplyRounding(IReadOnlyList<Line> lines, string currencyCode)",
+          "{",
+          "    var precision = currencyPrecisions[currencyCode];",
+          "    return SettlementResult.FromRounded(lines, precision);",
+          "}",
+        ].join("\n"),
+      },
+    ],
+    limitations: [],
+    omissionSummaries: [],
+    assurances: [
+      {
+        kind: "checkerNotRun",
+        detail: "Claim checking was not run.",
+        claimId: null,
+      },
+      {
+        kind: "buildNotExecuted",
+        detail: "The build was not executed by ChangeLens.",
+        claimId: null,
+      },
+      {
+        kind: "testsNotExecuted",
+        detail: "Tests were not executed by ChangeLens.",
+        claimId: null,
+      },
+    ],
+    findings: [
+      {
+        id: "finding-long-1",
+        severity: "warning",
+        title:
+          "Unrecognized ISO-4217 currency code throws KeyNotFoundException during batch settlement reconciliation",
+        trigger:
+          "A settlement batch arrives with a newly added currency code absent from currencyPrecisions.",
+        impact:
+          "The entire settlement batch fails instead of rejecting the single invalid currency line.",
+        fix: "Use TryGetValue and return a validation failure naming the unsupported currency code.",
+        areaId: "area-long-1",
+      },
+    ],
+    review: {
+      status: "ran",
+      recommendation: "issuesWorthAddressing",
+      withheldCount: 0,
+      failureReason: null,
+    },
+  },
+  changedFiles: [
+    {
+      path: longDeepPathA,
+      previousPath: null,
+      status: "modified",
+      withheld: false,
+    },
+    {
+      path: longDeepPathB,
+      previousPath: null,
+      status: "added",
+      withheld: false,
+    },
+    {
+      path: longDeepUnexplainedPath,
+      previousPath: null,
+      status: "added",
+      withheld: false,
+    },
+  ],
+  facts: [
+    { kind: "changedFilesCaptured", count: 3, detail: null },
+    { kind: "correspondenceCandidates", count: 12, detail: null },
+    { kind: "disclosedEvidenceNodes", count: 2, detail: null },
+    { kind: "validationRemovals", count: 0, detail: null },
+  ],
+  validationRemovals: [],
+  changeContextProvided: false,
+};
+
+const zeroAreasScenario: FakeScenario = {
+  completionState: "completedWithLimitations",
+  readingModel: {
+    thesis: {
+      claimId: "claim-zero-thesis",
+      text: "Only binary and excluded files changed, leaving no behavioral areas to narrate.",
+      trust: "derived",
+      evidenceNodeIds: ["node-zero-1"],
+    },
+    areas: [],
+    citations: [
+      {
+        claimId: "claim-zero-thesis",
+        nodeId: "node-zero-1",
+        side: "after",
+        path: "scripts/release.sh",
+        objectId: "e5f60718293a4b5c6d7e8f901234567890123456",
+        startLine: 1,
+        endLine: 3,
+        focus: [{ nodeId: "node-zero-1", startLine: 2, endLine: 2 }],
+        provenance: "derived",
+      },
+      {
+        claimId: "finding:finding-zero-1",
+        nodeId: "node-zero-1",
+        side: "after",
+        path: "scripts/release.sh",
+        objectId: "e5f60718293a4b5c6d7e8f901234567890123456",
+        startLine: 1,
+        endLine: 3,
+        focus: [{ nodeId: "node-zero-1", startLine: 2, endLine: 2 }],
+        provenance: "derived",
+      },
+    ],
+    evidence: [
+      {
+        nodeId: "node-zero-1",
+        path: "scripts/release.sh",
+        side: "after",
+        startLine: 1,
+        endLine: 3,
+        isChangedFile: true,
+        isRedacted: false,
+        isTruncated: false,
+        text: ["#!/usr/bin/env bash", "rm -rf $BUILD_DIR/*", ""].join("\n"),
+      },
+    ],
+    limitations: [
+      {
+        kind: "fileNotRead",
+        path: "assets/logo.png",
+        detail: "binary content",
+      },
+      {
+        kind: "fileNotQuoted",
+        path: ".env.production",
+        detail: "excluded by the evidence policy",
+      },
+    ],
+    omissionSummaries: [
+      {
+        sourceKind: "fileNotRead",
+        reason: "binary content",
+        totalCount: 1,
+        sampleCount: 1,
+        resolvedSampleCount: 1,
+      },
+      {
+        sourceKind: "policyExcluded",
+        reason: "excluded by the evidence policy",
+        totalCount: 1,
+        sampleCount: 1,
+        resolvedSampleCount: 1,
+      },
+    ],
+    assurances: [
+      {
+        kind: "checkerNotRun",
+        detail: "Claim checking was not run.",
+        claimId: null,
+      },
+      {
+        kind: "buildNotExecuted",
+        detail: "The build was not executed by ChangeLens.",
+        claimId: null,
+      },
+      {
+        kind: "testsNotExecuted",
+        detail: "Tests were not executed by ChangeLens.",
+        claimId: null,
+      },
+    ],
+    findings: [
+      {
+        id: "finding-zero-1",
+        severity: "critical",
+        title: "Unquoted BUILD_DIR expansion can remove root files",
+        trigger: "Running release.sh when BUILD_DIR is unset or empty.",
+        impact: "rm -rf /* runs against the host filesystem.",
+        fix: 'Guard BUILD_DIR with : "${BUILD_DIR:?BUILD_DIR is required}" and quote the path.',
+        areaId: null,
+      },
+    ],
+    review: {
+      status: "ran",
+      recommendation: "defectsToFix",
+      withheldCount: 0,
+      failureReason: null,
+    },
+  },
+  changedFiles: [
+    {
+      path: "scripts/release.sh",
+      previousPath: null,
+      status: "modified",
+      withheld: false,
+    },
+    {
+      path: "assets/logo.png",
+      previousPath: null,
+      status: "modified",
+      withheld: false,
+    },
+    {
+      path: ".env.production",
+      previousPath: null,
+      status: "modified",
+      withheld: true,
+    },
+  ],
+  facts: [
+    { kind: "changedFilesCaptured", count: 3, detail: null },
+    { kind: "correspondenceCandidates", count: 0, detail: null },
+    { kind: "disclosedEvidenceNodes", count: 1, detail: null },
+    { kind: "validationRemovals", count: 0, detail: null },
+  ],
+  validationRemovals: [],
+  changeContextProvided: false,
+};
+
+function buildCheckerRanScenario(): FakeScenario {
+  const base = buildSyntheticScenario({
+    areaTitles: ["Order intake validation", "Payment capture retries"],
+    changedFileCount: 4,
+    coveredFileCount: 4,
+    review: cleanReview,
+    changeContextProvided: true,
+  });
+  const areas = base.readingModel.areas.map((area, areaIndex) => ({
+    ...area,
+    summary:
+      area.summary === null
+        ? null
+        : {
+            ...area.summary,
+            trust:
+              areaIndex === 0 ? ("checked" as const) : ("unchecked" as const),
+          },
+    orderedSteps: area.orderedSteps.map((step, stepIndex) => ({
+      ...step,
+      trust: stepIndex === 0 ? ("checked" as const) : ("unchecked" as const),
+    })),
+  }));
+  return {
+    ...base,
+    readingModel: {
+      ...base.readingModel,
+      thesis:
+        base.readingModel.thesis === null
+          ? null
+          : { ...base.readingModel.thesis, trust: "checked" },
+      areas,
+      assurances: base.readingModel.assurances.filter(
+        (item) => item.kind !== "checkerNotRun",
+      ),
+    },
+  };
+}
+
 export const syntheticScenarios: Readonly<Record<string, FakeScenario>> = {
   clean: buildSyntheticScenario({
     areaTitles: threeAreaTitles,
@@ -636,6 +1071,9 @@ export const syntheticScenarios: Readonly<Record<string, FakeScenario>> = {
     review: cleanReview,
     changeContextProvided: true,
   }),
+  "long-paths-and-names": longPathsAndNamesScenario,
+  "zero-areas": zeroAreasScenario,
+  "checker-ran": buildCheckerRanScenario(),
   "code-view": {
     completionState: "completedWithLimitations",
     readingModel: codeViewReadingModel,

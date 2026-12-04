@@ -1,0 +1,1869 @@
+{
+  "facts": [
+    {
+      "kind": "changedFilesCaptured",
+      "count": 5,
+      "detail": null
+    },
+    {
+      "kind": "correspondenceCandidates",
+      "count": 40,
+      "detail": null
+    },
+    {
+      "kind": "disclosedEvidenceNodes",
+      "count": 118,
+      "detail": null
+    },
+    {
+      "kind": "validationRemovals",
+      "count": 0,
+      "detail": null
+    }
+  ],
+  "validationRemovals": [],
+  "readingModel": {
+    "thesis": {
+      "claimId": "thesis",
+      "text": "getValue's single skippedPath/latestNode rollback is replaced by a skippedNode stack that Context carries and allocateContext sizes from Engine.maxSections, with the tree and integration tests updated to pass the new argument and cover more param/exact-route cases.",
+      "trust": "unchecked",
+      "evidenceNodeIds": [
+        "n015",
+        "n018",
+        "n021",
+        "n002",
+        "n007",
+        "n008",
+        "n031",
+        "n012"
+      ]
+    },
+    "areas": [
+      {
+        "id": "skipped-node-stack",
+        "title": "Skipped-node rollback stack",
+        "summary": {
+          "claimId": "track:skipped-node-stack:summary",
+          "text": "Before, getValue kept one skippedPath string and one latestNode pointer (n015, n018). After, it takes a *[]skippedNode plus a globalParamsCount (n021): when a wildcard branch is passed over it pushes a skippedNode holding path, node and paramsCount (n021), and on a dead end it pops entries until one's path is a suffix of the remaining path, restoring path and node and truncating params (n022, n023, n024). Context holds the stack and truncates it on reset (n002, n003); allocateContext sizes it from engine.maxSections (n008), which addRoute raises via countSections (n009, n020); gin.go passes c.skippedNodes into the lookup (n010, n011).",
+          "trust": "unchecked",
+          "evidenceNodeIds": [
+            "n015",
+            "n018",
+            "n021",
+            "n022",
+            "n023",
+            "n024",
+            "n002",
+            "n003",
+            "n008",
+            "n009",
+            "n020",
+            "n010",
+            "n011"
+          ]
+        },
+        "shape": "participantMap",
+        "participants": [
+          {
+            "id": "getvalue",
+            "name": "getValue",
+            "role": "route lookup that rolls back through a stack of skipped nodes",
+            "changed": true,
+            "evidenceNodeIds": ["n021", "n022", "n023", "n024", "n015"]
+          },
+          {
+            "id": "skippednode",
+            "name": "skippedNode",
+            "role": "record of a skipped branch: path, node and paramsCount",
+            "changed": true,
+            "evidenceNodeIds": ["n021"]
+          },
+          {
+            "id": "context",
+            "name": "Context",
+            "role": "per-request holder of the skipped-node stack, truncated on reset",
+            "changed": true,
+            "evidenceNodeIds": ["n001", "n002", "n003"]
+          },
+          {
+            "id": "allocatecontext",
+            "name": "allocateContext",
+            "role": "allocates the skipped-node slice sized by maxSections",
+            "changed": true,
+            "evidenceNodeIds": ["n004", "n008"]
+          },
+          {
+            "id": "maxsections",
+            "name": "maxSections",
+            "role": "engine field bounding the skipped-node stack capacity",
+            "changed": true,
+            "evidenceNodeIds": ["n007", "n009"]
+          },
+          {
+            "id": "countsections",
+            "name": "countSections",
+            "role": "counts slash separators to size maxSections",
+            "changed": true,
+            "evidenceNodeIds": ["n019", "n020"]
+          },
+          {
+            "id": "getvaluecall",
+            "name": "root.getValue call",
+            "role": "passes c.skippedNodes into the tree lookup",
+            "changed": true,
+            "evidenceNodeIds": ["n005", "n006", "n010", "n011"]
+          },
+          {
+            "id": "skippedpath",
+            "name": "skippedPath / latestNode",
+            "role": "prior single-slot rollback state in getValue",
+            "changed": true,
+            "evidenceNodeIds": ["n015", "n016", "n017", "n018"]
+          }
+        ],
+        "relationships": [
+          {
+            "claimId": "track:skipped-node-stack:relationship:r1",
+            "id": "r1",
+            "fromParticipantId": "getvalue",
+            "toParticipantId": "skippednode",
+            "kind": "depends-on",
+            "explanation": "getValue's signature takes *[]skippedNode and its body builds skippedNode values for the stack.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n021", "n022"]
+          },
+          {
+            "claimId": "track:skipped-node-stack:relationship:r2",
+            "id": "r2",
+            "fromParticipantId": "getvalue",
+            "toParticipantId": "context",
+            "kind": "writes",
+            "explanation": "getValue appends to and truncates the skipped-node stack that Context owns, reached through the pointer gin.go passes in.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n021", "n002", "n010"]
+          },
+          {
+            "claimId": "track:skipped-node-stack:relationship:r3",
+            "id": "r3",
+            "fromParticipantId": "allocatecontext",
+            "toParticipantId": "context",
+            "kind": "writes",
+            "explanation": "allocateContext constructs the Context with a freshly made skippedNodes slice.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n008", "n002"]
+          },
+          {
+            "claimId": "track:skipped-node-stack:relationship:r4",
+            "id": "r4",
+            "fromParticipantId": "allocatecontext",
+            "toParticipantId": "maxsections",
+            "kind": "reads",
+            "explanation": "allocateContext sizes the skipped-node slice with engine.maxSections.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n008", "n007"]
+          },
+          {
+            "claimId": "track:skipped-node-stack:relationship:r5",
+            "id": "r5",
+            "fromParticipantId": "countsections",
+            "toParticipantId": "maxsections",
+            "kind": "returns",
+            "explanation": "countSections(path) yields the section count that the addRoute block compares against and assigns to engine.maxSections.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n020", "n009"]
+          },
+          {
+            "claimId": "track:skipped-node-stack:relationship:r6",
+            "id": "r6",
+            "fromParticipantId": "getvaluecall",
+            "toParticipantId": "getvalue",
+            "kind": "invokes",
+            "explanation": "gin.go calls root.getValue with c.skippedNodes as the added argument.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n010", "n021"]
+          },
+          {
+            "claimId": "track:skipped-node-stack:relationship:r7",
+            "id": "r7",
+            "fromParticipantId": "getvaluecall",
+            "toParticipantId": "context",
+            "kind": "reads",
+            "explanation": "The call site reads c.skippedNodes off the Context and hands it to the tree lookup.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n010", "n002"]
+          }
+        ],
+        "orderedSteps": [],
+        "purposes": []
+      },
+      {
+        "id": "test-updates",
+        "title": "Tests follow the new lookup signature",
+        "summary": {
+          "claimId": "track:test-updates:summary",
+          "text": "A getSkippedNodes helper supplies a fresh skippedNode slice, every direct tree.getValue call in tree_test.go passes it, and the dynamic routing integration test gains param/exact-route cases with matching 404 expectations.",
+          "trust": "unchecked",
+          "evidenceNodeIds": [
+            "n031",
+            "n034",
+            "n035",
+            "n036",
+            "n037",
+            "n038",
+            "n012",
+            "n013",
+            "n014"
+          ]
+        },
+        "shape": "purposeCards",
+        "participants": [
+          {
+            "id": "getskippednodes",
+            "name": "getSkippedNodes",
+            "role": "test helper returning a fresh skippedNode slice",
+            "changed": true,
+            "evidenceNodeIds": ["n031"]
+          },
+          {
+            "id": "checkrequests",
+            "name": "checkRequests",
+            "role": "table-driven lookup check now passing getSkippedNodes()",
+            "changed": true,
+            "evidenceNodeIds": ["n025", "n031"]
+          },
+          {
+            "id": "getvalue",
+            "name": "getValue",
+            "role": "lookup under test",
+            "changed": true,
+            "evidenceNodeIds": ["n021"]
+          },
+          {
+            "id": "testtreerundynamicrouting",
+            "name": "TestTreeRunDynamicRouting",
+            "role": "integration test with added param and exact route cases",
+            "changed": true,
+            "evidenceNodeIds": ["n012", "n013", "n014"]
+          }
+        ],
+        "relationships": [
+          {
+            "claimId": "track:test-updates:relationship:r1",
+            "id": "r1",
+            "fromParticipantId": "checkrequests",
+            "toParticipantId": "getvalue",
+            "kind": "covers",
+            "explanation": "checkRequests calls tree.getValue with getParams() and getSkippedNodes() and asserts on the returned handlers.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n031", "n021"]
+          },
+          {
+            "claimId": "track:test-updates:relationship:r2",
+            "id": "r2",
+            "fromParticipantId": "checkrequests",
+            "toParticipantId": "getskippednodes",
+            "kind": "invokes",
+            "explanation": "checkRequests passes getSkippedNodes() as the skippedNodes argument of the lookup.",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n031"]
+          }
+        ],
+        "orderedSteps": [],
+        "purposes": [
+          {
+            "claimId": "track:test-updates:purpose:0",
+            "text": "Direct getValue calls in the TSR, no-TSR, panic and empty-params tests change from tree.getValue(route, nil, false) to tree.getValue(route, nil, getSkippedNodes(), false).",
+            "trust": "unchecked",
+            "evidenceNodeIds": [
+              "n026",
+              "n027",
+              "n028",
+              "n029",
+              "n030",
+              "n034",
+              "n035",
+              "n036",
+              "n037",
+              "n038"
+            ]
+          },
+          {
+            "claimId": "track:test-updates:purpose:1",
+            "text": "The dynamic routing test registers overlapping param and exact routes such as \"/aa/*xx\", \"/:cc/cc\" and \"/:cc/:dd/ee\".",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n012", "n032", "n033"]
+          },
+          {
+            "claimId": "track:test-updates:purpose:2",
+            "text": "Request expectations are added for those routes, including 404 cases such as \"/c/d/e\" and \"/addr/dd/aa\".",
+            "trust": "unchecked",
+            "evidenceNodeIds": ["n013", "n014"]
+          }
+        ]
+      }
+    ],
+    "citations": [
+      {
+        "claimId": "thesis",
+        "nodeId": "n015",
+        "side": "before",
+        "path": "tree.go",
+        "objectId": "fb0a5935c2956bd855d12db2f5f3898e9356af5d",
+        "startLine": 396,
+        "endLine": 448,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n018",
+        "side": "before",
+        "path": "tree.go",
+        "objectId": "fb0a5935c2956bd855d12db2f5f3898e9356af5d",
+        "startLine": 581,
+        "endLine": 604,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n021",
+        "side": "after",
+        "path": "tree.go",
+        "objectId": "c8a7548e4f626c6ed85112a6df4cce1aa880969e",
+        "startLine": 394,
+        "endLine": 450,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n002",
+        "side": "after",
+        "path": "context.go",
+        "objectId": "bc2c38e1d8db2d6b2d14a93f441e899002761e58",
+        "startLine": 53,
+        "endLine": 63,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n007",
+        "side": "after",
+        "path": "gin.go",
+        "objectId": "1774717f8365c3505fe4b96bf0a68b0edd37c28f",
+        "startLine": 139,
+        "endLine": 150,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n008",
+        "side": "after",
+        "path": "gin.go",
+        "objectId": "1774717f8365c3505fe4b96bf0a68b0edd37c28f",
+        "startLine": 196,
+        "endLine": 212,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n031",
+        "side": "after",
+        "path": "tree_test.go",
+        "objectId": "49b3b57ef6a02ce3bff4139221d03893a5bb96f3",
+        "startLine": 31,
+        "endLine": 56,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "thesis",
+        "nodeId": "n012",
+        "side": "after",
+        "path": "gin_integration_test.go",
+        "objectId": "8c22e7bdad9a9b9f5253a028234263f357a853b1",
+        "startLine": 405,
+        "endLine": 425,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:summary",
+        "nodeId": "n015",
+        "side": "before",
+        "path": "tree.go",
+        "objectId": "fb0a5935c2956bd855d12db2f5f3898e9356af5d",
+        "startLine": 396,
+        "endLine": 448,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:summary",
+        "nodeId": "n018",
+        "side": "before",
+        "path": "tree.go",
+        "objectId": "fb0a5935c2956bd855d12db2f5f3898e9356af5d",
+        "startLine": 581,
+        "endLine": 604,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:summary",
+        "nodeId": "n021",
+        "side": "after",
+        "path": "tree.go",
+        "objectId": "c8a7548e4f626c6ed85112a6df4cce1aa880969e",
+        "startLine": 394,
+        "endLine": 450,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:summary",
+        "nodeId": "n022",
+        "side": "after",
+        "path": "tree.go",
+        "objectId": "c8a7548e4f626c6ed85112a6df4cce1aa880969e",
+        "startLine": 446,
+        "endLine": 485,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:summary",
+        "nodeId": "n023",
+        "side": "after",
+        "path": "tree.go",
+        "objectId": "c8a7548e4f626c6ed85112a6df4cce1aa880969e",
+        "startLine": 563,
+        "endLine": 593,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:summary",
+        "nodeId": "n024",
+        "side": "after",
+        "path": "tree.go",
+        "objectId": "c8a7548e4f626c6ed85112a6df4cce1aa880969e",
+        "startLine": 614,
+        "endLine": 639,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:summary",
+        "nodeId": "n002",
+        "side": "after",
+        "path": "context.go",
+        "objectId": "bc2c38e1d8db2d6b2d14a93f441e899002761e58",
+        "startLine": 53,
+        "endLine": 63,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:summary",
+        "nodeId": "n003",
+        "side": "after",
+        "path": "context.go",
+        "objectId": "bc2c38e1d8db2d6b2d14a93f441e899002761e58",
+        "startLine": 96,
+        "endLine": 111,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:summary",
+        "nodeId": "n008",
+        "side": "after",
+        "path": "gin.go",
+        "objectId": "1774717f8365c3505fe4b96bf0a68b0edd37c28f",
+        "startLine": 196,
+        "endLine": 212,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:summary",
+        "nodeId": "n009",
+        "side": "after",
+        "path": "gin.go",
+        "objectId": "1774717f8365c3505fe4b96bf0a68b0edd37c28f",
+        "startLine": 307,
+        "endLine": 322,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:summary",
+        "nodeId": "n020",
+        "side": "after",
+        "path": "tree.go",
+        "objectId": "c8a7548e4f626c6ed85112a6df4cce1aa880969e",
+        "startLine": 94,
+        "endLine": 113,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:summary",
+        "nodeId": "n010",
+        "side": "after",
+        "path": "gin.go",
+        "objectId": "1774717f8365c3505fe4b96bf0a68b0edd37c28f",
+        "startLine": 540,
+        "endLine": 556,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:summary",
+        "nodeId": "n011",
+        "side": "after",
+        "path": "gin.go",
+        "objectId": "1774717f8365c3505fe4b96bf0a68b0edd37c28f",
+        "startLine": 571,
+        "endLine": 584,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:relationship:r1",
+        "nodeId": "n021",
+        "side": "after",
+        "path": "tree.go",
+        "objectId": "c8a7548e4f626c6ed85112a6df4cce1aa880969e",
+        "startLine": 394,
+        "endLine": 450,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:relationship:r1",
+        "nodeId": "n022",
+        "side": "after",
+        "path": "tree.go",
+        "objectId": "c8a7548e4f626c6ed85112a6df4cce1aa880969e",
+        "startLine": 446,
+        "endLine": 485,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:relationship:r2",
+        "nodeId": "n021",
+        "side": "after",
+        "path": "tree.go",
+        "objectId": "c8a7548e4f626c6ed85112a6df4cce1aa880969e",
+        "startLine": 394,
+        "endLine": 450,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:relationship:r2",
+        "nodeId": "n002",
+        "side": "after",
+        "path": "context.go",
+        "objectId": "bc2c38e1d8db2d6b2d14a93f441e899002761e58",
+        "startLine": 53,
+        "endLine": 63,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:relationship:r2",
+        "nodeId": "n010",
+        "side": "after",
+        "path": "gin.go",
+        "objectId": "1774717f8365c3505fe4b96bf0a68b0edd37c28f",
+        "startLine": 540,
+        "endLine": 556,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:relationship:r3",
+        "nodeId": "n008",
+        "side": "after",
+        "path": "gin.go",
+        "objectId": "1774717f8365c3505fe4b96bf0a68b0edd37c28f",
+        "startLine": 196,
+        "endLine": 212,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:relationship:r3",
+        "nodeId": "n002",
+        "side": "after",
+        "path": "context.go",
+        "objectId": "bc2c38e1d8db2d6b2d14a93f441e899002761e58",
+        "startLine": 53,
+        "endLine": 63,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:relationship:r4",
+        "nodeId": "n008",
+        "side": "after",
+        "path": "gin.go",
+        "objectId": "1774717f8365c3505fe4b96bf0a68b0edd37c28f",
+        "startLine": 196,
+        "endLine": 212,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:relationship:r4",
+        "nodeId": "n007",
+        "side": "after",
+        "path": "gin.go",
+        "objectId": "1774717f8365c3505fe4b96bf0a68b0edd37c28f",
+        "startLine": 139,
+        "endLine": 150,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:relationship:r5",
+        "nodeId": "n020",
+        "side": "after",
+        "path": "tree.go",
+        "objectId": "c8a7548e4f626c6ed85112a6df4cce1aa880969e",
+        "startLine": 94,
+        "endLine": 113,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:relationship:r5",
+        "nodeId": "n009",
+        "side": "after",
+        "path": "gin.go",
+        "objectId": "1774717f8365c3505fe4b96bf0a68b0edd37c28f",
+        "startLine": 307,
+        "endLine": 322,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:relationship:r6",
+        "nodeId": "n010",
+        "side": "after",
+        "path": "gin.go",
+        "objectId": "1774717f8365c3505fe4b96bf0a68b0edd37c28f",
+        "startLine": 540,
+        "endLine": 556,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:relationship:r6",
+        "nodeId": "n021",
+        "side": "after",
+        "path": "tree.go",
+        "objectId": "c8a7548e4f626c6ed85112a6df4cce1aa880969e",
+        "startLine": 394,
+        "endLine": 450,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:relationship:r7",
+        "nodeId": "n010",
+        "side": "after",
+        "path": "gin.go",
+        "objectId": "1774717f8365c3505fe4b96bf0a68b0edd37c28f",
+        "startLine": 540,
+        "endLine": 556,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:relationship:r7",
+        "nodeId": "n002",
+        "side": "after",
+        "path": "context.go",
+        "objectId": "bc2c38e1d8db2d6b2d14a93f441e899002761e58",
+        "startLine": 53,
+        "endLine": 63,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:participant:getvalue",
+        "nodeId": "n021",
+        "side": "after",
+        "path": "tree.go",
+        "objectId": "c8a7548e4f626c6ed85112a6df4cce1aa880969e",
+        "startLine": 394,
+        "endLine": 450,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:participant:getvalue",
+        "nodeId": "n022",
+        "side": "after",
+        "path": "tree.go",
+        "objectId": "c8a7548e4f626c6ed85112a6df4cce1aa880969e",
+        "startLine": 446,
+        "endLine": 485,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:participant:getvalue",
+        "nodeId": "n023",
+        "side": "after",
+        "path": "tree.go",
+        "objectId": "c8a7548e4f626c6ed85112a6df4cce1aa880969e",
+        "startLine": 563,
+        "endLine": 593,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:participant:getvalue",
+        "nodeId": "n024",
+        "side": "after",
+        "path": "tree.go",
+        "objectId": "c8a7548e4f626c6ed85112a6df4cce1aa880969e",
+        "startLine": 614,
+        "endLine": 639,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:participant:getvalue",
+        "nodeId": "n015",
+        "side": "before",
+        "path": "tree.go",
+        "objectId": "fb0a5935c2956bd855d12db2f5f3898e9356af5d",
+        "startLine": 396,
+        "endLine": 448,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:participant:skippednode",
+        "nodeId": "n021",
+        "side": "after",
+        "path": "tree.go",
+        "objectId": "c8a7548e4f626c6ed85112a6df4cce1aa880969e",
+        "startLine": 394,
+        "endLine": 450,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:participant:context",
+        "nodeId": "n001",
+        "side": "before",
+        "path": "context.go",
+        "objectId": "bea95ccabac44b3c86bff0fbda09bcf2a39c514e",
+        "startLine": 53,
+        "endLine": 62,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:participant:context",
+        "nodeId": "n002",
+        "side": "after",
+        "path": "context.go",
+        "objectId": "bc2c38e1d8db2d6b2d14a93f441e899002761e58",
+        "startLine": 53,
+        "endLine": 63,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:participant:context",
+        "nodeId": "n003",
+        "side": "after",
+        "path": "context.go",
+        "objectId": "bc2c38e1d8db2d6b2d14a93f441e899002761e58",
+        "startLine": 96,
+        "endLine": 111,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:participant:allocatecontext",
+        "nodeId": "n004",
+        "side": "before",
+        "path": "gin.go",
+        "objectId": "af83161b68fcbb6dc176e59970c474ad38cbc4b4",
+        "startLine": 195,
+        "endLine": 210,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:participant:allocatecontext",
+        "nodeId": "n008",
+        "side": "after",
+        "path": "gin.go",
+        "objectId": "1774717f8365c3505fe4b96bf0a68b0edd37c28f",
+        "startLine": 196,
+        "endLine": 212,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:participant:maxsections",
+        "nodeId": "n007",
+        "side": "after",
+        "path": "gin.go",
+        "objectId": "1774717f8365c3505fe4b96bf0a68b0edd37c28f",
+        "startLine": 139,
+        "endLine": 150,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:participant:maxsections",
+        "nodeId": "n009",
+        "side": "after",
+        "path": "gin.go",
+        "objectId": "1774717f8365c3505fe4b96bf0a68b0edd37c28f",
+        "startLine": 307,
+        "endLine": 322,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:participant:countsections",
+        "nodeId": "n019",
+        "side": "after",
+        "path": "tree.go",
+        "objectId": "c8a7548e4f626c6ed85112a6df4cce1aa880969e",
+        "startLine": 17,
+        "endLine": 27,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:participant:countsections",
+        "nodeId": "n020",
+        "side": "after",
+        "path": "tree.go",
+        "objectId": "c8a7548e4f626c6ed85112a6df4cce1aa880969e",
+        "startLine": 94,
+        "endLine": 113,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:participant:getvaluecall",
+        "nodeId": "n005",
+        "side": "before",
+        "path": "gin.go",
+        "objectId": "af83161b68fcbb6dc176e59970c474ad38cbc4b4",
+        "startLine": 534,
+        "endLine": 550,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:participant:getvaluecall",
+        "nodeId": "n006",
+        "side": "before",
+        "path": "gin.go",
+        "objectId": "af83161b68fcbb6dc176e59970c474ad38cbc4b4",
+        "startLine": 565,
+        "endLine": 578,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:participant:getvaluecall",
+        "nodeId": "n010",
+        "side": "after",
+        "path": "gin.go",
+        "objectId": "1774717f8365c3505fe4b96bf0a68b0edd37c28f",
+        "startLine": 540,
+        "endLine": 556,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:participant:getvaluecall",
+        "nodeId": "n011",
+        "side": "after",
+        "path": "gin.go",
+        "objectId": "1774717f8365c3505fe4b96bf0a68b0edd37c28f",
+        "startLine": 571,
+        "endLine": 584,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:participant:skippedpath",
+        "nodeId": "n015",
+        "side": "before",
+        "path": "tree.go",
+        "objectId": "fb0a5935c2956bd855d12db2f5f3898e9356af5d",
+        "startLine": 396,
+        "endLine": 448,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:participant:skippedpath",
+        "nodeId": "n016",
+        "side": "before",
+        "path": "tree.go",
+        "objectId": "fb0a5935c2956bd855d12db2f5f3898e9356af5d",
+        "startLine": 455,
+        "endLine": 471,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:participant:skippedpath",
+        "nodeId": "n017",
+        "side": "before",
+        "path": "tree.go",
+        "objectId": "fb0a5935c2956bd855d12db2f5f3898e9356af5d",
+        "startLine": 543,
+        "endLine": 560,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:skipped-node-stack:participant:skippedpath",
+        "nodeId": "n018",
+        "side": "before",
+        "path": "tree.go",
+        "objectId": "fb0a5935c2956bd855d12db2f5f3898e9356af5d",
+        "startLine": 581,
+        "endLine": 604,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:test-updates:summary",
+        "nodeId": "n031",
+        "side": "after",
+        "path": "tree_test.go",
+        "objectId": "49b3b57ef6a02ce3bff4139221d03893a5bb96f3",
+        "startLine": 31,
+        "endLine": 56,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:test-updates:summary",
+        "nodeId": "n034",
+        "side": "after",
+        "path": "tree_test.go",
+        "objectId": "49b3b57ef6a02ce3bff4139221d03893a5bb96f3",
+        "startLine": 610,
+        "endLine": 624,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:test-updates:summary",
+        "nodeId": "n035",
+        "side": "after",
+        "path": "tree_test.go",
+        "objectId": "49b3b57ef6a02ce3bff4139221d03893a5bb96f3",
+        "startLine": 627,
+        "endLine": 642,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:test-updates:summary",
+        "nodeId": "n036",
+        "side": "after",
+        "path": "tree_test.go",
+        "objectId": "49b3b57ef6a02ce3bff4139221d03893a5bb96f3",
+        "startLine": 647,
+        "endLine": 660,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:test-updates:summary",
+        "nodeId": "n037",
+        "side": "after",
+        "path": "tree_test.go",
+        "objectId": "49b3b57ef6a02ce3bff4139221d03893a5bb96f3",
+        "startLine": 829,
+        "endLine": 838,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:test-updates:summary",
+        "nodeId": "n038",
+        "side": "after",
+        "path": "tree_test.go",
+        "objectId": "49b3b57ef6a02ce3bff4139221d03893a5bb96f3",
+        "startLine": 855,
+        "endLine": 867,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:test-updates:summary",
+        "nodeId": "n012",
+        "side": "after",
+        "path": "gin_integration_test.go",
+        "objectId": "8c22e7bdad9a9b9f5253a028234263f357a853b1",
+        "startLine": 405,
+        "endLine": 425,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:test-updates:summary",
+        "nodeId": "n013",
+        "side": "after",
+        "path": "gin_integration_test.go",
+        "objectId": "8c22e7bdad9a9b9f5253a028234263f357a853b1",
+        "startLine": 448,
+        "endLine": 465,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:test-updates:summary",
+        "nodeId": "n014",
+        "side": "after",
+        "path": "gin_integration_test.go",
+        "objectId": "8c22e7bdad9a9b9f5253a028234263f357a853b1",
+        "startLine": 532,
+        "endLine": 549,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:test-updates:purpose:0",
+        "nodeId": "n026",
+        "side": "before",
+        "path": "tree_test.go",
+        "objectId": "8ae5b7db6562e49aff57b0ab7475ae3ccdc8b321",
+        "startLine": 600,
+        "endLine": 614,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:test-updates:purpose:0",
+        "nodeId": "n027",
+        "side": "before",
+        "path": "tree_test.go",
+        "objectId": "8ae5b7db6562e49aff57b0ab7475ae3ccdc8b321",
+        "startLine": 617,
+        "endLine": 632,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:test-updates:purpose:0",
+        "nodeId": "n028",
+        "side": "before",
+        "path": "tree_test.go",
+        "objectId": "8ae5b7db6562e49aff57b0ab7475ae3ccdc8b321",
+        "startLine": 637,
+        "endLine": 650,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:test-updates:purpose:0",
+        "nodeId": "n029",
+        "side": "before",
+        "path": "tree_test.go",
+        "objectId": "8ae5b7db6562e49aff57b0ab7475ae3ccdc8b321",
+        "startLine": 819,
+        "endLine": 828,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:test-updates:purpose:0",
+        "nodeId": "n030",
+        "side": "before",
+        "path": "tree_test.go",
+        "objectId": "8ae5b7db6562e49aff57b0ab7475ae3ccdc8b321",
+        "startLine": 845,
+        "endLine": 857,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:test-updates:purpose:0",
+        "nodeId": "n034",
+        "side": "after",
+        "path": "tree_test.go",
+        "objectId": "49b3b57ef6a02ce3bff4139221d03893a5bb96f3",
+        "startLine": 610,
+        "endLine": 624,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:test-updates:purpose:0",
+        "nodeId": "n035",
+        "side": "after",
+        "path": "tree_test.go",
+        "objectId": "49b3b57ef6a02ce3bff4139221d03893a5bb96f3",
+        "startLine": 627,
+        "endLine": 642,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:test-updates:purpose:0",
+        "nodeId": "n036",
+        "side": "after",
+        "path": "tree_test.go",
+        "objectId": "49b3b57ef6a02ce3bff4139221d03893a5bb96f3",
+        "startLine": 647,
+        "endLine": 660,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:test-updates:purpose:0",
+        "nodeId": "n037",
+        "side": "after",
+        "path": "tree_test.go",
+        "objectId": "49b3b57ef6a02ce3bff4139221d03893a5bb96f3",
+        "startLine": 829,
+        "endLine": 838,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:test-updates:purpose:0",
+        "nodeId": "n038",
+        "side": "after",
+        "path": "tree_test.go",
+        "objectId": "49b3b57ef6a02ce3bff4139221d03893a5bb96f3",
+        "startLine": 855,
+        "endLine": 867,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:test-updates:purpose:1",
+        "nodeId": "n012",
+        "side": "after",
+        "path": "gin_integration_test.go",
+        "objectId": "8c22e7bdad9a9b9f5253a028234263f357a853b1",
+        "startLine": 405,
+        "endLine": 425,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:test-updates:purpose:1",
+        "nodeId": "n032",
+        "side": "after",
+        "path": "tree_test.go",
+        "objectId": "49b3b57ef6a02ce3bff4139221d03893a5bb96f3",
+        "startLine": 157,
+        "endLine": 174,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:test-updates:purpose:1",
+        "nodeId": "n033",
+        "side": "after",
+        "path": "tree_test.go",
+        "objectId": "49b3b57ef6a02ce3bff4139221d03893a5bb96f3",
+        "startLine": 240,
+        "endLine": 258,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:test-updates:purpose:2",
+        "nodeId": "n013",
+        "side": "after",
+        "path": "gin_integration_test.go",
+        "objectId": "8c22e7bdad9a9b9f5253a028234263f357a853b1",
+        "startLine": 448,
+        "endLine": 465,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:test-updates:purpose:2",
+        "nodeId": "n014",
+        "side": "after",
+        "path": "gin_integration_test.go",
+        "objectId": "8c22e7bdad9a9b9f5253a028234263f357a853b1",
+        "startLine": 532,
+        "endLine": 549,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:test-updates:relationship:r1",
+        "nodeId": "n031",
+        "side": "after",
+        "path": "tree_test.go",
+        "objectId": "49b3b57ef6a02ce3bff4139221d03893a5bb96f3",
+        "startLine": 31,
+        "endLine": 56,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:test-updates:relationship:r1",
+        "nodeId": "n021",
+        "side": "after",
+        "path": "tree.go",
+        "objectId": "c8a7548e4f626c6ed85112a6df4cce1aa880969e",
+        "startLine": 394,
+        "endLine": 450,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:test-updates:relationship:r2",
+        "nodeId": "n031",
+        "side": "after",
+        "path": "tree_test.go",
+        "objectId": "49b3b57ef6a02ce3bff4139221d03893a5bb96f3",
+        "startLine": 31,
+        "endLine": 56,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:test-updates:participant:getskippednodes",
+        "nodeId": "n031",
+        "side": "after",
+        "path": "tree_test.go",
+        "objectId": "49b3b57ef6a02ce3bff4139221d03893a5bb96f3",
+        "startLine": 31,
+        "endLine": 56,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:test-updates:participant:checkrequests",
+        "nodeId": "n025",
+        "side": "before",
+        "path": "tree_test.go",
+        "objectId": "8ae5b7db6562e49aff57b0ab7475ae3ccdc8b321",
+        "startLine": 36,
+        "endLine": 51,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:test-updates:participant:checkrequests",
+        "nodeId": "n031",
+        "side": "after",
+        "path": "tree_test.go",
+        "objectId": "49b3b57ef6a02ce3bff4139221d03893a5bb96f3",
+        "startLine": 31,
+        "endLine": 56,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:test-updates:participant:getvalue",
+        "nodeId": "n021",
+        "side": "after",
+        "path": "tree.go",
+        "objectId": "c8a7548e4f626c6ed85112a6df4cce1aa880969e",
+        "startLine": 394,
+        "endLine": 450,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:test-updates:participant:testtreerundynamicrouting",
+        "nodeId": "n012",
+        "side": "after",
+        "path": "gin_integration_test.go",
+        "objectId": "8c22e7bdad9a9b9f5253a028234263f357a853b1",
+        "startLine": 405,
+        "endLine": 425,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:test-updates:participant:testtreerundynamicrouting",
+        "nodeId": "n013",
+        "side": "after",
+        "path": "gin_integration_test.go",
+        "objectId": "8c22e7bdad9a9b9f5253a028234263f357a853b1",
+        "startLine": 448,
+        "endLine": 465,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "track:test-updates:participant:testtreerundynamicrouting",
+        "nodeId": "n014",
+        "side": "after",
+        "path": "gin_integration_test.go",
+        "objectId": "8c22e7bdad9a9b9f5253a028234263f357a853b1",
+        "startLine": 532,
+        "endLine": 549,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "finding:f1",
+        "nodeId": "n022",
+        "side": "after",
+        "path": "tree.go",
+        "objectId": "c8a7548e4f626c6ed85112a6df4cce1aa880969e",
+        "startLine": 446,
+        "endLine": 485,
+        "focus": [
+          {
+            "nodeId": "n022",
+            "startLine": 454,
+            "endLine": 456
+          }
+        ],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "finding:f1",
+        "nodeId": "n023",
+        "side": "after",
+        "path": "tree.go",
+        "objectId": "c8a7548e4f626c6ed85112a6df4cce1aa880969e",
+        "startLine": 563,
+        "endLine": 593,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "finding:f1",
+        "nodeId": "n024",
+        "side": "after",
+        "path": "tree.go",
+        "objectId": "c8a7548e4f626c6ed85112a6df4cce1aa880969e",
+        "startLine": 614,
+        "endLine": 639,
+        "focus": [],
+        "provenance": "unchecked"
+      },
+      {
+        "claimId": "finding:f1",
+        "nodeId": "n021",
+        "side": "after",
+        "path": "tree.go",
+        "objectId": "c8a7548e4f626c6ed85112a6df4cce1aa880969e",
+        "startLine": 394,
+        "endLine": 450,
+        "focus": [],
+        "provenance": "unchecked"
+      }
+    ],
+    "evidence": [
+      {
+        "nodeId": "n015",
+        "path": "tree.go",
+        "side": "before",
+        "startLine": 396,
+        "endLine": 448,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "// Returns the handle registered with the given path (key). The values of\n// wildcards are saved to a map.\n// If no handle can be found, a TSR (trailing slash redirect) recommendation is\n// made if a handle exists with an extra (without the) trailing slash for the\n// given path.\nfunc (n *node) getValue(path string, params *Params, unescape bool) (value nodeValue) {\n\tvar (\n\t\tskippedPath string\n\t\tlatestNode  = n // Caching the latest node\n\t)\n\nwalk: // Outer loop for walking the tree\n\tfor {\n\t\tprefix := n.path\n\t\tif len(path) > len(prefix) {\n\t\t\tif path[:len(prefix)] == prefix {\n\t\t\t\tpath = path[len(prefix):]\n\n\t\t\t\t// Try all the non-wildcard children first by matching the indices\n\t\t\t\tidxc := path[0]\n\t\t\t\tfor i, c := range []byte(n.indices) {\n\t\t\t\t\tif c == idxc {\n\t\t\t\t\t\t//  strings.HasPrefix(n.children[len(n.children)-1].path, \":\") == n.wildChild\n\t\t\t\t\t\tif n.wildChild {\n\t\t\t\t\t\t\tskippedPath = prefix + path\n\t\t\t\t\t\t\tlatestNode = &node{\n\t\t\t\t\t\t\t\tpath:      n.path,\n\t\t\t\t\t\t\t\twildChild: n.wildChild,\n\t\t\t\t\t\t\t\tnType:     n.nType,\n\t\t\t\t\t\t\t\tpriority:  n.priority,\n\t\t\t\t\t\t\t\tchildren:  n.children,\n\t\t\t\t\t\t\t\thandlers:  n.handlers,\n\t\t\t\t\t\t\t\tfullPath:  n.fullPath,\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t}\n\n\t\t\t\t\t\tn = n.children[i]\n\t\t\t\t\t\tcontinue walk\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\t// If the path at the end of the loop is not equal to '/' and the current node has no child nodes\n\t\t\t\t// the current node needs to be equal to the latest matching node\n\t\t\t\tmatched := path != \"/\" && !n.wildChild\n\t\t\t\tif matched {\n\t\t\t\t\tn = latestNode\n\t\t\t\t}\n\n\t\t\t\t// If there is no wildcard pattern, recommend a redirection\n\t\t\t\tif !n.wildChild {\n\t\t\t\t\t// Nothing found.\n\t\t\t\t\t// We can recommend to redirect to the same URL without a\n\t\t\t\t\t// trailing slash if a leaf exists for that path.\n\t\t\t\t\tvalue.tsr = path == \"/\" && n.handlers != nil"
+      },
+      {
+        "nodeId": "n018",
+        "path": "tree.go",
+        "side": "before",
+        "startLine": 581,
+        "endLine": 604,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\t\t\treturn\n\t\t}\n\n\t\tif path != \"/\" && len(skippedPath) > 0 && strings.HasSuffix(skippedPath, path) {\n\t\t\tpath = skippedPath\n\t\t\t// Reduce the number of cycles\n\t\t\tn, latestNode = latestNode, n\n\t\t\t// skippedPath cannot execute\n\t\t\t// example:\n\t\t\t// * /:cc/cc\n\t\t\t// call /a/cc \t     expectations:match/200      Actual:match/200\n\t\t\t// call /a/dd \t     expectations:unmatch/404    Actual: panic\n\t\t\t// call /addr/dd/aa  expectations:unmatch/404    Actual: panic\n\t\t\t// skippedPath: It can only be executed if the secondary route is not found\n\t\t\tskippedPath = \"\"\n\t\t\tcontinue walk\n\t\t}\n\n\t\t// Nothing found. We can recommend to redirect to the same URL with an\n\t\t// extra trailing slash if a leaf exists for that path\n\t\tvalue.tsr = path == \"/\" ||\n\t\t\t(len(prefix) == len(path)+1 && n.handlers != nil)\n\t\treturn\n\t}"
+      },
+      {
+        "nodeId": "n021",
+        "path": "tree.go",
+        "side": "after",
+        "startLine": 394,
+        "endLine": 450,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "// nodeValue holds return values of (*Node).getValue method\ntype nodeValue struct {\n\thandlers HandlersChain\n\tparams   *Params\n\ttsr      bool\n\tfullPath string\n}\n\ntype skippedNode struct {\n\tpath        string\n\tnode        *node\n\tparamsCount int16\n}\n\n// Returns the handle registered with the given path (key). The values of\n// wildcards are saved to a map.\n// If no handle can be found, a TSR (trailing slash redirect) recommendation is\n// made if a handle exists with an extra (without the) trailing slash for the\n// given path.\nfunc (n *node) getValue(path string, params *Params, skippedNodes *[]skippedNode, unescape bool) (value nodeValue) {\n\tvar globalParamsCount int16\n\nwalk: // Outer loop for walking the tree\n\tfor {\n\t\tprefix := n.path\n\t\tif len(path) > len(prefix) {\n\t\t\tif path[:len(prefix)] == prefix {\n\t\t\t\tpath = path[len(prefix):]\n\n\t\t\t\t// Try all the non-wildcard children first by matching the indices\n\t\t\t\tidxc := path[0]\n\t\t\t\tfor i, c := range []byte(n.indices) {\n\t\t\t\t\tif c == idxc {\n\t\t\t\t\t\t//  strings.HasPrefix(n.children[len(n.children)-1].path, \":\") == n.wildChild\n\t\t\t\t\t\tif n.wildChild {\n\t\t\t\t\t\t\tindex := len(*skippedNodes)\n\t\t\t\t\t\t\t*skippedNodes = (*skippedNodes)[:index+1]\n\t\t\t\t\t\t\t(*skippedNodes)[index] = skippedNode{\n\t\t\t\t\t\t\t\tpath: prefix + path,\n\t\t\t\t\t\t\t\tnode: &node{\n\t\t\t\t\t\t\t\t\tpath:      n.path,\n\t\t\t\t\t\t\t\t\twildChild: n.wildChild,\n\t\t\t\t\t\t\t\t\tnType:     n.nType,\n\t\t\t\t\t\t\t\t\tpriority:  n.priority,\n\t\t\t\t\t\t\t\t\tchildren:  n.children,\n\t\t\t\t\t\t\t\t\thandlers:  n.handlers,\n\t\t\t\t\t\t\t\t\tfullPath:  n.fullPath,\n\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\tparamsCount: globalParamsCount,\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t}\n\n\t\t\t\t\t\tn = n.children[i]\n\t\t\t\t\t\tcontinue walk\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\t// If the path at the end of the loop is not equal to '/' and the current node has no child nodes"
+      },
+      {
+        "nodeId": "n002",
+        "path": "context.go",
+        "side": "after",
+        "startLine": 53,
+        "endLine": 63,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\tParams   Params\n\thandlers HandlersChain\n\tindex    int8\n\tfullPath string\n\n\tengine       *Engine\n\tparams       *Params\n\tskippedNodes *[]skippedNode\n\n\t// This mutex protect Keys map\n\tmu sync.RWMutex"
+      },
+      {
+        "nodeId": "n007",
+        "path": "gin.go",
+        "side": "after",
+        "startLine": 139,
+        "endLine": 150,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\tFuncMap          template.FuncMap\n\tallNoRoute       HandlersChain\n\tallNoMethod      HandlersChain\n\tnoRoute          HandlersChain\n\tnoMethod         HandlersChain\n\tpool             sync.Pool\n\ttrees            methodTrees\n\tmaxParams        uint16\n\tmaxSections      uint16\n\ttrustedProxies   []string\n\ttrustedCIDRs     []*net.IPNet\n}"
+      },
+      {
+        "nodeId": "n008",
+        "path": "gin.go",
+        "side": "after",
+        "startLine": 196,
+        "endLine": 212,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\tdebugPrintWARNINGDefault()\n\tengine := New()\n\tengine.Use(Logger(), Recovery())\n\treturn engine\n}\n\nfunc (engine *Engine) allocateContext() *Context {\n\tv := make(Params, 0, engine.maxParams)\n\tskippedNodes := make([]skippedNode, 0, engine.maxSections)\n\treturn &Context{engine: engine, params: &v, skippedNodes: &skippedNodes}\n}\n\n// Delims sets template left and right delims and returns a Engine instance.\nfunc (engine *Engine) Delims(left, right string) *Engine {\n\tengine.delims = render.Delims{Left: left, Right: right}\n\treturn engine\n}"
+      },
+      {
+        "nodeId": "n031",
+        "path": "tree_test.go",
+        "side": "after",
+        "startLine": 31,
+        "endLine": 56,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "func getParams() *Params {\n\tps := make(Params, 0, 20)\n\treturn &ps\n}\n\nfunc getSkippedNodes() *[]skippedNode {\n\tps := make([]skippedNode, 0, 20)\n\treturn &ps\n}\n\nfunc checkRequests(t *testing.T, tree *node, requests testRequests, unescapes ...bool) {\n\tunescape := false\n\tif len(unescapes) >= 1 {\n\t\tunescape = unescapes[0]\n\t}\n\n\tfor _, request := range requests {\n\t\tvalue := tree.getValue(request.path, getParams(), getSkippedNodes(), unescape)\n\n\t\tif value.handlers == nil {\n\t\t\tif !request.nilHandler {\n\t\t\t\tt.Errorf(\"handle mismatch for route '%s': Expected non-nil handle\", request.path)\n\t\t\t}\n\t\t} else if request.nilHandler {\n\t\t\tt.Errorf(\"handle mismatch for route '%s': Expected nil handle\", request.path)\n\t\t} else {"
+      },
+      {
+        "nodeId": "n012",
+        "path": "gin_integration_test.go",
+        "side": "after",
+        "startLine": 405,
+        "endLine": 425,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "func TestTreeRunDynamicRouting(t *testing.T) {\n\trouter := New()\n\trouter.GET(\"/aa/*xx\", func(c *Context) { c.String(http.StatusOK, \"/aa/*xx\") })\n\trouter.GET(\"/ab/*xx\", func(c *Context) { c.String(http.StatusOK, \"/ab/*xx\") })\n\trouter.GET(\"/\", func(c *Context) { c.String(http.StatusOK, \"home\") })\n\trouter.GET(\"/:cc\", func(c *Context) { c.String(http.StatusOK, \"/:cc\") })\n\trouter.GET(\"/c1/:dd/e\", func(c *Context) { c.String(http.StatusOK, \"/c1/:dd/e\") })\n\trouter.GET(\"/c1/:dd/e1\", func(c *Context) { c.String(http.StatusOK, \"/c1/:dd/e1\") })\n\trouter.GET(\"/c1/:dd/f1\", func(c *Context) { c.String(http.StatusOK, \"/c1/:dd/f1\") })\n\trouter.GET(\"/c1/:dd/f2\", func(c *Context) { c.String(http.StatusOK, \"/c1/:dd/f2\") })\n\trouter.GET(\"/:cc/cc\", func(c *Context) { c.String(http.StatusOK, \"/:cc/cc\") })\n\trouter.GET(\"/:cc/:dd/ee\", func(c *Context) { c.String(http.StatusOK, \"/:cc/:dd/ee\") })\n\trouter.GET(\"/:cc/:dd/f\", func(c *Context) { c.String(http.StatusOK, \"/:cc/:dd/f\") })\n\trouter.GET(\"/:cc/:dd/:ee/ff\", func(c *Context) { c.String(http.StatusOK, \"/:cc/:dd/:ee/ff\") })\n\trouter.GET(\"/:cc/:dd/:ee/:ff/gg\", func(c *Context) { c.String(http.StatusOK, \"/:cc/:dd/:ee/:ff/gg\") })\n\trouter.GET(\"/:cc/:dd/:ee/:ff/:gg/hh\", func(c *Context) { c.String(http.StatusOK, \"/:cc/:dd/:ee/:ff/:gg/hh\") })\n\trouter.GET(\"/get/test/abc/\", func(c *Context) { c.String(http.StatusOK, \"/get/test/abc/\") })\n\trouter.GET(\"/get/:param/abc/\", func(c *Context) { c.String(http.StatusOK, \"/get/:param/abc/\") })\n\trouter.GET(\"/something/:paramname/thirdthing\", func(c *Context) { c.String(http.StatusOK, \"/something/:paramname/thirdthing\") })\n\trouter.GET(\"/something/secondthing/test\", func(c *Context) { c.String(http.StatusOK, \"/something/secondthing/test\") })\n\trouter.GET(\"/get/abc\", func(c *Context) { c.String(http.StatusOK, \"/get/abc\") })"
+      },
+      {
+        "nodeId": "n022",
+        "path": "tree.go",
+        "side": "after",
+        "startLine": 446,
+        "endLine": 485,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\t\t\t\t\t\tn = n.children[i]\n\t\t\t\t\t\tcontinue walk\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\t// If the path at the end of the loop is not equal to '/' and the current node has no child nodes\n\t\t\t\t// the current node needs to roll back to last vaild skippedNode\n\n\t\t\t\tif path != \"/\" && !n.wildChild {\n\t\t\t\t\tfor l := len(*skippedNodes); l > 0; {\n\t\t\t\t\t\tskippedNode := (*skippedNodes)[l-1]\n\t\t\t\t\t\t*skippedNodes = (*skippedNodes)[:l-1]\n\t\t\t\t\t\tif strings.HasSuffix(skippedNode.path, path) {\n\t\t\t\t\t\t\tpath = skippedNode.path\n\t\t\t\t\t\t\tn = skippedNode.node\n\t\t\t\t\t\t\tif value.params != nil {\n\t\t\t\t\t\t\t\t*value.params = (*value.params)[:skippedNode.paramsCount]\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\tglobalParamsCount = skippedNode.paramsCount\n\t\t\t\t\t\t\tcontinue walk\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t}\n\n\t\t\t\t// If there is no wildcard pattern, recommend a redirection\n\t\t\t\tif !n.wildChild {\n\t\t\t\t\t// Nothing found.\n\t\t\t\t\t// We can recommend to redirect to the same URL without a\n\t\t\t\t\t// trailing slash if a leaf exists for that path.\n\t\t\t\t\tvalue.tsr = path == \"/\" && n.handlers != nil\n\t\t\t\t\treturn\n\t\t\t\t}\n\n\t\t\t\t// Handle wildcard child, which is always at the end of the array\n\t\t\t\tn = n.children[len(n.children)-1]\n\t\t\t\tglobalParamsCount++\n\n\t\t\t\tswitch n.nType {\n\t\t\t\tcase param:\n\t\t\t\t\t// fix truncate the parameter\n\t\t\t\t\t// tree_test.go  line: 204"
+      },
+      {
+        "nodeId": "n023",
+        "path": "tree.go",
+        "side": "after",
+        "startLine": 563,
+        "endLine": 593,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\t\t\t\tdefault:\n\t\t\t\t\tpanic(\"invalid node type\")\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\n\t\tif path == prefix {\n\t\t\t// If the current path does not equal '/' and the node does not have a registered handle and the most recently matched node has a child node\n\t\t\t// the current node needs to roll back to last vaild skippedNode\n\t\t\tif n.handlers == nil && path != \"/\" {\n\t\t\t\tfor l := len(*skippedNodes); l > 0; {\n\t\t\t\t\tskippedNode := (*skippedNodes)[l-1]\n\t\t\t\t\t*skippedNodes = (*skippedNodes)[:l-1]\n\t\t\t\t\tif strings.HasSuffix(skippedNode.path, path) {\n\t\t\t\t\t\tpath = skippedNode.path\n\t\t\t\t\t\tn = skippedNode.node\n\t\t\t\t\t\tif value.params != nil {\n\t\t\t\t\t\t\t*value.params = (*value.params)[:skippedNode.paramsCount]\n\t\t\t\t\t\t}\n\t\t\t\t\t\tglobalParamsCount = skippedNode.paramsCount\n\t\t\t\t\t\tcontinue walk\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\t//\tn = latestNode.children[len(latestNode.children)-1]\n\t\t\t}\n\t\t\t// We should have reached the node containing the handle.\n\t\t\t// Check if this node has a handle registered.\n\t\t\tif value.handlers = n.handlers; value.handlers != nil {\n\t\t\t\tvalue.fullPath = n.fullPath\n\t\t\t\treturn\n\t\t\t}"
+      },
+      {
+        "nodeId": "n024",
+        "path": "tree.go",
+        "side": "after",
+        "startLine": 614,
+        "endLine": 639,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\t\t\treturn\n\t\t}\n\n\t\t// roll back to last vaild skippedNode\n\t\tif path != \"/\" {\n\t\t\tfor l := len(*skippedNodes); l > 0; {\n\t\t\t\tskippedNode := (*skippedNodes)[l-1]\n\t\t\t\t*skippedNodes = (*skippedNodes)[:l-1]\n\t\t\t\tif strings.HasSuffix(skippedNode.path, path) {\n\t\t\t\t\tpath = skippedNode.path\n\t\t\t\t\tn = skippedNode.node\n\t\t\t\t\tif value.params != nil {\n\t\t\t\t\t\t*value.params = (*value.params)[:skippedNode.paramsCount]\n\t\t\t\t\t}\n\t\t\t\t\tglobalParamsCount = skippedNode.paramsCount\n\t\t\t\t\tcontinue walk\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\n\t\t// Nothing found. We can recommend to redirect to the same URL with an\n\t\t// extra trailing slash if a leaf exists for that path\n\t\tvalue.tsr = path == \"/\" ||\n\t\t\t(len(prefix) == len(path)+1 && n.handlers != nil)\n\t\treturn\n\t}"
+      },
+      {
+        "nodeId": "n003",
+        "path": "context.go",
+        "side": "after",
+        "startLine": 96,
+        "endLine": 111,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\tc.fullPath = \"\"\n\tc.Keys = nil\n\tc.Errors = c.Errors[:0]\n\tc.Accepted = nil\n\tc.queryCache = nil\n\tc.formCache = nil\n\t*c.params = (*c.params)[:0]\n\t*c.skippedNodes = (*c.skippedNodes)[:0]\n}\n\n// Copy returns a copy of the current context that can be safely used outside the request's scope.\n// This has to be used when the context has to be passed to a goroutine.\nfunc (c *Context) Copy() *Context {\n\tcp := Context{\n\t\twritermem: c.writermem,\n\t\tRequest:   c.Request,"
+      },
+      {
+        "nodeId": "n009",
+        "path": "gin.go",
+        "side": "after",
+        "startLine": 307,
+        "endLine": 322,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\t// Update maxParams\n\tif paramsCount := countParams(path); paramsCount > engine.maxParams {\n\t\tengine.maxParams = paramsCount\n\t}\n\n\tif sectionsCount := countSections(path); sectionsCount > engine.maxSections {\n\t\tengine.maxSections = sectionsCount\n\t}\n}\n\n// Routes returns a slice of registered routes, including some useful information, such as:\n// the http method, path and the handler name.\nfunc (engine *Engine) Routes() (routes RoutesInfo) {\n\tfor _, tree := range engine.trees {\n\t\troutes = iterate(\"\", tree.method, routes, tree.root)\n\t}"
+      },
+      {
+        "nodeId": "n020",
+        "path": "tree.go",
+        "side": "after",
+        "startLine": 94,
+        "endLine": 113,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "func countParams(path string) uint16 {\n\tvar n uint16\n\ts := bytesconv.StringToBytes(path)\n\tn += uint16(bytes.Count(s, strColon))\n\tn += uint16(bytes.Count(s, strStar))\n\treturn n\n}\n\nfunc countSections(path string) uint16 {\n\ts := bytesconv.StringToBytes(path)\n\treturn uint16(bytes.Count(s, strSlash))\n}\n\ntype nodeType uint8\n\nconst (\n\troot nodeType = iota + 1\n\tparam\n\tcatchAll\n)"
+      },
+      {
+        "nodeId": "n010",
+        "path": "gin.go",
+        "side": "after",
+        "startLine": 540,
+        "endLine": 556,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\t// Find root of the tree for the given HTTP method\n\tt := engine.trees\n\tfor i, tl := 0, len(t); i < tl; i++ {\n\t\tif t[i].method != httpMethod {\n\t\t\tcontinue\n\t\t}\n\t\troot := t[i].root\n\t\t// Find route in tree\n\t\tvalue := root.getValue(rPath, c.params, c.skippedNodes, unescape)\n\t\tif value.params != nil {\n\t\t\tc.Params = *value.params\n\t\t}\n\t\tif value.handlers != nil {\n\t\t\tc.handlers = value.handlers\n\t\t\tc.fullPath = value.fullPath\n\t\t\tc.Next()\n\t\t\tc.writermem.WriteHeaderNow()"
+      },
+      {
+        "nodeId": "n011",
+        "path": "gin.go",
+        "side": "after",
+        "startLine": 571,
+        "endLine": 584,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\tif engine.HandleMethodNotAllowed {\n\t\tfor _, tree := range engine.trees {\n\t\t\tif tree.method == httpMethod {\n\t\t\t\tcontinue\n\t\t\t}\n\t\t\tif value := tree.root.getValue(rPath, nil, c.skippedNodes, unescape); value.handlers != nil {\n\t\t\t\tc.handlers = engine.allNoMethod\n\t\t\t\tserveError(c, http.StatusMethodNotAllowed, default405Body)\n\t\t\t\treturn\n\t\t\t}\n\t\t}\n\t}\n\tc.handlers = engine.allNoRoute\n\tserveError(c, http.StatusNotFound, default404Body)"
+      },
+      {
+        "nodeId": "n001",
+        "path": "context.go",
+        "side": "before",
+        "startLine": 53,
+        "endLine": 62,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\tParams   Params\n\thandlers HandlersChain\n\tindex    int8\n\tfullPath string\n\n\tengine *Engine\n\tparams *Params\n\n\t// This mutex protect Keys map\n\tmu sync.RWMutex"
+      },
+      {
+        "nodeId": "n004",
+        "path": "gin.go",
+        "side": "before",
+        "startLine": 195,
+        "endLine": 210,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\tdebugPrintWARNINGDefault()\n\tengine := New()\n\tengine.Use(Logger(), Recovery())\n\treturn engine\n}\n\nfunc (engine *Engine) allocateContext() *Context {\n\tv := make(Params, 0, engine.maxParams)\n\treturn &Context{engine: engine, params: &v}\n}\n\n// Delims sets template left and right delims and returns a Engine instance.\nfunc (engine *Engine) Delims(left, right string) *Engine {\n\tengine.delims = render.Delims{Left: left, Right: right}\n\treturn engine\n}"
+      },
+      {
+        "nodeId": "n019",
+        "path": "tree.go",
+        "side": "after",
+        "startLine": 17,
+        "endLine": 27,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "var (\n\tstrColon = []byte(\":\")\n\tstrStar  = []byte(\"*\")\n\tstrSlash = []byte(\"/\")\n)\n\n// Param is a single URL parameter, consisting of a key and a value.\ntype Param struct {\n\tKey   string\n\tValue string\n}"
+      },
+      {
+        "nodeId": "n005",
+        "path": "gin.go",
+        "side": "before",
+        "startLine": 534,
+        "endLine": 550,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\t// Find root of the tree for the given HTTP method\n\tt := engine.trees\n\tfor i, tl := 0, len(t); i < tl; i++ {\n\t\tif t[i].method != httpMethod {\n\t\t\tcontinue\n\t\t}\n\t\troot := t[i].root\n\t\t// Find route in tree\n\t\tvalue := root.getValue(rPath, c.params, unescape)\n\t\tif value.params != nil {\n\t\t\tc.Params = *value.params\n\t\t}\n\t\tif value.handlers != nil {\n\t\t\tc.handlers = value.handlers\n\t\t\tc.fullPath = value.fullPath\n\t\t\tc.Next()\n\t\t\tc.writermem.WriteHeaderNow()"
+      },
+      {
+        "nodeId": "n006",
+        "path": "gin.go",
+        "side": "before",
+        "startLine": 565,
+        "endLine": 578,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\tif engine.HandleMethodNotAllowed {\n\t\tfor _, tree := range engine.trees {\n\t\t\tif tree.method == httpMethod {\n\t\t\t\tcontinue\n\t\t\t}\n\t\t\tif value := tree.root.getValue(rPath, nil, unescape); value.handlers != nil {\n\t\t\t\tc.handlers = engine.allNoMethod\n\t\t\t\tserveError(c, http.StatusMethodNotAllowed, default405Body)\n\t\t\t\treturn\n\t\t\t}\n\t\t}\n\t}\n\tc.handlers = engine.allNoRoute\n\tserveError(c, http.StatusNotFound, default404Body)"
+      },
+      {
+        "nodeId": "n016",
+        "path": "tree.go",
+        "side": "before",
+        "startLine": 455,
+        "endLine": 471,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\t\t\t\tswitch n.nType {\n\t\t\t\tcase param:\n\t\t\t\t\t// fix truncate the parameter\n\t\t\t\t\t// tree_test.go  line: 204\n\t\t\t\t\tif matched {\n\t\t\t\t\t\tpath = prefix + path\n\t\t\t\t\t\t// The saved path is used after the prefix route is intercepted by matching\n\t\t\t\t\t\tif n.indices == \"/\" {\n\t\t\t\t\t\t\tpath = skippedPath[1:]\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\n\t\t\t\t\t// Find param end (either '/' or path end)\n\t\t\t\t\tend := 0\n\t\t\t\t\tfor end < len(path) && path[end] != '/' {\n\t\t\t\t\t\tend++\n\t\t\t\t\t}"
+      },
+      {
+        "nodeId": "n017",
+        "path": "tree.go",
+        "side": "before",
+        "startLine": 543,
+        "endLine": 560,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\t\t\t\tdefault:\n\t\t\t\t\tpanic(\"invalid node type\")\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\n\t\tif path == prefix {\n\t\t\t// If the current path does not equal '/' and the node does not have a registered handle and the most recently matched node has a child node\n\t\t\t// the current node needs to be equal to the latest matching node\n\t\t\tif latestNode.wildChild && n.handlers == nil && path != \"/\" {\n\t\t\t\tn = latestNode.children[len(latestNode.children)-1]\n\t\t\t}\n\t\t\t// We should have reached the node containing the handle.\n\t\t\t// Check if this node has a handle registered.\n\t\t\tif value.handlers = n.handlers; value.handlers != nil {\n\t\t\t\tvalue.fullPath = n.fullPath\n\t\t\t\treturn\n\t\t\t}"
+      },
+      {
+        "nodeId": "n034",
+        "path": "tree_test.go",
+        "side": "after",
+        "startLine": 610,
+        "endLine": 624,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\t\t\"/1/go\",\n\t\t\"/a\",\n\t\t\"/admin/\",\n\t\t\"/admin/config/\",\n\t\t\"/admin/config/permissions/\",\n\t\t\"/doc/\",\n\t}\n\tfor _, route := range tsrRoutes {\n\t\tvalue := tree.getValue(route, nil, getSkippedNodes(), false)\n\t\tif value.handlers != nil {\n\t\t\tt.Fatalf(\"non-nil handler for TSR route '%s\", route)\n\t\t} else if !value.tsr {\n\t\t\tt.Errorf(\"expected TSR recommendation for route '%s'\", route)\n\t\t}\n\t}"
+      },
+      {
+        "nodeId": "n035",
+        "path": "tree_test.go",
+        "side": "after",
+        "startLine": 627,
+        "endLine": 642,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\t\t\"/\",\n\t\t\"/no\",\n\t\t\"/no/\",\n\t\t\"/_\",\n\t\t\"/_/\",\n\t\t\"/api/world/abc\",\n\t}\n\tfor _, route := range noTsrRoutes {\n\t\tvalue := tree.getValue(route, nil, getSkippedNodes(), false)\n\t\tif value.handlers != nil {\n\t\t\tt.Fatalf(\"non-nil handler for No-TSR route '%s\", route)\n\t\t} else if value.tsr {\n\t\t\tt.Errorf(\"expected no TSR recommendation for route '%s'\", route)\n\t\t}\n\t}\n}"
+      },
+      {
+        "nodeId": "n036",
+        "path": "tree_test.go",
+        "side": "after",
+        "startLine": 647,
+        "endLine": 660,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\trecv := catchPanic(func() {\n\t\ttree.addRoute(\"/:test\", fakeHandler(\"/:test\"))\n\t})\n\tif recv != nil {\n\t\tt.Fatalf(\"panic inserting test route: %v\", recv)\n\t}\n\n\tvalue := tree.getValue(\"/\", nil, getSkippedNodes(), false)\n\tif value.handlers != nil {\n\t\tt.Fatalf(\"non-nil handler\")\n\t} else if value.tsr {\n\t\tt.Errorf(\"expected no TSR recommendation\")\n\t}\n}"
+      },
+      {
+        "nodeId": "n037",
+        "path": "tree_test.go",
+        "side": "after",
+        "startLine": 829,
+        "endLine": 838,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\t// set invalid node type\n\ttree.children[0].nType = 42\n\n\t// normal lookup\n\trecv := catchPanic(func() {\n\t\ttree.getValue(\"/test\", nil, getSkippedNodes(), false)\n\t})\n\tif rs, ok := recv.(string); !ok || rs != panicMsg {\n\t\tt.Fatalf(\"Expected panic '\"+panicMsg+\"', got '%v'\", recv)\n\t}"
+      },
+      {
+        "nodeId": "n038",
+        "path": "tree_test.go",
+        "side": "after",
+        "startLine": 855,
+        "endLine": 867,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\t// set invalid Params type\n\tparams := make(Params, 0)\n\n\t// try to trigger slice bounds out of range with capacity 0\n\ttree.getValue(\"/test\", &params, getSkippedNodes(), false)\n}\n\nfunc TestTreeWildcardConflictEx(t *testing.T) {\n\tconflicts := [...]struct {\n\t\troute        string\n\t\tsegPath      string\n\t\texistPath    string\n\t\texistSegPath string"
+      },
+      {
+        "nodeId": "n013",
+        "path": "gin_integration_test.go",
+        "side": "after",
+        "startLine": 448,
+        "endLine": 465,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\ttestRequest(t, ts.URL+\"/\", \"\", \"home\")\n\ttestRequest(t, ts.URL+\"/aa/aa\", \"\", \"/aa/*xx\")\n\ttestRequest(t, ts.URL+\"/ab/ab\", \"\", \"/ab/*xx\")\n\ttestRequest(t, ts.URL+\"/all\", \"\", \"/:cc\")\n\ttestRequest(t, ts.URL+\"/all/cc\", \"\", \"/:cc/cc\")\n\ttestRequest(t, ts.URL+\"/a/cc\", \"\", \"/:cc/cc\")\n\ttestRequest(t, ts.URL+\"/c1/d/e\", \"\", \"/c1/:dd/e\")\n\ttestRequest(t, ts.URL+\"/c1/d/e1\", \"\", \"/c1/:dd/e1\")\n\ttestRequest(t, ts.URL+\"/c1/d/ee\", \"\", \"/:cc/:dd/ee\")\n\ttestRequest(t, ts.URL+\"/c1/d/f\", \"\", \"/:cc/:dd/f\")\n\ttestRequest(t, ts.URL+\"/c/d/ee\", \"\", \"/:cc/:dd/ee\")\n\ttestRequest(t, ts.URL+\"/c/d/e/ff\", \"\", \"/:cc/:dd/:ee/ff\")\n\ttestRequest(t, ts.URL+\"/c/d/e/f/gg\", \"\", \"/:cc/:dd/:ee/:ff/gg\")\n\ttestRequest(t, ts.URL+\"/c/d/e/f/g/hh\", \"\", \"/:cc/:dd/:ee/:ff/:gg/hh\")\n\ttestRequest(t, ts.URL+\"/cc/dd/ee/ff/gg/hh\", \"\", \"/:cc/:dd/:ee/:ff/:gg/hh\")\n\ttestRequest(t, ts.URL+\"/a\", \"\", \"/:cc\")\n\ttestRequest(t, ts.URL+\"/d\", \"\", \"/:cc\")\n\ttestRequest(t, ts.URL+\"/ad\", \"\", \"/:cc\")"
+      },
+      {
+        "nodeId": "n014",
+        "path": "gin_integration_test.go",
+        "side": "after",
+        "startLine": 532,
+        "endLine": 549,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\ttestRequest(t, ts.URL+\"/get/abc/123abffff/test\", \"\", \"/get/abc/:param/test\")\n\ttestRequest(t, ts.URL+\"/get/abc/123abd/test\", \"\", \"/get/abc/123abd/:param\")\n\ttestRequest(t, ts.URL+\"/get/abc/123abddd/test\", \"\", \"/get/abc/123abddd/:param\")\n\ttestRequest(t, ts.URL+\"/get/abc/123/test22\", \"\", \"/get/abc/123/:param\")\n\ttestRequest(t, ts.URL+\"/get/abc/123abg/test\", \"\", \"/get/abc/123abg/:param\")\n\ttestRequest(t, ts.URL+\"/get/abc/123abf/testss\", \"\", \"/get/abc/123abf/:param\")\n\ttestRequest(t, ts.URL+\"/get/abc/123abfff/te\", \"\", \"/get/abc/123abfff/:param\")\n\t// 404 not found\n\ttestRequest(t, ts.URL+\"/c/d/e\", \"404 Not Found\")\n\ttestRequest(t, ts.URL+\"/c/d/e1\", \"404 Not Found\")\n\ttestRequest(t, ts.URL+\"/c/d/eee\", \"404 Not Found\")\n\ttestRequest(t, ts.URL+\"/c1/d/eee\", \"404 Not Found\")\n\ttestRequest(t, ts.URL+\"/c1/d/e2\", \"404 Not Found\")\n\ttestRequest(t, ts.URL+\"/cc/dd/ee/ff/gg/hh1\", \"404 Not Found\")\n\ttestRequest(t, ts.URL+\"/a/dd\", \"404 Not Found\")\n\ttestRequest(t, ts.URL+\"/addr/dd/aa\", \"404 Not Found\")\n\ttestRequest(t, ts.URL+\"/something/secondthing/121\", \"404 Not Found\")\n}"
+      },
+      {
+        "nodeId": "n026",
+        "path": "tree_test.go",
+        "side": "before",
+        "startLine": 600,
+        "endLine": 614,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\t\t\"/1/go\",\n\t\t\"/a\",\n\t\t\"/admin/\",\n\t\t\"/admin/config/\",\n\t\t\"/admin/config/permissions/\",\n\t\t\"/doc/\",\n\t}\n\tfor _, route := range tsrRoutes {\n\t\tvalue := tree.getValue(route, nil, false)\n\t\tif value.handlers != nil {\n\t\t\tt.Fatalf(\"non-nil handler for TSR route '%s\", route)\n\t\t} else if !value.tsr {\n\t\t\tt.Errorf(\"expected TSR recommendation for route '%s'\", route)\n\t\t}\n\t}"
+      },
+      {
+        "nodeId": "n027",
+        "path": "tree_test.go",
+        "side": "before",
+        "startLine": 617,
+        "endLine": 632,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\t\t\"/\",\n\t\t\"/no\",\n\t\t\"/no/\",\n\t\t\"/_\",\n\t\t\"/_/\",\n\t\t\"/api/world/abc\",\n\t}\n\tfor _, route := range noTsrRoutes {\n\t\tvalue := tree.getValue(route, nil, false)\n\t\tif value.handlers != nil {\n\t\t\tt.Fatalf(\"non-nil handler for No-TSR route '%s\", route)\n\t\t} else if value.tsr {\n\t\t\tt.Errorf(\"expected no TSR recommendation for route '%s'\", route)\n\t\t}\n\t}\n}"
+      },
+      {
+        "nodeId": "n028",
+        "path": "tree_test.go",
+        "side": "before",
+        "startLine": 637,
+        "endLine": 650,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\trecv := catchPanic(func() {\n\t\ttree.addRoute(\"/:test\", fakeHandler(\"/:test\"))\n\t})\n\tif recv != nil {\n\t\tt.Fatalf(\"panic inserting test route: %v\", recv)\n\t}\n\n\tvalue := tree.getValue(\"/\", nil, false)\n\tif value.handlers != nil {\n\t\tt.Fatalf(\"non-nil handler\")\n\t} else if value.tsr {\n\t\tt.Errorf(\"expected no TSR recommendation\")\n\t}\n}"
+      },
+      {
+        "nodeId": "n029",
+        "path": "tree_test.go",
+        "side": "before",
+        "startLine": 819,
+        "endLine": 828,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\t// set invalid node type\n\ttree.children[0].nType = 42\n\n\t// normal lookup\n\trecv := catchPanic(func() {\n\t\ttree.getValue(\"/test\", nil, false)\n\t})\n\tif rs, ok := recv.(string); !ok || rs != panicMsg {\n\t\tt.Fatalf(\"Expected panic '\"+panicMsg+\"', got '%v'\", recv)\n\t}"
+      },
+      {
+        "nodeId": "n030",
+        "path": "tree_test.go",
+        "side": "before",
+        "startLine": 845,
+        "endLine": 857,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\t// set invalid Params type\n\tparams := make(Params, 0)\n\n\t// try to trigger slice bounds out of range with capacity 0\n\ttree.getValue(\"/test\", &params, false)\n}\n\nfunc TestTreeWildcardConflictEx(t *testing.T) {\n\tconflicts := [...]struct {\n\t\troute        string\n\t\tsegPath      string\n\t\texistPath    string\n\t\texistSegPath string"
+      },
+      {
+        "nodeId": "n032",
+        "path": "tree_test.go",
+        "side": "after",
+        "startLine": 157,
+        "endLine": 174,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\t\t\"/doc/go_faq.html\",\n\t\t\"/doc/go1.html\",\n\t\t\"/info/:user/public\",\n\t\t\"/info/:user/project/:project\",\n\t\t\"/info/:user/project/golang\",\n\t\t\"/aa/*xx\",\n\t\t\"/ab/*xx\",\n\t\t\"/:cc\",\n\t\t\"/c1/:dd/e\",\n\t\t\"/c1/:dd/e1\",\n\t\t\"/:cc/cc\",\n\t\t\"/:cc/:dd/ee\",\n\t\t\"/:cc/:dd/:ee/ff\",\n\t\t\"/:cc/:dd/:ee/:ff/gg\",\n\t\t\"/:cc/:dd/:ee/:ff/:gg/hh\",\n\t\t\"/get/test/abc/\",\n\t\t\"/get/:param/abc/\",\n\t\t\"/something/:paramname/thirdthing\","
+      },
+      {
+        "nodeId": "n033",
+        "path": "tree_test.go",
+        "side": "after",
+        "startLine": 240,
+        "endLine": 258,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "\t\t{\"/aaa/cc\", false, \"/:cc/cc\", Params{Param{Key: \"cc\", Value: \"aaa\"}}},\n\t\t{\"/ab\", false, \"/:cc\", Params{Param{Key: \"cc\", Value: \"ab\"}}},\n\t\t{\"/abb\", false, \"/:cc\", Params{Param{Key: \"cc\", Value: \"abb\"}}},\n\t\t{\"/abb/cc\", false, \"/:cc/cc\", Params{Param{Key: \"cc\", Value: \"abb\"}}},\n\t\t{\"/allxxxx\", false, \"/:cc\", Params{Param{Key: \"cc\", Value: \"allxxxx\"}}},\n\t\t{\"/alldd\", false, \"/:cc\", Params{Param{Key: \"cc\", Value: \"alldd\"}}},\n\t\t{\"/all/cc\", false, \"/:cc/cc\", Params{Param{Key: \"cc\", Value: \"all\"}}},\n\t\t{\"/a/cc\", false, \"/:cc/cc\", Params{Param{Key: \"cc\", Value: \"a\"}}},\n\t\t{\"/c1/d/e\", false, \"/c1/:dd/e\", Params{Param{Key: \"dd\", Value: \"d\"}}},\n\t\t{\"/c1/d/e1\", false, \"/c1/:dd/e1\", Params{Param{Key: \"dd\", Value: \"d\"}}},\n\t\t{\"/c1/d/ee\", false, \"/:cc/:dd/ee\", Params{Param{Key: \"cc\", Value: \"c1\"}, Param{Key: \"dd\", Value: \"d\"}}},\n\t\t{\"/cc/cc\", false, \"/:cc/cc\", Params{Param{Key: \"cc\", Value: \"cc\"}}},\n\t\t{\"/ccc/cc\", false, \"/:cc/cc\", Params{Param{Key: \"cc\", Value: \"ccc\"}}},\n\t\t{\"/deedwjfs/cc\", false, \"/:cc/cc\", Params{Param{Key: \"cc\", Value: \"deedwjfs\"}}},\n\t\t{\"/acllcc/cc\", false, \"/:cc/cc\", Params{Param{Key: \"cc\", Value: \"acllcc\"}}},\n\t\t{\"/get/test/abc/\", false, \"/get/test/abc/\", nil},\n\t\t{\"/get/te/abc/\", false, \"/get/:param/abc/\", Params{Param{Key: \"param\", Value: \"te\"}}},\n\t\t{\"/get/testaa/abc/\", false, \"/get/:param/abc/\", Params{Param{Key: \"param\", Value: \"testaa\"}}},\n\t\t{\"/get/xx/abc/\", false, \"/get/:param/abc/\", Params{Param{Key: \"param\", Value: \"xx\"}}},"
+      },
+      {
+        "nodeId": "n025",
+        "path": "tree_test.go",
+        "side": "before",
+        "startLine": 36,
+        "endLine": 51,
+        "isChangedFile": true,
+        "isRedacted": false,
+        "isTruncated": false,
+        "text": "func checkRequests(t *testing.T, tree *node, requests testRequests, unescapes ...bool) {\n\tunescape := false\n\tif len(unescapes) >= 1 {\n\t\tunescape = unescapes[0]\n\t}\n\n\tfor _, request := range requests {\n\t\tvalue := tree.getValue(request.path, getParams(), unescape)\n\n\t\tif value.handlers == nil {\n\t\t\tif !request.nilHandler {\n\t\t\t\tt.Errorf(\"handle mismatch for route '%s': Expected non-nil handle\", request.path)\n\t\t\t}\n\t\t} else if request.nilHandler {\n\t\t\tt.Errorf(\"handle mismatch for route '%s': Expected nil handle\", request.path)\n\t\t} else {"
+      }
+    ],
+    "limitations": [],
+    "omissionSummaries": [],
+    "assurances": [
+      {
+        "kind": "checkerNotRun",
+        "detail": "Claim checking was not run.",
+        "claimId": null
+      },
+      {
+        "kind": "testsNotExecuted",
+        "detail": "The published model contains a covers relationship.",
+        "claimId": null
+      },
+      {
+        "kind": "buildNotExecuted",
+        "detail": "The build was not executed by publication.",
+        "claimId": null
+      }
+    ],
+    "findings": [
+      {
+        "id": "f1",
+        "severity": "critical",
+        "title": "Rollback loop pops skippedNodes without decrementing l, causing slice out-of-range panic",
+        "trigger": "A lookup that pushes a skippedNode (the push at \"if n.wildChild { index := len(*skippedNodes) ... }\") and then backtracks at \"if path != \"/\" && !n.wildChild\" where strings.HasSuffix(skippedNode.path, path) is false, e.g. an unmatched request like /addr/dd/aa or /a/dd against routes /aa/*xx, /:cc, /:cc/cc. The loop body truncates *skippedNodes to [:l-1] but l is never decremented, so l keeps its initial value and l > 0 remains true; the next iteration evaluates (*skippedNodes)[l-1] on the now-shorter slice, which is out of range (with a single skippedNode it panics on the very next iteration).",
+        "impact": "getValue panics with \"slice bounds out of range\" while routing a request in handleHTTPRequest, before any handler middleware (Recovery) is installed on the chain; the panic unwinds through net/http's per-connection recover and the client's connection is aborted instead of receiving 404. Any unmatched URL that reaches a rollback point can trigger a connection-level failure, an effective outage for such requests. The same non-decrementing loop is duplicated in the two other rollback loops of getValue.",
+        "fix": "Decrement the counter each iteration in all three rollback loops, e.g. \"for l := len(*skippedNodes); l > 0; l--\" (body keeps using l-1 before truncation), or drive the loop from len(*skippedNodes) directly so the pop and the index stay in sync.",
+        "areaId": "skipped-node-stack"
+      }
+    ],
+    "review": {
+      "status": "ran",
+      "recommendation": "defectsToFix",
+      "withheldCount": 0,
+      "failureReason": null
+    }
+  },
+  "changedFiles": [
+    {
+      "path": "context.go",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "gin.go",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "gin_integration_test.go",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "tree.go",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    },
+    {
+      "path": "tree_test.go",
+      "previousPath": null,
+      "status": "modified",
+      "withheld": false
+    }
+  ]
+}

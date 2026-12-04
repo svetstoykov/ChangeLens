@@ -38,22 +38,42 @@ export function composeScenarioFileContent(
   const status: AnalysisFileStatus = changed?.status ?? "unchanged";
   const isAbsent =
     side === "before" ? status === "added" : status === "deleted";
+  const isWithheld = changed?.withheld === true;
+  const pathLimitations = model.limitations.filter(
+    (limitation) =>
+      limitation.kind === "fileNotRead" &&
+      (limitation.path === path || limitation.path === changed?.path),
+  );
+  const isBinary = pathLimitations.some((limitation) =>
+    limitation.detail.toLowerCase().includes("binary"),
+  );
+  const exceededAnalysisBlobLimit = pathLimitations.some((limitation) =>
+    limitation.detail.toLowerCase().includes("blob bound"),
+  );
   const snippets = cited.filter((item) => item.side === side);
-  const text = isAbsent
-    ? null
-    : snippets.length > 0
-      ? placeSnippets(snippets)
-      : `// ${path}: no quoted lines were captured for this side.`;
+  const state = isAbsent
+    ? "absent"
+    : isWithheld
+      ? "withheld"
+      : isBinary
+        ? "binary"
+        : "available";
+  const text =
+    state !== "available"
+      ? null
+      : snippets.length > 0
+        ? placeSnippets(snippets)
+        : `// ${path}: no quoted lines were captured for this side.`;
   return {
     path: changed?.path ?? path,
     previousPath: changed?.previousPath ?? null,
     status,
     side,
-    state: isAbsent ? "absent" : "available",
+    state,
     text,
     redactedLineCount: 0,
     changedLines:
-      side === "after" && !isAbsent
+      side === "after" && state === "available"
         ? snippets
             .filter((item) => item.isChangedFile)
             .map((item) => ({
@@ -61,6 +81,6 @@ export function composeScenarioFileContent(
               endLine: item.endLine,
             }))
         : null,
-    exceededAnalysisBlobLimit: false,
+    exceededAnalysisBlobLimit,
   };
 }

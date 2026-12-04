@@ -773,6 +773,7 @@ export function ReviewWorkspace({
             <DestinationWorkspace
               key={currentDestKey}
               runId={summary.runId}
+              repositoryPath={summary.repository.canonicalPath}
               destination={destination}
               content={content}
               focus={focus}

@@ -20,6 +20,7 @@ import { TestsTab } from "./TestsTab";
 
 export interface DestinationWorkspaceProps {
   readonly runId: string;
+  readonly repositoryPath: string;
   readonly destination: WorkspaceDestination;
   readonly content: DestinationContent;
   readonly focus: EvidenceFocus;
@@ -53,6 +54,7 @@ const tabOrder: readonly {
 
 export function DestinationWorkspace({
   runId,
+  repositoryPath,
   destination,
   content,
   focus,
@@ -175,8 +177,10 @@ export function DestinationWorkspace({
               selectedFile !== null ? (
                 <CodeView
                   runId={runId}
+                  repositoryPath={repositoryPath}
                   path={selectedFile.path}
                   previousPath={selectedFile.previousPath}
+                  fileStatus={selectedFile.status}
                   isChangedFile={selectedFile.changed}
                   isUnexplained={selectedFile.unexplained}
                   mode={tab}

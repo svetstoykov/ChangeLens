@@ -7,8 +7,10 @@ export type IconName =
   | "commit"
   | "compare"
   | "conflict"
+  | "copy"
   | "currentChange"
   | "detached"
+  | "externalLink"
   | "file"
   | "folder"
   | "info"
@@ -86,6 +88,13 @@ function IconGlyph({ name }: { readonly name: IconName }): ReactNode {
           <circle cx="7" cy="21" r="2" />
         </>
       );
+    case "copy":
+      return (
+        <>
+          <rect x="9" y="9" width="12" height="12" rx="2" />
+          <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" />
+        </>
+      );
     case "currentChange":
       return (
         <>
@@ -102,6 +111,10 @@ function IconGlyph({ name }: { readonly name: IconName }): ReactNode {
           <path d="M7.5 7.5 16.5 16.5" strokeDasharray="2.5 2.5" />
           <path d="m15 6 3-3 3 3M18 3v7" />
         </>
+      );
+    case "externalLink":
+      return (
+        <path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
       );
     case "file":
       return (

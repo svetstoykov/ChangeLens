@@ -4,6 +4,7 @@ import {
   type AnalysisActiveStage,
 } from "../../Analysis/Models/AnalysisRunState";
 import type { ReadingReviewFailureReason } from "../../Analysis/Models/ReadingReviewFailureReason";
+import "../Models/FakeEditorLinksHandle";
 import { FakeEngine, type FakeRunOutcome } from "./FakeEngine";
 import { findFakeScenario } from "./fakeScenarios";
 
@@ -49,6 +50,51 @@ export function installFakeEngine(): void {
   );
 
   mockIPC((command, args) => engine.handle(command, args));
+  installClipboardRecorder(engine);
+  window.__changelensFakeEditorLinks = {
+    getCalls: () => engine.getEditorLinkCalls(),
+    clearCalls: () => engine.clearEditorLinkCalls(),
+  };
+}
+
+function installClipboardRecorder(engine: FakeEngine): void {
+  const existingClipboard = navigator.clipboard;
+  const originalWriteText =
+    existingClipboard !== undefined &&
+    typeof existingClipboard.writeText === "function"
+      ? existingClipboard.writeText.bind(existingClipboard)
+      : null;
+
+  const writeText = async (text: string): Promise<void> => {
+    engine.recordCopyPathLine(text);
+    if (originalWriteText !== null) {
+      try {
+        await originalWriteText(text);
+      } catch {
+        // Headless browsers may deny clipboard writes without a gesture or permission.
+      }
+    }
+  };
+
+  if (existingClipboard !== undefined) {
+    try {
+      Object.defineProperty(existingClipboard, "writeText", {
+        configurable: true,
+        writable: true,
+        value: writeText,
+      });
+      return;
+    } catch {
+      // Fall through if the clipboard object prevents redefining writeText.
+    }
+  }
+
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: {
+      writeText,
+    },
+  });
 }
 
 function parseFakeStage(value: string | null): AnalysisActiveStage | null {

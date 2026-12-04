@@ -3,6 +3,7 @@ mod support;
 
 use changelens_desktop_lib::analysis::AnalysisState;
 use changelens_desktop_lib::comparisons::ComparisonState;
+use changelens_desktop_lib::editor_links::EditorLinkOpenerState;
 use changelens_desktop_lib::engine_protocol::{
     ActionErrorDetail, ActionErrorKind, EngineActionError, EngineClient, OperationErrorType,
 };
@@ -21,7 +22,8 @@ use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use support::{
-    SuccessfulEngineStatusService, TemporaryPath, UnusedComparisonService, fixture_engine_client,
+    SuccessfulEngineStatusService, TemporaryPath, UnusedComparisonService, UnusedEditorLinkOpener,
+    fixture_engine_client,
 };
 use tauri::Manager;
 use tauri::test::{INVOKE_KEY, get_ipc_response, mock_builder, mock_context, noop_assets};
@@ -490,6 +492,7 @@ fn engine_backed_states_share_one_process_and_exit_request_runs_graceful_shutdow
         ComparisonState::new(engine_client.clone()),
         AnalysisState::new(engine_client.clone()),
         PreferenceState::new(Arc::new(EngineClient::new())),
+        EditorLinkOpenerState::new(Arc::new(UnusedEditorLinkOpener)),
     )
     .build(mock_context(noop_assets()))
     .expect("the test desktop application should build");
@@ -574,6 +577,7 @@ fn invoke_command(
         ComparisonState::new(Arc::new(UnusedComparisonService)),
         AnalysisState::new(Arc::new(EngineClient::new())),
         PreferenceState::new(Arc::new(EngineClient::new())),
+        EditorLinkOpenerState::new(Arc::new(UnusedEditorLinkOpener)),
     )
     .build(mock_context(noop_assets()))
     .expect("the test desktop application should build");

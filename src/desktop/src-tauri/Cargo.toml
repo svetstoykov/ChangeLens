@@ -18,6 +18,7 @@ raw-window-handle = "=0.6.2"
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.151"
 tauri = { version = "=2.11.5", features = [] }
+tauri-plugin-opener = "=2.5.5"
 tauri-plugin-single-instance = "=2.4.3"
 
 [features]
@@ -69,4 +70,9 @@ required-features = ["test-support"]
 [[test]]
 name = "analysis_commands"
 path = "../../../tests/integration/desktop/Analysis/analysis_commands.rs"
+required-features = ["test-support"]
+
+[[test]]
+name = "editor_link_commands"
+path = "../../../tests/integration/desktop/EditorLinks/editor_link_commands.rs"
 required-features = ["test-support"]

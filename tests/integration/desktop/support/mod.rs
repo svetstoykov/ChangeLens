@@ -8,6 +8,7 @@ use changelens_desktop_lib::comparisons::{
     ComparisonFreshness, ComparisonRefreshRemoteBaselineResult, ComparisonRemoteBaseline,
     ComparisonService, ComparisonTargetPage, PreparedComparison,
 };
+use changelens_desktop_lib::editor_links::EditorLinkOpener;
 use changelens_desktop_lib::engine_protocol::{EngineActionError, EngineClient};
 use changelens_desktop_lib::engine_status::EngineStatusService;
 use changelens_desktop_lib::repositories::{
@@ -137,6 +138,15 @@ impl RepositoryFolderPicker for UnusedRepositoryFolderPicker {
         _owner: &dyn HasWindowHandle,
     ) -> Result<Option<PathBuf>, EngineActionError> {
         unreachable!("this desktop test does not open a folder picker")
+    }
+}
+
+/// An editor-link opener for tests that never open an external editor.
+pub struct UnusedEditorLinkOpener;
+
+impl EditorLinkOpener for UnusedEditorLinkOpener {
+    fn open_url(&self, _url: &str) -> Result<(), EngineActionError> {
+        unreachable!("this desktop test does not open editor links")
     }
 }
 

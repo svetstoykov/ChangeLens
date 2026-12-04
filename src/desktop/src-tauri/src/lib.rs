@@ -4,6 +4,8 @@
 pub mod analysis;
 /// Comparison target, preparation, freshness, and remote-baseline commands.
 pub mod comparisons;
+/// Editor-link commands for opening files in an external editor.
+pub mod editor_links;
 /// The engine process, its line-delimited protocol, and shared protocol errors.
 pub mod engine_protocol;
 /// The engine status command.
@@ -21,6 +23,7 @@ use comparisons::{
     ComparisonState, comparison_check_freshness, comparison_check_remote_baseline,
     comparison_list_targets, comparison_prepare, comparison_refresh_remote_baseline,
 };
+use editor_links::{EditorLinkOpenerState, NativeEditorLinkOpener, open_in_vs_code};
 use engine_protocol::EngineClient;
 use engine_status::{EngineStatusState, engine_check_status};
 use preferences::{PreferenceState, preference_get_color_theme, preference_set_color_theme};
@@ -35,6 +38,7 @@ use tauri::Manager;
 const PRIMARY_WINDOW_LABEL: &str = "main";
 
 /// Configures the desktop runtime with its explicit commands and injected services.
+#[allow(clippy::too_many_arguments)]
 pub fn configure_desktop<R: tauri::Runtime>(
     builder: tauri::Builder<R>,
     engine_status_state: EngineStatusState,
@@ -43,6 +47,7 @@ pub fn configure_desktop<R: tauri::Runtime>(
     comparison_state: ComparisonState,
     analysis_state: AnalysisState,
     preference_state: PreferenceState,
+    editor_link_opener_state: EditorLinkOpenerState,
 ) -> tauri::Builder<R> {
     builder
         .manage(engine_status_state)
@@ -51,6 +56,7 @@ pub fn configure_desktop<R: tauri::Runtime>(
         .manage(comparison_state)
         .manage(analysis_state)
         .manage(preference_state)
+        .manage(editor_link_opener_state)
         .invoke_handler(tauri::generate_handler![
             engine_check_status,
             select_repository_folder,
@@ -71,6 +77,7 @@ pub fn configure_desktop<R: tauri::Runtime>(
             analysis_list_changed_files,
             analysis_get_file_content,
             analysis_cancel,
+            open_in_vs_code,
         ])
 }
 
@@ -108,6 +115,7 @@ pub fn run() {
         ComparisonState::new(engine_client.clone()),
         AnalysisState::new(engine_client.clone()),
         PreferenceState::new(engine_client.clone()),
+        EditorLinkOpenerState::new(Arc::new(NativeEditorLinkOpener)),
     )
     .build(tauri::generate_context!())
     .expect("the ChangeLens desktop runtime could not be started");

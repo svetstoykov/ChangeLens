@@ -20,6 +20,8 @@ import type { OpenedRepository } from "../../Repositories/Models/OpenedRepositor
 import type { RepositoryHistory } from "../../Repositories/Models/RepositoryHistory";
 import type { RepositoryRestoreResult } from "../../Repositories/Models/RepositoryRestoreResult";
 import type { ColorTheme } from "../../Visuals/Models/ColorTheme";
+import { openInVsCodeCommand } from "../../ReviewWorkspace/Constants/editorLinkConstants";
+import type { FakeEditorLinkCall } from "../Models/FakeEditorLinkCall";
 import type { FakeEngineSnapshot } from "../Models/FakeEngineSnapshot";
 import type { FakeFile } from "../Models/FakeFile";
 import type { FakeRun } from "../Models/FakeRun";
@@ -58,6 +60,7 @@ export class FakeEngine {
   private readonly fakeStage: AnalysisActiveStage | null;
   private readonly fakeRunOutcome: FakeRunOutcome | null;
   private readonly runs = new Map<string, FakeRun>();
+  private editorLinkCalls: FakeEditorLinkCall[] = [];
   private colorTheme: ColorTheme | null = null;
   private isInHistory = false;
   private lastOpenedAt = 0;
@@ -84,6 +87,20 @@ export class FakeEngine {
     return result;
   }
 
+  recordCopyPathLine(text: string): void {
+    this.editorLinkCalls.push({ kind: "copyPathLine", text });
+    this.save();
+  }
+
+  getEditorLinkCalls(): readonly FakeEditorLinkCall[] {
+    return [...this.editorLinkCalls];
+  }
+
+  clearEditorLinkCalls(): void {
+    this.editorLinkCalls = [];
+    this.save();
+  }
+
   private load(): void {
     const saved = window.sessionStorage.getItem(snapshotStorageKey);
     if (saved === null) return;
@@ -92,6 +109,7 @@ export class FakeEngine {
     this.isInHistory = snapshot.isInHistory;
     this.lastOpenedAt = snapshot.lastOpenedAt;
     this.nextRunNumber = snapshot.nextRunNumber;
+    this.editorLinkCalls = [...(snapshot.editorLinkCalls ?? [])];
     for (const run of snapshot.runs) this.runs.set(run.runId, run);
   }
 
@@ -102,6 +120,7 @@ export class FakeEngine {
       lastOpenedAt: this.lastOpenedAt,
       nextRunNumber: this.nextRunNumber,
       runs: [...this.runs.values()],
+      editorLinkCalls: this.editorLinkCalls,
     };
     window.sessionStorage.setItem(snapshotStorageKey, JSON.stringify(snapshot));
   }
@@ -175,6 +194,14 @@ export class FakeEngine {
           values.path as string,
           values.side as ReadingSide,
         );
+      case openInVsCodeCommand:
+        this.editorLinkCalls.push({
+          kind: "openInVsCode",
+          repositoryPath: values.repositoryPath as string,
+          path: values.path as string,
+          line: values.line as number,
+        });
+        return null;
       default:
         throw new Error(`The fake engine does not implement ${command}.`);
     }

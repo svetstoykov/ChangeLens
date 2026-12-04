@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import type { editor, IRange } from "monaco-editor/editor.js";
-import type { ActionError } from "../../Actions/Models/ActionError";
+import { ActionAlert } from "../../Actions/Components/ActionAlert";
+import { ActionError } from "../../Actions/Models/ActionError";
 import type { AnalysisFileContent } from "../../Analysis/Models/AnalysisFileContent";
+import type { AnalysisFileStatus } from "../../Analysis/Models/AnalysisFileStatus";
 import type { AnalysisLineRange } from "../../Analysis/Models/AnalysisLineRange";
 import type { ReadingSide } from "../../Analysis/Models/ReadingSide";
 import { Icon } from "../../Visuals/Components/Icon";
@@ -19,6 +21,7 @@ import type { DiffLayoutMode } from "../Models/DiffLayoutMode";
 import type { FilePairContent } from "../Models/FilePairContent";
 import type { MonacoApi, MonacoRuntime } from "../Models/MonacoRuntime";
 import { describeFindingSeverity } from "../Services/describeFindingSeverity";
+import { copyPathLine, openInVsCode } from "../Services/editorLinksClient";
 import { isRangeHiddenInKeyChanges } from "../Services/isLineHiddenInKeyChanges";
 import { loadMonacoRuntime } from "../Services/loadMonacoRuntime";
 import { CodeViewBanners } from "./CodeViewBanners";
@@ -28,8 +31,10 @@ import type { CodeViewStatePanelKind } from "./CodeViewStatePanel";
 
 export interface CodeViewProps {
   readonly runId: string;
+  readonly repositoryPath: string;
   readonly path: string;
   readonly previousPath: string | null;
+  readonly fileStatus: AnalysisFileStatus;
   readonly isChangedFile: boolean;
   readonly isUnexplained: boolean;
   readonly mode: CodeViewMode;
@@ -50,6 +55,18 @@ type MonacoLoadState =
   | { readonly kind: "loading" }
   | { readonly kind: "ready"; readonly runtime: MonacoRuntime }
   | { readonly kind: "failed" };
+
+interface DiffLineMap {
+  readonly key: string;
+  readonly lineChanges: readonly editor.ILineChange[];
+  readonly modifiedLineCount: number;
+}
+
+interface AttachedDiffModel {
+  readonly key: string;
+  readonly original: editor.ITextModel;
+  readonly modified: editor.ITextModel;
+}
 
 type CodeViewScreen =
   | {
@@ -409,38 +426,37 @@ function handleGutterMouseDown(
 }
 
 function mapOriginalLineToModified(
-  lineChanges: readonly editor.ILineChange[] | null,
+  lineChanges: readonly editor.ILineChange[],
   originalLine: number,
   modifiedLineCount: number,
 ): number {
+  const maxLine = Math.max(modifiedLineCount, 1);
   let offset = 0;
-  for (const change of lineChanges ?? []) {
+  for (const change of lineChanges) {
     const origStart = change.originalStartLineNumber;
-    const origEnd =
-      change.originalEndLineNumber === 0
-        ? origStart
-        : change.originalEndLineNumber;
+    const isPureInsertion = change.originalEndLineNumber === 0;
+    const origEnd = isPureInsertion ? origStart : change.originalEndLineNumber;
     const modStart = change.modifiedStartLineNumber;
-    const modEnd =
-      change.modifiedEndLineNumber === 0
-        ? modStart
-        : change.modifiedEndLineNumber;
+    const isPureDeletion = change.modifiedEndLineNumber === 0;
+    const modEnd = isPureDeletion ? modStart : change.modifiedEndLineNumber;
+    if (isPureInsertion) {
+      if (originalLine <= origStart) {
+        break;
+      }
+      offset += isPureDeletion ? 0 : modEnd - modStart + 1;
+      continue;
+    }
     if (originalLine < origStart) {
       break;
     }
     if (originalLine <= origEnd) {
-      return Math.min(Math.max(modStart, 1), Math.max(modifiedLineCount, 1));
+      return Math.min(Math.max(modStart, 1), maxLine);
     }
-    const origDelta =
-      change.originalEndLineNumber === 0 ? 0 : origEnd - origStart + 1;
-    const modDelta =
-      change.modifiedEndLineNumber === 0 ? 0 : modEnd - modStart + 1;
+    const origDelta = origEnd - origStart + 1;
+    const modDelta = isPureDeletion ? 0 : modEnd - modStart + 1;
     offset += modDelta - origDelta;
   }
-  return Math.min(
-    Math.max(originalLine + offset, 1),
-    Math.max(modifiedLineCount, 1),
-  );
+  return Math.min(Math.max(originalLine + offset, 1), maxLine);
 }
 
 function jumpTargetRange(marker: CodeMarker): CodeMarkerLineRange {
@@ -466,8 +482,10 @@ function clampRange(range: CodeMarkerLineRange, totalLines: number): IRange {
 
 export function CodeView({
   runId,
+  repositoryPath,
   path,
   previousPath,
+  fileStatus,
   isChangedFile,
   isUnexplained,
   mode,
@@ -488,6 +506,88 @@ export function CodeView({
   });
   const [retryToken, setRetryToken] = useState(0);
   const [isNarrowDiffHost, setIsNarrowDiffHost] = useState(false);
+  const [diffLineMap, setDiffLineMap] = useState<DiffLineMap | null>(null);
+
+  const activeMarker =
+    activeMarkerId === null
+      ? null
+      : (markers.find(
+          (marker) => marker.id === activeMarkerId && marker.path === path,
+        ) ?? null);
+  const rawMarkerLine = Math.max(
+    1,
+    activeMarker !== null
+      ? (activeMarker.focusRanges[0]?.startLine ?? activeMarker.startLine)
+      : 1,
+  );
+  const isAfterSideAbsent =
+    fileStatus === "deleted" ||
+    (content.kind === "loaded" && content.after?.state === "absent");
+  const needsBeforeMapping =
+    activeMarker !== null &&
+    activeMarker.side === "before" &&
+    isChangedFile &&
+    fileStatus !== "unchanged" &&
+    !isAfterSideAbsent;
+  const pairDiffKey =
+    content.kind === "loaded" &&
+    content.before?.state === "available" &&
+    content.after?.state === "available"
+      ? `${runId}\0${path}\0${(content.before.text ?? "").length}\0${(content.after.text ?? "").length}`
+      : null;
+  const activeDiffLineMap =
+    pairDiffKey !== null && diffLineMap?.key === pairDiffKey
+      ? diffLineMap
+      : null;
+  const beforeSourceLine = needsBeforeMapping ? rawMarkerLine : null;
+  const beforeLineMapped = needsBeforeMapping && activeDiffLineMap !== null;
+  const selectedLine = needsBeforeMapping
+    ? activeDiffLineMap !== null
+      ? mapOriginalLineToModified(
+          activeDiffLineMap.lineChanges,
+          rawMarkerLine,
+          activeDiffLineMap.modifiedLineCount,
+        )
+      : 1
+    : rawMarkerLine;
+  const linkKey = `${path}\0${selectedLine}`;
+
+  type EditorLinkError =
+    | { readonly kind: "action"; readonly error: ActionError }
+    | {
+        readonly kind: "message";
+        readonly title: string;
+        readonly message: string;
+      };
+
+  const [copyFeedback, setCopyFeedback] = useState<{
+    readonly key: string;
+    readonly status: "copied" | "failed";
+  } | null>(null);
+  const [openingLinkKey, setOpeningLinkKey] = useState<string | null>(null);
+  const [editorErrorState, setEditorErrorState] = useState<{
+    readonly key: string;
+    readonly error: EditorLinkError;
+  } | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+  const isMountedRef = useRef(true);
+
+  const copyState: "idle" | "copied" | "failed" =
+    copyFeedback?.key === linkKey ? copyFeedback.status : "idle";
+  const openingVsCode = openingLinkKey === linkKey;
+  const editorError: EditorLinkError | null =
+    editorErrorState?.key === linkKey ? editorErrorState.error : null;
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const runtime = runtimeOf(loadState);
   const screen = evaluateScreen(content, mode, isChangedFile);
@@ -520,7 +620,7 @@ export function CodeView({
   const onModeChangeRef = useRef(onModeChange);
   const handledJumpSequenceRef = useRef<number | null>(null);
   const pendingJumpSequenceRef = useRef<number | null>(null);
-  const currentDiffModelKeyRef = useRef<string | null>(null);
+  const currentDiffModelRef = useRef<AttachedDiffModel | null>(null);
   const diffReadyModelKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -596,11 +696,27 @@ export function CodeView({
         ),
       });
       diffEditorRef.current = diffEditor;
-      currentDiffModelKeyRef.current = null;
+      currentDiffModelRef.current = null;
       diffReadyModelKeyRef.current = null;
       const diffReadyDisposable = diffEditor.onDidUpdateDiff(() => {
-        if (currentDiffModelKeyRef.current !== null) {
-          diffReadyModelKeyRef.current = currentDiffModelKeyRef.current;
+        const attached = currentDiffModelRef.current;
+        const model = diffEditor.getModel();
+        if (
+          attached === null ||
+          model === null ||
+          model.original !== attached.original ||
+          model.modified !== attached.modified
+        ) {
+          return;
+        }
+        diffReadyModelKeyRef.current = attached.key;
+        const lineChanges = diffEditor.getLineChanges();
+        if (lineChanges !== null) {
+          setDiffLineMap({
+            key: attached.key,
+            lineChanges,
+            modifiedLineCount: model.modified.getLineCount(),
+          });
         }
       });
       const mouseDownDisposables = [
@@ -637,7 +753,7 @@ export function CodeView({
         diffEditor.setModel(null);
         diffEditor.dispose();
         diffEditorRef.current = null;
-        currentDiffModelKeyRef.current = null;
+        currentDiffModelRef.current = null;
         diffReadyModelKeyRef.current = null;
         originalDecorationsRef.current = null;
         modifiedDecorationsRef.current = null;
@@ -703,9 +819,13 @@ export function CodeView({
       if (
         currentModel?.original !== original ||
         currentModel?.modified !== modified ||
-        currentDiffModelKeyRef.current !== nextModelKey
+        currentDiffModelRef.current?.key !== nextModelKey
       ) {
-        currentDiffModelKeyRef.current = nextModelKey;
+        currentDiffModelRef.current = {
+          key: nextModelKey,
+          original,
+          modified,
+        };
         diffReadyModelKeyRef.current = null;
         diffEditor.setModel({ original, modified });
       }
@@ -846,7 +966,7 @@ export function CodeView({
         diffEditor.getOriginalEditor().getLayoutInfo().width > 0;
       if (marker.side === "before" && !originalVisible) {
         const mappedLine = mapOriginalLineToModified(
-          diffEditor.getLineChanges(),
+          diffEditor.getLineChanges() ?? [],
           clampedRange.startLineNumber,
           diffModel.modified.getLineCount(),
         );
@@ -892,7 +1012,7 @@ export function CodeView({
 
     if (
       diffReadyModelKeyRef.current !== null &&
-      diffReadyModelKeyRef.current === currentDiffModelKeyRef.current &&
+      diffReadyModelKeyRef.current === currentDiffModelRef.current?.key &&
       diffEditor.getLineChanges() !== null
     ) {
       revealOrEscalate();
@@ -935,18 +1055,129 @@ export function CodeView({
   const inlineFallback =
     screenKind === "diff" && diffLayout === "sideBySide" && isNarrowDiffHost;
 
+  function dismissEditorError(): void {
+    setEditorErrorState(null);
+  }
+
+  async function handleCopyPathLine(): Promise<void> {
+    const requestLinkKey = linkKey;
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
+    setEditorErrorState((current) =>
+      current?.key === requestLinkKey ? null : current,
+    );
+    try {
+      await copyPathLine(path, selectedLine);
+      if (!isMountedRef.current) return;
+      setCopyFeedback({ key: requestLinkKey, status: "copied" });
+      copyTimerRef.current = window.setTimeout(() => {
+        copyTimerRef.current = null;
+        setCopyFeedback((current) =>
+          current?.key === requestLinkKey ? null : current,
+        );
+      }, 2000);
+    } catch (error: unknown) {
+      if (!isMountedRef.current) return;
+      setCopyFeedback({ key: requestLinkKey, status: "failed" });
+      setEditorErrorState({
+        key: requestLinkKey,
+        error: {
+          kind: "message",
+          title: "Could not copy path:line",
+          message:
+            error instanceof Error && error.message.trim().length > 0
+              ? error.message
+              : "Could not copy path:line to the clipboard.",
+        },
+      });
+    }
+  }
+
+  async function handleOpenInVsCode(): Promise<void> {
+    if (isAfterSideAbsent || openingVsCode) return;
+    const requestLinkKey = linkKey;
+    setOpeningLinkKey(requestLinkKey);
+    setEditorErrorState((current) =>
+      current?.key === requestLinkKey ? null : current,
+    );
+    try {
+      await openInVsCode(repositoryPath, path, selectedLine);
+    } catch (error: unknown) {
+      if (!isMountedRef.current) return;
+      setEditorErrorState({
+        key: requestLinkKey,
+        error:
+          error instanceof ActionError
+            ? { kind: "action", error }
+            : {
+                kind: "message",
+                title: "Could not open in VS Code",
+                message:
+                  error instanceof Error && error.message.trim().length > 0
+                    ? error.message
+                    : "Could not open the file in VS Code.",
+              },
+      });
+    } finally {
+      if (isMountedRef.current) {
+        setOpeningLinkKey((current) =>
+          current === requestLinkKey ? null : current,
+        );
+      }
+    }
+  }
+
   return (
     <section className="code-view" aria-label="Code view">
       <CodeViewHeader
         path={path}
         previousPath={previousPath}
+        selectedLine={selectedLine}
+        beforeSourceLine={beforeSourceLine}
+        beforeLineMapped={beforeLineMapped}
         isChangedFile={isChangedFile}
         deletedFile={deletedInFullFile}
+        afterSideAbsent={isAfterSideAbsent}
         mode={mode}
         diffLayout={diffLayout}
         inlineFallback={inlineFallback}
+        copyState={copyState}
+        openingVsCode={openingVsCode}
+        onCopyPathLine={() => {
+          void handleCopyPathLine();
+        }}
+        onOpenInVsCode={() => {
+          void handleOpenInVsCode();
+        }}
         onDiffLayoutChange={onDiffLayoutChange}
       />
+      {editorError === null ? null : editorError.kind === "message" ? (
+        <section className="action-alert code-view-editor-error" role="alert">
+          <Icon name="warning" />
+          <div>
+            <strong>{editorError.title}</strong>
+            <p className="code-view-editor-error-message">
+              {editorError.message}
+            </p>
+            <div className="alert-actions">
+              <button type="button" onClick={dismissEditorError}>
+                Dismiss
+              </button>
+            </div>
+          </div>
+        </section>
+      ) : (
+        <ActionAlert
+          error={editorError.error}
+          className="action-alert code-view-editor-error"
+        >
+          <button type="button" onClick={dismissEditorError}>
+            Dismiss
+          </button>
+        </ActionAlert>
+      )}
       {content.kind === "loaded" && screenKind !== "state" ? (
         <CodeViewBanners
           before={content.before}

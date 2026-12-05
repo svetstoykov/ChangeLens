@@ -81,6 +81,18 @@ internal sealed class CaptureCommitObservingAnalysisRunStore(IAnalysisRunStore i
         inner.RecordDisclosedEvidenceNodeCountAsync(runId, count, cancellationToken);
 
     /// <inheritdoc />
+    public Task<Result> RecordDetectedStackAsync(Guid runId, int count, string detail, CancellationToken cancellationToken) =>
+        inner.RecordDetectedStackAsync(runId, count, detail, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Result> RecordChangedSymbolsAsync(Guid runId, int count, string detail, CancellationToken cancellationToken) =>
+        inner.RecordChangedSymbolsAsync(runId, count, detail, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Result> RecordRelatedTestsAsync(Guid runId, int count, string detail, CancellationToken cancellationToken) =>
+        inner.RecordRelatedTestsAsync(runId, count, detail, cancellationToken);
+
+    /// <inheritdoc />
     public Task<Result> RecordValidationRemovalCountAsync(Guid runId, int count, CancellationToken cancellationToken) =>
         inner.RecordValidationRemovalCountAsync(runId, count, cancellationToken);
 

@@ -57,9 +57,25 @@ namespace ChangeLens.Infrastructure.LocalState.Persistence.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("change_context");
 
+                    b.Property<int?>("ChangedSymbolCount")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("changed_symbol_count");
+
+                    b.Property<string>("ChangedSymbolDetail")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("changed_symbol_detail");
+
                     b.Property<int?>("CorrespondenceCandidateCount")
                         .HasColumnType("INTEGER")
                         .HasColumnName("correspondence_candidate_count");
+
+                    b.Property<int?>("DetectedStackCount")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("detected_stack_count");
+
+                    b.Property<string>("DetectedStackDetail")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("detected_stack_detail");
 
                     b.Property<int?>("DisclosedEvidenceNodeCount")
                         .HasColumnType("INTEGER")
@@ -118,6 +134,14 @@ namespace ChangeLens.Infrastructure.LocalState.Persistence.Migrations
                     b.Property<string>("ReadingModelJson")
                         .HasColumnType("TEXT")
                         .HasColumnName("reading_model_json");
+
+                    b.Property<int?>("RelatedTestCount")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("related_test_count");
+
+                    b.Property<string>("RelatedTestDetail")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("related_test_detail");
 
                     b.Property<string>("RepositoryDisplayName")
                         .IsRequired()
@@ -181,7 +205,7 @@ namespace ChangeLens.Infrastructure.LocalState.Persistence.Migrations
                     b.HasIndex("CanonicalRepositoryPathKey")
                         .IsUnique()
                         .HasDatabaseName("IX_analysis_runs_active_repository")
-                        .HasFilter("state IN ('pendingCapture','capturing','discovering','collecting','persisting')");
+                        .HasFilter("state IN ('pendingCapture','capturing','understandingRepository','collectingEvidence','connectingEvidence','assemblingStory','validatingAndPublishing','discovering','collecting','persisting')");
 
                     b.ToTable("analysis_runs", null, t =>
                         {
@@ -197,7 +221,9 @@ namespace ChangeLens.Infrastructure.LocalState.Persistence.Migrations
 
                             t.HasCheckConstraint("CK_analysis_runs_reading_projection", "(reading_model_json IS NULL AND validation_removals_json IS NULL) OR (reading_model_json IS NOT NULL AND validation_removals_json IS NOT NULL AND state IN ('completed','completedWithLimitations'))");
 
-                            t.HasCheckConstraint("CK_analysis_runs_state", "state IN ('pendingCapture','capturing','discovering','collecting','persisting','completed','completedWithLimitations','cancelled','failed','interrupted')");
+                            t.HasCheckConstraint("CK_analysis_runs_state", "state IN ('pendingCapture','capturing','understandingRepository','collectingEvidence','connectingEvidence','assemblingStory','validatingAndPublishing','completed','completedWithLimitations','cancelled','failed','interrupted','discovering','collecting','persisting')");
+
+                            t.HasCheckConstraint("CK_analysis_runs_structural_counts", "(detected_stack_count IS NULL OR detected_stack_count >= 0) AND (changed_symbol_count IS NULL OR changed_symbol_count >= 0) AND (related_test_count IS NULL OR related_test_count >= 0)");
 
                             t.HasCheckConstraint("CK_analysis_runs_terminal_fields", "(state NOT IN ('completed','completedWithLimitations','cancelled','failed') AND terminal_at_unix_ms IS NULL) OR (state IN ('completed','completedWithLimitations','cancelled','failed') AND terminal_at_unix_ms IS NOT NULL)");
                         });
@@ -257,6 +283,59 @@ namespace ChangeLens.Infrastructure.LocalState.Persistence.Migrations
                     b.ToTable("analysis_run_steps", null, t =>
                         {
                             t.HasCheckConstraint("CK_analysis_run_steps_state", "state IN ('pending','running','succeeded','succeededWithLimitations','failed','skipped','cancelled','timedOut')");
+                        });
+                });
+
+            modelBuilder.Entity("ChangeLens.Infrastructure.AnalysisRuns.Persistence.Entities.SnapshotManifestEntryEntity", b =>
+                {
+                    b.Property<string>("RunId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("run_id");
+
+                    b.Property<string>("Path")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("path");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("category");
+
+                    b.Property<string>("HeadEntryMode")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("head_entry_mode");
+
+                    b.Property<string>("HeadObjectId")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("head_object_id");
+
+                    b.Property<string>("MergeBaseEntryMode")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("merge_base_entry_mode");
+
+                    b.Property<string>("MergeBaseObjectId")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("merge_base_object_id");
+
+                    b.Property<string>("OriginalPath")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("original_path");
+
+                    b.HasKey("RunId", "Path");
+
+                    b.ToTable("snapshot_manifest_entries", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_snapshot_manifest_entries_category", "category IN ('added','modified','deleted','renamed','typeChanged')");
+
+                            t.HasCheckConstraint("CK_snapshot_manifest_entries_modes", "merge_base_entry_mode IN ('000000','100644','100755','120000','160000') AND head_entry_mode IN ('000000','100644','100755','120000','160000')");
+
+                            t.HasCheckConstraint("CK_snapshot_manifest_entries_object_ids", "length(merge_base_object_id) = length(head_object_id) AND length(head_object_id) IN (40, 64) AND merge_base_object_id NOT GLOB '*[^0-9a-f]*' AND head_object_id NOT GLOB '*[^0-9a-f]*'");
+
+                            t.HasCheckConstraint("CK_snapshot_manifest_entries_original_path", "(category = 'renamed' AND original_path IS NOT NULL) OR (category <> 'renamed' AND original_path IS NULL)");
                         });
                 });
 
@@ -355,63 +434,21 @@ namespace ChangeLens.Infrastructure.LocalState.Persistence.Migrations
                     b.ToTable("repositories", (string)null);
                 });
 
-            modelBuilder.Entity("ChangeLens.Infrastructure.Snapshots.Persistence.Entities.SnapshotManifestEntryEntity", b =>
-                {
-                    b.Property<string>("RunId")
-                        .HasColumnType("TEXT")
-                        .HasColumnName("run_id");
-
-                    b.Property<string>("Path")
-                        .HasColumnType("TEXT")
-                        .HasColumnName("path");
-
-                    b.Property<string>("Category")
-                        .IsRequired()
-                        .HasColumnType("TEXT")
-                        .HasColumnName("category");
-
-                    b.Property<string>("HeadEntryMode")
-                        .IsRequired()
-                        .HasColumnType("TEXT")
-                        .HasColumnName("head_entry_mode");
-
-                    b.Property<string>("HeadObjectId")
-                        .IsRequired()
-                        .HasColumnType("TEXT")
-                        .HasColumnName("head_object_id");
-
-                    b.Property<string>("MergeBaseEntryMode")
-                        .IsRequired()
-                        .HasColumnType("TEXT")
-                        .HasColumnName("merge_base_entry_mode");
-
-                    b.Property<string>("MergeBaseObjectId")
-                        .IsRequired()
-                        .HasColumnType("TEXT")
-                        .HasColumnName("merge_base_object_id");
-
-                    b.Property<string>("OriginalPath")
-                        .HasColumnType("TEXT")
-                        .HasColumnName("original_path");
-
-                    b.HasKey("RunId", "Path");
-
-                    b.ToTable("snapshot_manifest_entries", null, t =>
-                        {
-                            t.HasCheckConstraint("CK_snapshot_manifest_entries_category", "category IN ('added','modified','deleted','renamed','typeChanged')");
-
-                            t.HasCheckConstraint("CK_snapshot_manifest_entries_modes", "merge_base_entry_mode IN ('000000','100644','100755','120000','160000') AND head_entry_mode IN ('000000','100644','100755','120000','160000')");
-
-                            t.HasCheckConstraint("CK_snapshot_manifest_entries_object_ids", "length(merge_base_object_id) = length(head_object_id) AND length(head_object_id) IN (40, 64) AND merge_base_object_id NOT GLOB '*[^0-9a-f]*' AND head_object_id NOT GLOB '*[^0-9a-f]*'");
-
-                            t.HasCheckConstraint("CK_snapshot_manifest_entries_original_path", "(category = 'renamed' AND original_path IS NOT NULL) OR (category <> 'renamed' AND original_path IS NULL)");
-                        });
-                });
-
             modelBuilder.Entity("ChangeLens.Infrastructure.AnalysisRuns.Persistence.Entities.AnalysisRunStepEntity", b =>
                 {
                     b.HasOne("ChangeLens.Infrastructure.AnalysisRuns.Persistence.Entities.AnalysisRunEntity", "Run")
                         .WithMany("Steps")
+                        .HasForeignKey("RunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Run");
+                });
+
+            modelBuilder.Entity("ChangeLens.Infrastructure.AnalysisRuns.Persistence.Entities.SnapshotManifestEntryEntity", b =>
+                {
+                    b.HasOne("ChangeLens.Infrastructure.AnalysisRuns.Persistence.Entities.AnalysisRunEntity", "Run")
+                        .WithMany()
                         .HasForeignKey("RunId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -427,17 +464,6 @@ namespace ChangeLens.Infrastructure.LocalState.Persistence.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("LastRepository");
-                });
-
-            modelBuilder.Entity("ChangeLens.Infrastructure.Snapshots.Persistence.Entities.SnapshotManifestEntryEntity", b =>
-                {
-                    b.HasOne("ChangeLens.Infrastructure.AnalysisRuns.Persistence.Entities.AnalysisRunEntity", "Run")
-                        .WithMany()
-                        .HasForeignKey("RunId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Run");
                 });
 
             modelBuilder.Entity("ChangeLens.Infrastructure.AnalysisRuns.Persistence.Entities.AnalysisRunEntity", b =>

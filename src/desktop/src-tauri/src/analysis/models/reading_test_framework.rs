@@ -1,0 +1,28 @@
+use serde::{Deserialize, Serialize};
+
+/// Identifies the test framework detected for a linked test file.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
+pub enum ReadingTestFramework {
+    #[serde(rename = "xUnit")]
+    XUnit,
+    #[serde(rename = "NUnit")]
+    NUnit,
+    #[serde(rename = "MSTest")]
+    MSTest,
+    #[serde(rename = "Vitest")]
+    Vitest,
+    #[serde(rename = "Jest")]
+    Jest,
+    #[serde(rename = "Playwright")]
+    Playwright,
+    #[serde(rename = "Mocha")]
+    Mocha,
+    #[serde(rename = "pytest")]
+    Pytest,
+    #[serde(rename = "unittest")]
+    Unittest,
+    #[serde(rename = "go test")]
+    GoTest,
+    #[serde(rename = "built-in")]
+    BuiltIn,
+}

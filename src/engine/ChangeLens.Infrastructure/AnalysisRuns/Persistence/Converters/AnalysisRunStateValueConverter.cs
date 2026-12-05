@@ -17,9 +17,11 @@ internal sealed class AnalysisRunStateValueConverter() : ValueConverter<Analysis
         {
             [AnalysisRunState.PendingCapture] = "pendingCapture",
             [AnalysisRunState.Capturing] = "capturing",
-            [AnalysisRunState.Discovering] = "discovering",
-            [AnalysisRunState.Collecting] = "collecting",
-            [AnalysisRunState.Persisting] = "persisting",
+            [AnalysisRunState.UnderstandingRepository] = "understandingRepository",
+            [AnalysisRunState.CollectingEvidence] = "collectingEvidence",
+            [AnalysisRunState.ConnectingEvidence] = "connectingEvidence",
+            [AnalysisRunState.AssemblingStory] = "assemblingStory",
+            [AnalysisRunState.ValidatingAndPublishing] = "validatingAndPublishing",
             [AnalysisRunState.Completed] = "completed",
             [AnalysisRunState.CompletedWithLimitations] = "completedWithLimitations",
             [AnalysisRunState.Cancelled] = "cancelled",
@@ -30,7 +32,20 @@ internal sealed class AnalysisRunStateValueConverter() : ValueConverter<Analysis
     private static readonly FrozenDictionary<string, AnalysisRunState> StatesByLiteral =
         LiteralsByState.ToFrozenDictionary(pair => pair.Value, pair => pair.Key);
 
+    private static readonly FrozenDictionary<string, AnalysisRunState> LegacyStatesByLiteral =
+        new Dictionary<string, AnalysisRunState>
+        {
+            ["discovering"] = AnalysisRunState.CollectingEvidence,
+            ["collecting"] = AnalysisRunState.AssemblingStory,
+            ["persisting"] = AnalysisRunState.ValidatingAndPublishing,
+        }.ToFrozenDictionary();
+
     private static string ToLiteral(AnalysisRunState state) => LiteralsByState[state];
 
-    private static AnalysisRunState FromLiteral(string literal) => StatesByLiteral[literal];
+    private static AnalysisRunState FromLiteral(string literal) =>
+        StatesByLiteral.TryGetValue(literal, out var state)
+            ? state
+            : LegacyStatesByLiteral.TryGetValue(literal, out var legacyState)
+                ? legacyState
+                : throw new ArgumentOutOfRangeException(nameof(literal), literal, "The stored analysis run state is not recognized.");
 }

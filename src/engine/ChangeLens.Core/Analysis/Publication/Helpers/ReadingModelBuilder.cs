@@ -2,7 +2,6 @@ using ChangeLens.Core.Analysis.EvidenceBinder.Constants;
 using ChangeLens.Core.Analysis.EvidenceBinder.Models;
 using ChangeLens.Core.Analysis.MentalModels.Models;
 using ChangeLens.Core.Analysis.Publication.Models;
-using ChangeLens.Core.Analysis.Shared.Constants;
 using EvidenceBinderModel = ChangeLens.Core.Analysis.EvidenceBinder.Models.EvidenceBinder;
 using EvidenceGraphModel = ChangeLens.Core.Analysis.EvidenceGraph.Models.EvidenceGraph;
 
@@ -59,7 +58,7 @@ public static class ReadingModelBuilder
         var limitations = BuildLimitations(binder, graph);
         var assurances = BuildAssurances(model, binder, facts, review.Status, claimIds, citationsByClaim, duplicateIds);
         return new ReadingModel(comparison, thesis, areas, allCitations, evidence, limitations, omissionSummaries, assurances,
-            published.Findings, published.Review);
+            published.Findings, published.Review, ReadingStructure.NotAnalyzed);
     }
 
     private static ReadingArea ToArea(MentalModelTrack track, IReadOnlyDictionary<string, IReadOnlyList<Citation>> citations)
@@ -231,11 +230,8 @@ public static class ReadingModelBuilder
             assurances.Add(new ReadingAssurance(ReadingAssuranceKind.CheckerFailed, "Claim checking failed or returned an unreadable reply."));
         }
 
-        if (model.Tracks.SelectMany(track => track.Relationships).Any(relationship => relationship.Kind == CuratorContractConstants.Covers))
-        {
-            assurances.Add(new ReadingAssurance(ReadingAssuranceKind.TestsNotExecuted, "The published model contains a covers relationship."));
-        }
-
+        assurances.Add(new ReadingAssurance(ReadingAssuranceKind.TestsNotExecuted,
+            "Tests were statically linked and were not executed by ChangeLens."));
         assurances.Add(new ReadingAssurance(ReadingAssuranceKind.BuildNotExecuted, "The build was not executed by publication."));
         if (binder.Diagnostics.BudgetBinding || binder.Diagnostics.ChangedFilesWithoutEvidenceCount > 0)
         {

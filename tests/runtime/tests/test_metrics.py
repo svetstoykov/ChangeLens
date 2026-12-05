@@ -76,14 +76,14 @@ def test_duration_collects_stage_milliseconds_in_step_order() -> None:
     row = {"requested_at_unix_ms": 1_000, "terminal_at_unix_ms": 4_000}
     steps = [
         {"stage": "capturing", "started_at_unix_ms": 1_000, "finished_at_unix_ms": 1_125},
-        {"stage": "discovering", "started_at_unix_ms": 1_125, "finished_at_unix_ms": 3_209},
-        {"stage": "collecting", "started_at_unix_ms": None, "finished_at_unix_ms": 3_255},
+        {"stage": "understandingRepository", "started_at_unix_ms": 1_125, "finished_at_unix_ms": 3_209},
+        {"stage": "collectingEvidence", "started_at_unix_ms": None, "finished_at_unix_ms": 3_255},
     ]
 
     duration = RunDuration.of(row, steps)
 
-    assert list(duration.stages) == ["capturing", "discovering", "collecting"]
-    assert duration.stages == {"capturing": 125, "discovering": 2084, "collecting": None}
+    assert list(duration.stages) == ["capturing", "understandingRepository", "collectingEvidence"]
+    assert duration.stages == {"capturing": 125, "understandingRepository": 2084, "collectingEvidence": None}
 
 
 def test_run_output_describes_size_tokens_estimates_cost_and_duration() -> None:

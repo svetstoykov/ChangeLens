@@ -2,6 +2,7 @@ using ChangeLens.Core.Analysis.ChangeAnatomy.Models;
 using ChangeLens.Core.Analysis.Publication.Models;
 using ChangeLens.Core.Analysis.Review.Models;
 using ChangeLens.Core.Analysis.Shared.Models;
+using ChangeLens.Core.Analysis.Symbols.Models;
 using ChangeLens.Core.Results.Models;
 using ChangeLens.Engine.Analysis.ReadingModel.Constants;
 using ChangeLens.Engine.Analysis.ReadingModel.Models;
@@ -45,7 +46,8 @@ internal static class ReadingModelProtocolMapper
             [.. model.Findings.Select(ToFinding)],
             new ReadingReviewResult(
                 ToReviewStatus(model.Review.Status)!, ToRecommendation(model.Review.Recommendation), model.Review.WithheldCount,
-                ToFailureReason(model.Review.FailureReason)));
+                ToFailureReason(model.Review.FailureReason)),
+            ToStructure(model.Structural));
     }
 
     /// <summary>Maps validation removals to their protocol representation, preserving order.</summary>
@@ -109,6 +111,26 @@ internal static class ReadingModelProtocolMapper
         evidence.IsTruncated,
         evidence.Text);
 
+    private static ReadingStructureResult ToStructure(ReadingStructure structure) => new(
+        ToStructureStatus(structure.Status)!,
+        structure.UnsupportedChangedFileCount,
+        new ReadingRepositoryProfileResult(
+            [.. structure.RepositoryProfile.Ecosystems.Select(ecosystem => new ReadingRepositoryEcosystemResult(
+                ecosystem.Name, ecosystem.Runtimes, ecosystem.ManifestPaths, ecosystem.Frameworks, ecosystem.TestFrameworks,
+                ecosystem.NotablePackages))],
+            [.. structure.RepositoryProfile.Markers]),
+        [.. structure.CitationSymbols.Select(symbol => new ReadingCitationSymbolResult(
+            symbol.ClaimId, symbol.NodeId, symbol.Name, symbol.ContainerName, ToSymbolKind(symbol.Kind)!, symbol.StartLine,
+            symbol.EndLine))],
+        new ReadingRelatedTestsResult(
+            structure.RelatedTests.TotalLinkedFiles,
+            structure.RelatedTests.TotalLinkedCases,
+            structure.RelatedTests.Truncated,
+            [.. structure.RelatedTests.Files.Select(file => new ReadingRelatedTestFileResult(
+                file.Path, file.ObjectId, file.Language, file.TestFramework, file.LinkKinds, file.LinkedChangedPaths,
+                file.LinkedSymbols, file.AreaIds,
+                [.. file.TestCases.Select(testCase => new ReadingRelatedTestCaseResult(testCase.Name, testCase.Line))]))]));
+
     private static bool IsMappable(CoreReadingModel model)
     {
         var statements = model.Areas
@@ -128,7 +150,9 @@ internal static class ReadingModelProtocolMapper
             && model.Findings.All(finding => ToSeverity(finding.Severity) is not null)
             && ToReviewStatus(model.Review.Status) is not null
             && IsRecommendationConsistent(model.Review)
-            && IsFailureReasonConsistent(model.Review);
+            && IsFailureReasonConsistent(model.Review)
+            && ToStructureStatus(model.Structural.Status) is not null
+            && model.Structural.CitationSymbols.All(symbol => ToSymbolKind(symbol.Kind) is not null);
     }
 
     private static bool IsRecommendationConsistent(ReadingReview review) =>
@@ -227,6 +251,28 @@ internal static class ReadingModelProtocolMapper
         ReadingAssuranceKind.ReviewNotRun => ReadingModelProtocolConstants.AssuranceReviewNotRun,
         ReadingAssuranceKind.ReviewFailed => ReadingModelProtocolConstants.AssuranceReviewFailed,
         ReadingAssuranceKind.ReviewTooLarge => ReadingModelProtocolConstants.AssuranceReviewTooLarge,
+        _ => null,
+    };
+
+    private static string? ToStructureStatus(ReadingStructureStatus status) => status switch
+    {
+        ReadingStructureStatus.Analyzed => ReadingModelProtocolConstants.StructureStatusAnalyzed,
+        ReadingStructureStatus.PartialLanguages => ReadingModelProtocolConstants.StructureStatusPartialLanguages,
+        ReadingStructureStatus.NoSupportedLanguages => ReadingModelProtocolConstants.StructureStatusNoSupportedLanguages,
+        ReadingStructureStatus.NotAnalyzed => ReadingModelProtocolConstants.StructureStatusNotAnalyzed,
+        _ => null,
+    };
+
+    private static string? ToSymbolKind(SymbolKind kind) => kind switch
+    {
+        SymbolKind.Type => ReadingModelProtocolConstants.SymbolKindType,
+        SymbolKind.Interface => ReadingModelProtocolConstants.SymbolKindInterface,
+        SymbolKind.Method => ReadingModelProtocolConstants.SymbolKindMethod,
+        SymbolKind.Function => ReadingModelProtocolConstants.SymbolKindFunction,
+        SymbolKind.Property => ReadingModelProtocolConstants.SymbolKindProperty,
+        SymbolKind.Field => ReadingModelProtocolConstants.SymbolKindField,
+        SymbolKind.Module => ReadingModelProtocolConstants.SymbolKindModule,
+        SymbolKind.Constant => ReadingModelProtocolConstants.SymbolKindConstant,
         _ => null,
     };
 }

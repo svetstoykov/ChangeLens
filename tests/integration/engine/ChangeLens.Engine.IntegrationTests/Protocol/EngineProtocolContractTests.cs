@@ -208,9 +208,27 @@ public sealed class EngineProtocolContractTests
     [InlineData("analysis-start.schema.json", "analysis-start.accepted.result.json")]
     [InlineData("analysis-poll-run.schema.json", "analysis-poll-run.completed.result.json")]
     [InlineData("analysis-poll-run.schema.json", "analysis-poll-run.captured.result.json")]
+    [InlineData("analysis-poll-run.schema.json", "analysis-poll-run.capturing.result.json")]
+    [InlineData("analysis-poll-run.schema.json", "analysis-poll-run.understanding-repository.result.json")]
+    [InlineData("analysis-poll-run.schema.json", "analysis-poll-run.collecting-evidence.result.json")]
+    [InlineData("analysis-poll-run.schema.json", "analysis-poll-run.connecting-evidence.result.json")]
+    [InlineData("analysis-poll-run.schema.json", "analysis-poll-run.assembling-story.result.json")]
+    [InlineData("analysis-poll-run.schema.json", "analysis-poll-run.validating-and-publishing.result.json")]
     [InlineData(
         "analysis-poll-run.schema.json",
         "analysis-poll-run.completed-with-reading-model.result.json")]
+    [InlineData(
+        "analysis-poll-run.schema.json",
+        "analysis-poll-run.structural-partial.result.json")]
+    [InlineData(
+        "analysis-poll-run.schema.json",
+        "analysis-poll-run.structural-unsupported.result.json")]
+    [InlineData(
+        "analysis-poll-run.schema.json",
+        "analysis-poll-run.structural-not-analyzed.result.json")]
+    [InlineData(
+        "analysis-poll-run.schema.json",
+        "analysis-poll-run.structural-truncated-tests.result.json")]
     [InlineData(
         "analysis-poll-run.schema.json",
         "analysis-poll-run.completed-with-findings.result.json")]
@@ -310,6 +328,18 @@ public sealed class EngineProtocolContractTests
         using var missingInstance = JsonDocument.Parse(withoutReadingModel.ToJsonString());
 
         Assert.False(Schemas["analysis-poll-run.schema.json"].Evaluate(missingInstance.RootElement).IsValid);
+
+        var withoutStructural = JsonNode.Parse(fixture)!;
+        withoutStructural["result"]!["readingModel"]!.AsObject().Remove("structural");
+        using var missingStructuralInstance = JsonDocument.Parse(withoutStructural.ToJsonString());
+
+        Assert.False(Schemas["analysis-poll-run.schema.json"].Evaluate(missingStructuralInstance.RootElement).IsValid);
+
+        var unknownStructuralStatus = JsonNode.Parse(fixture)!;
+        unknownStructuralStatus["result"]!["readingModel"]!["structural"]!["status"] = "guessed";
+        using var unknownStatusInstance = JsonDocument.Parse(unknownStructuralStatus.ToJsonString());
+
+        Assert.False(Schemas["analysis-poll-run.schema.json"].Evaluate(unknownStatusInstance.RootElement).IsValid);
     }
 
     /// <summary>

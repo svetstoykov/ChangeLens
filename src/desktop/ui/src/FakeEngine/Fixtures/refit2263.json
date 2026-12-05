@@ -2552,6 +2552,21 @@
       "recommendation": "issuesWorthAddressing",
       "withheldCount": 0,
       "failureReason": null
+    },
+    "structural": {
+      "status": "notAnalyzed",
+      "unsupportedChangedFileCount": 0,
+      "repositoryProfile": {
+        "ecosystems": [],
+        "markers": []
+      },
+      "citationSymbols": [],
+      "relatedTests": {
+        "totalLinkedFiles": 0,
+        "totalLinkedCases": 0,
+        "truncated": false,
+        "files": []
+      }
     }
   },
   "changedFiles": [

@@ -183,6 +183,41 @@ internal sealed class AnalysisRunEntity
     public int? DisclosedEvidenceNodeCount { get; set; }
 
     /// <summary>
+    ///     Gets or sets the number of ecosystem profiles the repository profile detected, or <see langword="null" />
+    ///     before profiling finishes.
+    /// </summary>
+    public int? DetectedStackCount { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the concise detected-stack summary, or <see langword="null" /> before profiling finishes.
+    /// </summary>
+    public string? DetectedStackDetail { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the number of changed declarations symbol extraction parsed, or <see langword="null" /> before
+    ///     extraction finishes.
+    /// </summary>
+    public int? ChangedSymbolCount { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the concise changed-file and language summary, or <see langword="null" /> before extraction
+    ///     finishes.
+    /// </summary>
+    public string? ChangedSymbolDetail { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the number of statically linked test cases, or <see langword="null" /> before related-test
+    ///     discovery finishes.
+    /// </summary>
+    public int? RelatedTestCount { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the concise related-test summary, or <see langword="null" /> before related-test discovery
+    ///     finishes.
+    /// </summary>
+    public string? RelatedTestDetail { get; set; }
+
+    /// <summary>
     ///     Gets or sets the number of draft items mechanical validation removed, or <see langword="null" /> before
     ///     validation finishes.
     /// </summary>

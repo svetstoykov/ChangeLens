@@ -124,13 +124,13 @@ public sealed class SqliteAnalysisRunStoreTests
         var stageResult = await fixture.Store.TransitionStageAsync(
             runId,
             AnalysisRunState.Capturing,
-            AnalysisRunState.Discovering,
+            AnalysisRunState.UnderstandingRepository,
             3_000,
             TestContext.Current.CancellationToken);
 
         Assert.NotNull(take.Data);
         Assert.True(finish.Data);
-        Assert.Equal(AnalysisRunState.Discovering, stageResult.Data);
+        Assert.Equal(AnalysisRunState.UnderstandingRepository, stageResult.Data);
         var step = await fixture.GetStepAsync(runId, "analysis.lifecycle.capture");
         Assert.Equal(AnalysisRunStepState.Succeeded, step.State);
     }
@@ -365,7 +365,7 @@ public sealed class SqliteAnalysisRunStoreTests
         AssertUnavailable(await fixture.Store.GetActiveByRepositoryAsync(AnalysisRunStoreTestFixture.DefaultCanonicalPath, cancellationToken));
         AssertUnavailable(await fixture.Store.TakeNextPendingAsync(cancellationToken));
         AssertUnavailable(await fixture.Store.TransitionStageAsync(
-            runId, AnalysisRunState.Capturing, AnalysisRunState.Discovering, 2_000, cancellationToken));
+            runId, AnalysisRunState.Capturing, AnalysisRunState.UnderstandingRepository, 2_000, cancellationToken));
         AssertUnavailable(await fixture.Store.FinishStepAsync(runId, stepOutcome, 3_000, cancellationToken));
         AssertUnavailable(await fixture.Store.RequestCancellationAsync(runId, 4_000, cancellationToken));
         AssertUnavailable(await fixture.Store.CommitCaptureAsync(runId, capture, 2_500, cancellationToken));

@@ -76,7 +76,7 @@ internal sealed class AnalysisCurationCoordinator(
             if (curateResult.IsFailure)
             {
                 reviewCancellationOwnershipTransferred = AbandonReview(reviewerTask, reviewCancellation);
-                return AnalysisStepResult<CurationStepOutput>.Failed(AnalysisStepId.Collect, curateResult.Errors);
+                return AnalysisStepResult<CurationStepOutput>.Failed(AnalysisStepId.AssembleStory, curateResult.Errors);
             }
 
             var curation = curateResult.Data!;
@@ -84,13 +84,13 @@ internal sealed class AnalysisCurationCoordinator(
             {
                 reviewCancellationOwnershipTransferred = AbandonReview(reviewerTask, reviewCancellation);
                 return AnalysisStepResult<CurationStepOutput>.Failed(
-                    AnalysisStepId.Collect, AnalysisFailureCode.CuratorOutputUnreadable);
+                    AnalysisStepId.AssembleStory, AnalysisFailureCode.CuratorOutputUnreadable);
             }
 
             var review = await this.CompleteReviewAsync(runId, reviewerTask, reviewerBinder, userCancellationToken);
             var validation = validationService.Validate(curation.Draft, binder, userCancellationToken);
             return AnalysisStepResult<CurationStepOutput>.Completed(
-                new AnalysisRunStepOutcome(AnalysisStepId.Collect, AnalysisRunStepState.Succeeded, null),
+                new AnalysisRunStepOutcome(AnalysisStepId.AssembleStory, AnalysisRunStepState.Succeeded, null),
                 new CurationStepOutput(validation, review));
         }
         finally

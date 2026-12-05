@@ -168,6 +168,39 @@ public sealed class AnalysisGetFileContentHandlerTests
         Assert.Equal([null, CitedObjectId], service.ReadCitedObjectIds);
     }
 
+    /// <summary>Asynchronously verifies a path outside the manifest resolves through a matching related-test file on the after side.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task PathOutsideManifestResolvesThroughRelatedTestFileOnAfterSide()
+    {
+        var service = new StubRunFileAccessService(read: (_, path, side, cited) => Task.FromResult(cited is null
+            ? Result.Fail<RunFileContent>(OperationError.NotFound("missing", AnalysisErrorCode.FileNotInRun))
+            : Result.Success(new RunFileContent(path, null, null, side, RunFileState.Available, "linked test", 0, [], false))));
+
+        var response = await CreateHandler(service, CreateProjection("analysis-poll-run.structural-partial.result.json")).HandleAsync(
+            CreateRequest(Parameters("tests/NameTests.cs", "after")), TestContext.Current.CancellationToken);
+
+        var result = Assert.IsType<ProtocolResultResponse<AnalysisFileContentResult>>(response).Result;
+        Assert.Equal("unchanged", result.Status);
+        Assert.Equal("linked test", result.Text);
+        Assert.Equal([null, "0123456789abcdef0123456789abcdef01234567"], service.ReadCitedObjectIds);
+    }
+
+    /// <summary>Asynchronously verifies a related-test path is not served on the before side.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task RelatedTestFilePathOnBeforeSideReturnsFileNotInRun()
+    {
+        var service = new StubRunFileAccessService(read: (_, _, _, _) => Task.FromResult(
+            Result.Fail<RunFileContent>(OperationError.NotFound("missing", AnalysisErrorCode.FileNotInRun))));
+
+        var response = await CreateHandler(service, CreateProjection("analysis-poll-run.structural-partial.result.json")).HandleAsync(
+            CreateRequest(Parameters("tests/NameTests.cs", "before")), TestContext.Current.CancellationToken);
+
+        Assert.Equal(AnalysisErrorCode.FileNotInRun, Assert.Single(Assert.IsType<ProtocolErrorResponse>(response).Errors).Code);
+        Assert.Equal([null], service.ReadCitedObjectIds);
+    }
+
     /// <summary>Asynchronously verifies a path without a matching citation keeps the file-not-in-run error.</summary>
     /// <param name="path">The requested path.</param>
     /// <param name="side">The requested side.</param>
@@ -254,9 +287,9 @@ public sealed class AnalysisGetFileContentHandlerTests
                     : (_, _) => Task.FromResult(Result.Success<AnalysisReadingProjection?>(projection))),
             new EngineProtocolSerializer());
 
-    private static AnalysisReadingProjection CreateProjection()
+    private static AnalysisReadingProjection CreateProjection(string fixtureName = "analysis-poll-run.completed-with-reading-model.result.json")
     {
-        var path = Path.Combine(RepositoryPaths.EngineProtocolV1, "fixtures", "analysis-poll-run.completed-with-reading-model.result.json");
+        var path = Path.Combine(RepositoryPaths.EngineProtocolV1, "fixtures", fixtureName);
         using var fixture = JsonDocument.Parse(File.ReadAllText(path));
         var result = fixture.RootElement.GetProperty("result");
         return new AnalysisReadingProjection(

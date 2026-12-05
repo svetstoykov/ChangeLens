@@ -75,7 +75,7 @@ internal static class AnalysisRunSummaryMapper
             return [];
         }
 
-        var facts = new List<Models.AnalysisFactResult>(5)
+        var facts = new List<Models.AnalysisFactResult>(9)
         {
             new(AnalysisFactKind.ChangedFilesCaptured, detail.CapturedChangedFileCount.Value, null),
         };
@@ -86,9 +86,27 @@ internal static class AnalysisRunSummaryMapper
             facts.Add(new Models.AnalysisFactResult(AnalysisFactKind.ExcludedUncommittedFiles, counts.Total, DescribeExclusions(counts)));
         }
 
+        if (detail.DetectedStackCount is { } stackCount)
+        {
+            facts.Add(new Models.AnalysisFactResult(
+                AnalysisFactKind.RepositoryStackDetected, stackCount, LimitDetail(detail.DetectedStackDetail)));
+        }
+
+        if (detail.ChangedSymbolCount is { } symbolCount)
+        {
+            facts.Add(new Models.AnalysisFactResult(
+                AnalysisFactKind.ChangedSymbolsExtracted, symbolCount, LimitDetail(detail.ChangedSymbolDetail)));
+        }
+
         if (detail.CorrespondenceCandidateCount is { } candidateCount)
         {
             facts.Add(new Models.AnalysisFactResult(AnalysisFactKind.CorrespondenceCandidates, candidateCount, null));
+        }
+
+        if (detail.RelatedTestCount is { } relatedTestCount)
+        {
+            facts.Add(new Models.AnalysisFactResult(
+                AnalysisFactKind.RelatedTestsLinked, relatedTestCount, LimitDetail(detail.RelatedTestDetail)));
         }
 
         if (detail.DisclosedEvidenceNodeCount is { } disclosedCount)
@@ -103,6 +121,11 @@ internal static class AnalysisRunSummaryMapper
 
         return facts;
     }
+
+    private static string? LimitDetail(string? detail) =>
+        detail is { Length: > AnalysisFactKind.MaximumDetailLength }
+            ? detail[..AnalysisFactKind.MaximumDetailLength]
+            : detail;
 
     private static string DescribeExclusions(ExcludedUncommittedCounts counts)
     {
@@ -134,9 +157,11 @@ internal static class AnalysisRunSummaryMapper
     {
         AnalysisRunState.PendingCapture => "pendingCapture",
         AnalysisRunState.Capturing => "capturing",
-        AnalysisRunState.Discovering => "discovering",
-        AnalysisRunState.Collecting => "collecting",
-        AnalysisRunState.Persisting => "persisting",
+        AnalysisRunState.UnderstandingRepository => "understandingRepository",
+        AnalysisRunState.CollectingEvidence => "collectingEvidence",
+        AnalysisRunState.ConnectingEvidence => "connectingEvidence",
+        AnalysisRunState.AssemblingStory => "assemblingStory",
+        AnalysisRunState.ValidatingAndPublishing => "validatingAndPublishing",
         AnalysisRunState.Completed => "completed",
         AnalysisRunState.CompletedWithLimitations => "completedWithLimitations",
         AnalysisRunState.Cancelled => "cancelled",

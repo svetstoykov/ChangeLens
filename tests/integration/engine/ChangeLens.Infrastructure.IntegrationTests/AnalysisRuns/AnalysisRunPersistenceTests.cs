@@ -63,7 +63,7 @@ public sealed class AnalysisRunPersistenceTests
         var cancellationToken = TestContext.Current.CancellationToken;
         Assert.True((await CreateInitializer(context, paths).InitializeAsync(cancellationToken)).IsSuccess);
 
-        var run = CreateRun(AnalysisRunState.Persisting);
+        var run = CreateRun(AnalysisRunState.ValidatingAndPublishing);
         var stepStates = Enum.GetValues<AnalysisRunStepState>();
         var stages = Enum.GetValues<AnalysisStage>();
         for (var index = 0; index < stepStates.Length; index++)

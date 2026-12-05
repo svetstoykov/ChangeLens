@@ -233,11 +233,50 @@ public sealed class AnalysisPipelineTests
         var evidence = new ReadingEvidenceResult(
             "n1", "a.txt", "after", 1, 1, true, false, false, new string('x', 8_000));
         var model = new ReadingModelResult(
-            null, [], [], [evidence], [], [], [], [], new ReadingReviewResult("notRun", null, 0, null));
+            null, [], [], [evidence], [], [], [], [], new ReadingReviewResult("notRun", null, 0, null),
+            new ReadingStructureResult(
+                "notAnalyzed", 0, new ReadingRepositoryProfileResult([], []), [], new ReadingRelatedTestsResult(0, 0, false, [])));
         var serialized = new EngineProtocolSerializer().SerializeDocument(model);
         Assert.True(serialized.IsSuccess);
         Assert.True(serialized.Data!.Length > 8_000);
         Assert.True(ReadingProjectionBudget.Fits(new AnalysisReadingProjection(serialized.Data!, "[]")));
+    }
+
+    /// <summary>Verifies oversized structural evidence is trimmed before any review fallback.</summary>
+    [Fact]
+    public void StructuralBudgetTrimsRelatedTestsAndCitationSymbols()
+    {
+        var symbols = Enumerable.Range(0, 4_000)
+            .Select(index => new ReadingCitationSymbolResult(
+                $"claim-{index}", "n1", new string('s', 600), null, "method", 1, 2))
+            .ToArray();
+        var files = Enumerable.Range(0, 40)
+            .Select(index => new ReadingRelatedTestFileResult(
+                $"tests/Test{index}.cs", new string('a', 40), "csharp", "xUnit", ["changed"], ["src/a.cs"], [], [],
+                Enumerable.Range(0, 30)
+                    .Select(caseIndex => new ReadingRelatedTestCaseResult($"case-{caseIndex}-{new string('t', 400)}", 1))
+                    .ToArray()))
+            .ToArray();
+        var structure = new ReadingStructureResult(
+            "analyzed", 0, new ReadingRepositoryProfileResult([], []), symbols,
+            new ReadingRelatedTestsResult(5, 40, false, files));
+        var model = new ReadingModelResult(
+            null, [], [], [], [], [], [], [], new ReadingReviewResult("notRun", null, 0, null), structure);
+        var serializer = new EngineProtocolSerializer();
+
+        var full = serializer.SerializeDocument(model).Data!;
+        Assert.False(ReadingProjectionBudget.Fits(new AnalysisReadingProjection(full, "[]")));
+
+        var withoutTests = structure with { RelatedTests = ReadingProjectionBudget.TrimRelatedTests(structure).RelatedTests };
+        var trimmedTests = serializer.SerializeDocument(model with { Structural = withoutTests }).Data!;
+        Assert.False(ReadingProjectionBudget.Fits(new AnalysisReadingProjection(trimmedTests, "[]")));
+
+        var trimmedStructure = ReadingProjectionBudget.TrimCitationSymbols(withoutTests);
+        var trimmedBoth = serializer.SerializeDocument(model with { Structural = trimmedStructure }).Data!;
+        Assert.True(ReadingProjectionBudget.Fits(new AnalysisReadingProjection(trimmedBoth, "[]")));
+        Assert.True(trimmedStructure.RelatedTests.Truncated);
+        Assert.Empty(trimmedStructure.RelatedTests.Files);
+        Assert.Empty(trimmedStructure.CitationSymbols);
     }
 
     private static Result<ModelCompletionModel> DraftForBinder(ModelCompletionRequest request) => DraftForBinder(request, false, false);

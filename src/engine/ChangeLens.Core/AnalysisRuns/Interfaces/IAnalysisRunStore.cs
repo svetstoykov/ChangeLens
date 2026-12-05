@@ -137,6 +137,36 @@ public interface IAnalysisRunStore
     Task<Result> RecordDisclosedEvidenceNodeCountAsync(Guid runId, int count, CancellationToken cancellationToken);
 
     /// <summary>
+    ///     Asynchronously records the detected repository-stack count and summary while the run is active.
+    /// </summary>
+    /// <param name="runId">The run identifier.</param>
+    /// <param name="count">The non-negative detected-ecosystem count.</param>
+    /// <param name="detail">The concise stack summary.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> to observe while waiting for the task.</param>
+    /// <returns>A task representing the asynchronous operation. A run that is no longer active is left unchanged.</returns>
+    Task<Result> RecordDetectedStackAsync(Guid runId, int count, string detail, CancellationToken cancellationToken);
+
+    /// <summary>
+    ///     Asynchronously records the parsed changed-symbol count and summary while the run is active.
+    /// </summary>
+    /// <param name="runId">The run identifier.</param>
+    /// <param name="count">The non-negative parsed-declaration count.</param>
+    /// <param name="detail">The concise changed-file and language summary.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> to observe while waiting for the task.</param>
+    /// <returns>A task representing the asynchronous operation. A run that is no longer active is left unchanged.</returns>
+    Task<Result> RecordChangedSymbolsAsync(Guid runId, int count, string detail, CancellationToken cancellationToken);
+
+    /// <summary>
+    ///     Asynchronously records the statically linked test count and summary while the run is active.
+    /// </summary>
+    /// <param name="runId">The run identifier.</param>
+    /// <param name="count">The non-negative linked test-case count.</param>
+    /// <param name="detail">The concise related-test summary.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> to observe while waiting for the task.</param>
+    /// <returns>A task representing the asynchronous operation. A run that is no longer active is left unchanged.</returns>
+    Task<Result> RecordRelatedTestsAsync(Guid runId, int count, string detail, CancellationToken cancellationToken);
+
+    /// <summary>
     ///     Asynchronously records the number of draft items mechanical validation removed, while the run is active.
     /// </summary>
     /// <param name="runId">The run identifier.</param>

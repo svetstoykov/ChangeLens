@@ -5,15 +5,21 @@ namespace ChangeLens.Core.AnalysisRuns.Models;
 /// </summary>
 public enum AnalysisStage
 {
-    /// <summary>Validating the durable accepted run context.</summary>
+    /// <summary>Freezing the comparison snapshot manifest.</summary>
     Capturing,
 
-    /// <summary>Validating the fixed skeleton plan.</summary>
-    Discovering,
+    /// <summary>Reading the captured manifests to profile the repository stack.</summary>
+    UnderstandingRepository,
 
-    /// <summary>Completing an empty evidence pass.</summary>
-    Collecting,
+    /// <summary>Analyzing the change anatomy, extracting symbols, and ranking correspondence.</summary>
+    CollectingEvidence,
 
-    /// <summary>Validating accumulated step outcomes and deriving the terminal summary.</summary>
-    Persisting,
+    /// <summary>Discovering related tests, building the evidence graph, and binding the disclosed evidence.</summary>
+    ConnectingEvidence,
+
+    /// <summary>Running the curator and optional reviewer to assemble the change story.</summary>
+    AssemblingStory,
+
+    /// <summary>Validating the drafts, checking claims, and publishing the reading model.</summary>
+    ValidatingAndPublishing,
 }

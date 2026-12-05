@@ -16,7 +16,74 @@ namespace ChangeLens.Infrastructure.IntegrationTests.AnalysisRuns;
 public sealed class AnalysisReadingProjectionPersistenceTests
 {
     /// <summary>
-    ///     Verifies that the recorded count columns start <see langword="null" /> on a new run's detail and that
+    ///     Verifies that the structural count and detail columns start <see langword="null" /> and round-trip recorded
+    ///     values.
+    /// </summary>
+    [Fact]
+    public async Task StructuralColumnsStartNullAndRoundTripRecordedValues()
+    {
+        await using var fixture = await AnalysisRunStoreTestFixture.CreateAsync();
+        var runId = await fixture.CreateAcceptedRunAsync();
+        var initial = await fixture.Store.GetDetailAsync(runId, TestContext.Current.CancellationToken);
+
+        Assert.True(initial.IsSuccess);
+        Assert.Null(initial.Data!.DetectedStackCount);
+        Assert.Null(initial.Data.DetectedStackDetail);
+        Assert.Null(initial.Data.ChangedSymbolCount);
+        Assert.Null(initial.Data.ChangedSymbolDetail);
+        Assert.Null(initial.Data.RelatedTestCount);
+        Assert.Null(initial.Data.RelatedTestDetail);
+
+        var stack = await fixture.Store.RecordDetectedStackAsync(
+            runId, 2, ".NET 10, xUnit, TypeScript, React", TestContext.Current.CancellationToken);
+        var symbols = await fixture.Store.RecordChangedSymbolsAsync(
+            runId, 14, "5 files (csharp, typescript)", TestContext.Current.CancellationToken);
+        var tests = await fixture.Store.RecordRelatedTestsAsync(
+            runId, 12, "12 tests across 4 files (static)", TestContext.Current.CancellationToken);
+
+        Assert.True(stack.IsSuccess);
+        Assert.True(symbols.IsSuccess);
+        Assert.True(tests.IsSuccess);
+        var recorded = await fixture.Store.GetDetailAsync(runId, TestContext.Current.CancellationToken);
+        Assert.Equal(2, recorded.Data!.DetectedStackCount);
+        Assert.Equal(".NET 10, xUnit, TypeScript, React", recorded.Data.DetectedStackDetail);
+        Assert.Equal(14, recorded.Data.ChangedSymbolCount);
+        Assert.Equal("5 files (csharp, typescript)", recorded.Data.ChangedSymbolDetail);
+        Assert.Equal(12, recorded.Data.RelatedTestCount);
+        Assert.Equal("12 tests across 4 files (static)", recorded.Data.RelatedTestDetail);
+    }
+
+    /// <summary>
+    ///     Verifies a row stored with each legacy active stage string reads through its mapped state and startup
+    ///     recovery interrupts it.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Theory]
+    [InlineData("discovering", AnalysisRunState.CollectingEvidence)]
+    [InlineData("collecting", AnalysisRunState.AssemblingStory)]
+    [InlineData("persisting", AnalysisRunState.ValidatingAndPublishing)]
+    public async Task LegacyActiveStateStringsReadAndAreInterrupted(string legacyState, AnalysisRunState expectedState)
+    {
+        await using var fixture = await AnalysisRunStoreTestFixture.CreateAsync();
+        var runId = await fixture.CreateAcceptedRunAsync();
+        await fixture.Context.Database.ExecuteSqlRawAsync(
+            "UPDATE analysis_runs SET state = {0} WHERE run_id = {1}",
+            [legacyState, runId.ToString()],
+            TestContext.Current.CancellationToken);
+
+        var detail = await fixture.Store.GetDetailAsync(runId, TestContext.Current.CancellationToken);
+        var interrupted = await fixture.Store.InterruptActiveRunsAsync(20_000, TestContext.Current.CancellationToken);
+        var row = await fixture.GetRunAsync(runId);
+
+        Assert.True(detail.IsSuccess);
+        Assert.Equal(expectedState, detail.Data!.State);
+        Assert.Equal(1, interrupted.Data);
+        Assert.Equal(AnalysisRunState.Interrupted, row.State);
+        Assert.Equal(20_000, row.InterruptedAtUnixMilliseconds);
+    }
+
+    /// <summary>
+    ///     Verifies that a recorded count column starts <see langword="null" /> on a new run's detail and that
     ///     each recorded value round-trips, including a stored zero.
     /// </summary>
     [Fact]

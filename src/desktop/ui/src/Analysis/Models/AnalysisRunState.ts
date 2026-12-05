@@ -1,9 +1,11 @@
 export type AnalysisRunState =
   | "pendingCapture"
   | "capturing"
-  | "discovering"
-  | "collecting"
-  | "persisting"
+  | "understandingRepository"
+  | "collectingEvidence"
+  | "connectingEvidence"
+  | "assemblingStory"
+  | "validatingAndPublishing"
   | "completed"
   | "completedWithLimitations"
   | "cancelled"
@@ -12,12 +14,19 @@ export type AnalysisRunState =
 
 export type AnalysisActiveStage = Extract<
   AnalysisRunState,
-  "capturing" | "discovering" | "collecting" | "persisting"
+  | "capturing"
+  | "understandingRepository"
+  | "collectingEvidence"
+  | "connectingEvidence"
+  | "assemblingStory"
+  | "validatingAndPublishing"
 >;
 
 export const ANALYSIS_ACTIVE_STAGE_ORDER: readonly AnalysisActiveStage[] = [
   "capturing",
-  "discovering",
-  "collecting",
-  "persisting",
+  "understandingRepository",
+  "collectingEvidence",
+  "connectingEvidence",
+  "assemblingStory",
+  "validatingAndPublishing",
 ];

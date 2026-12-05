@@ -284,8 +284,8 @@
     },
     stages: {
       term: "Stages",
-      tip: "How long each engine stage took, in order: capturing, discovering, collecting.",
-      body: "The engine works through its stages in order: capturing, then discovering, then collecting. Collecting is usually the longest, because it includes waiting for the AI's answers."
+      tip: "How long each engine stage took, in order: capturing, understandingRepository, collectingEvidence, connectingEvidence, assemblingStory, validatingAndPublishing.",
+      body: "The engine works through its stages in order: capturing, then understandingRepository, collectingEvidence, connectingEvidence, assemblingStory, and validatingAndPublishing. Assembling the story is usually the longest, because it includes waiting for the AI's answers."
     },
     engine: {
       term: "Engine commit",

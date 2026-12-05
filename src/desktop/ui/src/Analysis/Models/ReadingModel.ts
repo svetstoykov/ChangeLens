@@ -7,6 +7,7 @@ import type { ReadingLimitation } from "./ReadingLimitation";
 import type { ReadingOmissionSummary } from "./ReadingOmissionSummary";
 import type { ReadingReview } from "./ReadingReview";
 import type { ReadingStatement } from "./ReadingStatement";
+import type { ReadingStructure } from "./ReadingStructure";
 
 export interface ReadingModel {
   readonly thesis: ReadingStatement | null;
@@ -18,4 +19,5 @@ export interface ReadingModel {
   readonly assurances: readonly ReadingAssurance[];
   readonly findings: readonly ReadingFinding[];
   readonly review: ReadingReview;
+  readonly structural: ReadingStructure;
 }

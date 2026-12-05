@@ -13,6 +13,7 @@ namespace ChangeLens.Core.Analysis.Publication.Models;
 /// <param name="Assurances">The publication assurances.</param>
 /// <param name="Findings">The published findings, most severe first.</param>
 /// <param name="Review">The published review outcome.</param>
+/// <param name="Structural">The deterministic structural evidence attached at publication.</param>
 public sealed record ReadingModel(
     BinderComparison Comparison,
     ReadingStatement? Thesis,
@@ -23,4 +24,5 @@ public sealed record ReadingModel(
     IReadOnlyList<ReadingOmissionSummary> OmissionSummaries,
     IReadOnlyList<ReadingAssurance> Assurances,
     IReadOnlyList<ReadingFinding> Findings,
-    ReadingReview Review);
+    ReadingReview Review,
+    ReadingStructure Structural);

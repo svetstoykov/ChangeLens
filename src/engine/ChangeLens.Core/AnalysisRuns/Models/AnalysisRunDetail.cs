@@ -45,6 +45,25 @@ namespace ChangeLens.Core.AnalysisRuns.Models;
 /// <param name="DisclosedEvidenceNodeCount">
 ///     The number of evidence nodes context policy disclosed, or <see langword="null" /> before context policy finishes.
 /// </param>
+/// <param name="DetectedStackCount">
+///     The number of ecosystems the repository profile detected, or <see langword="null" /> before profiling finishes.
+/// </param>
+/// <param name="DetectedStackDetail">
+///     The concise detected-stack summary, or <see langword="null" /> before profiling finishes.
+/// </param>
+/// <param name="ChangedSymbolCount">
+///     The number of changed declarations the symbol extraction parsed, or <see langword="null" /> before extraction
+///     finishes.
+/// </param>
+/// <param name="ChangedSymbolDetail">
+///     The concise changed-file and language summary, or <see langword="null" /> before extraction finishes.
+/// </param>
+/// <param name="RelatedTestCount">
+///     The number of statically linked test cases, or <see langword="null" /> before related-test discovery finishes.
+/// </param>
+/// <param name="RelatedTestDetail">
+///     The concise related-test summary, or <see langword="null" /> before related-test discovery finishes.
+/// </param>
 /// <param name="ValidationRemovalCount">
 ///     The number of draft items mechanical validation removed, or <see langword="null" /> before validation finishes.
 /// </param>
@@ -75,6 +94,12 @@ public sealed record AnalysisRunDetail(
     ExcludedUncommittedCounts? ExcludedUncommittedCounts,
     int? CorrespondenceCandidateCount,
     int? DisclosedEvidenceNodeCount,
+    int? DetectedStackCount,
+    string? DetectedStackDetail,
+    int? ChangedSymbolCount,
+    string? ChangedSymbolDetail,
+    int? RelatedTestCount,
+    string? RelatedTestDetail,
     int? ValidationRemovalCount,
     bool CancellationRequested,
     AnalysisTerminalSummary? Terminal,

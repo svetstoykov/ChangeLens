@@ -389,25 +389,33 @@ function describeStage(stage: AnalysisActiveStage): StageCopy {
   switch (stage) {
     case "capturing":
       return {
-        label: "Capturing the change",
+        label: "Change captured",
         description: "Recording an immutable snapshot of this comparison.",
       };
-    case "discovering":
+    case "understandingRepository":
       return {
-        label: "Reading the frozen change",
-        description:
-          "Extracting keys, ranking unchanged files, and quoting the snapshot.",
+        label: "Repository understood",
+        description: "Profiling the stack and locating the changed symbols.",
       };
-    case "collecting":
+    case "collectingEvidence":
       return {
-        label: "Writing the change story",
-        description:
-          "Requesting one curator draft and checking it against the quotes.",
+        label: "Evidence collected",
+        description: "Selecting and quoting the code that explains the change.",
       };
-    case "persisting":
+    case "connectingEvidence":
       return {
-        label: "Saving the run",
-        description: "Writing the reading model into the local run.",
+        label: "Evidence connected",
+        description: "Linking related tests and ranking the supporting code.",
+      };
+    case "assemblingStory":
+      return {
+        label: "Change story assembled",
+        description: "Drafting the reading model from the collected evidence.",
+      };
+    case "validatingAndPublishing":
+      return {
+        label: "Evidence references validated",
+        description: "Checking every citation and publishing the run.",
       };
   }
 }

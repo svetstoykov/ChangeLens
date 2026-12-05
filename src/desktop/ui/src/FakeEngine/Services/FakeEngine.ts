@@ -458,13 +458,13 @@ export class FakeEngine {
       return this.factsForStage(run, this.fakeStage, baseFacts);
     }
     if (isOutcomeReached) {
-      return this.factsForStage(run, "discovering", baseFacts);
+      return this.factsForStage(run, "understandingRepository", baseFacts);
     }
     if (state === "cancelled" && run.cancelledAt !== null) {
       const stageAtCancel =
         ANALYSIS_ACTIVE_STAGE_ORDER[
           Math.floor((run.cancelledAt - run.requestedAt) / stageDurationMs)
-        ] ?? "persisting";
+        ] ?? "validatingAndPublishing";
       return this.factsForStage(run, stageAtCancel, baseFacts);
     }
     if (isActiveStage(state)) {
@@ -504,7 +504,7 @@ export class FakeEngine {
       fallback: AnalysisFact,
     ): AnalysisFact => baseFacts.find((fact) => fact.kind === kind) ?? fallback;
 
-    const discoveringFacts: readonly AnalysisFact[] = [
+    const understandingRepositoryFacts: readonly AnalysisFact[] = [
       findOrDefault("changedFilesCaptured", {
         kind: "changedFilesCaptured",
         count: run.prepared.changedFileTotal,
@@ -516,12 +516,12 @@ export class FakeEngine {
         detail: "Uncommitted work is not part of the analysis.",
       }),
     ];
-    if (stage === "discovering") {
-      return discoveringFacts;
+    if (stage === "understandingRepository") {
+      return understandingRepositoryFacts;
     }
 
-    const collectingFacts: readonly AnalysisFact[] = [
-      ...discoveringFacts,
+    const collectingEvidenceFacts: readonly AnalysisFact[] = [
+      ...understandingRepositoryFacts,
       findOrDefault("correspondenceCandidates", {
         kind: "correspondenceCandidates",
         count: 8,
@@ -533,12 +533,16 @@ export class FakeEngine {
         detail: null,
       }),
     ];
-    if (stage === "collecting") {
-      return collectingFacts;
+    if (
+      stage === "collectingEvidence" ||
+      stage === "connectingEvidence" ||
+      stage === "assemblingStory"
+    ) {
+      return collectingEvidenceFacts;
     }
 
     return [
-      ...collectingFacts,
+      ...collectingEvidenceFacts,
       findOrDefault("validationRemovals", {
         kind: "validationRemovals",
         count: 0,

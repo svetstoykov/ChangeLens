@@ -129,7 +129,7 @@ public sealed class RepositoryLockTests
             activeRunId, AnalysisRunState.Capturing,
             new AnalysisRepositoryIdentity(repositoryId, "fixture", "/fixture/repo", "/fixture/repo", "head"),
             new AnalysisComparisonIdentity("main", "target", "token"),
-            null, 1, null, null, null, null, null, null, null, null, null, false, null, null, null);
+            null, 1, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, false, null, null, null);
         var logger = new RecordingLogger<RepositoryBusyGuard>();
         var guard = new RepositoryBusyGuard(
             new StubAnalysisRunStore(getActive: _ => Result.Success<AnalysisRunDetail?>(activeRun)),

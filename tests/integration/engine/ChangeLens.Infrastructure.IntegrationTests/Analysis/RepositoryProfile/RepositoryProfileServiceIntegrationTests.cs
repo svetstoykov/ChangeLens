@@ -189,6 +189,46 @@ tokio = "1"
     }
 
     /// <summary>
+    ///     Asynchronously rejects a .NET manifest that declares internal entities and never expands them.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task AnalyzeAsync_RejectsDotnetManifestWithEntityExpansion()
+    {
+        using var repository = new TemporaryGitRepository();
+        var hostile = """
+<?xml version="1.0"?>
+<!DOCTYPE Project [
+  <!ENTITY a "AAAAAAAAAA">
+  <!ENTITY b "&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;">
+  <!ENTITY c "&b;&b;&b;&b;&b;&b;&b;&b;&b;&b;">
+  <!ENTITY d "&c;&c;&c;&c;&c;&c;&c;&c;&c;&c;">
+]>
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>&d;</TargetFramework></PropertyGroup>
+</Project>
+""";
+        var head = StructuralSnapshotFixture.CommitFiles(repository, "seed hostile manifest", [
+            ("hostile/Hostile.csproj", hostile),
+            ("app/App.csproj", """
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>
+</Project>
+"""),
+        ]);
+        var snapshot = StructuralSnapshotFixture.CreateManifest(repository, head, head, []);
+        var service = StructuralServiceFactory.CreateProfileService(StructuralServiceFactory.CreateReaderFactory());
+
+        var result = await service.AnalyzeAsync(Path.GetFullPath(repository.RootPath), snapshot, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var dotnet = Assert.Single(Assert.IsType<RepositoryStackProfile>(result.Data).Ecosystems);
+        Assert.Equal(["net10.0"], dotnet.Runtimes);
+        Assert.Contains("hostile/Hostile.csproj", dotnet.ManifestPaths);
+        Assert.All(dotnet.Runtimes, runtime => Assert.True(runtime.Length <= RepositoryProfileConstants.MaximumFactValueLength));
+    }
+
+    /// <summary>
     ///     Asynchronously skips oversize manifests and paths excluded by the shared path rules.
     /// </summary>
     /// <returns>A task that represents the asynchronous operation.</returns>

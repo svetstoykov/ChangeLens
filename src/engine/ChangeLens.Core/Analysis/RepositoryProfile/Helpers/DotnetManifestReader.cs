@@ -34,7 +34,13 @@ internal static class DotnetManifestReader
         XDocument document;
         try
         {
-            document = XDocument.Parse(text.TrimStart('\uFEFF'));
+            using var stringReader = new StringReader(text.TrimStart('\uFEFF'));
+            using var xmlReader = XmlReader.Create(stringReader, new XmlReaderSettings
+            {
+                DtdProcessing = DtdProcessing.Prohibit,
+                XmlResolver = null,
+            });
+            document = XDocument.Load(xmlReader);
         }
         catch (XmlException)
         {

@@ -62,7 +62,11 @@ public sealed class SymbolIndexService(
             return Result.Success(Skipped(citation.Path, null, "unsupported language"));
         }
 
-        var entry = snapshot.Entries.FirstOrDefault(candidate => candidate.Path.Equals(citation.Path, StringComparison.Ordinal));
+        var entry = snapshot.Entries.FirstOrDefault(candidate => candidate.Path.Equals(citation.Path, StringComparison.Ordinal))
+            ?? (citation.Side == SymbolSide.Before
+                ? snapshot.Entries.FirstOrDefault(candidate =>
+                    candidate.OriginalPath?.Equals(citation.Path, StringComparison.Ordinal) == true)
+                : null);
         if (entry is null)
         {
             return Result.Success(Skipped(citation.Path, language, "citation path is not part of the snapshot"));

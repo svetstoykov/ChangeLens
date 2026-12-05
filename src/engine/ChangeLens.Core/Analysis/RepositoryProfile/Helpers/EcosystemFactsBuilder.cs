@@ -32,7 +32,7 @@ internal sealed class EcosystemFactsBuilder
     /// <param name="runtime">The runtime value. Cannot be <see langword="null" /> or empty.</param>
     internal void AddRuntime(string runtime)
     {
-        if (!string.IsNullOrWhiteSpace(runtime))
+        if (IsPublishable(runtime))
         {
             this._runtimes.Add(runtime.Trim());
         }
@@ -44,7 +44,7 @@ internal sealed class EcosystemFactsBuilder
     /// <param name="framework">The framework display name. Cannot be <see langword="null" /> or empty.</param>
     internal void AddFramework(string framework)
     {
-        if (!string.IsNullOrWhiteSpace(framework))
+        if (IsPublishable(framework))
         {
             this._frameworks.Add(framework.Trim());
         }
@@ -56,7 +56,7 @@ internal sealed class EcosystemFactsBuilder
     /// <param name="testFramework">The test framework display name. Cannot be <see langword="null" /> or empty.</param>
     internal void AddTestFramework(string testFramework)
     {
-        if (!string.IsNullOrWhiteSpace(testFramework))
+        if (IsPublishable(testFramework))
         {
             this._testFrameworks.Add(testFramework.Trim());
         }
@@ -68,11 +68,15 @@ internal sealed class EcosystemFactsBuilder
     /// <param name="package">The package name. Cannot be <see langword="null" /> or empty.</param>
     internal void AddPackage(string package)
     {
-        if (!string.IsNullOrWhiteSpace(package))
+        if (IsPublishable(package))
         {
             this._notablePackages.Add(package.Trim());
         }
     }
+
+    private static bool IsPublishable(string value) =>
+        !string.IsNullOrWhiteSpace(value)
+        && value.Trim().Length <= RepositoryProfileConstants.MaximumFactValueLength;
 
     /// <summary>
     ///     Returns whether a test framework was already recorded.

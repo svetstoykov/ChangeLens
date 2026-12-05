@@ -389,6 +389,11 @@ public sealed class RelatedTestDiscoveryService(
 
             foreach (var target in matchingTargets)
             {
+                if (target.Path.Equals(path, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
                 if (IsStopName(reference.Name) && !IsQualified(reference, target))
                 {
                     continue;
@@ -403,7 +408,8 @@ public sealed class RelatedTestDiscoveryService(
         var testStem = RelatedTestPathRules.NormalizedStem(path, language, true);
         foreach (var changedStem in changedStems)
         {
-            if (!changedStem.Language.Equals(language, StringComparison.Ordinal))
+            if (changedStem.Path.Equals(path, StringComparison.Ordinal)
+                || !changedStem.Language.Equals(language, StringComparison.Ordinal))
             {
                 continue;
             }

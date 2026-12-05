@@ -1,4 +1,6 @@
+using ChangeLens.Core.Analysis.Snapshots.Models;
 using ChangeLens.Core.Analysis.Symbols.Models;
+using ChangeLens.Infrastructure.IntegrationTests.Analysis.Snapshots.Support;
 using ChangeLens.Infrastructure.IntegrationTests.Analysis.StructuralSupport;
 using Xunit;
 
@@ -62,6 +64,56 @@ public class PaymentClient
         Assert.True(afterResult.Data.Diagnostics.DeclarationsParsed >= 2);
         var beforeSymbol = Assert.IsType<DeclaredSymbol>(beforeResult.Data!.Symbol);
         Assert.Equal("Refund", beforeSymbol.Name);
+    }
+
+    /// <summary>
+    ///     Resolves a before-side symbol for a renamed file cited by its original path.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task FindEnclosingAsync_ResolvesBeforeSymbolOnRenamedFile()
+    {
+        using var repository = new TemporaryGitRepository();
+        var before = StructuralSnapshotFixture.CommitFiles(repository, "seed renamed client", [
+            ("src/OldClient.cs", """
+public class OldClient
+{
+    public void Refund()
+    {
+        Helper.Run();
+    }
+}
+"""),
+        ]);
+        repository.Move("src/OldClient.cs", "src/NewClient.cs");
+        var after = StructuralSnapshotFixture.CommitFiles(repository, "rename and modify client", [
+            ("src/NewClient.cs", """
+public class NewClient
+{
+    public void Process()
+    {
+        Helper.Run();
+    }
+}
+"""),
+        ]);
+        var rename = SnapshotManifestEntryFixtures.CreateEntry(
+            repository, before, after, "src/OldClient.cs", "src/NewClient.cs", SnapshotChangeCategory.Renamed);
+        var snapshot = StructuralSnapshotFixture.CreateManifest(repository, before, after, [rename]);
+        var service = StructuralServiceFactory.CreateIndexService(
+            StructuralServiceFactory.CreateReaderFactory(), StructuralServiceFactory.CreateExtractor());
+
+        var result = await service.FindEnclosingAsync(
+            Path.GetFullPath(repository.RootPath),
+            snapshot,
+            new SymbolCitation("src/OldClient.cs", SymbolSide.Before, 4, 4),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var symbol = Assert.IsType<DeclaredSymbol>(result.Data!.Symbol);
+        Assert.Equal("Refund", symbol.Name);
+        Assert.Equal("OldClient", symbol.ContainerName);
+        Assert.Null(result.Data.Diagnostics.SkipReason);
     }
 
     /// <summary>

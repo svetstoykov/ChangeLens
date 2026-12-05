@@ -230,6 +230,51 @@ public class OtherTests
     }
 
     /// <summary>
+    ///     Asynchronously never links a changed test file to itself or its own declarations.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task DiscoverAsync_ChangedTestFileDoesNotLinkToItself()
+    {
+        using var repository = new TemporaryGitRepository();
+        var before = StructuralSnapshotFixture.CommitFiles(repository, "seed self link", [
+            ("src/Alpha.cs", "public class AlphaClient { public void Process() { } }\n"),
+        ]);
+        var after = StructuralSnapshotFixture.CommitFiles(repository, "change source and add test", [
+            ("src/Alpha.cs", "public class AlphaClient { public void Process() { } public void Refund() { } }\n"),
+            ("tests/AlphaTests.cs", """
+public class AlphaTests
+{
+    [Fact]
+    public void AlphaRuns()
+    {
+        var client = new AlphaClient();
+        client.Refund();
+    }
+}
+"""),
+        ]);
+        var snapshot = StructuralSnapshotFixture.CreateManifest(repository, before, after, [
+            StructuralSnapshotFixture.Modified(repository, before, after, "src/Alpha.cs"),
+            StructuralSnapshotFixture.Added(repository, after, "tests/AlphaTests.cs"),
+        ]);
+        var service = StructuralServiceFactory.CreateDiscoveryService(
+            StructuralServiceFactory.CreateReaderFactory(), StructuralServiceFactory.CreateExtractor());
+
+        var result = await service.DiscoverAsync(Path.GetFullPath(repository.RootPath), snapshot, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var discovery = Assert.IsType<RelatedTestDiscovery>(result.Data);
+        var linked = Assert.Single(discovery.Files);
+        Assert.Equal("tests/AlphaTests.cs", linked.Path);
+        Assert.Equal(["src/Alpha.cs"], linked.LinkedChangedPaths);
+        Assert.DoesNotContain("tests/AlphaTests.cs", linked.LinkedChangedPaths);
+        Assert.Equal(["AlphaClient", "Refund"], linked.LinkedSymbols);
+        Assert.DoesNotContain("AlphaTests", linked.LinkedSymbols);
+        Assert.DoesNotContain("AlphaRuns", linked.LinkedSymbols);
+    }
+
+    /// <summary>
     ///     Asynchronously enforces the candidate, published-file, and per-file case caps with explicit totals.
     /// </summary>
     /// <returns>A task that represents the asynchronous operation.</returns>
@@ -243,7 +288,7 @@ public class OtherTests
         };
         for (var index = 0; index < 260; index++)
         {
-            files.Add(($"tests/T{index:000}Tests.cs", EmptyTest($"T{index:000}Tests")));
+            files.Add(($"tests/T{index:000}Tests.cs", EmptyTest($"T{index:000}Tests", $"T{index:000}Runs")));
         }
 
         var head = StructuralSnapshotFixture.CommitFiles(repository, "seed many tests", files);

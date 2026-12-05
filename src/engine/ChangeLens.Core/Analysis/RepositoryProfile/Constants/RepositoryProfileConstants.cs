@@ -29,6 +29,9 @@ public static class RepositoryProfileConstants
     /// <summary>Defines the largest manifest byte count parsed as text.</summary>
     public const int MaximumManifestBytes = 64_000;
 
+    /// <summary>Defines the largest declared fact value published for one manifest entry.</summary>
+    public const int MaximumFactValueLength = 100;
+
     /// <summary>Defines the file name of the .NET central package manifest.</summary>
     public const string DotnetCentralPackagesFileName = "Directory.Packages.props";
 

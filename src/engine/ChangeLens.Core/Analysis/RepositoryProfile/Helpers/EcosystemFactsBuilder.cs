@@ -1,0 +1,96 @@
+using ChangeLens.Core.Analysis.RepositoryProfile.Constants;
+using ChangeLens.Core.Analysis.RepositoryProfile.Models;
+
+namespace ChangeLens.Core.Analysis.RepositoryProfile.Helpers;
+
+/// <summary>
+///     Accumulates declared facts for one ecosystem and builds the capped immutable profile.
+/// </summary>
+internal sealed class EcosystemFactsBuilder
+{
+    private readonly List<string> _manifestPaths = [];
+    private readonly SortedSet<string> _runtimes = new(StringComparer.Ordinal);
+    private readonly SortedSet<string> _frameworks = new(StringComparer.Ordinal);
+    private readonly SortedSet<string> _testFrameworks = new(StringComparer.Ordinal);
+    private readonly SortedSet<string> _notablePackages = new(StringComparer.Ordinal);
+
+    /// <summary>
+    ///     Records a manifest path read for this ecosystem.
+    /// </summary>
+    /// <param name="path">The repository-relative manifest path. Cannot be <see langword="null" />.</param>
+    internal void AddManifest(string path)
+    {
+        if (!this._manifestPaths.Contains(path, StringComparer.Ordinal))
+        {
+            this._manifestPaths.Add(path);
+        }
+    }
+
+    /// <summary>
+    ///     Records a declared runtime or language version.
+    /// </summary>
+    /// <param name="runtime">The runtime value. Cannot be <see langword="null" /> or empty.</param>
+    internal void AddRuntime(string runtime)
+    {
+        if (!string.IsNullOrWhiteSpace(runtime))
+        {
+            this._runtimes.Add(runtime.Trim());
+        }
+    }
+
+    /// <summary>
+    ///     Records a declared framework display name.
+    /// </summary>
+    /// <param name="framework">The framework display name. Cannot be <see langword="null" /> or empty.</param>
+    internal void AddFramework(string framework)
+    {
+        if (!string.IsNullOrWhiteSpace(framework))
+        {
+            this._frameworks.Add(framework.Trim());
+        }
+    }
+
+    /// <summary>
+    ///     Records a declared or built-in test framework display name.
+    /// </summary>
+    /// <param name="testFramework">The test framework display name. Cannot be <see langword="null" /> or empty.</param>
+    internal void AddTestFramework(string testFramework)
+    {
+        if (!string.IsNullOrWhiteSpace(testFramework))
+        {
+            this._testFrameworks.Add(testFramework.Trim());
+        }
+    }
+
+    /// <summary>
+    ///     Records a declared package reference.
+    /// </summary>
+    /// <param name="package">The package name. Cannot be <see langword="null" /> or empty.</param>
+    internal void AddPackage(string package)
+    {
+        if (!string.IsNullOrWhiteSpace(package))
+        {
+            this._notablePackages.Add(package.Trim());
+        }
+    }
+
+    /// <summary>
+    ///     Returns whether a test framework was already recorded.
+    /// </summary>
+    /// <param name="testFramework">The test framework display name. Cannot be <see langword="null" />.</param>
+    /// <returns><see langword="true" /> when the framework is already recorded.</returns>
+    internal bool HasTestFramework(string testFramework) => this._testFrameworks.Contains(testFramework);
+
+    /// <summary>
+    ///     Builds the capped immutable ecosystem profile.
+    /// </summary>
+    /// <param name="name">The ecosystem display name. Cannot be <see langword="null" />.</param>
+    /// <returns>The ecosystem profile with deterministic ordering and package cap.</returns>
+    internal RepositoryEcosystemProfile Build(string name) => new(
+        name,
+        [.. this._runtimes],
+        this._manifestPaths.OrderBy(path => path, StringComparer.Ordinal).ToArray(),
+        [.. this._frameworks],
+        [.. this._testFrameworks],
+        this._notablePackages.Take(RepositoryProfileConstants.MaximumNotablePackagesPerEcosystem).ToArray());
+}

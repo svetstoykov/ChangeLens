@@ -17,13 +17,21 @@ namespace ChangeLens.Infrastructure.IntegrationTests.AnalysisRuns;
 public sealed class AddStructuralAnalysisEvidenceMigrationTests
 {
     private const string PreviousMigration = "20260922064930_AddAnalysisReadingProjection";
-    private const string LegacyState = "discovering";
     private static readonly Guid RunId = Guid.Parse("0198a1b2-3c4d-4e5f-8a9b-0123456789ab");
 
     /// <summary>Verifies the latest migration rebuilds an existing table and leaves legacy rows readable.</summary>
+    /// <param name="legacyState">The legacy active state literal stored before the migration.</param>
+    /// <param name="expectedState">The analysis run state the legacy literal maps to.</param>
+    /// <param name="expectedStage">The analysis stage the legacy step literal maps to.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
-    [Fact]
-    public async Task MigrationAppliesToExistingDatabaseAndKeepsLegacyStateReadable()
+    [Theory]
+    [InlineData("discovering", AnalysisRunState.CollectingEvidence, AnalysisStage.CollectingEvidence)]
+    [InlineData("collecting", AnalysisRunState.AssemblingStory, AnalysisStage.AssemblingStory)]
+    [InlineData("persisting", AnalysisRunState.ValidatingAndPublishing, AnalysisStage.ValidatingAndPublishing)]
+    public async Task MigrationAppliesToExistingDatabaseAndKeepsLegacyStateReadable(
+        string legacyState,
+        AnalysisRunState expectedState,
+        AnalysisStage expectedStage)
     {
         using var temporaryDirectory = new TemporaryDirectory();
         var paths = LocalStatePaths.Resolve(temporaryDirectory.DirectoryPath);
@@ -50,8 +58,24 @@ public sealed class AddStructuralAnalysisEvidenceMigrationTests
                 "refs/heads/main",
                 new string('b', 40),
                 new string('c', 64),
-                LegacyState,
+                legacyState,
                 1_000L,
+            ],
+            TestContext.Current.CancellationToken);
+        await context.Database.ExecuteSqlRawAsync(
+            """
+            INSERT INTO analysis_run_steps
+                (run_id, step_id, producer, capability, step_order, stage, state)
+            VALUES ({0}, {1}, {2}, {3}, {4}, {5}, {6})
+            """,
+            [
+                RunId.ToString(),
+                "step-1",
+                "engine",
+                "structural",
+                0,
+                legacyState,
+                "succeeded",
             ],
             TestContext.Current.CancellationToken);
 
@@ -61,9 +85,12 @@ public sealed class AddStructuralAnalysisEvidenceMigrationTests
         var interrupted = await store.InterruptActiveRunsAsync(2_000, TestContext.Current.CancellationToken);
         var row = await context.AnalysisRuns.AsNoTracking().SingleAsync(
             run => run.RunId == RunId, TestContext.Current.CancellationToken);
+        var step = await context.AnalysisRunSteps.AsNoTracking().SingleAsync(
+            step => step.RunId == RunId, TestContext.Current.CancellationToken);
 
         Assert.True(detail.IsSuccess);
-        Assert.Equal(AnalysisRunState.CollectingEvidence, detail.Data!.State);
+        Assert.Equal(expectedState, detail.Data!.State);
+        Assert.Equal(expectedStage, step.Stage);
         Assert.Equal(1, interrupted.Data);
         Assert.Equal(AnalysisRunState.Interrupted, row.State);
     }

@@ -1,6 +1,7 @@
 use super::validation::{deserialize_required_optional, deserialize_revision};
 use crate::analysis::models::{
-    ReadingRelatedTestCase, ReadingRelatedTestLinkKind, ReadingTestFramework,
+    ReadingRelatedTestCase, ReadingRelatedTestLanguage, ReadingRelatedTestLinkKind,
+    ReadingTestFramework,
 };
 use serde::{Deserialize, Serialize};
 
@@ -14,7 +15,7 @@ pub struct ReadingRelatedTestFile {
     #[serde(deserialize_with = "deserialize_revision")]
     pub object_id: String,
     /// The language of the test file.
-    pub language: String,
+    pub language: ReadingRelatedTestLanguage,
     /// The detected test framework, when one was recognised.
     #[serde(deserialize_with = "deserialize_required_optional")]
     pub test_framework: Option<ReadingTestFramework>,

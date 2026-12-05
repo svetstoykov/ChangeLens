@@ -37,6 +37,7 @@ mod reading_omission_summary;
 mod reading_participant;
 mod reading_related_test_case;
 mod reading_related_test_file;
+mod reading_related_test_language;
 mod reading_related_test_link_kind;
 mod reading_related_tests;
 mod reading_relationship;
@@ -97,6 +98,7 @@ pub use reading_omission_summary::ReadingOmissionSummary;
 pub use reading_participant::ReadingParticipant;
 pub use reading_related_test_case::ReadingRelatedTestCase;
 pub use reading_related_test_file::ReadingRelatedTestFile;
+pub use reading_related_test_language::ReadingRelatedTestLanguage;
 pub use reading_related_test_link_kind::ReadingRelatedTestLinkKind;
 pub use reading_related_tests::ReadingRelatedTests;
 pub use reading_relationship::ReadingRelationship;
@@ -125,9 +127,9 @@ mod tests {
     use super::{
         AnalysisGetActiveResult, AnalysisRunState, AnalysisRunSummary, AnalysisStartResult,
         ReadingAssuranceKind, ReadingFindingSeverity, ReadingLimitationKind, ReadingModel,
-        ReadingRelatedTestLinkKind, ReadingReviewFailureReason, ReadingReviewRecommendation,
-        ReadingReviewStatus, ReadingStructureStatus, ReadingSymbolKind, ReadingTestFramework,
-        ValidationRemovalScope,
+        ReadingRelatedTestLanguage, ReadingRelatedTestLinkKind, ReadingReviewFailureReason,
+        ReadingReviewRecommendation, ReadingReviewStatus, ReadingStructureStatus,
+        ReadingSymbolKind, ReadingTestFramework, ValidationRemovalScope,
     };
 
     const ACCEPTED_FIXTURE: &str = include_str!(concat!(
@@ -423,7 +425,7 @@ mod tests {
             .expect("the fixture must carry a related test file");
         assert_eq!(file.path, "tests/NameTests.cs");
         assert_eq!(file.object_id, "0123456789abcdef0123456789abcdef01234567");
-        assert_eq!(file.language, "csharp");
+        assert_eq!(file.language, ReadingRelatedTestLanguage::CSharp);
         assert_eq!(file.test_framework, Some(ReadingTestFramework::XUnit));
         assert_eq!(
             file.link_kinds,
@@ -503,9 +505,13 @@ mod tests {
 
     #[test]
     fn rejects_unknown_structural_values_and_fields() {
-        let mutations: [fn(&mut serde_json::Value); 5] = [
+        let mutations: [fn(&mut serde_json::Value); 6] = [
             |model| model["structural"]["status"] = serde_json::json!("mostlyAnalyzed"),
             |model| model["structural"]["citationSymbols"][0]["kind"] = serde_json::json!("lambda"),
+            |model| {
+                model["structural"]["relatedTests"]["files"][0]["language"] =
+                    serde_json::json!("kotlin")
+            },
             |model| {
                 model["structural"]["relatedTests"]["files"][0]["linkKinds"][0] =
                     serde_json::json!("guessed")

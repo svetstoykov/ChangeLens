@@ -76,3 +76,6 @@ required-features = ["test-support"]
 name = "editor_link_commands"
 path = "../../../tests/integration/desktop/EditorLinks/editor_link_commands.rs"
 required-features = ["test-support"]
+
+[profile.dev]
+debug = "line-tables-only"

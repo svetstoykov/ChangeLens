@@ -12,6 +12,8 @@ function describeTests(tests: OverviewAreaTests): string {
       return "Tests: unsupported language";
     case "none":
       return "No directly linked tests";
+    case "truncated":
+      return "Tests: none published — linked list truncated";
     case "linked":
       return tests.caseCount > 0
         ? `${tests.caseCount} related ${pluralize(tests.caseCount, "test", "tests")} (static)`

@@ -22,6 +22,8 @@ interface LinkTag {
 const staticOnlyNote = "Static links only; tests were not run";
 const emptyTestsText =
   "No directly linked tests found (static analysis only; indirect or runtime tests may exist, and tests were not run).";
+const truncatedEmptyTestsText =
+  "No linked tests in the published list (the run's linked-test list is truncated, so linked tests may be missing; static analysis only, and tests were not run).";
 const unsupportedText = "Language not supported for symbol or test extraction";
 const notAnalyzedText = "Structural evidence: Unknown — not analyzed";
 
@@ -86,7 +88,11 @@ export function TestsTab({ structural, scope, onOpenTest }: TestsTabProps) {
   if (files.length === 0) {
     return (
       <div className="tests-tab">
-        <p className="unknown-state">{emptyTestsText}</p>
+        <p className="unknown-state">
+          {structural.relatedTests.truncated
+            ? truncatedEmptyTestsText
+            : emptyTestsText}
+        </p>
         {structural.status === "partialLanguages" ? (
           <p className="tests-tab-note">
             {structural.unsupportedChangedFileCount} changed{" "}

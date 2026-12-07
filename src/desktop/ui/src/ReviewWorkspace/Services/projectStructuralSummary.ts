@@ -95,8 +95,14 @@ export function projectAreaTests(
     return { state: "unsupported", fileCount: 0, caseCount: 0 };
   }
   const files = listRelatedTestsForArea(structure, areaId);
+  const state =
+    files.length > 0
+      ? "linked"
+      : structure.relatedTests.truncated
+        ? "truncated"
+        : "none";
   return {
-    state: files.length === 0 ? "none" : "linked",
+    state,
     fileCount: files.length,
     caseCount: countRelatedTestCases(files),
   };
@@ -113,10 +119,13 @@ export function describeStructuralCoverage(
       return "Language not supported for symbol or test extraction";
     case "analyzed":
     case "partialLanguages":
-      return structural.relatedTestCaseCount > 0
-        ? `${structural.relatedTestCaseCount} related ${
-            structural.relatedTestCaseCount === 1 ? "test" : "tests"
-          } linked (static)`
+      if (structural.relatedTestCaseCount > 0) {
+        return `${structural.relatedTestCaseCount} related ${
+          structural.relatedTestCaseCount === 1 ? "test" : "tests"
+        } linked (static)`;
+      }
+      return structural.relatedTestsTruncated
+        ? "No linked tests in the published list (the run's linked-test list is truncated, so linked tests may be missing; static analysis only, and tests were not run)"
         : "No directly linked tests found (static analysis only; indirect or runtime tests may exist, and tests were not run)";
   }
 }
@@ -160,6 +169,8 @@ export function describeStructuralChecksSummary(
         ? `${structural.relatedTestCaseCount} related ${
             structural.relatedTestCaseCount === 1 ? "test" : "tests"
           } linked (static)`
-        : "No directly linked tests";
+        : structural.relatedTestsTruncated
+          ? "No linked tests in the published list (truncated)"
+          : "No directly linked tests";
   }
 }

@@ -521,7 +521,9 @@ export function CodeView({
           (marker) => marker.id === activeMarkerId && marker.path === path,
         ) ?? null);
   const requestedMarker =
-    jumpRequest !== null && jumpRequest.marker.path === path
+    jumpRequest !== null &&
+    jumpRequest.marker.path === path &&
+    jumpRequest.marker.id === activeMarkerId
       ? jumpRequest.marker
       : null;
   const focusMarker = activeMarker ?? requestedMarker;

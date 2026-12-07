@@ -69,6 +69,15 @@ internal sealed class StubAnalysisRunStore(
     public Task<Result> RecordDisclosedEvidenceNodeCountAsync(Guid runId, int count, CancellationToken cancellationToken) =>
         throw new NotSupportedException("The count operation was not configured.");
 
+    public Task<Result> RecordDetectedStackAsync(Guid runId, int count, string detail, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("The count operation was not configured.");
+
+    public Task<Result> RecordChangedSymbolsAsync(Guid runId, int count, string detail, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("The count operation was not configured.");
+
+    public Task<Result> RecordRelatedTestsAsync(Guid runId, int count, string detail, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("The count operation was not configured.");
+
     public Task<Result> RecordValidationRemovalCountAsync(Guid runId, int count, CancellationToken cancellationToken) =>
         throw new NotSupportedException("The count operation was not configured.");
 

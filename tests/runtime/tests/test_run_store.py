@@ -102,8 +102,8 @@ def test_repeats_sum_stage_milliseconds_and_ignore_missing_stages() -> None:
     combined = CaseResult.of_repeats(
         "c",
         (
-            repeat(1, {"capturing": 100, "discovering": 200, "collecting": None, "sampling": None}),
-            repeat(2, {"capturing": 50, "collecting": 10}),
+            repeat(1, {"capturing": 100, "understandingRepository": 200, "collectingEvidence": None, "sampling": None}),
+            repeat(2, {"capturing": 50, "collectingEvidence": 10}),
         ),
         "s",
         "f",
@@ -112,7 +112,7 @@ def test_repeats_sum_stage_milliseconds_and_ignore_missing_stages() -> None:
     assert combined.metrics is not None
     assert combined.metrics.duration.stages == {
         "capturing": 150,
-        "discovering": 200,
-        "collecting": 10,
+        "understandingRepository": 200,
+        "collectingEvidence": 10,
         "sampling": None,
     }

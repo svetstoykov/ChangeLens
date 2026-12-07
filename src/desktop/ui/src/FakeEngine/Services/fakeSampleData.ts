@@ -1,4 +1,5 @@
 import type { ReadingModel } from "../../Analysis/Models/ReadingModel";
+import type { ReadingStructure } from "../../Analysis/Models/ReadingStructure";
 import type { ComparisonTarget } from "../../Comparisons/Models/ComparisonTarget";
 import type { PreparedComparison } from "../../Comparisons/Models/PreparedComparison";
 import type { RepositoryDescriptor } from "../../Repositories/Models/RepositoryDescriptor";
@@ -67,6 +68,22 @@ export function prepareFakeComparison(
     freshnessToken: `fake-freshness-${target.name}`,
   };
 }
+
+export const emptyStructural: ReadingStructure = {
+  status: "notAnalyzed",
+  unsupportedChangedFileCount: 0,
+  repositoryProfile: {
+    ecosystems: [],
+    markers: [],
+  },
+  citationSymbols: [],
+  relatedTests: {
+    totalLinkedFiles: 0,
+    totalLinkedCases: 0,
+    truncated: false,
+    files: [],
+  },
+};
 
 export const fakeReadingModel: ReadingModel = {
   thesis: {
@@ -248,4 +265,5 @@ export const fakeReadingModel: ReadingModel = {
     withheldCount: 0,
     failureReason: null,
   },
+  structural: emptyStructural,
 };

@@ -118,7 +118,7 @@ def test_compare_puts_stage_totals_on_a_single_case_duration_line(tmp_path: Path
         0.0004,
         "Same.",
         [],
-        stages={"capturing": 125, "discovering": 2084, "collecting": 46},
+        stages={"capturing": 125, "understandingRepository": 2084, "collectingEvidence": 46},
     )
     _store_run(
         tmp_path,
@@ -127,13 +127,13 @@ def test_compare_puts_stage_totals_on_a_single_case_duration_line(tmp_path: Path
         0.0006,
         "Same.",
         [],
-        stages={"capturing": 130, "discovering": 1900, "collecting": 46},
+        stages={"capturing": 130, "understandingRepository": 1900, "collectingEvidence": 46},
     )
 
     report = "\n".join(compare_runs(load_run("run-a", tmp_path), load_run("run-b", tmp_path)))
 
     assert (
-        "duration ms: total 8000 -> 12000, analysis n/a, capturing 125 -> 130, discovering 2084 -> 1900, collecting 46"
+        "duration ms: total 8000 -> 12000, analysis n/a, capturing 125 -> 130, understandingRepository 2084 -> 1900, collectingEvidence 46"
         in report
     )
     assert "stages (ms):" not in report

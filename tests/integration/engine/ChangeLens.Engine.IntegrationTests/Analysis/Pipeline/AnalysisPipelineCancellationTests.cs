@@ -164,12 +164,12 @@ public sealed class AnalysisPipelineCancellationTests
             $"The scripted run reached unexpected state '{state}'.");
 
         var steps = await ReadAnalysisRunStepRowsAsync(host, runId);
-        var discover = Assert.Single(steps, step => step.StepId == AnalysisStepId.Discover);
-        var collect = Assert.Single(steps, step => step.StepId == AnalysisStepId.Collect);
-        Assert.NotNull(discover.StartedAtUnixMilliseconds);
-        Assert.NotNull(discover.FinishedAtUnixMilliseconds);
+        var collect = Assert.Single(steps, step => step.StepId == AnalysisStepId.CollectEvidence);
+        var publish = Assert.Single(steps, step => step.StepId == AnalysisStepId.ValidateAndPublish);
         Assert.NotNull(collect.StartedAtUnixMilliseconds);
         Assert.NotNull(collect.FinishedAtUnixMilliseconds);
+        Assert.NotNull(publish.StartedAtUnixMilliseconds);
+        Assert.NotNull(publish.FinishedAtUnixMilliseconds);
     }
 
     private static async Task AssertRepositoryAcceptsAnotherRunAsync(

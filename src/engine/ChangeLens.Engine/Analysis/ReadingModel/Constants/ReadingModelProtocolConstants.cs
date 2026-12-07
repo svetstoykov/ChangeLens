@@ -141,6 +141,60 @@ internal static class ReadingModelProtocolConstants
     /// <summary>The <c>finding</c> validation removal scope.</summary>
     internal const string RemovalScopeFinding = "finding";
 
+    /// <summary>The <c>analyzed</c> structural status.</summary>
+    internal const string StructureStatusAnalyzed = "analyzed";
+
+    /// <summary>The <c>partialLanguages</c> structural status.</summary>
+    internal const string StructureStatusPartialLanguages = "partialLanguages";
+
+    /// <summary>The <c>noSupportedLanguages</c> structural status.</summary>
+    internal const string StructureStatusNoSupportedLanguages = "noSupportedLanguages";
+
+    /// <summary>The <c>notAnalyzed</c> structural status.</summary>
+    internal const string StructureStatusNotAnalyzed = "notAnalyzed";
+
+    /// <summary>The <c>changed</c> related-test link kind.</summary>
+    internal const string LinkKindChanged = "changed";
+
+    /// <summary>The <c>symbolReference</c> related-test link kind.</summary>
+    internal const string LinkKindSymbolReference = "symbolReference";
+
+    /// <summary>The <c>filenameMatch</c> related-test link kind.</summary>
+    internal const string LinkKindFilenameMatch = "filenameMatch";
+
+    /// <summary>The <c>type</c> symbol kind.</summary>
+    internal const string SymbolKindType = "type";
+
+    /// <summary>The <c>interface</c> symbol kind.</summary>
+    internal const string SymbolKindInterface = "interface";
+
+    /// <summary>The <c>method</c> symbol kind.</summary>
+    internal const string SymbolKindMethod = "method";
+
+    /// <summary>The <c>function</c> symbol kind.</summary>
+    internal const string SymbolKindFunction = "function";
+
+    /// <summary>The <c>property</c> symbol kind.</summary>
+    internal const string SymbolKindProperty = "property";
+
+    /// <summary>The <c>field</c> symbol kind.</summary>
+    internal const string SymbolKindField = "field";
+
+    /// <summary>The <c>module</c> symbol kind.</summary>
+    internal const string SymbolKindModule = "module";
+
+    /// <summary>The <c>constant</c> symbol kind.</summary>
+    internal const string SymbolKindConstant = "constant";
+
+    /// <summary>The maximum number of citation symbols published in the structural section.</summary>
+    internal const int MaximumCitationSymbols = 4_000;
+
+    /// <summary>The maximum number of related-test files published in the structural section.</summary>
+    internal const int MaximumRelatedTestFiles = 40;
+
+    /// <summary>The maximum protocol length of one symbol, test, or linked-symbol name.</summary>
+    internal const int MaximumSymbolNameLength = 512;
+
     /// <summary>The omission source kinds the protocol accepts.</summary>
     internal static readonly IReadOnlySet<string> OmissionSourceKinds =
         new HashSet<string>([OmissionFileNotRead, OmissionNoEvidenceSelected, OmissionPolicyExcluded], StringComparer.Ordinal);

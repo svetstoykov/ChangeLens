@@ -32,9 +32,11 @@ public sealed class SqliteAnalysisRunStore(
     [
         AnalysisRunState.PendingCapture,
         AnalysisRunState.Capturing,
-        AnalysisRunState.Discovering,
-        AnalysisRunState.Collecting,
-        AnalysisRunState.Persisting,
+        AnalysisRunState.UnderstandingRepository,
+        AnalysisRunState.CollectingEvidence,
+        AnalysisRunState.ConnectingEvidence,
+        AnalysisRunState.AssemblingStory,
+        AnalysisRunState.ValidatingAndPublishing,
     ];
 
     // Detail reads leave the reading-projection text columns unselected; only GetReadingProjectionAsync reads them.
@@ -67,6 +69,12 @@ public sealed class SqliteAnalysisRunStore(
         ExcludedConflictedCount = run.ExcludedConflictedCount,
         CorrespondenceCandidateCount = run.CorrespondenceCandidateCount,
         DisclosedEvidenceNodeCount = run.DisclosedEvidenceNodeCount,
+        DetectedStackCount = run.DetectedStackCount,
+        DetectedStackDetail = run.DetectedStackDetail,
+        ChangedSymbolCount = run.ChangedSymbolCount,
+        ChangedSymbolDetail = run.ChangedSymbolDetail,
+        RelatedTestCount = run.RelatedTestCount,
+        RelatedTestDetail = run.RelatedTestDetail,
         ValidationRemovalCount = run.ValidationRemovalCount,
         TerminalLimitationCount = run.TerminalLimitationCount,
         TerminalFailureCode = run.TerminalFailureCode,
@@ -331,7 +339,7 @@ public sealed class SqliteAnalysisRunStore(
                         .SetProperty(run => run.State, nextState)
                         .SetProperty(
                             run => run.AnalysisStartedAtUnixMilliseconds,
-                            run => nextState == AnalysisRunState.Discovering ? atUnixMilliseconds : run.AnalysisStartedAtUnixMilliseconds),
+                            run => nextState == AnalysisRunState.UnderstandingRepository ? atUnixMilliseconds : run.AnalysisStartedAtUnixMilliseconds),
                     cancellationToken);
 
             var currentState = await context.AnalysisRuns
@@ -578,6 +586,51 @@ public sealed class SqliteAnalysisRunStore(
             cancellationToken);
 
     /// <inheritdoc />
+    public async Task<Result> RecordDetectedStackAsync(
+        Guid runId, int count, string detail, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(detail);
+        return await this.RecordActiveCountAsync(
+            runId,
+            "repositoryStackDetected",
+            count,
+            setters => setters
+                .SetProperty(run => run.DetectedStackCount, count)
+                .SetProperty(run => run.DetectedStackDetail, detail),
+            cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<Result> RecordChangedSymbolsAsync(
+        Guid runId, int count, string detail, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(detail);
+        return await this.RecordActiveCountAsync(
+            runId,
+            "changedSymbolsExtracted",
+            count,
+            setters => setters
+                .SetProperty(run => run.ChangedSymbolCount, count)
+                .SetProperty(run => run.ChangedSymbolDetail, detail),
+            cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<Result> RecordRelatedTestsAsync(
+        Guid runId, int count, string detail, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(detail);
+        return await this.RecordActiveCountAsync(
+            runId,
+            "relatedTestsLinked",
+            count,
+            setters => setters
+                .SetProperty(run => run.RelatedTestCount, count)
+                .SetProperty(run => run.RelatedTestDetail, detail),
+            cancellationToken);
+    }
+
+    /// <inheritdoc />
     public Task<Result> RecordValidationRemovalCountAsync(Guid runId, int count, CancellationToken cancellationToken) =>
         this.RecordActiveCountAsync(
             runId,
@@ -801,6 +854,12 @@ public sealed class SqliteAnalysisRunStore(
                         .SetProperty(run => run.InterruptionReason, AnalysisInterruptionReason.EngineStopped),
                     cancellationToken);
 
+            affected += await context.Database.ExecuteSqlRawAsync(
+                "UPDATE analysis_runs SET state = 'interrupted', interrupted_at_unix_ms = {0}, "
+                + "interruption_reason = {1} WHERE state IN ('discovering','collecting','persisting')",
+                [atUnixMilliseconds, AnalysisInterruptionReason.EngineStopped],
+                cancellationToken);
+
             var elapsedMilliseconds = Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds;
             logger.LogDebug("Executed startup active-run interruption sweep; affected={InterruptedCount}.", affected);
             logger.LogInformation(
@@ -925,6 +984,12 @@ public sealed class SqliteAnalysisRunStore(
             excludedUncommittedCounts,
             run.CorrespondenceCandidateCount,
             run.DisclosedEvidenceNodeCount,
+            run.DetectedStackCount,
+            run.DetectedStackDetail,
+            run.ChangedSymbolCount,
+            run.ChangedSymbolDetail,
+            run.RelatedTestCount,
+            run.RelatedTestDetail,
             run.ValidationRemovalCount,
             run.CancellationRequestedAtUnixMilliseconds is not null,
             terminal,

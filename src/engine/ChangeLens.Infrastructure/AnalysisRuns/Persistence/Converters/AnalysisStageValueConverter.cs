@@ -15,15 +15,30 @@ internal sealed class AnalysisStageValueConverter() : ValueConverter<AnalysisSta
     private static readonly FrozenDictionary<AnalysisStage, string> LiteralsByStage = new Dictionary<AnalysisStage, string>
     {
         [AnalysisStage.Capturing] = "capturing",
-        [AnalysisStage.Discovering] = "discovering",
-        [AnalysisStage.Collecting] = "collecting",
-        [AnalysisStage.Persisting] = "persisting",
+        [AnalysisStage.UnderstandingRepository] = "understandingRepository",
+        [AnalysisStage.CollectingEvidence] = "collectingEvidence",
+        [AnalysisStage.ConnectingEvidence] = "connectingEvidence",
+        [AnalysisStage.AssemblingStory] = "assemblingStory",
+        [AnalysisStage.ValidatingAndPublishing] = "validatingAndPublishing",
     }.ToFrozenDictionary();
 
     private static readonly FrozenDictionary<string, AnalysisStage> StagesByLiteral =
         LiteralsByStage.ToFrozenDictionary(pair => pair.Value, pair => pair.Key);
 
+    private static readonly FrozenDictionary<string, AnalysisStage> LegacyStagesByLiteral =
+        new Dictionary<string, AnalysisStage>
+        {
+            ["discovering"] = AnalysisStage.CollectingEvidence,
+            ["collecting"] = AnalysisStage.AssemblingStory,
+            ["persisting"] = AnalysisStage.ValidatingAndPublishing,
+        }.ToFrozenDictionary();
+
     private static string ToLiteral(AnalysisStage stage) => LiteralsByStage[stage];
 
-    private static AnalysisStage FromLiteral(string literal) => StagesByLiteral[literal];
+    private static AnalysisStage FromLiteral(string literal) =>
+        StagesByLiteral.TryGetValue(literal, out var stage)
+            ? stage
+            : LegacyStagesByLiteral.TryGetValue(literal, out var legacyStage)
+                ? legacyStage
+                : throw new ArgumentOutOfRangeException(nameof(literal), literal, "The stored analysis stage is not recognized.");
 }

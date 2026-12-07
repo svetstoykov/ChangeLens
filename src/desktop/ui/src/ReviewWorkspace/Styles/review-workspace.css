@@ -229,12 +229,16 @@
 }
 
 .triage-row-area {
+  max-width: 240px;
   padding: 1px 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius-chip);
   background: var(--surface);
   color: var(--text-secondary);
   font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .triage-row-location {

@@ -9,6 +9,7 @@ import type { ReadingReview } from "../../Analysis/Models/ReadingReview";
 import type { ReadingReviewFailureReason } from "../../Analysis/Models/ReadingReviewFailureReason";
 import type { FakeScenario } from "../Models/FakeScenario";
 import { fakeFiles } from "./fakeFileData";
+import { emptyStructural } from "./fakeSampleData";
 import {
   buildSyntheticScenario,
   syntheticPath,
@@ -474,6 +475,7 @@ const codeViewReadingModel: ReadingModel = {
     withheldCount: 1,
     failureReason: null,
   },
+  structural: emptyStructural,
 };
 
 const codeViewChangedFiles: readonly AnalysisChangedFile[] = fakeFiles
@@ -713,6 +715,7 @@ const longPathsAndNamesScenario: FakeScenario = {
       withheldCount: 0,
       failureReason: null,
     },
+    structural: emptyStructural,
   },
   changedFiles: [
     {
@@ -853,6 +856,7 @@ const zeroAreasScenario: FakeScenario = {
       withheldCount: 0,
       failureReason: null,
     },
+    structural: emptyStructural,
   },
   changedFiles: [
     {

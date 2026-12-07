@@ -8,17 +8,23 @@ public enum AnalysisRunState
     /// <summary>The run is durably accepted and awaiting the processor to take it.</summary>
     PendingCapture,
 
-    /// <summary>The processor has taken the run and is validating the accepted context.</summary>
+    /// <summary>Freezing the comparison snapshot manifest.</summary>
     Capturing,
 
-    /// <summary>The run is validating the fixed skeleton plan.</summary>
-    Discovering,
+    /// <summary>Reading the captured manifests to profile the repository stack.</summary>
+    UnderstandingRepository,
 
-    /// <summary>The run is completing an empty evidence pass.</summary>
-    Collecting,
+    /// <summary>Analyzing the change anatomy, extracting symbols, and ranking correspondence.</summary>
+    CollectingEvidence,
 
-    /// <summary>The run is validating accumulated step outcomes and deriving the terminal summary.</summary>
-    Persisting,
+    /// <summary>Discovering related tests, building the evidence graph, and binding the disclosed evidence.</summary>
+    ConnectingEvidence,
+
+    /// <summary>Running the curator and optional reviewer to assemble the change story.</summary>
+    AssemblingStory,
+
+    /// <summary>Validating the drafts, checking claims, and publishing the reading model.</summary>
+    ValidatingAndPublishing,
 
     /// <summary>The run completed with no limitations.</summary>
     Completed,

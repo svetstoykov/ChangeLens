@@ -330,6 +330,39 @@ public sealed class RunFileAccessServiceTests(RunFileAccessFixture fixture) : IC
         Assert.Equal(SnapshotErrorCode.ObjectNotCaptured, Assert.Single(result.Errors).Code);
     }
 
+    /// <summary>Asynchronously keeps the size cap and binary detection for cited unchanged paths.</summary>
+    /// <param name="path">The cited path to request.</param>
+    /// <param name="blobSourcePath">The captured file whose blob the request cites.</param>
+    /// <param name="expectedState">The expected file state.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Theory]
+    [InlineData("unchanged-huge.txt", "huge.txt", RunFileState.TooLarge)]
+    [InlineData("unchanged-binary.bin", "binary.bin", RunFileState.Binary)]
+    public async Task CitedUnchangedBlobsObserveCapAndBinaryDetection(string path, string blobSourcePath, RunFileState expectedState)
+    {
+        var result = await fixture.CreateService().ReadFileAsync(
+            fixture.CompletedRunId, path, RunFileSide.After, fixture.BlobId(blobSourcePath), TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(expectedState, result.Data!.State);
+        Assert.Null(result.Data.Text);
+    }
+
+    /// <summary>Asynchronously redacts secrets in a cited unchanged path.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task CitedUnchangedBlobIsRedacted()
+    {
+        var result = await fixture.CreateService().ReadFileAsync(
+            fixture.CompletedRunId, "unchanged-config.txt", RunFileSide.After, fixture.BlobId("config.txt"),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(RunFileState.Available, result.Data!.State);
+        Assert.Equal(1, result.Data.RedactedLineCount);
+        Assert.DoesNotContain("AKIA", result.Data.Text, StringComparison.Ordinal);
+    }
+
     /// <summary>Asynchronously withholds a cited unchanged file whose path is restricted without reading it.</summary>
     /// <returns>A task that represents the asynchronous operation.</returns>
     [Fact]

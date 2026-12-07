@@ -3,6 +3,7 @@ using ChangeLens.Core.AnalysisRuns.Constants;
 using ChangeLens.Core.AnalysisRuns.Interfaces;
 using ChangeLens.Core.AnalysisRuns.Models;
 using ChangeLens.Core.Results.Models;
+using ChangeLens.Engine.Analysis.ReadingModel.Constants;
 using ChangeLens.Engine.Analysis.ReadingModel.Helpers;
 using ChangeLens.Engine.Analysis.ReadingModel.Models;
 using ChangeLens.Engine.AnalysisRuns.Constants;
@@ -126,6 +127,21 @@ internal sealed class AnalysisGetFileContentHandler(
         var citation = readingModelResult.Data!.Citations.FirstOrDefault(candidate =>
             string.Equals(candidate.Path, parameters.Path, StringComparison.Ordinal)
             && string.Equals(candidate.Side, parameters.Side, StringComparison.Ordinal));
-        return Result.Success<string?>(citation?.ObjectId);
+        if (citation is not null)
+        {
+            return Result.Success<string?>(citation.ObjectId);
+        }
+
+        if (string.Equals(parameters.Side, ReadingModelProtocolConstants.SideAfter, StringComparison.Ordinal))
+        {
+            var relatedTest = readingModelResult.Data.Structural.RelatedTests.Files.FirstOrDefault(candidate =>
+                string.Equals(candidate.Path, parameters.Path, StringComparison.Ordinal));
+            if (relatedTest is not null)
+            {
+                return Result.Success<string?>(relatedTest.ObjectId);
+            }
+        }
+
+        return Result.Success<string?>(null);
     }
 }

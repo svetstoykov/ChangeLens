@@ -76,7 +76,7 @@ public sealed class AnalysisGetActiveHandlerTests
     {
         var detail = CreateDetail() with
         {
-            State = AnalysisRunState.Collecting,
+            State = AnalysisRunState.CollectingEvidence,
             Terminal = null,
         };
         var handler = new AnalysisGetActiveHandler(
@@ -107,6 +107,12 @@ public sealed class AnalysisGetActiveHandlerTests
             null,
         1720000000000,
         1720000000100,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
         null,
         null,
         null,

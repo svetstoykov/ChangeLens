@@ -4,7 +4,7 @@ use super::validation::{
 };
 use crate::analysis::models::{
     ReadingArea, ReadingAssurance, ReadingCitation, ReadingEvidence, ReadingFinding,
-    ReadingLimitation, ReadingOmissionSummary, ReadingReview, ReadingStatement,
+    ReadingLimitation, ReadingOmissionSummary, ReadingReview, ReadingStatement, ReadingStructure,
 };
 use serde::{Deserialize, Serialize};
 
@@ -35,4 +35,6 @@ pub struct ReadingModel {
     pub findings: Vec<ReadingFinding>,
     /// The published review outcome.
     pub review: ReadingReview,
+    /// The structural analysis of the changed repository.
+    pub structural: ReadingStructure,
 }

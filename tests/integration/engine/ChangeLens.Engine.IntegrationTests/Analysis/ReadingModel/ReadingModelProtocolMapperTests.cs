@@ -187,5 +187,6 @@ public sealed class ReadingModelProtocolMapperTests
         [new ReadingOmissionSummary("fileNotRead", "binary content", 1, 1, 1)],
         [new ReadingAssurance(ReadingAssuranceKind.CheckerNotRun, "Claim checking was not run.")],
         [],
-        new ReadingReview(ReadingReviewStatus.NotRun, null, 0));
+        new ReadingReview(ReadingReviewStatus.NotRun, null, 0),
+        ReadingStructure.NotAnalyzed);
 }

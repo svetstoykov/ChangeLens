@@ -24,6 +24,7 @@ mod reading_area;
 mod reading_assurance;
 mod reading_assurance_kind;
 mod reading_citation;
+mod reading_citation_symbol;
 mod reading_evidence;
 mod reading_finding;
 mod reading_finding_severity;
@@ -34,7 +35,14 @@ mod reading_model;
 mod reading_omission_source_kind;
 mod reading_omission_summary;
 mod reading_participant;
+mod reading_related_test_case;
+mod reading_related_test_file;
+mod reading_related_test_language;
+mod reading_related_test_link_kind;
+mod reading_related_tests;
 mod reading_relationship;
+mod reading_repository_ecosystem;
+mod reading_repository_profile;
 mod reading_review;
 mod reading_review_failure_reason;
 mod reading_review_recommendation;
@@ -42,6 +50,10 @@ mod reading_review_status;
 mod reading_shape;
 mod reading_side;
 mod reading_statement;
+mod reading_structure;
+mod reading_structure_status;
+mod reading_symbol_kind;
+mod reading_test_framework;
 mod reading_trust;
 mod validation;
 mod validation_removal;
@@ -73,6 +85,7 @@ pub use reading_area::ReadingArea;
 pub use reading_assurance::ReadingAssurance;
 pub use reading_assurance_kind::ReadingAssuranceKind;
 pub use reading_citation::ReadingCitation;
+pub use reading_citation_symbol::ReadingCitationSymbol;
 pub use reading_evidence::ReadingEvidence;
 pub use reading_finding::ReadingFinding;
 pub use reading_finding_severity::ReadingFindingSeverity;
@@ -83,7 +96,14 @@ pub use reading_model::ReadingModel;
 pub use reading_omission_source_kind::ReadingOmissionSourceKind;
 pub use reading_omission_summary::ReadingOmissionSummary;
 pub use reading_participant::ReadingParticipant;
+pub use reading_related_test_case::ReadingRelatedTestCase;
+pub use reading_related_test_file::ReadingRelatedTestFile;
+pub use reading_related_test_language::ReadingRelatedTestLanguage;
+pub use reading_related_test_link_kind::ReadingRelatedTestLinkKind;
+pub use reading_related_tests::ReadingRelatedTests;
 pub use reading_relationship::ReadingRelationship;
+pub use reading_repository_ecosystem::ReadingRepositoryEcosystem;
+pub use reading_repository_profile::ReadingRepositoryProfile;
 pub use reading_review::ReadingReview;
 pub use reading_review_failure_reason::ReadingReviewFailureReason;
 pub use reading_review_recommendation::ReadingReviewRecommendation;
@@ -91,6 +111,10 @@ pub use reading_review_status::ReadingReviewStatus;
 pub use reading_shape::ReadingShape;
 pub use reading_side::ReadingSide;
 pub use reading_statement::ReadingStatement;
+pub use reading_structure::ReadingStructure;
+pub use reading_structure_status::ReadingStructureStatus;
+pub use reading_symbol_kind::ReadingSymbolKind;
+pub use reading_test_framework::ReadingTestFramework;
 pub use reading_trust::ReadingTrust;
 pub use validation_removal::ValidationRemoval;
 pub use validation_removal_scope::ValidationRemovalScope;
@@ -103,8 +127,9 @@ mod tests {
     use super::{
         AnalysisGetActiveResult, AnalysisRunState, AnalysisRunSummary, AnalysisStartResult,
         ReadingAssuranceKind, ReadingFindingSeverity, ReadingLimitationKind, ReadingModel,
-        ReadingReviewFailureReason, ReadingReviewRecommendation, ReadingReviewStatus,
-        ValidationRemovalScope,
+        ReadingRelatedTestLanguage, ReadingRelatedTestLinkKind, ReadingReviewFailureReason,
+        ReadingReviewRecommendation, ReadingReviewStatus, ReadingStructureStatus,
+        ReadingSymbolKind, ReadingTestFramework, ValidationRemovalScope,
     };
 
     const ACCEPTED_FIXTURE: &str = include_str!(concat!(
@@ -127,17 +152,25 @@ mod tests {
         env!("CARGO_MANIFEST_DIR"),
         "/../../../contracts/engine-protocol/v1/fixtures/analysis-poll-run.capturing.result.json"
     ));
-    const DISCOVERING_FIXTURE: &str = include_str!(concat!(
+    const UNDERSTANDING_REPOSITORY_FIXTURE: &str = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../../contracts/engine-protocol/v1/fixtures/analysis-poll-run.discovering.result.json"
+        "/../../../contracts/engine-protocol/v1/fixtures/analysis-poll-run.understanding-repository.result.json"
     ));
-    const COLLECTING_FIXTURE: &str = include_str!(concat!(
+    const COLLECTING_EVIDENCE_FIXTURE: &str = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../../contracts/engine-protocol/v1/fixtures/analysis-poll-run.collecting.result.json"
+        "/../../../contracts/engine-protocol/v1/fixtures/analysis-poll-run.collecting-evidence.result.json"
     ));
-    const PERSISTING_FIXTURE: &str = include_str!(concat!(
+    const CONNECTING_EVIDENCE_FIXTURE: &str = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../../contracts/engine-protocol/v1/fixtures/analysis-poll-run.persisting.result.json"
+        "/../../../contracts/engine-protocol/v1/fixtures/analysis-poll-run.connecting-evidence.result.json"
+    ));
+    const ASSEMBLING_STORY_FIXTURE: &str = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../contracts/engine-protocol/v1/fixtures/analysis-poll-run.assembling-story.result.json"
+    ));
+    const VALIDATING_AND_PUBLISHING_FIXTURE: &str = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../contracts/engine-protocol/v1/fixtures/analysis-poll-run.validating-and-publishing.result.json"
     ));
     const COMPLETED_FIXTURE: &str = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -195,6 +228,22 @@ mod tests {
         env!("CARGO_MANIFEST_DIR"),
         "/../../../contracts/engine-protocol/v1/fixtures/analysis-poll-run.captured.result.json"
     ));
+    const STRUCTURAL_PARTIAL_FIXTURE: &str = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../contracts/engine-protocol/v1/fixtures/analysis-poll-run.structural-partial.result.json"
+    ));
+    const STRUCTURAL_UNSUPPORTED_FIXTURE: &str = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../contracts/engine-protocol/v1/fixtures/analysis-poll-run.structural-unsupported.result.json"
+    ));
+    const STRUCTURAL_NOT_ANALYZED_FIXTURE: &str = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../contracts/engine-protocol/v1/fixtures/analysis-poll-run.structural-not-analyzed.result.json"
+    ));
+    const STRUCTURAL_TRUNCATED_TESTS_FIXTURE: &str = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../contracts/engine-protocol/v1/fixtures/analysis-poll-run.structural-truncated-tests.result.json"
+    ));
 
     #[test]
     fn deserializes_every_shared_analysis_fixture() {
@@ -203,9 +252,15 @@ mod tests {
         let rejected_active: AnalysisStartResult = result_from_fixture(REJECTED_ACTIVE_FIXTURE);
         let pending_capture: AnalysisRunSummary = result_from_fixture(PENDING_CAPTURE_FIXTURE);
         let capturing: AnalysisRunSummary = result_from_fixture(CAPTURING_FIXTURE);
-        let discovering: AnalysisRunSummary = result_from_fixture(DISCOVERING_FIXTURE);
-        let collecting: AnalysisRunSummary = result_from_fixture(COLLECTING_FIXTURE);
-        let persisting: AnalysisRunSummary = result_from_fixture(PERSISTING_FIXTURE);
+        let understanding_repository: AnalysisRunSummary =
+            result_from_fixture(UNDERSTANDING_REPOSITORY_FIXTURE);
+        let collecting_evidence: AnalysisRunSummary =
+            result_from_fixture(COLLECTING_EVIDENCE_FIXTURE);
+        let connecting_evidence: AnalysisRunSummary =
+            result_from_fixture(CONNECTING_EVIDENCE_FIXTURE);
+        let assembling_story: AnalysisRunSummary = result_from_fixture(ASSEMBLING_STORY_FIXTURE);
+        let validating_and_publishing: AnalysisRunSummary =
+            result_from_fixture(VALIDATING_AND_PUBLISHING_FIXTURE);
         let completed: AnalysisRunSummary = result_from_fixture(COMPLETED_FIXTURE);
         let completed_with_limitations: AnalysisRunSummary =
             result_from_fixture(COMPLETED_WITH_LIMITATIONS_FIXTURE);
@@ -225,9 +280,23 @@ mod tests {
         ));
         assert_eq!(pending_capture.state, AnalysisRunState::PendingCapture);
         assert_eq!(capturing.state, AnalysisRunState::Capturing);
-        assert_eq!(discovering.state, AnalysisRunState::Discovering);
-        assert_eq!(collecting.state, AnalysisRunState::Collecting);
-        assert_eq!(persisting.state, AnalysisRunState::Persisting);
+        assert_eq!(
+            understanding_repository.state,
+            AnalysisRunState::UnderstandingRepository
+        );
+        assert_eq!(
+            collecting_evidence.state,
+            AnalysisRunState::CollectingEvidence
+        );
+        assert_eq!(
+            connecting_evidence.state,
+            AnalysisRunState::ConnectingEvidence
+        );
+        assert_eq!(assembling_story.state, AnalysisRunState::AssemblingStory);
+        assert_eq!(
+            validating_and_publishing.state,
+            AnalysisRunState::ValidatingAndPublishing
+        );
         assert_eq!(completed.state, AnalysisRunState::Completed);
         assert_eq!(
             completed_with_limitations.state,
@@ -311,6 +380,155 @@ mod tests {
         assert_eq!(removals.len(), 1);
         assert_eq!(removals[0].scope, ValidationRemovalScope::Statement);
         assert_eq!(removals[0].id, "thesis");
+    }
+
+    #[test]
+    fn deserializes_the_structural_partial_fixture() {
+        let reading_model = reading_model_from_fixture(STRUCTURAL_PARTIAL_FIXTURE);
+        let structural = &reading_model.structural;
+
+        assert_eq!(structural.status, ReadingStructureStatus::PartialLanguages);
+        assert_eq!(structural.unsupported_changed_file_count, 1);
+
+        let ecosystem = structural
+            .repository_profile
+            .ecosystems
+            .first()
+            .expect("the fixture must carry an ecosystem");
+        assert_eq!(ecosystem.name, "C# (.NET)");
+        assert_eq!(ecosystem.runtimes, ["net10.0"]);
+        assert_eq!(ecosystem.manifest_paths, ["src/Api/Api.csproj"]);
+        assert_eq!(ecosystem.frameworks, ["ASP.NET Core"]);
+        assert_eq!(ecosystem.test_frameworks, ["xUnit"]);
+        assert_eq!(ecosystem.notable_packages, ["RabbitMQ.Client"]);
+        assert_eq!(structural.repository_profile.markers, ["Dockerfile"]);
+
+        let symbol = structural
+            .citation_symbols
+            .first()
+            .expect("the fixture must carry a citation symbol");
+        assert_eq!(symbol.claim_id, "track:parse:step:0");
+        assert_eq!(symbol.node_id, "n1");
+        assert_eq!(symbol.name, "Parse");
+        assert_eq!(symbol.container_name.as_deref(), Some("Name"));
+        assert_eq!(symbol.kind, ReadingSymbolKind::Method);
+        assert_eq!((symbol.start_line, symbol.end_line), (10, 18));
+
+        let related_tests = &structural.related_tests;
+        assert_eq!(related_tests.total_linked_files, 4);
+        assert_eq!(related_tests.total_linked_cases, 12);
+        assert!(!related_tests.truncated);
+
+        let file = related_tests
+            .files
+            .first()
+            .expect("the fixture must carry a related test file");
+        assert_eq!(file.path, "tests/NameTests.cs");
+        assert_eq!(file.object_id, "0123456789abcdef0123456789abcdef01234567");
+        assert_eq!(file.language, ReadingRelatedTestLanguage::CSharp);
+        assert_eq!(file.test_framework, Some(ReadingTestFramework::XUnit));
+        assert_eq!(
+            file.link_kinds,
+            [
+                ReadingRelatedTestLinkKind::Changed,
+                ReadingRelatedTestLinkKind::SymbolReference
+            ]
+        );
+        assert_eq!(file.linked_changed_paths, ["src/Name.cs"]);
+        assert_eq!(file.linked_symbols, ["Parse"]);
+        assert_eq!(file.area_ids, ["parse"]);
+        assert_eq!(file.test_cases.len(), 2);
+        assert_eq!(file.test_cases[0].name, "Parse_RejectsEmptyName");
+        assert_eq!(file.test_cases[0].line, 12);
+        assert_eq!(file.test_cases[1].name, "Parse_TrimsValue");
+        assert_eq!(file.test_cases[1].line, 20);
+    }
+
+    #[test]
+    fn deserializes_the_structural_unsupported_fixture() {
+        let reading_model = reading_model_from_fixture(STRUCTURAL_UNSUPPORTED_FIXTURE);
+        let structural = &reading_model.structural;
+
+        assert_eq!(
+            structural.status,
+            ReadingStructureStatus::NoSupportedLanguages
+        );
+        assert_eq!(structural.unsupported_changed_file_count, 2);
+        assert!(structural.repository_profile.ecosystems.is_empty());
+        assert!(structural.repository_profile.markers.is_empty());
+        assert!(structural.citation_symbols.is_empty());
+        assert_eq!(structural.related_tests.total_linked_files, 0);
+        assert_eq!(structural.related_tests.total_linked_cases, 0);
+        assert!(!structural.related_tests.truncated);
+        assert!(structural.related_tests.files.is_empty());
+    }
+
+    #[test]
+    fn deserializes_the_structural_not_analyzed_fixture() {
+        let reading_model = reading_model_from_fixture(STRUCTURAL_NOT_ANALYZED_FIXTURE);
+        let structural = &reading_model.structural;
+
+        assert_eq!(structural.status, ReadingStructureStatus::NotAnalyzed);
+        assert_eq!(structural.unsupported_changed_file_count, 0);
+        assert!(structural.repository_profile.ecosystems.is_empty());
+        assert!(structural.repository_profile.markers.is_empty());
+        assert!(structural.citation_symbols.is_empty());
+        assert_eq!(structural.related_tests.total_linked_files, 0);
+        assert_eq!(structural.related_tests.total_linked_cases, 0);
+        assert!(!structural.related_tests.truncated);
+        assert!(structural.related_tests.files.is_empty());
+    }
+
+    #[test]
+    fn deserializes_the_structural_truncated_tests_fixture() {
+        let reading_model = reading_model_from_fixture(STRUCTURAL_TRUNCATED_TESTS_FIXTURE);
+        let structural = &reading_model.structural;
+
+        assert_eq!(structural.status, ReadingStructureStatus::Analyzed);
+        assert!(structural.related_tests.truncated);
+        assert_eq!(structural.related_tests.total_linked_files, 5);
+        assert_eq!(structural.related_tests.total_linked_cases, 40);
+        assert_eq!(structural.related_tests.files.len(), 1);
+    }
+
+    #[test]
+    fn rejects_a_reading_model_missing_structural() {
+        let mut value = fixture_result(STRUCTURAL_PARTIAL_FIXTURE);
+        value["readingModel"]
+            .as_object_mut()
+            .expect("the reading model must be an object")
+            .remove("structural");
+
+        serde_json::from_value::<AnalysisRunSummary>(value)
+            .expect_err("a reading model missing the structural section must be rejected");
+    }
+
+    #[test]
+    fn rejects_unknown_structural_values_and_fields() {
+        let mutations: [fn(&mut serde_json::Value); 6] = [
+            |model| model["structural"]["status"] = serde_json::json!("mostlyAnalyzed"),
+            |model| model["structural"]["citationSymbols"][0]["kind"] = serde_json::json!("lambda"),
+            |model| {
+                model["structural"]["relatedTests"]["files"][0]["language"] =
+                    serde_json::json!("kotlin")
+            },
+            |model| {
+                model["structural"]["relatedTests"]["files"][0]["linkKinds"][0] =
+                    serde_json::json!("guessed")
+            },
+            |model| model["structural"]["extra"] = serde_json::json!(true),
+            |model| {
+                model["structural"]["relatedTests"]["files"][0]["extra"] = serde_json::json!(true)
+            },
+        ];
+
+        for mutate in mutations {
+            let mut value = fixture_result(STRUCTURAL_PARTIAL_FIXTURE);
+            mutate(&mut value["readingModel"]);
+
+            serde_json::from_value::<AnalysisRunSummary>(value)
+                .expect_err("a malformed structural section must be rejected");
+        }
     }
 
     #[test]
@@ -507,9 +725,11 @@ mod tests {
         for fixture in [
             PENDING_CAPTURE_FIXTURE,
             CAPTURING_FIXTURE,
-            DISCOVERING_FIXTURE,
-            COLLECTING_FIXTURE,
-            PERSISTING_FIXTURE,
+            UNDERSTANDING_REPOSITORY_FIXTURE,
+            COLLECTING_EVIDENCE_FIXTURE,
+            CONNECTING_EVIDENCE_FIXTURE,
+            ASSEMBLING_STORY_FIXTURE,
+            VALIDATING_AND_PUBLISHING_FIXTURE,
             COMPLETED_FIXTURE,
             COMPLETED_WITH_LIMITATIONS_FIXTURE,
             CANCELLED_FIXTURE,

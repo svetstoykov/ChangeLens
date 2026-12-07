@@ -98,8 +98,10 @@ public sealed class ChangeLensLocalStateDbContext(
             {
                 table.HasCheckConstraint(
                     "CK_analysis_runs_state",
-                    "state IN ('pendingCapture','capturing','discovering','collecting','persisting'," +
-                    "'completed','completedWithLimitations','cancelled','failed','interrupted')");
+                    "state IN ('pendingCapture','capturing','understandingRepository','collectingEvidence'," +
+                    "'connectingEvidence','assemblingStory','validatingAndPublishing'," +
+                    "'completed','completedWithLimitations','cancelled','failed','interrupted'," +
+                    "'discovering','collecting','persisting')");
                 table.HasCheckConstraint(
                     "CK_analysis_runs_terminal_fields",
                     "(state NOT IN ('completed','completedWithLimitations','cancelled','failed') " +
@@ -136,6 +138,11 @@ public sealed class ChangeLensLocalStateDbContext(
                     "(correspondence_candidate_count IS NULL OR correspondence_candidate_count >= 0) AND " +
                     "(disclosed_evidence_node_count IS NULL OR disclosed_evidence_node_count >= 0) AND " +
                     "(validation_removal_count IS NULL OR validation_removal_count >= 0)");
+                table.HasCheckConstraint(
+                    "CK_analysis_runs_structural_counts",
+                    "(detected_stack_count IS NULL OR detected_stack_count >= 0) AND " +
+                    "(changed_symbol_count IS NULL OR changed_symbol_count >= 0) AND " +
+                    "(related_test_count IS NULL OR related_test_count >= 0)");
                 table.HasCheckConstraint(
                     "CK_analysis_runs_reading_projection",
                     "(reading_model_json IS NULL AND validation_removals_json IS NULL) OR " +
@@ -174,6 +181,12 @@ public sealed class ChangeLensLocalStateDbContext(
             entity.Property(run => run.ExcludedConflictedCount).HasColumnName("excluded_conflicted_count");
             entity.Property(run => run.CorrespondenceCandidateCount).HasColumnName("correspondence_candidate_count");
             entity.Property(run => run.DisclosedEvidenceNodeCount).HasColumnName("disclosed_evidence_node_count");
+            entity.Property(run => run.DetectedStackCount).HasColumnName("detected_stack_count");
+            entity.Property(run => run.DetectedStackDetail).HasColumnName("detected_stack_detail");
+            entity.Property(run => run.ChangedSymbolCount).HasColumnName("changed_symbol_count");
+            entity.Property(run => run.ChangedSymbolDetail).HasColumnName("changed_symbol_detail");
+            entity.Property(run => run.RelatedTestCount).HasColumnName("related_test_count");
+            entity.Property(run => run.RelatedTestDetail).HasColumnName("related_test_detail");
             entity.Property(run => run.ValidationRemovalCount).HasColumnName("validation_removal_count");
             entity.Property(run => run.ReadingModelJson).HasColumnName("reading_model_json");
             entity.Property(run => run.ValidationRemovalsJson).HasColumnName("validation_removals_json");
@@ -181,7 +194,10 @@ public sealed class ChangeLensLocalStateDbContext(
             entity.Property(run => run.TerminalFailureCode).HasColumnName("terminal_failure_code");
             entity.Property(run => run.InterruptionReason).HasColumnName("interruption_reason");
             entity.HasIndex(run => run.CanonicalRepositoryPathKey).HasDatabaseName("IX_analysis_runs_active_repository").IsUnique()
-                .HasFilter("state IN ('pendingCapture','capturing','discovering','collecting','persisting')");
+                .HasFilter(
+                    "state IN ('pendingCapture','capturing','understandingRepository','collectingEvidence'," +
+                    "'connectingEvidence','assemblingStory','validatingAndPublishing'," +
+                    "'discovering','collecting','persisting')");
         });
 
         modelBuilder.Entity<AnalysisRunStepEntity>(entity =>

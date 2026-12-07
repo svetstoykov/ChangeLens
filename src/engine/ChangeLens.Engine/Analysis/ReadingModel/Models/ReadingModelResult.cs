@@ -12,6 +12,7 @@ namespace ChangeLens.Engine.Analysis.ReadingModel.Models;
 /// <param name="Assurances">The statements about what publication did not run or verify.</param>
 /// <param name="Findings">The published findings, most severe first.</param>
 /// <param name="Review">The review outcome.</param>
+/// <param name="Structural">The deterministic structural evidence.</param>
 internal sealed record ReadingModelResult(
     ReadingStatementResult? Thesis,
     IReadOnlyList<ReadingAreaResult> Areas,
@@ -21,4 +22,5 @@ internal sealed record ReadingModelResult(
     IReadOnlyList<ReadingOmissionSummaryResult> OmissionSummaries,
     IReadOnlyList<ReadingAssuranceResult> Assurances,
     IReadOnlyList<ReadingFindingResult> Findings,
-    ReadingReviewResult Review);
+    ReadingReviewResult Review,
+    ReadingStructureResult Structural);

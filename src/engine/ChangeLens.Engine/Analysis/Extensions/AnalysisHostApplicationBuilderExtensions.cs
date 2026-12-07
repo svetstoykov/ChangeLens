@@ -122,7 +122,9 @@ internal static class AnalysisHostApplicationBuilderExtensions
         builder.Services.AddScoped<IDraftValidationService, DraftValidationService>();
         builder.Services.AddScoped<ISnapshotCaptureService, GitSnapshotCaptureService>();
         builder.Services.AddScoped<IAnalysisCaptureStep, AnalysisCaptureStep>();
-        builder.Services.AddScoped<IAnalysisDiscoverStep, AnalysisDiscoverStep>();
+        builder.Services.AddScoped<IAnalysisUnderstandRepositoryStep, AnalysisUnderstandRepositoryStep>();
+        builder.Services.AddScoped<IAnalysisCollectEvidenceStep, AnalysisCollectEvidenceStep>();
+        builder.Services.AddScoped<IAnalysisConnectEvidenceStep, AnalysisConnectEvidenceStep>();
         builder.Services.AddScoped<IAnalysisCurationCoordinator, AnalysisCurationCoordinator>();
         builder.Services.AddScoped<IAnalysisPublicationStep, AnalysisPublicationStep>();
         builder.Services.AddScoped<IAnalysisPipeline, AnalysisPipeline>();

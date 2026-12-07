@@ -59,7 +59,7 @@ public static class ReadingModelBuilder
         var limitations = BuildLimitations(binder, graph);
         var assurances = BuildAssurances(model, binder, facts, review.Status, claimIds, citationsByClaim, duplicateIds);
         return new ReadingModel(comparison, thesis, areas, allCitations, evidence, limitations, omissionSummaries, assurances,
-            published.Findings, published.Review);
+            published.Findings, published.Review, ReadingStructure.NotAnalyzed);
     }
 
     private static ReadingArea ToArea(MentalModelTrack track, IReadOnlyDictionary<string, IReadOnlyList<Citation>> citations)

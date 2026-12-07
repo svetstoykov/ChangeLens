@@ -8,6 +8,7 @@ import type { ReadingShape } from "../../Analysis/Models/ReadingShape";
 import type { ReadingStatement } from "../../Analysis/Models/ReadingStatement";
 import type { FakeScenario } from "../Models/FakeScenario";
 import type { FakeScenarioSpec } from "../Models/FakeScenarioSpec";
+import { emptyStructural } from "./fakeSampleData";
 
 const areaShapes: readonly ReadingShape[] = [
   "walk",
@@ -251,6 +252,7 @@ export function buildSyntheticScenario(spec: FakeScenarioSpec): FakeScenario {
     assurances: [...defaultAssurances, ...reviewAssurances(spec)],
     findings,
     review: spec.review,
+    structural: emptyStructural,
   };
 
   return {

@@ -2,6 +2,7 @@ using ChangeLens.Core.Analysis.EvidenceBinder.Constants;
 using ChangeLens.Core.Analysis.EvidenceBinder.Models;
 using ChangeLens.Core.Analysis.MentalModels.Models;
 using ChangeLens.Core.Analysis.Publication.Models;
+using ChangeLens.Core.Analysis.Shared.Constants;
 using EvidenceBinderModel = ChangeLens.Core.Analysis.EvidenceBinder.Models.EvidenceBinder;
 using EvidenceGraphModel = ChangeLens.Core.Analysis.EvidenceGraph.Models.EvidenceGraph;
 
@@ -230,8 +231,11 @@ public static class ReadingModelBuilder
             assurances.Add(new ReadingAssurance(ReadingAssuranceKind.CheckerFailed, "Claim checking failed or returned an unreadable reply."));
         }
 
-        assurances.Add(new ReadingAssurance(ReadingAssuranceKind.TestsNotExecuted,
-            "Tests were statically linked and were not executed by ChangeLens."));
+        if (model.Tracks.SelectMany(track => track.Relationships).Any(relationship => relationship.Kind == CuratorContractConstants.Covers))
+        {
+            assurances.Add(new ReadingAssurance(ReadingAssuranceKind.TestsNotExecuted, "The published model contains a covers relationship."));
+        }
+
         assurances.Add(new ReadingAssurance(ReadingAssuranceKind.BuildNotExecuted, "The build was not executed by publication."));
         if (binder.Diagnostics.BudgetBinding || binder.Diagnostics.ChangedFilesWithoutEvidenceCount > 0)
         {

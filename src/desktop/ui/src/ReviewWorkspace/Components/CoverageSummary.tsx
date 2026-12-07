@@ -1,18 +1,35 @@
 import type { ActionError } from "../../Actions/Models/ActionError";
 import type { OverviewChangedFile } from "../Models/OverviewChangedFile";
 import type { OverviewCoverage } from "../Models/OverviewCoverage";
+import type { OverviewStructural } from "../Models/OverviewStructural";
+import {
+  describeStructuralCoverage,
+  describeTruncatedTests,
+  describeUnsupportedLanguages,
+} from "../Services/projectStructuralSummary";
 import { pluralize } from "../Services/pluralize";
 import { ChangedFilesCoverageList } from "./ChangedFilesCoverageList";
 import { CoverageFileList } from "./CoverageFileList";
 
 export interface CoverageSummaryProps {
   readonly coverage: OverviewCoverage;
+  readonly structural: OverviewStructural;
   readonly loadError: ActionError | null;
   readonly onOpenChangedFile?: (file: OverviewChangedFile) => void;
 }
 
+function structuralTone(
+  structural: OverviewStructural,
+): "verified" | "unknown" {
+  return structural.status === "analyzed" ||
+    structural.status === "partialLanguages"
+    ? "verified"
+    : "unknown";
+}
+
 export function CoverageSummary({
   coverage,
+  structural,
   loadError,
   onOpenChangedFile,
 }: CoverageSummaryProps) {
@@ -26,6 +43,19 @@ export function CoverageSummary({
 
   return (
     <div className="overview-coverage">
+      <p className="overview-structural" data-tone={structuralTone(structural)}>
+        {describeStructuralCoverage(structural)}
+      </p>
+      {describeUnsupportedLanguages(structural) === null ? null : (
+        <p className="overview-structural" data-tone="unknown">
+          {describeUnsupportedLanguages(structural)}
+        </p>
+      )}
+      {describeTruncatedTests(structural) === null ? null : (
+        <p className="overview-structural" data-tone="unknown">
+          {describeTruncatedTests(structural)}
+        </p>
+      )}
       {unexplained !== null && unexplained.length > 0 ? (
         <details className="check-disclosure">
           <summary>

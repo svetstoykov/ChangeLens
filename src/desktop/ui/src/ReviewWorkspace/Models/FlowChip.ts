@@ -5,5 +5,6 @@ export interface FlowChip {
   readonly key: string;
   readonly label: string;
   readonly endpoints: string | null;
+  readonly symbolLabel: string | null;
   readonly focus: EvidenceFocus;
 }

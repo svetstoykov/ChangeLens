@@ -63,7 +63,11 @@ export function EvidenceTab({
       ) : (
         <ul className="evidence-quotes">
           {shown.map((quote) => (
-            <EvidenceQuoteItem key={quote.key} quote={quote} />
+            <EvidenceQuoteItem
+              key={quote.key}
+              quote={quote}
+              onFocus={onFocus}
+            />
           ))}
         </ul>
       )}

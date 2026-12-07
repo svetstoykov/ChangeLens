@@ -6,9 +6,24 @@
       "detail": null
     },
     {
+      "kind": "repositoryStackDetected",
+      "count": 1,
+      "detail": "Python 3.13, Flask, Jinja, pytest"
+    },
+    {
+      "kind": "changedSymbolsExtracted",
+      "count": 37,
+      "detail": "37 declarations across 3 files (Python)"
+    },
+    {
       "kind": "correspondenceCandidates",
       "count": 40,
       "detail": null
+    },
+    {
+      "kind": "relatedTestsLinked",
+      "count": 2,
+      "detail": "2 tests across 2 files (static)"
     },
     {
       "kind": "disclosedEvidenceNodes",
@@ -975,18 +990,394 @@
       "failureReason": null
     },
     "structural": {
-      "status": "notAnalyzed",
+      "status": "analyzed",
       "unsupportedChangedFileCount": 0,
       "repositoryProfile": {
-        "ecosystems": [],
-        "markers": []
+        "ecosystems": [
+          {
+            "name": "Python",
+            "runtimes": ["Python 3.13"],
+            "manifestPaths": ["pyproject.toml"],
+            "frameworks": ["Flask", "Jinja"],
+            "testFrameworks": ["pytest"],
+            "notablePackages": ["Werkzeug"]
+          }
+        ],
+        "markers": ["pyproject.toml", "setup.cfg"]
       },
-      "citationSymbols": [],
+      "citationSymbols": [
+        {
+          "claimId": "thesis",
+          "nodeId": "n007",
+          "name": "_DispatchingJinjaLoader",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 35,
+          "endLine": 73
+        },
+        {
+          "claimId": "thesis",
+          "nodeId": "n010",
+          "name": "create_jinja_environment",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 340,
+          "endLine": 376
+        },
+        {
+          "claimId": "thesis",
+          "nodeId": "n013",
+          "name": "jinja_loader",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 346,
+          "endLine": 357
+        },
+        {
+          "claimId": "thesis",
+          "nodeId": "n018",
+          "name": "_register_module",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 15,
+          "endLine": 60
+        },
+        {
+          "claimId": "thesis",
+          "nodeId": "n019",
+          "name": "index",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 82,
+          "endLine": 120
+        },
+        {
+          "claimId": "track:jinja-dispatch:summary",
+          "nodeId": "n002",
+          "name": "_select_autoescape",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 35,
+          "endLine": 48
+        },
+        {
+          "claimId": "track:jinja-dispatch:summary",
+          "nodeId": "n005",
+          "name": "create_jinja_environment",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 312,
+          "endLine": 332
+        },
+        {
+          "claimId": "track:jinja-dispatch:summary",
+          "nodeId": "n007",
+          "name": "_DispatchingJinjaLoader",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 35,
+          "endLine": 73
+        },
+        {
+          "claimId": "track:jinja-dispatch:summary",
+          "nodeId": "n010",
+          "name": "create_jinja_environment",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 340,
+          "endLine": 376
+        },
+        {
+          "claimId": "track:jinja-dispatch:summary",
+          "nodeId": "n013",
+          "name": "jinja_loader",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 346,
+          "endLine": 357
+        },
+        {
+          "claimId": "track:jinja-dispatch:relationship:r2",
+          "nodeId": "n007",
+          "name": "_DispatchingJinjaLoader",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 35,
+          "endLine": 73
+        },
+        {
+          "claimId": "track:jinja-dispatch:relationship:r3",
+          "nodeId": "n007",
+          "name": "_DispatchingJinjaLoader",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 35,
+          "endLine": 73
+        },
+        {
+          "claimId": "track:jinja-dispatch:relationship:r3",
+          "nodeId": "n013",
+          "name": "jinja_loader",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 346,
+          "endLine": 357
+        },
+        {
+          "claimId": "track:jinja-dispatch:relationship:r4",
+          "nodeId": "n010",
+          "name": "create_jinja_environment",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 340,
+          "endLine": 376
+        },
+        {
+          "claimId": "track:jinja-dispatch:participant:dispatchingLoader",
+          "nodeId": "n007",
+          "name": "_DispatchingJinjaLoader",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 35,
+          "endLine": 73
+        },
+        {
+          "claimId": "track:jinja-dispatch:participant:createEnv",
+          "nodeId": "n010",
+          "name": "create_jinja_environment",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 340,
+          "endLine": 376
+        },
+        {
+          "claimId": "track:jinja-dispatch:participant:createEnv",
+          "nodeId": "n005",
+          "name": "create_jinja_environment",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 312,
+          "endLine": 332
+        },
+        {
+          "claimId": "track:jinja-dispatch:participant:jinjaLoader",
+          "nodeId": "n013",
+          "name": "jinja_loader",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 346,
+          "endLine": 357
+        },
+        {
+          "claimId": "track:jinja-dispatch:participant:selectAutoescape",
+          "nodeId": "n010",
+          "name": "create_jinja_environment",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 340,
+          "endLine": 376
+        },
+        {
+          "claimId": "track:jinja-dispatch:participant:selectAutoescape",
+          "nodeId": "n002",
+          "name": "_select_autoescape",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 35,
+          "endLine": 48
+        },
+        {
+          "claimId": "track:module-registration:summary",
+          "nodeId": "n014",
+          "name": "_register_module_static",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 15,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:module-registration:summary",
+          "nodeId": "n015",
+          "name": "index",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 80,
+          "endLine": 120
+        },
+        {
+          "claimId": "track:module-registration:summary",
+          "nodeId": "n018",
+          "name": "_register_module",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 15,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:module-registration:summary",
+          "nodeId": "n019",
+          "name": "index",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 82,
+          "endLine": 120
+        },
+        {
+          "claimId": "track:module-registration:relationship:r5",
+          "nodeId": "n018",
+          "name": "_register_module",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 15,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:module-registration:relationship:r6",
+          "nodeId": "n019",
+          "name": "index",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 82,
+          "endLine": 120
+        },
+        {
+          "claimId": "track:module-registration:relationship:r6",
+          "nodeId": "n018",
+          "name": "_register_module",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 15,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:module-registration:participant:registerModule",
+          "nodeId": "n018",
+          "name": "_register_module",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 15,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:module-registration:participant:registerModule",
+          "nodeId": "n014",
+          "name": "_register_module_static",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 15,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:module-registration:participant:moduleInit",
+          "nodeId": "n019",
+          "name": "index",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 82,
+          "endLine": 120
+        },
+        {
+          "claimId": "track:module-registration:participant:moduleInit",
+          "nodeId": "n015",
+          "name": "index",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 80,
+          "endLine": 120
+        },
+        {
+          "claimId": "finding:f1",
+          "nodeId": "n019",
+          "name": "__init__",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 93,
+          "endLine": 120
+        },
+        {
+          "claimId": "finding:f1",
+          "nodeId": "n018",
+          "name": "_register_module",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 15,
+          "endLine": 60
+        },
+        {
+          "claimId": "finding:f1",
+          "nodeId": "n015",
+          "name": "index",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 80,
+          "endLine": 120
+        },
+        {
+          "claimId": "finding:f2",
+          "nodeId": "n007",
+          "name": "get_source",
+          "containerName": "_DispatchingJinjaLoader",
+          "kind": "function",
+          "startLine": 43,
+          "endLine": 73
+        },
+        {
+          "claimId": "finding:f3",
+          "nodeId": "n007",
+          "name": "list_templates",
+          "containerName": "_DispatchingJinjaLoader",
+          "kind": "function",
+          "startLine": 60,
+          "endLine": 73
+        },
+        {
+          "claimId": "finding:f3",
+          "nodeId": "n013",
+          "name": "jinja_loader",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 346,
+          "endLine": 357
+        }
+      ],
       "relatedTests": {
-        "totalLinkedFiles": 0,
-        "totalLinkedCases": 0,
+        "totalLinkedFiles": 2,
+        "totalLinkedCases": 2,
         "truncated": false,
-        "files": []
+        "files": [
+          {
+            "objectId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1",
+            "path": "tests/test_templating.py",
+            "language": "python",
+            "testFramework": "pytest",
+            "linkKinds": ["symbolReference", "filenameMatch"],
+            "linkedChangedPaths": ["flask/app.py"],
+            "linkedSymbols": ["App.create_jinja_environment"],
+            "areaIds": ["jinja-dispatch"],
+            "testCases": [
+              {
+                "name": "test_dispatching_loader",
+                "line": 88
+              }
+            ]
+          },
+          {
+            "objectId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2",
+            "path": "tests/test_blueprints.py",
+            "language": "python",
+            "testFramework": "pytest",
+            "linkKinds": ["symbolReference"],
+            "linkedChangedPaths": ["flask/module.py"],
+            "linkedSymbols": ["Blueprint.register"],
+            "areaIds": ["module-registration"],
+            "testCases": [
+              {
+                "name": "test_register_module",
+                "line": 64
+              }
+            ]
+          }
+        ]
       }
     }
   },

@@ -32,6 +32,9 @@ export function FlowStrip({ chips, focus, onFocus }: FlowStripProps) {
               onClick={() => onFocus(pressed ? { kind: "all" } : chip.focus)}
             >
               <span className="flow-chip-label">{chip.label}</span>
+              {chip.symbolLabel === null ? null : (
+                <span className="flow-chip-symbol">{chip.symbolLabel}</span>
+              )}
               {chip.endpoints === null ? null : (
                 <span className="flow-chip-endpoints">{chip.endpoints}</span>
               )}

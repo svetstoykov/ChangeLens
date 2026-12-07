@@ -5,8 +5,11 @@ import type { ReadingEvidence } from "../../Analysis/Models/ReadingEvidence";
 import type { ReadingFinding } from "../../Analysis/Models/ReadingFinding";
 import type { ReadingLimitation } from "../../Analysis/Models/ReadingLimitation";
 import type { ReadingModel } from "../../Analysis/Models/ReadingModel";
+import type { ReadingRelatedTestFile } from "../../Analysis/Models/ReadingRelatedTestFile";
+import type { ReadingRelatedTestLinkKind } from "../../Analysis/Models/ReadingRelatedTestLinkKind";
 import type { ReadingReview } from "../../Analysis/Models/ReadingReview";
 import type { ReadingReviewFailureReason } from "../../Analysis/Models/ReadingReviewFailureReason";
+import type { ReadingStructure } from "../../Analysis/Models/ReadingStructure";
 import type { FakeScenario } from "../Models/FakeScenario";
 import { fakeFiles } from "./fakeFileData";
 import { emptyStructural } from "./fakeSampleData";
@@ -927,13 +930,416 @@ function buildCheckerRanScenario(): FakeScenario {
   };
 }
 
-export const syntheticScenarios: Readonly<Record<string, FakeScenario>> = {
-  clean: buildSyntheticScenario({
+const syntheticObjectId = "e5f60718293a4b5c6d7e8f901234567890123456";
+
+function csharpRelatedTestFile(
+  path: string,
+  areaIds: readonly string[],
+  linkedChangedPaths: readonly string[],
+  linkedSymbols: readonly string[],
+  linkKinds: readonly ReadingRelatedTestLinkKind[],
+  caseNames: readonly string[],
+): ReadingRelatedTestFile {
+  return {
+    path,
+    objectId: syntheticObjectId,
+    language: "csharp",
+    testFramework: "xUnit",
+    linkKinds,
+    linkedChangedPaths,
+    linkedSymbols,
+    areaIds,
+    testCases: caseNames.map((name, index) => ({
+      name,
+      line: 6 + index * 8,
+    })),
+  };
+}
+
+function codeStructural(
+  files: readonly ReadingRelatedTestFile[],
+  overrides: Partial<ReadingStructure> = {},
+): ReadingStructure {
+  return {
+    status: "analyzed",
+    unsupportedChangedFileCount: 0,
+    repositoryProfile: {
+      ecosystems: [
+        {
+          name: "C#",
+          runtimes: [".NET 10"],
+          manifestPaths: ["src/Feature1/Feature1.csproj"],
+          frameworks: [],
+          testFrameworks: ["xUnit"],
+          notablePackages: [],
+        },
+      ],
+      markers: ["global.json"],
+    },
+    citationSymbols: [],
+    relatedTests: {
+      totalLinkedFiles: files.length,
+      totalLinkedCases: files.reduce(
+        (total, file) => total + file.testCases.length,
+        0,
+      ),
+      truncated: false,
+      files,
+    },
+    ...overrides,
+  };
+}
+
+function withStructural(
+  scenario: FakeScenario,
+  structural: ReadingStructure,
+): FakeScenario {
+  return {
+    ...scenario,
+    readingModel: { ...scenario.readingModel, structural },
+  };
+}
+
+const cleanRelatedTests = [
+  csharpRelatedTestFile(
+    "src/Feature1/Component1Tests.cs",
+    ["area-1"],
+    ["src/Feature1/Component1.cs"],
+    ["Component1.Run"],
+    ["changed", "symbolReference"],
+    ["RunAddsOne", "RunRejectsNull"],
+  ),
+  csharpRelatedTestFile(
+    "src/Feature2/Component2Tests.cs",
+    ["area-2"],
+    ["src/Feature2/Component2.cs"],
+    ["Component2.Run"],
+    ["symbolReference", "filenameMatch"],
+    ["RunIsIdempotent", "RunKeepsHistory"],
+  ),
+];
+
+const cleanWithTests: FakeScenario = withStructural(
+  buildSyntheticScenario({
     areaTitles: threeAreaTitles,
     changedFileCount: 7,
     coveredFileCount: 5,
     review: cleanReview,
   }),
+  codeStructural(cleanRelatedTests),
+);
+
+const unsupportedStructural: ReadingStructure = {
+  ...codeStructural([]),
+  status: "noSupportedLanguages",
+  unsupportedChangedFileCount: 3,
+  repositoryProfile: {
+    ecosystems: [],
+    markers: ["web/index.html"],
+  },
+};
+
+const partialLanguagesStructural = codeStructural(
+  [
+    csharpRelatedTestFile(
+      "src/Feature1/Component1Tests.cs",
+      ["area-1"],
+      ["src/Feature1/Component1.cs"],
+      ["Component1.Run"],
+      ["symbolReference"],
+      ["RunAddsOne"],
+    ),
+    csharpRelatedTestFile(
+      "tests/unowned/Feature5Tests.cs",
+      [],
+      ["src/Feature5/Component5.cs"],
+      [],
+      ["filenameMatch"],
+      ["RunsIndependently"],
+    ),
+  ],
+  {
+    status: "partialLanguages",
+    unsupportedChangedFileCount: 2,
+    repositoryProfile: {
+      ecosystems: [
+        {
+          name: "C#",
+          runtimes: [".NET 10"],
+          manifestPaths: ["src/Feature1/Feature1.csproj"],
+          frameworks: [],
+          testFrameworks: ["xUnit"],
+          notablePackages: [],
+        },
+        {
+          name: "Python",
+          runtimes: ["Python 3.13"],
+          manifestPaths: ["tools/pyproject.toml"],
+          frameworks: [],
+          testFrameworks: ["pytest"],
+          notablePackages: [],
+        },
+      ],
+      markers: ["global.json", "tools/pyproject.toml"],
+    },
+  },
+);
+
+const truncatedStructural = codeStructural(cleanRelatedTests, {
+  relatedTests: {
+    totalLinkedFiles: 12,
+    totalLinkedCases: 48,
+    truncated: true,
+    files: cleanRelatedTests,
+  },
+});
+
+const unexplainedOnlyStructural = codeStructural([
+  csharpRelatedTestFile(
+    "tests/unowned/Component5Tests.cs",
+    [],
+    ["src/Feature5/Component5.cs"],
+    [],
+    ["filenameMatch"],
+    ["RunsIndependently", "RejectsUnknownInput"],
+  ),
+]);
+
+const f9Area: ReadingArea = {
+  id: "area-f9-citations",
+  title: "Cited files that cannot be read",
+  summary: {
+    claimId: "claim-f9-summary",
+    text: "The area cites a withheld environment file, a binary image, and an oversized JSON export.",
+    trust: "derived",
+    evidenceNodeIds: ["node-f9-withheld", "node-f9-binary", "node-f9-large"],
+  },
+  shape: "walk",
+  participants: [],
+  relationships: [],
+  orderedSteps: [
+    {
+      claimId: "claim-f9-withheld-step",
+      text: "The release environment file is withheld by the path policy.",
+      trust: "derived",
+      evidenceNodeIds: ["node-f9-withheld"],
+    },
+    {
+      claimId: "claim-f9-binary-step",
+      text: "The receipt logo is binary and has no source lines to show.",
+      trust: "derived",
+      evidenceNodeIds: ["node-f9-binary"],
+    },
+    {
+      claimId: "claim-f9-large-step",
+      text: "The exported orders dump exceeds the analysis blob bound.",
+      trust: "derived",
+      evidenceNodeIds: ["node-f9-large"],
+    },
+  ],
+  purposes: [],
+};
+
+const f9Evidence: readonly ReadingEvidence[] = [
+  {
+    nodeId: "node-f9-withheld",
+    path: ".env.production",
+    side: "after",
+    startLine: 1,
+    endLine: 2,
+    isChangedFile: true,
+    isRedacted: true,
+    isTruncated: false,
+    text: "«redacted: secret assignment»\nLOG_LEVEL=info",
+  },
+  {
+    nodeId: "node-f9-binary",
+    path: "assets/receipt-logo.png",
+    side: "after",
+    startLine: 1,
+    endLine: 1,
+    isChangedFile: true,
+    isRedacted: false,
+    isTruncated: false,
+    text: "«binary content omitted»",
+  },
+  {
+    nodeId: "node-f9-large",
+    path: "docs/exports/orders-dump.json",
+    side: "after",
+    startLine: 1,
+    endLine: 2,
+    isChangedFile: true,
+    isRedacted: false,
+    isTruncated: true,
+    text: '{"orders":[\n  {"id":"ord-1","total":42.5}',
+  },
+];
+
+const f9Citation = (
+  claimId: string,
+  nodeId: string,
+  path: string,
+): ReadingCitation => ({
+  claimId,
+  nodeId,
+  side: "after",
+  path,
+  objectId: syntheticObjectId,
+  startLine: 1,
+  endLine: 2,
+  focus: [],
+  provenance: "derived",
+});
+
+const f9ReadingModel: ReadingModel = {
+  thesis: {
+    claimId: "claim-f9-thesis",
+    text: "Three cited files are withheld, binary, or too large for the code view.",
+    trust: "derived",
+    evidenceNodeIds: ["node-f9-withheld"],
+  },
+  areas: [f9Area],
+  citations: [
+    f9Citation("claim-f9-thesis", "node-f9-withheld", ".env.production"),
+    f9Citation("claim-f9-summary", "node-f9-withheld", ".env.production"),
+    f9Citation("claim-f9-summary", "node-f9-binary", "assets/receipt-logo.png"),
+    f9Citation(
+      "claim-f9-summary",
+      "node-f9-large",
+      "docs/exports/orders-dump.json",
+    ),
+    f9Citation("claim-f9-withheld-step", "node-f9-withheld", ".env.production"),
+    f9Citation(
+      "claim-f9-binary-step",
+      "node-f9-binary",
+      "assets/receipt-logo.png",
+    ),
+    f9Citation(
+      "claim-f9-large-step",
+      "node-f9-large",
+      "docs/exports/orders-dump.json",
+    ),
+  ],
+  evidence: f9Evidence,
+  limitations: [
+    {
+      kind: "fileNotRead",
+      path: "assets/receipt-logo.png",
+      detail: "binary file",
+    },
+    {
+      kind: "fileNotRead",
+      path: "docs/exports/orders-dump.json",
+      detail: "larger than the configured blob bound",
+    },
+  ],
+  omissionSummaries: [
+    {
+      sourceKind: "fileNotRead",
+      reason: "binary file",
+      totalCount: 1,
+      sampleCount: 1,
+      resolvedSampleCount: 1,
+    },
+    {
+      sourceKind: "fileNotRead",
+      reason: "larger than the configured blob bound",
+      totalCount: 1,
+      sampleCount: 1,
+      resolvedSampleCount: 1,
+    },
+  ],
+  assurances: [
+    {
+      kind: "checkerNotRun",
+      detail: "Claim checking was not run.",
+      claimId: null,
+    },
+    {
+      kind: "buildNotExecuted",
+      detail: "The build was not executed by ChangeLens.",
+      claimId: null,
+    },
+    {
+      kind: "testsNotExecuted",
+      detail: "Tests were not executed by ChangeLens.",
+      claimId: null,
+    },
+  ],
+  findings: [],
+  review: {
+    status: "ran",
+    recommendation: "issuesWorthAddressing",
+    withheldCount: 0,
+    failureReason: null,
+  },
+  structural: {
+    ...codeStructural([]),
+    status: "partialLanguages",
+    unsupportedChangedFileCount: 3,
+    repositoryProfile: {
+      ecosystems: [
+        {
+          name: "C#",
+          runtimes: [".NET 10"],
+          manifestPaths: ["src/Payments/Payments.csproj"],
+          frameworks: [],
+          testFrameworks: ["xUnit"],
+          notablePackages: [],
+        },
+      ],
+      markers: ["global.json"],
+    },
+  },
+};
+
+const f9CitedUnavailableScenario: FakeScenario = {
+  completionState: "completedWithLimitations",
+  readingModel: f9ReadingModel,
+  changedFiles: [
+    {
+      path: ".env.production",
+      previousPath: null,
+      status: "added",
+      withheld: true,
+    },
+    {
+      path: "assets/receipt-logo.png",
+      previousPath: null,
+      status: "modified",
+      withheld: false,
+    },
+    {
+      path: "docs/exports/orders-dump.json",
+      previousPath: null,
+      status: "modified",
+      withheld: false,
+    },
+  ],
+  facts: [
+    { kind: "changedFilesCaptured", count: 3, detail: null },
+    {
+      kind: "repositoryStackDetected",
+      count: 1,
+      detail: "C# (.NET 10) · xUnit",
+    },
+    { kind: "changedSymbolsExtracted", count: 0, detail: "0 declarations" },
+    { kind: "correspondenceCandidates", count: 0, detail: null },
+    {
+      kind: "relatedTestsLinked",
+      count: 0,
+      detail: "0 tests across 0 files (static)",
+    },
+    { kind: "disclosedEvidenceNodes", count: 3, detail: null },
+    { kind: "validationRemovals", count: 0, detail: null },
+  ],
+  validationRemovals: [],
+  changeContextProvided: false,
+};
+
+export const syntheticScenarios: Readonly<Record<string, FakeScenario>> = {
+  clean: cleanWithTests,
   "clean-confirmed": buildSyntheticScenario({
     areaTitles: threeAreaTitles,
     changedFileCount: 7,
@@ -1050,12 +1456,61 @@ export const syntheticScenarios: Readonly<Record<string, FakeScenario>> = {
       },
     ],
   }),
-  "one-area": buildSyntheticScenario({
-    areaTitles: ["Order intake validation"],
-    changedFileCount: 3,
-    coveredFileCount: 3,
-    review: cleanReview,
-  }),
+  "one-area": withStructural(
+    buildSyntheticScenario({
+      areaTitles: ["Order intake validation"],
+      changedFileCount: 3,
+      coveredFileCount: 3,
+      review: cleanReview,
+    }),
+    codeStructural([]),
+  ),
+  "no-supported-languages": withStructural(
+    buildSyntheticScenario({
+      areaTitles: ["Binary and documentation only"],
+      changedFileCount: 3,
+      coveredFileCount: 1,
+      review: cleanReview,
+    }),
+    unsupportedStructural,
+  ),
+  "partial-languages": withStructural(
+    buildSyntheticScenario({
+      areaTitles: threeAreaTitles,
+      changedFileCount: 7,
+      coveredFileCount: 5,
+      review: cleanReview,
+    }),
+    partialLanguagesStructural,
+  ),
+  "legacy-not-analyzed": withStructural(
+    buildSyntheticScenario({
+      areaTitles: threeAreaTitles,
+      changedFileCount: 7,
+      coveredFileCount: 5,
+      review: cleanReview,
+    }),
+    emptyStructural,
+  ),
+  "truncated-related-tests": withStructural(
+    buildSyntheticScenario({
+      areaTitles: threeAreaTitles,
+      changedFileCount: 7,
+      coveredFileCount: 5,
+      review: cleanReview,
+    }),
+    truncatedStructural,
+  ),
+  "unexplained-only-tests": withStructural(
+    buildSyntheticScenario({
+      areaTitles: threeAreaTitles,
+      changedFileCount: 7,
+      coveredFileCount: 7,
+      review: cleanReview,
+    }),
+    unexplainedOnlyStructural,
+  ),
+  "f9-cited-unavailable": f9CitedUnavailableScenario,
   "twenty-areas": buildSyntheticScenario({
     areaTitles: twentyAreaTitles,
     changedFileCount: 26,

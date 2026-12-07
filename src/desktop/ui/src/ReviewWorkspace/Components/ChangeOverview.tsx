@@ -1,4 +1,5 @@
 import type { ActionError } from "../../Actions/Models/ActionError";
+import { Icon } from "../../Visuals/Components/Icon";
 import type { ClaimQuoteIndex } from "../Models/ClaimQuoteIndex";
 import type { OverviewChangedFile } from "../Models/OverviewChangedFile";
 import type { ReviewOverview } from "../Models/ReviewOverview";
@@ -43,6 +44,22 @@ export function ChangeOverview({
         onOpenFinding={onOpenFinding}
       />
       <UncommittedNotice notices={overview.uncommittedNotices} />
+      {overview.structural.stackLabel === null ? null : (
+        <section
+          className="overview-stack"
+          aria-label="Repository stack"
+          data-tone="verified"
+        >
+          <span className="overview-stack-icon" aria-hidden="true">
+            <Icon name="branch" />
+          </span>
+          <span className="overview-stack-copy">
+            <span className="overview-stack-label">Detected stack</span>
+            <code>{overview.structural.stackLabel}</code>
+          </span>
+          <span className="overview-stack-source">from frozen manifests</span>
+        </section>
+      )}
       <section
         className="overview-areas"
         aria-labelledby="overview-areas-heading"
@@ -55,6 +72,7 @@ export function ChangeOverview({
         </header>
         <CoverageSummary
           coverage={overview.coverage}
+          structural={overview.structural}
           loadError={changedFilesError}
           onOpenChangedFile={onOpenChangedFile}
         />

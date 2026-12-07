@@ -3,13 +3,17 @@ import type { MouseEvent } from "react";
 import { ActionAlert } from "../../Actions/Components/ActionAlert";
 import type { ActionError } from "../../Actions/Models/ActionError";
 import { shortenTargetRef } from "../../Analysis/Components/shortenTargetRef";
+import type { AnalysisChangedFile } from "../../Analysis/Models/AnalysisChangedFile";
 import type { AnalysisClient } from "../../Analysis/Interfaces/AnalysisClient";
 import type { AnalysisRunSummary } from "../../Analysis/Models/AnalysisRunSummary";
+import type { ReadingCitation } from "../../Analysis/Models/ReadingCitation";
 import type { ReadingModel } from "../../Analysis/Models/ReadingModel";
+import type { ReadingRelatedTestFile } from "../../Analysis/Models/ReadingRelatedTestFile";
 import { Icon } from "../../Visuals/Components/Icon";
 import { findingClaimIdPrefix } from "../Constants/findingConstants";
 import { useRunChangedFiles } from "../Hooks/useRunChangedFiles";
 import { useRunFileContent } from "../Hooks/useRunFileContent";
+import type { CitationSymbolSummary } from "../Models/CitationSymbolSummary";
 import type { CodeJumpRequest } from "../Models/CodeJumpRequest";
 import type { CodeMarker } from "../Models/CodeMarker";
 import type { CodeViewMode } from "../Models/CodeViewMode";
@@ -25,6 +29,10 @@ import type { ReviewNavigation } from "../Models/ReviewNavigation";
 import type { TriageFinding } from "../Models/TriageFinding";
 import type { WorkspaceDestination } from "../Models/WorkspaceDestination";
 import type { WorkspaceTab } from "../Models/WorkspaceTab";
+import {
+  buildCitationSymbolIndex,
+  symbolForCitation,
+} from "../Services/buildCitationSymbolIndex";
 import { buildClaimQuoteIndex } from "../Services/buildClaimQuoteIndex";
 import { captureDestinationScroll } from "../Services/captureDestinationScroll";
 import { destinationKey } from "../Services/destinationKey";
@@ -40,6 +48,7 @@ import {
   resolveMarkerForFocus,
 } from "../Services/projectDestinationMarkers";
 import { projectReviewOverview } from "../Services/projectReviewOverview";
+import { listUnexplainedRelatedTests } from "../Services/projectStructuralSummary";
 import {
   isCodeViewTab,
   resolveCodeModeForFile,
@@ -91,6 +100,73 @@ function anchorIdForMarker(marker: CodeMarker): string {
   return marker.kind === "claim"
     ? explanationEntryAnchorId(marker.entryKey)
     : findingAnchorId(marker.findingId);
+}
+
+function railFileForTest(
+  test: ReadingRelatedTestFile,
+  changedFiles: readonly AnalysisChangedFile[] | null,
+): RailFile {
+  const changed = changedFiles?.find((file) => file.path === test.path);
+  return {
+    key: test.path,
+    path: test.path,
+    previousPath: changed?.previousPath ?? null,
+    status: changed?.status ?? "unchanged",
+    changed: changed !== undefined,
+    withheld: changed?.withheld ?? false,
+    unexplained: test.areaIds.length === 0,
+    note: "Linked test file",
+    details: [],
+  };
+}
+
+function markerForCitation(
+  citation: ReadingCitation,
+  symbol: CitationSymbolSummary | null,
+): CodeMarker {
+  return {
+    id: `evidence:${citation.claimId}:${citation.nodeId}`,
+    kind: "claim",
+    number: 1,
+    entryKey: `evidence:${citation.claimId}:${citation.nodeId}`,
+    path: citation.path,
+    side: citation.side,
+    startLine: citation.startLine,
+    endLine: citation.endLine,
+    focusRanges:
+      citation.focus.length > 0
+        ? citation.focus.map((range) => ({
+            startLine: range.startLine,
+            endLine: range.endLine,
+          }))
+        : [{ startLine: citation.startLine, endLine: citation.endLine }],
+    title: "Quoted evidence",
+    focus: {
+      kind: "claim",
+      claimId: citation.claimId,
+      nodeId: citation.nodeId,
+    },
+    symbolLabel: symbol?.label ?? null,
+    symbolStartLine: symbol?.startLine ?? null,
+  };
+}
+
+function markerForTest(path: string, line: number): CodeMarker {
+  return {
+    id: `test:${path}:${line}`,
+    kind: "claim",
+    number: 1,
+    entryKey: `test:${path}:${line}`,
+    path,
+    side: "after",
+    startLine: line,
+    endLine: line,
+    focusRanges: [{ startLine: line, endLine: line }],
+    title: `Linked test at ${path}:${line}`,
+    focus: { kind: "file", path },
+    symbolLabel: null,
+    symbolStartLine: null,
+  };
 }
 
 export function ReviewWorkspace({
@@ -160,16 +236,41 @@ export function ReviewWorkspace({
         : projectDestinationMarkers(content, model, changedFilesList),
     [content, model, changedFilesList],
   );
+  const citationSymbolIndex = useMemo(
+    () => buildCitationSymbolIndex(model),
+    [model],
+  );
+  const relatedTestRailFiles = useMemo(() => {
+    const files = new Map<string, RailFile>();
+    for (const test of model.structural.relatedTests.files) {
+      files.set(test.path, railFileForTest(test, changedFilesList));
+    }
+    return files;
+  }, [model, changedFilesList]);
+  const relatedTestPaths = useMemo(
+    () => new Set(model.structural.relatedTests.files.map((file) => file.path)),
+    [model],
+  );
 
   const destCodeState =
     codeStateByDestination.get(currentDestKey) ?? defaultDestinationCodeState;
   const focus = focusByDestination.get(currentDestKey) ?? allEvidence;
+  const selectedContentFile =
+    content === null
+      ? undefined
+      : content.files.find(
+          (file) => file.path === destCodeState.selectedFilePath,
+        );
+  const selectedTestFile =
+    selectedContentFile === undefined && destCodeState.selectedFilePath !== null
+      ? relatedTestRailFiles.get(destCodeState.selectedFilePath)
+      : undefined;
   const selectedFile =
     content === null
       ? null
-      : (content.files.find(
-          (file) => file.path === destCodeState.selectedFilePath,
-        ) ?? findDefaultDestinationFile(content.files));
+      : (selectedContentFile ??
+        selectedTestFile ??
+        findDefaultDestinationFile(content.files));
   const selectedFilePath = selectedFile?.path ?? null;
   const activeTab: WorkspaceTab =
     destCodeState.tab !== null
@@ -185,15 +286,30 @@ export function ReviewWorkspace({
     summary.runId,
     destination.kind === "overview" ? null : selectedFile,
     model.citations,
+    relatedTestPaths,
   );
 
-  const unexplainedFileCount =
+  const unexplainedChangedFileCount =
     overview.coverage.unexplained === null
       ? null
       : overview.coverage.unexplained.reduce(
           (count, group) => count + group.files.length,
           0,
         );
+  const knownUnexplainedPaths = new Set(
+    (overview.coverage.unexplained ?? []).flatMap((group) =>
+      group.files.map((file) => file.path),
+    ),
+  );
+  const unexplainedTestCount = listUnexplainedRelatedTests(
+    model.structural,
+  ).filter((file) => !knownUnexplainedPaths.has(file.path)).length;
+  const unexplainedFileCount =
+    unexplainedChangedFileCount === null
+      ? unexplainedTestCount > 0
+        ? unexplainedTestCount
+        : null
+      : unexplainedChangedFileCount + unexplainedTestCount;
 
   useEffect(() => {
     const currentRunId = summary.runId;
@@ -378,6 +494,35 @@ export function ReviewWorkspace({
     [updateCodeState, navigate],
   );
 
+  const handleOpenTestFile = useCallback(
+    (path: string, line: number): void => {
+      if (destination.kind === "overview") return;
+      const testFile =
+        relatedTestRailFiles.get(path) ??
+        content?.files.find((file) => file.path === path) ??
+        null;
+      if (testFile === null) return;
+      const marker = markerForTest(path, line);
+      const nextMode: CodeViewMode = testFile.changed
+        ? "keyChanges"
+        : "fullFile";
+      updateCodeState(destination, (current) => {
+        const nextModes = new Map(current.codeModeByFile);
+        nextModes.set(path, nextMode);
+        return {
+          ...current,
+          selectedFilePath: path,
+          tab: nextMode,
+          codeModeByFile: nextModes,
+          activeMarkerId: marker.id,
+        };
+      });
+      jumpSequenceRef.current += 1;
+      setJumpRequest({ sequence: jumpSequenceRef.current, marker });
+    },
+    [destination, content, relatedTestRailFiles, updateCodeState],
+  );
+
   const handleFocus = useCallback(
     (nextFocus: EvidenceFocus): void => {
       if (destination.kind === "overview" || content === null) return;
@@ -429,13 +574,42 @@ export function ReviewWorkspace({
         jumpToMarker(destination, content, marker, false);
         return;
       }
+      if (nextFocus.kind === "claim" && nextFocus.nodeId !== undefined) {
+        const citation = model.citations.find(
+          (item) =>
+            item.claimId === nextFocus.claimId &&
+            item.nodeId === nextFocus.nodeId,
+        );
+        if (citation !== undefined) {
+          const symbol = symbolForCitation(
+            citationSymbolIndex,
+            citation.claimId,
+            citation.nodeId,
+          );
+          jumpToMarker(
+            destination,
+            content,
+            markerForCitation(citation, symbol),
+            false,
+          );
+          return;
+        }
+      }
       updateCodeState(destination, (current) => ({
         ...current,
         tab: "evidence",
         activeMarkerId: null,
       }));
     },
-    [destination, content, markers, updateCodeState, jumpToMarker],
+    [
+      destination,
+      content,
+      markers,
+      model,
+      citationSymbolIndex,
+      updateCodeState,
+      jumpToMarker,
+    ],
   );
 
   const handleSelectGutterMarker = useCallback(
@@ -790,8 +964,10 @@ export function ReviewWorkspace({
               markers={markers}
               activeMarkerId={activeMarkerId}
               jumpRequest={jumpRequest}
+              structural={model.structural}
               onSelectMarker={handleSelectGutterMarker}
               onCodeModeChange={handleCodeModeChange}
+              onOpenTestFile={handleOpenTestFile}
             />
           ) : null}
           <div

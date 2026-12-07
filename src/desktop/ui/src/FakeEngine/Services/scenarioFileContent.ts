@@ -3,6 +3,7 @@ import type { AnalysisFileContent } from "../../Analysis/Models/AnalysisFileCont
 import type { AnalysisFileStatus } from "../../Analysis/Models/AnalysisFileStatus";
 import type { ReadingEvidence } from "../../Analysis/Models/ReadingEvidence";
 import type { ReadingModel } from "../../Analysis/Models/ReadingModel";
+import type { ReadingRelatedTestFile } from "../../Analysis/Models/ReadingRelatedTestFile";
 import type { ReadingSide } from "../../Analysis/Models/ReadingSide";
 
 function placeSnippets(snippets: readonly ReadingEvidence[]): string {
@@ -17,10 +18,45 @@ function placeSnippets(snippets: readonly ReadingEvidence[]): string {
   return lines.join("\n");
 }
 
+function testCaseLine(
+  language: ReadingRelatedTestFile["language"],
+  name: string,
+): string {
+  switch (language) {
+    case "csharp":
+      return `    [Fact] public void ${name}()`;
+    case "typescript":
+    case "javascript":
+      return `test("${name}", () => {`;
+    case "python":
+      return `def ${name}():`;
+    case "go":
+      return `func ${name}(t *testing.T) {`;
+    case "rust":
+      return `fn ${name}() {`;
+  }
+}
+
+function placeRelatedTestCases(file: ReadingRelatedTestFile): string {
+  const lines: string[] = [
+    `// ${file.path}`,
+    `// Static linked test file shown by the ChangeLens browser harness.`,
+    "",
+  ];
+  for (const testCase of file.testCases) {
+    const index = testCase.line - 1;
+    while (lines.length <= index) lines.push("");
+    lines[index] = testCaseLine(file.language, testCase.name);
+  }
+  return lines.join("\n");
+}
+
 /**
  * Builds file content for a scenario run from the evidence the model quotes:
  * each snippet sits at its own line numbers and the other lines are blank.
- * Returns null when the path is neither a changed file nor cited evidence.
+ * Unchanged related test files are served from their parsed test cases.
+ * Returns null when the path is neither a changed file, cited evidence, nor a
+ * linked test file.
  */
 export function composeScenarioFileContent(
   model: ReadingModel,
@@ -33,7 +69,34 @@ export function composeScenarioFileContent(
       file.path === path || (side === "before" && file.previousPath === path),
   );
   const cited = model.evidence.filter((item) => item.path === path);
-  if (changed === undefined && cited.length === 0) return null;
+  const relatedTest = model.structural.relatedTests.files.find(
+    (file) => file.path === path,
+  );
+  if (
+    changed === undefined &&
+    cited.length === 0 &&
+    relatedTest === undefined
+  ) {
+    return null;
+  }
+
+  if (
+    changed === undefined &&
+    cited.length === 0 &&
+    relatedTest !== undefined
+  ) {
+    return {
+      path,
+      previousPath: null,
+      status: "unchanged",
+      side,
+      state: "available",
+      text: placeRelatedTestCases(relatedTest),
+      redactedLineCount: 0,
+      changedLines: null,
+      exceededAnalysisBlobLimit: false,
+    };
+  }
 
   const status: AnalysisFileStatus = changed?.status ?? "unchanged";
   const isAbsent =
@@ -57,7 +120,9 @@ export function composeScenarioFileContent(
       ? "withheld"
       : isBinary
         ? "binary"
-        : "available";
+        : exceededAnalysisBlobLimit
+          ? "tooLarge"
+          : "available";
   const text =
     state !== "available"
       ? null

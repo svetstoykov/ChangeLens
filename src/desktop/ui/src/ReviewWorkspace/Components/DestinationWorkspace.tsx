@@ -1,5 +1,6 @@
 import { useId, useRef } from "react";
 import type { KeyboardEvent } from "react";
+import type { ReadingStructure } from "../../Analysis/Models/ReadingStructure";
 import { reviewDestinationHeadingId } from "../Constants/reviewNavigationConstants";
 import type { CodeJumpRequest } from "../Models/CodeJumpRequest";
 import type { CodeMarker } from "../Models/CodeMarker";
@@ -9,6 +10,7 @@ import type { DiffLayoutMode } from "../Models/DiffLayoutMode";
 import type { EvidenceFocus } from "../Models/EvidenceFocus";
 import type { FilePairContent } from "../Models/FilePairContent";
 import type { RailFile } from "../Models/RailFile";
+import type { TestsScope } from "../Models/TestsScope";
 import type { WorkspaceDestination } from "../Models/WorkspaceDestination";
 import type { WorkspaceTab } from "../Models/WorkspaceTab";
 import { isCodeViewTab } from "../Services/resolveCodeModeForFile";
@@ -37,8 +39,10 @@ export interface DestinationWorkspaceProps {
   readonly markers: readonly CodeMarker[];
   readonly activeMarkerId: string | null;
   readonly jumpRequest: CodeJumpRequest | null;
+  readonly structural: ReadingStructure;
   readonly onSelectMarker: (marker: CodeMarker) => void;
   readonly onCodeModeChange: (mode: CodeViewMode) => void;
+  readonly onOpenTestFile: (path: string, line: number) => void;
 }
 
 const tabOrder: readonly {
@@ -71,8 +75,10 @@ export function DestinationWorkspace({
   markers,
   activeMarkerId,
   jumpRequest,
+  structural,
   onSelectMarker,
   onCodeModeChange,
+  onOpenTestFile,
 }: DestinationWorkspaceProps) {
   const tabIdPrefix = useId();
   const panelId = useId();
@@ -83,6 +89,12 @@ export function DestinationWorkspace({
 
   const tabDomId = (id: WorkspaceTab): string => `${tabIdPrefix}-${id}`;
   const isCodeTab = isCodeViewTab(tab);
+  const testsScope: TestsScope =
+    destination.kind === "area"
+      ? { kind: "area", areaId: destination.areaId }
+      : destination.kind === "unexplainedFiles"
+        ? { kind: "unexplained" }
+        : { kind: "all" };
 
   function handleTabKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (
@@ -210,7 +222,11 @@ export function DestinationWorkspace({
                 selectedFile={selectedFile}
               />
             ) : (
-              <TestsTab />
+              <TestsTab
+                structural={structural}
+                scope={testsScope}
+                onOpenTest={onOpenTestFile}
+              />
             )}
           </div>
         </section>

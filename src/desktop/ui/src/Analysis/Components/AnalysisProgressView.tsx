@@ -366,23 +366,29 @@ function describeStageStatus(
   return index === currentStageIndex ? "active" : "pending";
 }
 
+/**
+ * Counts the stages that finished before a cancelled, failed, or interrupted
+ * run stopped. Capture is judged by its recorded timestamp; later stages are
+ * judged by the facts the engine persisted as each stage advanced.
+ */
 function completedStagesBeforeStop(summary: AnalysisRunSummary): number {
   if (summary.capturedAt === null) {
     return 0;
   }
-  let completed = 1;
-  for (const fact of summary.facts) {
-    if (fact.kind === "validationRemovals") {
-      return 3;
-    }
-    if (
-      fact.kind === "correspondenceCandidates" ||
-      fact.kind === "disclosedEvidenceNodes"
-    ) {
-      completed = 2;
-    }
+  const facts = new Set(summary.facts.map((fact) => fact.kind));
+  if (facts.has("validationRemovals")) {
+    return 5;
   }
-  return completed;
+  if (facts.has("disclosedEvidenceNodes")) {
+    return 4;
+  }
+  if (facts.has("changedSymbolsExtracted")) {
+    return 3;
+  }
+  if (facts.has("repositoryStackDetected")) {
+    return 2;
+  }
+  return 1;
 }
 
 function describeStage(stage: AnalysisActiveStage): StageCopy {
@@ -510,6 +516,21 @@ const factPresentations: Readonly<Record<string, FactPresentation>> = {
     label: "Uncommitted files excluded",
     icon: "warning",
     tone: "warning",
+  },
+  repositoryStackDetected: {
+    label: "Repository stack detected",
+    icon: "branch",
+    tone: "verified",
+  },
+  changedSymbolsExtracted: {
+    label: "Changed symbols extracted",
+    icon: "file",
+    tone: "verified",
+  },
+  relatedTestsLinked: {
+    label: "Related tests linked",
+    icon: "shield",
+    tone: "verified",
   },
   correspondenceCandidates: {
     label: "Unchanged files ranked",

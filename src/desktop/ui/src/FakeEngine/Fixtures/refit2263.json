@@ -6,9 +6,24 @@
       "detail": null
     },
     {
+      "kind": "repositoryStackDetected",
+      "count": 1,
+      "detail": ".NET 10, System.Text.Json, Refit, xUnit"
+    },
+    {
+      "kind": "changedSymbolsExtracted",
+      "count": 123,
+      "detail": "123 declarations across 34 files (C#)"
+    },
+    {
       "kind": "correspondenceCandidates",
       "count": 40,
       "detail": null
+    },
+    {
+      "kind": "relatedTestsLinked",
+      "count": 4,
+      "detail": "4 tests across 3 files (static)"
     },
     {
       "kind": "disclosedEvidenceNodes",
@@ -2554,18 +2569,1191 @@
       "failureReason": null
     },
     "structural": {
-      "status": "notAnalyzed",
+      "status": "analyzed",
       "unsupportedChangedFileCount": 0,
       "repositoryProfile": {
-        "ecosystems": [],
-        "markers": []
+        "ecosystems": [
+          {
+            "name": "C#",
+            "runtimes": [".NET 10"],
+            "manifestPaths": [
+              "src/Refit/Refit.csproj",
+              "src/tests/Refit.Tests/Refit.Tests.csproj"
+            ],
+            "frameworks": ["System.Text.Json", "Refit"],
+            "testFrameworks": ["xUnit"],
+            "notablePackages": ["Microsoft.Extensions.Http"]
+          }
+        ],
+        "markers": ["global.json", "Directory.Build.props"]
       },
-      "citationSymbols": [],
+      "citationSymbols": [
+        {
+          "claimId": "thesis",
+          "nodeId": "n020",
+          "name": "InvariantValueRenderer",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 14,
+          "endLine": 34
+        },
+        {
+          "claimId": "thesis",
+          "nodeId": "n033",
+          "name": "SystemTextJsonQueryFlattener",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 14,
+          "endLine": 60
+        },
+        {
+          "claimId": "thesis",
+          "nodeId": "n008",
+          "name": "GetPreferredSerializedName",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 55,
+          "endLine": 99
+        },
+        {
+          "claimId": "thesis",
+          "nodeId": "n037",
+          "name": "ContentSerializerHelperBenchmarks",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 23,
+          "endLine": 60
+        },
+        {
+          "claimId": "thesis",
+          "nodeId": "n066",
+          "name": "CamelCaseStringEnumConverterTests",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 9,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:invariant-renderer:summary",
+          "nodeId": "n020",
+          "name": "InvariantValueRenderer",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 14,
+          "endLine": 34
+        },
+        {
+          "claimId": "track:invariant-renderer:summary",
+          "nodeId": "n011",
+          "name": "DefaultFormUrlEncodedParameterFormatter",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 8,
+          "endLine": 26
+        },
+        {
+          "claimId": "track:invariant-renderer:summary",
+          "nodeId": "n012",
+          "name": "DefaultUrlParameterFormatter",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 11,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:invariant-renderer:relationship:r1",
+          "nodeId": "n011",
+          "name": "DefaultFormUrlEncodedParameterFormatter",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 8,
+          "endLine": 26
+        },
+        {
+          "claimId": "track:invariant-renderer:relationship:r1",
+          "nodeId": "n020",
+          "name": "InvariantValueRenderer",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 14,
+          "endLine": 34
+        },
+        {
+          "claimId": "track:invariant-renderer:participant:invariantRenderer",
+          "nodeId": "n020",
+          "name": "InvariantValueRenderer",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 14,
+          "endLine": 34
+        },
+        {
+          "claimId": "track:invariant-renderer:participant:formFormatter",
+          "nodeId": "n011",
+          "name": "DefaultFormUrlEncodedParameterFormatter",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 8,
+          "endLine": 26
+        },
+        {
+          "claimId": "track:invariant-renderer:participant:urlFormatter",
+          "nodeId": "n012",
+          "name": "DefaultUrlParameterFormatter",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 11,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:query-flattener:summary",
+          "nodeId": "n032",
+          "name": "SystemTextJsonQueryConverter",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 22,
+          "endLine": 40
+        },
+        {
+          "claimId": "track:query-flattener:summary",
+          "nodeId": "n033",
+          "name": "SystemTextJsonQueryFlattener",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 14,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:query-flattener:summary",
+          "nodeId": "n050",
+          "name": "QueryFlatteningBenchmarks",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 19,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:query-flattener:summary",
+          "nodeId": "n049",
+          "name": "QueryFlattenModel",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 9,
+          "endLine": 28
+        },
+        {
+          "claimId": "track:query-flattener:summary",
+          "nodeId": "n048",
+          "name": "QueryAddressModel",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 8,
+          "endLine": 15
+        },
+        {
+          "claimId": "track:query-flattener:relationship:r1",
+          "nodeId": "n032",
+          "name": "SystemTextJsonQueryConverter",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 22,
+          "endLine": 40
+        },
+        {
+          "claimId": "track:query-flattener:relationship:r1",
+          "nodeId": "n033",
+          "name": "SystemTextJsonQueryFlattener",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 14,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:query-flattener:relationship:r2",
+          "nodeId": "n050",
+          "name": "QueryFlatteningBenchmarks",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 19,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:query-flattener:relationship:r2",
+          "nodeId": "n032",
+          "name": "SystemTextJsonQueryConverter",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 22,
+          "endLine": 40
+        },
+        {
+          "claimId": "track:query-flattener:relationship:r3",
+          "nodeId": "n050",
+          "name": "QueryFlatteningBenchmarks",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 19,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:query-flattener:relationship:r3",
+          "nodeId": "n033",
+          "name": "SystemTextJsonQueryFlattener",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 14,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:query-flattener:relationship:r4",
+          "nodeId": "n049",
+          "name": "QueryFlattenModel",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 9,
+          "endLine": 28
+        },
+        {
+          "claimId": "track:query-flattener:relationship:r4",
+          "nodeId": "n048",
+          "name": "QueryAddressModel",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 8,
+          "endLine": 15
+        },
+        {
+          "claimId": "track:query-flattener:participant:converter",
+          "nodeId": "n032",
+          "name": "SystemTextJsonQueryConverter",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 22,
+          "endLine": 40
+        },
+        {
+          "claimId": "track:query-flattener:participant:flattener",
+          "nodeId": "n033",
+          "name": "SystemTextJsonQueryFlattener",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 14,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:query-flattener:participant:flattenBench",
+          "nodeId": "n050",
+          "name": "QueryFlatteningBenchmarks",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 19,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:query-flattener:participant:flattenModel",
+          "nodeId": "n049",
+          "name": "QueryFlattenModel",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 9,
+          "endLine": 28
+        },
+        {
+          "claimId": "track:query-flattener:participant:addressModel",
+          "nodeId": "n048",
+          "name": "QueryAddressModel",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 8,
+          "endLine": 15
+        },
+        {
+          "claimId": "track:benchmark-suite:summary",
+          "nodeId": "n037",
+          "name": "ContentSerializerHelperBenchmarks",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 23,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:benchmark-suite:summary",
+          "nodeId": "n040",
+          "name": "GetEnumMemberValueWithMember",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 65,
+          "endLine": 120
+        },
+        {
+          "claimId": "track:benchmark-suite:summary",
+          "nodeId": "n042",
+          "name": "ReflectionCreate",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 75,
+          "endLine": 120
+        },
+        {
+          "claimId": "track:benchmark-suite:summary",
+          "nodeId": "n043",
+          "name": "HeaderApplicationBenchmarks",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 22,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:benchmark-suite:summary",
+          "nodeId": "n046",
+          "name": "PooledBufferWriterBenchmarks",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 19,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:benchmark-suite:summary",
+          "nodeId": "n050",
+          "name": "QueryFlatteningBenchmarks",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 19,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:benchmark-suite:summary",
+          "nodeId": "n052",
+          "name": "QueryStringBuildingBenchmarks",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 19,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:benchmark-suite:summary",
+          "nodeId": "n054",
+          "name": "ReflectionMetadataBenchmarks",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 21,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:benchmark-suite:summary",
+          "nodeId": "n056",
+          "name": "RequestBodyContentBenchmarks",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 21,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:benchmark-suite:summary",
+          "nodeId": "n059",
+          "name": "ResolveTokenBoth",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 71,
+          "endLine": 120
+        },
+        {
+          "claimId": "track:benchmark-suite:summary",
+          "nodeId": "n061",
+          "name": "Setup",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 80,
+          "endLine": 120
+        },
+        {
+          "claimId": "track:benchmark-suite:summary",
+          "nodeId": "n062",
+          "name": "StringSanitizationBenchmarks",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 18,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:benchmark-suite:summary",
+          "nodeId": "n064",
+          "name": "UrlParameterFormattingBenchmarks",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 21,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:benchmark-suite:summary",
+          "nodeId": "n065",
+          "name": "ValueStringBuilderBenchmarks",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 18,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:benchmark-suite:purpose:0",
+          "nodeId": "n037",
+          "name": "ContentSerializerHelperBenchmarks",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 23,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:benchmark-suite:purpose:1",
+          "nodeId": "n040",
+          "name": "GetEnumMemberValueWithMember",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 65,
+          "endLine": 120
+        },
+        {
+          "claimId": "track:benchmark-suite:purpose:2",
+          "nodeId": "n042",
+          "name": "ReflectionCreate",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 75,
+          "endLine": 120
+        },
+        {
+          "claimId": "track:benchmark-suite:purpose:3",
+          "nodeId": "n043",
+          "name": "HeaderApplicationBenchmarks",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 22,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:benchmark-suite:purpose:4",
+          "nodeId": "n046",
+          "name": "PooledBufferWriterBenchmarks",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 19,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:benchmark-suite:purpose:5",
+          "nodeId": "n050",
+          "name": "QueryFlatteningBenchmarks",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 19,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:benchmark-suite:purpose:6",
+          "nodeId": "n052",
+          "name": "QueryStringBuildingBenchmarks",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 19,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:benchmark-suite:purpose:7",
+          "nodeId": "n054",
+          "name": "ReflectionMetadataBenchmarks",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 21,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:benchmark-suite:purpose:8",
+          "nodeId": "n056",
+          "name": "RequestBodyContentBenchmarks",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 21,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:benchmark-suite:purpose:9",
+          "nodeId": "n059",
+          "name": "ResolveTokenBoth",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 71,
+          "endLine": 120
+        },
+        {
+          "claimId": "track:benchmark-suite:purpose:10",
+          "nodeId": "n061",
+          "name": "Setup",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 80,
+          "endLine": 120
+        },
+        {
+          "claimId": "track:benchmark-suite:purpose:11",
+          "nodeId": "n062",
+          "name": "StringSanitizationBenchmarks",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 18,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:benchmark-suite:purpose:12",
+          "nodeId": "n064",
+          "name": "UrlParameterFormattingBenchmarks",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 21,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:benchmark-suite:purpose:13",
+          "nodeId": "n065",
+          "name": "ValueStringBuilderBenchmarks",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 18,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:benchmark-suite:purpose:14",
+          "nodeId": "n045",
+          "name": "PartiallyReadableModel",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 9,
+          "endLine": 23
+        },
+        {
+          "claimId": "track:benchmark-suite:participant:contentSerializerBench",
+          "nodeId": "n037",
+          "name": "ContentSerializerHelperBenchmarks",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 23,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:benchmark-suite:participant:enumBench",
+          "nodeId": "n040",
+          "name": "GetEnumMemberValueWithMember",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 65,
+          "endLine": 120
+        },
+        {
+          "claimId": "track:benchmark-suite:participant:formValueBench",
+          "nodeId": "n042",
+          "name": "ReflectionCreate",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 75,
+          "endLine": 120
+        },
+        {
+          "claimId": "track:benchmark-suite:participant:headerBench",
+          "nodeId": "n043",
+          "name": "HeaderApplicationBenchmarks",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 22,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:benchmark-suite:participant:pooledBufferBench",
+          "nodeId": "n046",
+          "name": "PooledBufferWriterBenchmarks",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 19,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:benchmark-suite:participant:queryFlattenBench",
+          "nodeId": "n050",
+          "name": "QueryFlatteningBenchmarks",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 19,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:benchmark-suite:participant:queryStringBench",
+          "nodeId": "n052",
+          "name": "QueryStringBuildingBenchmarks",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 19,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:benchmark-suite:participant:reflectionMetadataBench",
+          "nodeId": "n054",
+          "name": "ReflectionMetadataBenchmarks",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 21,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:benchmark-suite:participant:requestBodyBench",
+          "nodeId": "n056",
+          "name": "RequestBodyContentBenchmarks",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 21,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:benchmark-suite:participant:requestExecutionBench",
+          "nodeId": "n059",
+          "name": "ResolveTokenBoth",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 71,
+          "endLine": 120
+        },
+        {
+          "claimId": "track:benchmark-suite:participant:requestPathBench",
+          "nodeId": "n061",
+          "name": "Setup",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 80,
+          "endLine": 120
+        },
+        {
+          "claimId": "track:benchmark-suite:participant:stringSanitizationBench",
+          "nodeId": "n062",
+          "name": "StringSanitizationBenchmarks",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 18,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:benchmark-suite:participant:urlParamBench",
+          "nodeId": "n064",
+          "name": "UrlParameterFormattingBenchmarks",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 21,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:benchmark-suite:participant:valueStringBuilderBench",
+          "nodeId": "n065",
+          "name": "ValueStringBuilderBenchmarks",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 18,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:benchmark-suite:participant:partiallyReadableModel",
+          "nodeId": "n045",
+          "name": "PartiallyReadableModel",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 9,
+          "endLine": 23
+        },
+        {
+          "claimId": "track:behavior-tests:summary",
+          "nodeId": "n066",
+          "name": "CamelCaseStringEnumConverterTests",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 9,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:behavior-tests:summary",
+          "nodeId": "n067",
+          "name": "DefaultFormUrlEncodedParameterFormatterTests",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 10,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:behavior-tests:summary",
+          "nodeId": "n068",
+          "name": "DefaultUrlParameterFormatterTests",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 9,
+          "endLine": 55
+        },
+        {
+          "claimId": "track:behavior-tests:summary",
+          "nodeId": "n069",
+          "name": "DefaultUrlParameterFormatterTests",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 8,
+          "endLine": 11
+        },
+        {
+          "claimId": "track:behavior-tests:summary",
+          "nodeId": "n070",
+          "name": "FormValueMultimapTests",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 10,
+          "endLine": 40
+        },
+        {
+          "claimId": "track:behavior-tests:summary",
+          "nodeId": "n071",
+          "name": "FormValueMultimapTests",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 15,
+          "endLine": 18
+        },
+        {
+          "claimId": "track:behavior-tests:summary",
+          "nodeId": "n072",
+          "name": "GeneratedRequestRunnerTests",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 8,
+          "endLine": 43
+        },
+        {
+          "claimId": "track:behavior-tests:summary",
+          "nodeId": "n008",
+          "name": "GetPreferredSerializedName",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 55,
+          "endLine": 99
+        },
+        {
+          "claimId": "track:behavior-tests:summary",
+          "nodeId": "n011",
+          "name": "DefaultFormUrlEncodedParameterFormatter",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 8,
+          "endLine": 26
+        },
+        {
+          "claimId": "track:behavior-tests:summary",
+          "nodeId": "n012",
+          "name": "DefaultUrlParameterFormatter",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 11,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:behavior-tests:summary",
+          "nodeId": "n014",
+          "name": "GetCachedMetadata",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 148,
+          "endLine": 193
+        },
+        {
+          "claimId": "track:behavior-tests:relationship:r1",
+          "nodeId": "n066",
+          "name": "CamelCaseStringEnumConverterTests",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 9,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:behavior-tests:relationship:r1",
+          "nodeId": "n008",
+          "name": "GetPreferredSerializedName",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 55,
+          "endLine": 99
+        },
+        {
+          "claimId": "track:behavior-tests:relationship:r2",
+          "nodeId": "n067",
+          "name": "DefaultFormUrlEncodedParameterFormatterTests",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 10,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:behavior-tests:relationship:r2",
+          "nodeId": "n011",
+          "name": "DefaultFormUrlEncodedParameterFormatter",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 8,
+          "endLine": 26
+        },
+        {
+          "claimId": "track:behavior-tests:relationship:r3",
+          "nodeId": "n068",
+          "name": "DefaultUrlParameterFormatterTests",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 9,
+          "endLine": 55
+        },
+        {
+          "claimId": "track:behavior-tests:relationship:r3",
+          "nodeId": "n012",
+          "name": "DefaultUrlParameterFormatter",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 11,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:behavior-tests:relationship:r4",
+          "nodeId": "n070",
+          "name": "FormValueMultimapTests",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 10,
+          "endLine": 40
+        },
+        {
+          "claimId": "track:behavior-tests:relationship:r4",
+          "nodeId": "n014",
+          "name": "GetCachedMetadata",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 148,
+          "endLine": 193
+        },
+        {
+          "claimId": "track:behavior-tests:relationship:r5",
+          "nodeId": "n072",
+          "name": "GeneratedRequestRunnerTests",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 8,
+          "endLine": 43
+        },
+        {
+          "claimId": "track:behavior-tests:participant:enumConverterTests",
+          "nodeId": "n066",
+          "name": "CamelCaseStringEnumConverterTests",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 9,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:behavior-tests:participant:formFormatterTests",
+          "nodeId": "n067",
+          "name": "DefaultFormUrlEncodedParameterFormatterTests",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 10,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:behavior-tests:participant:urlFormatterTests",
+          "nodeId": "n068",
+          "name": "DefaultUrlParameterFormatterTests",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 9,
+          "endLine": 55
+        },
+        {
+          "claimId": "track:behavior-tests:participant:urlFormatterTests",
+          "nodeId": "n069",
+          "name": "DefaultUrlParameterFormatterTests",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 8,
+          "endLine": 11
+        },
+        {
+          "claimId": "track:behavior-tests:participant:formMultimapTests",
+          "nodeId": "n070",
+          "name": "FormValueMultimapTests",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 10,
+          "endLine": 40
+        },
+        {
+          "claimId": "track:behavior-tests:participant:formMultimapTests",
+          "nodeId": "n071",
+          "name": "FormValueMultimapTests",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 15,
+          "endLine": 18
+        },
+        {
+          "claimId": "track:behavior-tests:participant:requestRunnerTests",
+          "nodeId": "n072",
+          "name": "GeneratedRequestRunnerTests",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 8,
+          "endLine": 43
+        },
+        {
+          "claimId": "track:behavior-tests:participant:enumConverter",
+          "nodeId": "n008",
+          "name": "GetPreferredSerializedName",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 55,
+          "endLine": 99
+        },
+        {
+          "claimId": "track:behavior-tests:participant:formFormatter",
+          "nodeId": "n011",
+          "name": "DefaultFormUrlEncodedParameterFormatter",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 8,
+          "endLine": 26
+        },
+        {
+          "claimId": "track:behavior-tests:participant:urlFormatter",
+          "nodeId": "n012",
+          "name": "DefaultUrlParameterFormatter",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 11,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:behavior-tests:participant:formMultimap",
+          "nodeId": "n014",
+          "name": "GetCachedMetadata",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 148,
+          "endLine": 193
+        },
+        {
+          "claimId": "track:allocation-fast-paths:summary",
+          "nodeId": "n008",
+          "name": "GetPreferredSerializedName",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 55,
+          "endLine": 99
+        },
+        {
+          "claimId": "track:allocation-fast-paths:summary",
+          "nodeId": "n012",
+          "name": "DefaultUrlParameterFormatter",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 11,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:allocation-fast-paths:summary",
+          "nodeId": "n016",
+          "name": "AppendPair",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 305,
+          "endLine": 344
+        },
+        {
+          "claimId": "track:allocation-fast-paths:summary",
+          "nodeId": "n036",
+          "name": "GrowAndAppend",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 343,
+          "endLine": 359
+        },
+        {
+          "claimId": "track:allocation-fast-paths:summary",
+          "nodeId": "n006",
+          "name": "PooledBufferWriter",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 9,
+          "endLine": 46
+        },
+        {
+          "claimId": "track:allocation-fast-paths:purpose:0",
+          "nodeId": "n008",
+          "name": "GetPreferredSerializedName",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 55,
+          "endLine": 99
+        },
+        {
+          "claimId": "track:allocation-fast-paths:purpose:2",
+          "nodeId": "n012",
+          "name": "DefaultUrlParameterFormatter",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 11,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:allocation-fast-paths:purpose:3",
+          "nodeId": "n016",
+          "name": "AppendPair",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 305,
+          "endLine": 344
+        },
+        {
+          "claimId": "track:allocation-fast-paths:purpose:4",
+          "nodeId": "n036",
+          "name": "GrowAndAppend",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 343,
+          "endLine": 359
+        },
+        {
+          "claimId": "track:allocation-fast-paths:purpose:5",
+          "nodeId": "n006",
+          "name": "PooledBufferWriter",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 9,
+          "endLine": 46
+        },
+        {
+          "claimId": "track:allocation-fast-paths:participant:toCamelCase",
+          "nodeId": "n008",
+          "name": "GetPreferredSerializedName",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 55,
+          "endLine": 99
+        },
+        {
+          "claimId": "track:allocation-fast-paths:participant:pristineDefault",
+          "nodeId": "n012",
+          "name": "DefaultUrlParameterFormatter",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 11,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:allocation-fast-paths:participant:appendFormattedValue",
+          "nodeId": "n016",
+          "name": "AppendPair",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 305,
+          "endLine": 344
+        },
+        {
+          "claimId": "track:allocation-fast-paths:participant:growAndAppend",
+          "nodeId": "n036",
+          "name": "GrowAndAppend",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 343,
+          "endLine": 359
+        },
+        {
+          "claimId": "track:allocation-fast-paths:participant:exceptionFactories",
+          "nodeId": "n006",
+          "name": "PooledBufferWriter",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 9,
+          "endLine": 46
+        },
+        {
+          "claimId": "finding:f1",
+          "nodeId": "n020",
+          "name": "Render",
+          "containerName": "InvariantValueRenderer",
+          "kind": "method",
+          "startLine": 20,
+          "endLine": 34
+        },
+        {
+          "claimId": "finding:f1",
+          "nodeId": "n011",
+          "name": "DefaultFormUrlEncodedParameterFormatter",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 8,
+          "endLine": 26
+        }
+      ],
       "relatedTests": {
-        "totalLinkedFiles": 0,
-        "totalLinkedCases": 0,
+        "totalLinkedFiles": 3,
+        "totalLinkedCases": 4,
         "truncated": false,
-        "files": []
+        "files": [
+          {
+            "objectId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1",
+            "path": "src/tests/Refit.Tests/InvariantValueRendererTests.cs",
+            "language": "csharp",
+            "testFramework": "xUnit",
+            "linkKinds": ["symbolReference", "filenameMatch"],
+            "linkedChangedPaths": ["src/Refit/InvariantValueRenderer.cs"],
+            "linkedSymbols": ["InvariantValueRenderer.Render"],
+            "areaIds": ["invariant-renderer"],
+            "testCases": [
+              {
+                "name": "RenderReturnsStringVerbatim",
+                "line": 12
+              },
+              {
+                "name": "RenderUsesInvariantCulture",
+                "line": 28
+              }
+            ]
+          },
+          {
+            "objectId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2",
+            "path": "src/tests/Refit.Tests/SystemTextJsonQueryFlattenerTests.cs",
+            "language": "csharp",
+            "testFramework": "xUnit",
+            "linkKinds": ["symbolReference", "filenameMatch"],
+            "linkedChangedPaths": ["src/Refit/SystemTextJsonQueryFlattener.cs"],
+            "linkedSymbols": ["SystemTextJsonQueryFlattener.FlattenObject"],
+            "areaIds": ["query-flattener"],
+            "testCases": [
+              {
+                "name": "FlattenObjectWritesNestedProperties",
+                "line": 16
+              }
+            ]
+          },
+          {
+            "objectId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa3",
+            "path": "src/tests/Refit.Tests/PooledBufferWriterTests.cs",
+            "language": "csharp",
+            "testFramework": "xUnit",
+            "linkKinds": ["filenameMatch"],
+            "linkedChangedPaths": ["src/Refit/Buffers/PooledBufferWriter.cs"],
+            "linkedSymbols": [],
+            "areaIds": [],
+            "testCases": [
+              {
+                "name": "WriterReusesPooledBuffers",
+                "line": 20
+              }
+            ]
+          }
+        ]
       }
     }
   },

@@ -6,9 +6,24 @@
       "detail": null
     },
     {
+      "kind": "repositoryStackDetected",
+      "count": 1,
+      "detail": "Node 22, ES Modules, Vitest"
+    },
+    {
+      "kind": "changedSymbolsExtracted",
+      "count": 22,
+      "detail": "22 declarations across 2 files (TypeScript)"
+    },
+    {
       "kind": "correspondenceCandidates",
       "count": 2,
       "detail": null
+    },
+    {
+      "kind": "relatedTestsLinked",
+      "count": 4,
+      "detail": "4 tests across 3 files (static)"
     },
     {
       "kind": "disclosedEvidenceNodes",
@@ -753,18 +768,279 @@
       "failureReason": null
     },
     "structural": {
-      "status": "notAnalyzed",
+      "status": "analyzed",
       "unsupportedChangedFileCount": 0,
       "repositoryProfile": {
-        "ecosystems": [],
-        "markers": []
+        "ecosystems": [
+          {
+            "name": "TypeScript",
+            "runtimes": ["Node 22"],
+            "manifestPaths": ["package.json"],
+            "frameworks": ["ES Modules"],
+            "testFrameworks": ["Vitest"],
+            "notablePackages": []
+          }
+        ],
+        "markers": ["package.json", "tsconfig.json"]
       },
-      "citationSymbols": [],
+      "citationSymbols": [
+        {
+          "claimId": "thesis",
+          "nodeId": "n001",
+          "name": "label",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 3,
+          "endLine": 5
+        },
+        {
+          "claimId": "thesis",
+          "nodeId": "n002",
+          "name": "label",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 3,
+          "endLine": 6
+        },
+        {
+          "claimId": "thesis",
+          "nodeId": "n003",
+          "name": "parseName",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 1,
+          "endLine": 3
+        },
+        {
+          "claimId": "thesis",
+          "nodeId": "n004",
+          "name": "parseName",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 1,
+          "endLine": 7
+        },
+        {
+          "claimId": "track:parse-name-validation:summary",
+          "nodeId": "n003",
+          "name": "parseName",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 1,
+          "endLine": 3
+        },
+        {
+          "claimId": "track:parse-name-validation:summary",
+          "nodeId": "n004",
+          "name": "parseName",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 1,
+          "endLine": 7
+        },
+        {
+          "claimId": "track:parse-name-validation:relationship:r1",
+          "nodeId": "n004",
+          "name": "parseName",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 1,
+          "endLine": 7
+        },
+        {
+          "claimId": "track:parse-name-validation:participant:parseName",
+          "nodeId": "n003",
+          "name": "parseName",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 1,
+          "endLine": 3
+        },
+        {
+          "claimId": "track:parse-name-validation:participant:parseName",
+          "nodeId": "n004",
+          "name": "parseName",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 1,
+          "endLine": 7
+        },
+        {
+          "claimId": "track:label-uppercase:summary",
+          "nodeId": "n001",
+          "name": "label",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 3,
+          "endLine": 5
+        },
+        {
+          "claimId": "track:label-uppercase:summary",
+          "nodeId": "n002",
+          "name": "label",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 3,
+          "endLine": 6
+        },
+        {
+          "claimId": "track:label-uppercase:summary",
+          "nodeId": "n003",
+          "name": "parseName",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 1,
+          "endLine": 3
+        },
+        {
+          "claimId": "track:label-uppercase:summary",
+          "nodeId": "n004",
+          "name": "parseName",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 1,
+          "endLine": 7
+        },
+        {
+          "claimId": "track:label-uppercase:step:0",
+          "nodeId": "n001",
+          "name": "label",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 3,
+          "endLine": 5
+        },
+        {
+          "claimId": "track:label-uppercase:step:1",
+          "nodeId": "n002",
+          "name": "label",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 3,
+          "endLine": 6
+        },
+        {
+          "claimId": "track:label-uppercase:step:2",
+          "nodeId": "n002",
+          "name": "label",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 3,
+          "endLine": 6
+        },
+        {
+          "claimId": "track:label-uppercase:relationship:r1",
+          "nodeId": "n002",
+          "name": "label",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 3,
+          "endLine": 6
+        },
+        {
+          "claimId": "track:label-uppercase:relationship:r1",
+          "nodeId": "n004",
+          "name": "parseName",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 1,
+          "endLine": 7
+        },
+        {
+          "claimId": "track:label-uppercase:participant:label",
+          "nodeId": "n001",
+          "name": "label",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 3,
+          "endLine": 5
+        },
+        {
+          "claimId": "track:label-uppercase:participant:label",
+          "nodeId": "n002",
+          "name": "label",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 3,
+          "endLine": 6
+        },
+        {
+          "claimId": "track:label-uppercase:participant:parseName",
+          "nodeId": "n003",
+          "name": "parseName",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 1,
+          "endLine": 3
+        },
+        {
+          "claimId": "track:label-uppercase:participant:parseName",
+          "nodeId": "n004",
+          "name": "parseName",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 1,
+          "endLine": 7
+        }
+      ],
       "relatedTests": {
-        "totalLinkedFiles": 0,
-        "totalLinkedCases": 0,
+        "totalLinkedFiles": 3,
+        "totalLinkedCases": 4,
         "truncated": false,
-        "files": []
+        "files": [
+          {
+            "objectId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1",
+            "path": "tests/parse-name.test.ts",
+            "language": "typescript",
+            "testFramework": "Vitest",
+            "linkKinds": ["symbolReference", "filenameMatch"],
+            "linkedChangedPaths": ["src/parse-name.ts"],
+            "linkedSymbols": ["parseName"],
+            "areaIds": ["parse-name-validation"],
+            "testCases": [
+              {
+                "name": "rejects empty input",
+                "line": 5
+              },
+              {
+                "name": "trims surrounding whitespace",
+                "line": 12
+              }
+            ]
+          },
+          {
+            "objectId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2",
+            "path": "tests/label.test.ts",
+            "language": "typescript",
+            "testFramework": "Vitest",
+            "linkKinds": ["symbolReference", "filenameMatch"],
+            "linkedChangedPaths": ["src/label.ts"],
+            "linkedSymbols": ["label"],
+            "areaIds": ["label-uppercase"],
+            "testCases": [
+              {
+                "name": "uppercases the parsed name",
+                "line": 7
+              }
+            ]
+          },
+          {
+            "objectId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa3",
+            "path": "tests/repo-housekeeping.test.ts",
+            "language": "typescript",
+            "testFramework": "Vitest",
+            "linkKinds": ["filenameMatch"],
+            "linkedChangedPaths": ["src/unused.ts"],
+            "linkedSymbols": [],
+            "areaIds": ["repo-housekeeping"],
+            "testCases": [
+              {
+                "name": "keeps the unused module exported",
+                "line": 4
+              }
+            ]
+          }
+        ]
       }
     }
   },

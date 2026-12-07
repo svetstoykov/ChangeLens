@@ -11,6 +11,8 @@ import type { ReadingStatement } from "../../Analysis/Models/ReadingStatement";
 import { findingClaimIdPrefix } from "../Constants/findingConstants";
 import { limitationReasonSeparator } from "../Constants/readingLimitationConstants";
 import type { ClaimQuoteIndex } from "../Models/ClaimQuoteIndex";
+import type { CitationSymbolIndex } from "../Models/CitationSymbolIndex";
+import type { CitationSymbolSummary } from "../Models/CitationSymbolSummary";
 import type { DestinationContent } from "../Models/DestinationContent";
 import type { EvidenceChip } from "../Models/EvidenceChip";
 import type { EvidenceQuote } from "../Models/EvidenceQuote";
@@ -20,9 +22,16 @@ import type { RailFile } from "../Models/RailFile";
 import type { ReviewOverview } from "../Models/ReviewOverview";
 import type { UnexplainedOmission } from "../Models/UnexplainedOmission";
 import type { WorkspaceDestination } from "../Models/WorkspaceDestination";
+import {
+  buildCitationSymbolIndex,
+  symbolForCitation,
+  symbolLabelForClaim,
+  symbolLabelForNodes,
+} from "./buildCitationSymbolIndex";
 import { describeClaimTrust } from "./describeClaimTrust";
 import { describeLimitationReason } from "./describeLimitationReason";
 import { listAreaEvidence } from "./listAreaEvidence";
+import { listUnexplainedRelatedTests } from "./projectStructuralSummary";
 import { resolveCanonicalFile } from "./resolveCanonicalFile";
 
 interface AreaFlow {
@@ -52,6 +61,7 @@ export function projectDestination(
   const evidenceByNodeId = new Map(
     model.evidence.map((item) => [item.nodeId, item] as const),
   );
+  const symbolIndex = buildCitationSymbolIndex(model);
 
   switch (destination.kind) {
     case "area": {
@@ -66,12 +76,14 @@ export function projectDestination(
         areaClaimIds(area, findings),
         area,
         evidenceByNodeId,
+        symbolIndex,
       );
       const flow = projectAreaFlow(
         area,
         checkerRan,
         evidenceByNodeId,
         quoteIndex,
+        symbolIndex,
       );
       return {
         context: `Area ${areaIndex + 1} of ${model.areas.length}`,
@@ -93,6 +105,7 @@ export function projectDestination(
         findingClaimIds(findings),
         null,
         evidenceByNodeId,
+        symbolIndex,
       );
       return {
         context: "Across the change",
@@ -124,6 +137,25 @@ export function projectDestination(
       );
 
       const unexplainedFiles = groups.flatMap((g) => g.files);
+      const knownPaths = new Set(files.map((file) => file.path));
+      const unexplainedTestFiles: readonly RailFile[] =
+        listUnexplainedRelatedTests(model.structural).flatMap((test) => {
+          if (knownPaths.has(test.path)) return [];
+          const changed = changedFiles?.find((file) => file.path === test.path);
+          return [
+            {
+              key: `test:${test.path}`,
+              path: test.path,
+              previousPath: changed?.previousPath ?? null,
+              status: changed?.status ?? "unchanged",
+              changed: changed !== undefined,
+              withheld: changed?.withheld ?? false,
+              unexplained: true,
+              note: "Linked test file that no area owns",
+              details: [],
+            },
+          ];
+        });
 
       const limitationKindBySourceKind: Record<
         ReadingOmissionSourceKind,
@@ -174,9 +206,9 @@ export function projectDestination(
       return {
         context: "Unexplained files",
         title: "Unexplained files",
-        summary: "Changed files that no area cites.",
+        summary: "Changed files and linked tests that no area owns.",
         chips: [],
-        files,
+        files: [...files, ...unexplainedTestFiles],
         entries: [],
         findings: [],
         omissions,
@@ -192,6 +224,7 @@ function projectQuotes(
   claimIds: ReadonlySet<string>,
   area: ReadingArea | null,
   evidenceByNodeId: ReadonlyMap<string, ReadingEvidence>,
+  symbolIndex: CitationSymbolIndex,
 ): readonly EvidenceQuote[] {
   const groups = new Map<string, CitedQuoteGroup>();
   for (const citation of model.citations) {
@@ -227,6 +260,7 @@ function projectQuotes(
       focus: group.focus,
       focusByClaimId: group.focusByClaimId,
       claimIds: group.claimIds,
+      symbols: symbolsOfNodes(symbolIndex, nodeId, group.claimIds),
     }),
   );
   if (area === null) return cited;
@@ -252,6 +286,11 @@ function projectQuotes(
             focus: [],
             focusByClaimId: new Map(),
             claimIds: withNodeClaims(evidence.nodeId, []),
+            symbols: symbolsOfNodes(
+              symbolIndex,
+              evidence.nodeId,
+              withNodeClaims(evidence.nodeId, []),
+            ),
           },
         ],
   );
@@ -262,6 +301,22 @@ function projectQuotes(
     })),
     ...extras,
   ];
+}
+
+function symbolsOfNodes(
+  symbolIndex: CitationSymbolIndex,
+  nodeId: string,
+  claimIds: readonly string[],
+): readonly CitationSymbolSummary[] {
+  const symbols: CitationSymbolSummary[] = [];
+  const seen = new Set<string>();
+  for (const claimId of claimIds) {
+    const symbol = symbolForCitation(symbolIndex, claimId, nodeId);
+    if (symbol === null || seen.has(symbol.label)) continue;
+    seen.add(symbol.label);
+    symbols.push(symbol);
+  }
+  return symbols;
 }
 
 function areaClaimIdsByNodeId(
@@ -369,12 +424,14 @@ function projectAreaFlow(
   checkerRan: boolean,
   evidenceByNodeId: ReadonlyMap<string, ReadingEvidence>,
   quoteIndex: ClaimQuoteIndex,
+  symbolIndex: CitationSymbolIndex,
 ): AreaFlow {
   const shapeFlow = projectShapeFlow(
     area,
     checkerRan,
     evidenceByNodeId,
     quoteIndex,
+    symbolIndex,
   );
   const { chips } = shapeFlow;
 
@@ -405,16 +462,31 @@ function projectShapeFlow(
   checkerRan: boolean,
   evidenceByNodeId: ReadonlyMap<string, ReadingEvidence>,
   quoteIndex: ClaimQuoteIndex,
+  symbolIndex: CitationSymbolIndex,
 ): AreaFlow {
   switch (area.shape) {
     case "walk":
-      return projectStatements(area.orderedSteps, checkerRan, quoteIndex);
+      return projectStatements(
+        area.orderedSteps,
+        checkerRan,
+        quoteIndex,
+        symbolIndex,
+      );
     case "purposeCards":
-      return projectStatements(area.purposes, checkerRan, quoteIndex);
+      return projectStatements(
+        area.purposes,
+        checkerRan,
+        quoteIndex,
+        symbolIndex,
+      );
     case "participantMap":
-      return projectRelationships(area, checkerRan, quoteIndex);
+      return projectRelationships(area, checkerRan, quoteIndex, symbolIndex);
     case "participantList":
-      return projectParticipants(area.participants, evidenceByNodeId);
+      return projectParticipants(
+        area.participants,
+        evidenceByNodeId,
+        symbolIndex,
+      );
   }
 }
 
@@ -422,12 +494,14 @@ function projectStatements(
   statements: readonly ReadingStatement[],
   checkerRan: boolean,
   quoteIndex: ClaimQuoteIndex,
+  symbolIndex: CitationSymbolIndex,
 ): AreaFlow {
   return {
     chips: statements.map((statement) => ({
       key: statement.claimId,
       label: statement.text,
       endpoints: null,
+      symbolLabel: symbolLabelForClaim(symbolIndex, statement.claimId),
       focus: { kind: "claim", claimId: statement.claimId },
     })),
     entries: statements.map((statement, index) => ({
@@ -446,6 +520,7 @@ function projectRelationships(
   area: ReadingArea,
   checkerRan: boolean,
   quoteIndex: ClaimQuoteIndex,
+  symbolIndex: CitationSymbolIndex,
 ): AreaFlow {
   const names = new Map(
     area.participants.map(
@@ -464,6 +539,7 @@ function projectRelationships(
       key: relationship.claimId,
       label: relationship.kind,
       endpoints: `${fromName} → ${toName}`,
+      symbolLabel: symbolLabelForClaim(symbolIndex, relationship.claimId),
       focus: { kind: "claim", claimId: relationship.claimId },
     })),
     entries: rows.map(({ relationship, fromName, toName }, index) => ({
@@ -481,12 +557,17 @@ function projectRelationships(
 function projectParticipants(
   participants: readonly ReadingParticipant[],
   evidenceByNodeId: ReadonlyMap<string, ReadingEvidence>,
+  symbolIndex: CitationSymbolIndex,
 ): AreaFlow {
   return {
     chips: participants.map((participant) => ({
       key: participant.id,
       label: participant.name,
       endpoints: null,
+      symbolLabel: symbolLabelForNodes(
+        symbolIndex,
+        participant.evidenceNodeIds,
+      ),
       focus: {
         kind: "nodes",
         key: participant.id,

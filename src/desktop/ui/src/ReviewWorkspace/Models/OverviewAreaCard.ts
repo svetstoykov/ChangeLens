@@ -1,3 +1,4 @@
+import type { OverviewAreaTests } from "./OverviewAreaTests";
 import type { SeverityCounts } from "./SeverityCounts";
 
 export interface OverviewAreaCard {
@@ -7,4 +8,5 @@ export interface OverviewAreaCard {
   readonly summary: string | null;
   readonly fileCount: number;
   readonly findingCounts: SeverityCounts | null;
+  readonly tests: OverviewAreaTests;
 }

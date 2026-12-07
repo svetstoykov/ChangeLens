@@ -12,6 +12,7 @@ export interface CodeViewHeaderProps {
   readonly path: string;
   readonly previousPath: string | null;
   readonly selectedLine: number;
+  readonly symbolLabel: string | null;
   readonly beforeSourceLine: number | null;
   readonly beforeLineMapped: boolean;
   readonly isChangedFile: boolean;
@@ -31,6 +32,7 @@ export function CodeViewHeader({
   path,
   previousPath,
   selectedLine,
+  symbolLabel,
   beforeSourceLine,
   beforeLineMapped,
   isChangedFile,
@@ -83,6 +85,14 @@ export function CodeViewHeader({
           ) : null}
         </p>
         <div className="code-view-badges">
+          {symbolLabel === null ? null : (
+            <span
+              className="code-view-symbol"
+              title={`Enclosing symbol: ${symbolLabel}`}
+            >
+              <code>{symbolLabel}</code>
+            </span>
+          )}
           {isChangedFile ? null : (
             <span className="code-view-badge" data-kind="unchanged">
               Unchanged context file

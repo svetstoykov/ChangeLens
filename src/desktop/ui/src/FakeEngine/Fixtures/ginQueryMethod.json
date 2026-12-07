@@ -6,9 +6,24 @@
       "detail": null
     },
     {
+      "kind": "repositoryStackDetected",
+      "count": 1,
+      "detail": "Go 1.24, net/http, go test"
+    },
+    {
+      "kind": "changedSymbolsExtracted",
+      "count": 62,
+      "detail": "62 declarations across 5 files (Go)"
+    },
+    {
       "kind": "correspondenceCandidates",
       "count": 40,
       "detail": null
+    },
+    {
+      "kind": "relatedTestsLinked",
+      "count": 4,
+      "detail": "4 tests across 3 files (static)"
     },
     {
       "kind": "disclosedEvidenceNodes",
@@ -1224,18 +1239,639 @@
       "failureReason": null
     },
     "structural": {
-      "status": "notAnalyzed",
+      "status": "analyzed",
       "unsupportedChangedFileCount": 0,
       "repositoryProfile": {
-        "ecosystems": [],
-        "markers": []
+        "ecosystems": [
+          {
+            "name": "Go",
+            "runtimes": ["Go 1.24"],
+            "manifestPaths": ["go.mod"],
+            "frameworks": ["net/http"],
+            "testFrameworks": ["go test"],
+            "notablePackages": []
+          }
+        ],
+        "markers": ["go.mod", "go.sum"]
       },
-      "citationSymbols": [],
+      "citationSymbols": [
+        {
+          "claimId": "thesis",
+          "nodeId": "n005",
+          "name": "RouterGroup",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 55,
+          "endLine": 68
+        },
+        {
+          "claimId": "thesis",
+          "nodeId": "n006",
+          "name": "HEAD",
+          "containerName": "RouterGroup",
+          "kind": "method",
+          "startLine": 143,
+          "endLine": 159
+        },
+        {
+          "claimId": "thesis",
+          "nodeId": "n008",
+          "name": "IQueryRoutes",
+          "containerName": null,
+          "kind": "interface",
+          "startLine": 70,
+          "endLine": 92
+        },
+        {
+          "claimId": "thesis",
+          "nodeId": "n009",
+          "name": "HEAD",
+          "containerName": "RouterGroup",
+          "kind": "method",
+          "startLine": 167,
+          "endLine": 189
+        },
+        {
+          "claimId": "thesis",
+          "nodeId": "n001",
+          "name": "LoadHTMLGlob",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 20,
+          "endLine": 60
+        },
+        {
+          "claimId": "thesis",
+          "nodeId": "n002",
+          "name": "POST",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 61,
+          "endLine": 120
+        },
+        {
+          "claimId": "thesis",
+          "nodeId": "n004",
+          "name": "TestQUERY",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 34,
+          "endLine": 50
+        },
+        {
+          "claimId": "thesis",
+          "nodeId": "n010",
+          "name": "init",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 16,
+          "endLine": 60
+        },
+        {
+          "claimId": "thesis",
+          "nodeId": "n011",
+          "name": "TestRouterGroupInvalidStatic",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 98,
+          "endLine": 120
+        },
+        {
+          "claimId": "thesis",
+          "nodeId": "n013",
+          "name": "testRoutesInterface",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 182,
+          "endLine": 223
+        },
+        {
+          "claimId": "thesis",
+          "nodeId": "n015",
+          "name": "TestRouteQuery",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 92,
+          "endLine": 145
+        },
+        {
+          "claimId": "track:query-method-api:summary",
+          "nodeId": "n005",
+          "name": "RouterGroup",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 55,
+          "endLine": 68
+        },
+        {
+          "claimId": "track:query-method-api:summary",
+          "nodeId": "n006",
+          "name": "HEAD",
+          "containerName": "RouterGroup",
+          "kind": "method",
+          "startLine": 143,
+          "endLine": 159
+        },
+        {
+          "claimId": "track:query-method-api:summary",
+          "nodeId": "n008",
+          "name": "IQueryRoutes",
+          "containerName": null,
+          "kind": "interface",
+          "startLine": 70,
+          "endLine": 92
+        },
+        {
+          "claimId": "track:query-method-api:summary",
+          "nodeId": "n009",
+          "name": "HEAD",
+          "containerName": "RouterGroup",
+          "kind": "method",
+          "startLine": 167,
+          "endLine": 189
+        },
+        {
+          "claimId": "track:query-method-api:relationship:r-query-reads-const",
+          "nodeId": "n009",
+          "name": "HEAD",
+          "containerName": "RouterGroup",
+          "kind": "method",
+          "startLine": 167,
+          "endLine": 189
+        },
+        {
+          "claimId": "track:query-method-api:relationship:r-query-reads-const",
+          "nodeId": "n006",
+          "name": "HEAD",
+          "containerName": "RouterGroup",
+          "kind": "method",
+          "startLine": 143,
+          "endLine": 159
+        },
+        {
+          "claimId": "track:query-method-api:relationship:r-group-depends-iquery",
+          "nodeId": "n005",
+          "name": "RouterGroup",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 55,
+          "endLine": 68
+        },
+        {
+          "claimId": "track:query-method-api:relationship:r-group-depends-iquery",
+          "nodeId": "n008",
+          "name": "IQueryRoutes",
+          "containerName": null,
+          "kind": "interface",
+          "startLine": 70,
+          "endLine": 92
+        },
+        {
+          "claimId": "track:query-method-api:relationship:r-group-depends-iquery",
+          "nodeId": "n009",
+          "name": "HEAD",
+          "containerName": "RouterGroup",
+          "kind": "method",
+          "startLine": 167,
+          "endLine": 189
+        },
+        {
+          "claimId": "track:query-method-api:participant:iquery-routes",
+          "nodeId": "n008",
+          "name": "IQueryRoutes",
+          "containerName": null,
+          "kind": "interface",
+          "startLine": 70,
+          "endLine": 92
+        },
+        {
+          "claimId": "track:query-method-api:participant:routergroup-query",
+          "nodeId": "n009",
+          "name": "HEAD",
+          "containerName": "RouterGroup",
+          "kind": "method",
+          "startLine": 167,
+          "endLine": 189
+        },
+        {
+          "claimId": "track:query-method-api:participant:routergroup-query",
+          "nodeId": "n006",
+          "name": "HEAD",
+          "containerName": "RouterGroup",
+          "kind": "method",
+          "startLine": 143,
+          "endLine": 159
+        },
+        {
+          "claimId": "track:query-method-api:participant:routergroup-any",
+          "nodeId": "n009",
+          "name": "HEAD",
+          "containerName": "RouterGroup",
+          "kind": "method",
+          "startLine": 167,
+          "endLine": 189
+        },
+        {
+          "claimId": "track:query-method-api:participant:routergroup-any",
+          "nodeId": "n006",
+          "name": "HEAD",
+          "containerName": "RouterGroup",
+          "kind": "method",
+          "startLine": 143,
+          "endLine": 159
+        },
+        {
+          "claimId": "track:gins-wrapper:summary",
+          "nodeId": "n001",
+          "name": "LoadHTMLGlob",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 20,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:gins-wrapper:summary",
+          "nodeId": "n002",
+          "name": "POST",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 61,
+          "endLine": 120
+        },
+        {
+          "claimId": "track:gins-wrapper:summary",
+          "nodeId": "n004",
+          "name": "TestQUERY",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 34,
+          "endLine": 50
+        },
+        {
+          "claimId": "track:gins-wrapper:step:0",
+          "nodeId": "n001",
+          "name": "LoadHTMLGlob",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 20,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:gins-wrapper:step:1",
+          "nodeId": "n002",
+          "name": "POST",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 61,
+          "endLine": 120
+        },
+        {
+          "claimId": "track:gins-wrapper:step:2",
+          "nodeId": "n004",
+          "name": "TestQUERY",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 34,
+          "endLine": 50
+        },
+        {
+          "claimId": "track:gins-wrapper:relationship:r-gins-invokes-engine",
+          "nodeId": "n002",
+          "name": "POST",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 61,
+          "endLine": 120
+        },
+        {
+          "claimId": "track:gins-wrapper:relationship:r-gins-invokes-engine",
+          "nodeId": "n001",
+          "name": "LoadHTMLGlob",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 20,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:gins-wrapper:relationship:r-test-covers-gins",
+          "nodeId": "n004",
+          "name": "TestQUERY",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 34,
+          "endLine": 50
+        },
+        {
+          "claimId": "track:gins-wrapper:relationship:r-test-covers-gins",
+          "nodeId": "n002",
+          "name": "POST",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 61,
+          "endLine": 120
+        },
+        {
+          "claimId": "track:gins-wrapper:participant:engine",
+          "nodeId": "n001",
+          "name": "LoadHTMLGlob",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 20,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:gins-wrapper:participant:gins-query",
+          "nodeId": "n002",
+          "name": "POST",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 61,
+          "endLine": 120
+        },
+        {
+          "claimId": "track:gins-wrapper:participant:test-query",
+          "nodeId": "n004",
+          "name": "TestQUERY",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 34,
+          "endLine": 50
+        },
+        {
+          "claimId": "track:query-tests:summary",
+          "nodeId": "n010",
+          "name": "init",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 16,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:query-tests:summary",
+          "nodeId": "n011",
+          "name": "TestRouterGroupInvalidStatic",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 98,
+          "endLine": 120
+        },
+        {
+          "claimId": "track:query-tests:summary",
+          "nodeId": "n013",
+          "name": "testRoutesInterface",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 182,
+          "endLine": 223
+        },
+        {
+          "claimId": "track:query-tests:summary",
+          "nodeId": "n015",
+          "name": "TestRouteQuery",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 92,
+          "endLine": 145
+        },
+        {
+          "claimId": "track:query-tests:relationship:r-test-route-query-covers-query",
+          "nodeId": "n015",
+          "name": "TestRouteQuery",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 92,
+          "endLine": 145
+        },
+        {
+          "claimId": "track:query-tests:relationship:r-test-route-query-covers-query",
+          "nodeId": "n009",
+          "name": "HEAD",
+          "containerName": "RouterGroup",
+          "kind": "method",
+          "startLine": 167,
+          "endLine": 189
+        },
+        {
+          "claimId": "track:query-tests:relationship:r-test-not-by-any-covers-any",
+          "nodeId": "n015",
+          "name": "TestRouteQuery",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 92,
+          "endLine": 145
+        },
+        {
+          "claimId": "track:query-tests:relationship:r-test-not-by-any-covers-any",
+          "nodeId": "n009",
+          "name": "HEAD",
+          "containerName": "RouterGroup",
+          "kind": "method",
+          "startLine": 167,
+          "endLine": 189
+        },
+        {
+          "claimId": "track:query-tests:relationship:r-test-assert-covers-iquery",
+          "nodeId": "n015",
+          "name": "TestRouteQuery",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 92,
+          "endLine": 145
+        },
+        {
+          "claimId": "track:query-tests:relationship:r-test-assert-covers-iquery",
+          "nodeId": "n008",
+          "name": "IQueryRoutes",
+          "containerName": null,
+          "kind": "interface",
+          "startLine": 70,
+          "endLine": 92
+        },
+        {
+          "claimId": "track:query-tests:relationship:r-perform-covers-query",
+          "nodeId": "n011",
+          "name": "TestRouterGroupInvalidStatic",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 98,
+          "endLine": 120
+        },
+        {
+          "claimId": "track:query-tests:relationship:r-perform-covers-query",
+          "nodeId": "n009",
+          "name": "HEAD",
+          "containerName": "RouterGroup",
+          "kind": "method",
+          "startLine": 167,
+          "endLine": 189
+        },
+        {
+          "claimId": "track:query-tests:relationship:r-test-routes-covers-iroutes",
+          "nodeId": "n013",
+          "name": "testRoutesInterface",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 182,
+          "endLine": 223
+        },
+        {
+          "claimId": "track:query-tests:relationship:r-test-routes-covers-iroutes",
+          "nodeId": "n008",
+          "name": "IQueryRoutes",
+          "containerName": null,
+          "kind": "interface",
+          "startLine": 70,
+          "endLine": 92
+        },
+        {
+          "claimId": "track:query-tests:participant:test-route-query",
+          "nodeId": "n015",
+          "name": "TestRouteQuery",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 92,
+          "endLine": 145
+        },
+        {
+          "claimId": "track:query-tests:participant:test-not-by-any",
+          "nodeId": "n015",
+          "name": "TestRouteQuery",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 92,
+          "endLine": 145
+        },
+        {
+          "claimId": "track:query-tests:participant:test-query-routes-interface",
+          "nodeId": "n015",
+          "name": "TestRouteQuery",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 92,
+          "endLine": 145
+        },
+        {
+          "claimId": "track:query-tests:participant:perform-request-in-group",
+          "nodeId": "n010",
+          "name": "init",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 16,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:query-tests:participant:perform-request-in-group",
+          "nodeId": "n011",
+          "name": "TestRouterGroupInvalidStatic",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 98,
+          "endLine": 120
+        },
+        {
+          "claimId": "track:query-tests:participant:test-routes-interface",
+          "nodeId": "n013",
+          "name": "testRoutesInterface",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 182,
+          "endLine": 223
+        },
+        {
+          "claimId": "track:query-tests:participant:routergroup-query",
+          "nodeId": "n009",
+          "name": "HEAD",
+          "containerName": "RouterGroup",
+          "kind": "method",
+          "startLine": 167,
+          "endLine": 189
+        },
+        {
+          "claimId": "track:query-tests:participant:routergroup-any",
+          "nodeId": "n009",
+          "name": "HEAD",
+          "containerName": "RouterGroup",
+          "kind": "method",
+          "startLine": 167,
+          "endLine": 189
+        },
+        {
+          "claimId": "track:query-tests:participant:iquery-routes",
+          "nodeId": "n008",
+          "name": "IQueryRoutes",
+          "containerName": null,
+          "kind": "interface",
+          "startLine": 70,
+          "endLine": 92
+        },
+        {
+          "claimId": "track:query-tests:participant:iroutes",
+          "nodeId": "n008",
+          "name": "IQueryRoutes",
+          "containerName": null,
+          "kind": "interface",
+          "startLine": 70,
+          "endLine": 92
+        }
+      ],
       "relatedTests": {
-        "totalLinkedFiles": 0,
-        "totalLinkedCases": 0,
+        "totalLinkedFiles": 3,
+        "totalLinkedCases": 4,
         "truncated": false,
-        "files": []
+        "files": [
+          {
+            "objectId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1",
+            "path": "routergroup_test.go",
+            "language": "go",
+            "testFramework": "go test",
+            "linkKinds": ["changed", "symbolReference"],
+            "linkedChangedPaths": ["routergroup.go"],
+            "linkedSymbols": ["RouterGroup.HEAD", "RouterGroup.QUERY"],
+            "areaIds": ["query-tests"],
+            "testCases": [
+              {
+                "name": "TestRouterGroupInvalidStatic",
+                "line": 120
+              },
+              {
+                "name": "TestRouterGroupInvalidRoutes",
+                "line": 140
+              }
+            ]
+          },
+          {
+            "objectId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2",
+            "path": "routes_test.go",
+            "language": "go",
+            "testFramework": "go test",
+            "linkKinds": ["changed", "filenameMatch"],
+            "linkedChangedPaths": ["routergroup.go"],
+            "linkedSymbols": [],
+            "areaIds": ["query-tests"],
+            "testCases": [
+              {
+                "name": "TestRouteQuery",
+                "line": 44
+              }
+            ]
+          },
+          {
+            "objectId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa3",
+            "path": "ginS/gins_test.go",
+            "language": "go",
+            "testFramework": "go test",
+            "linkKinds": ["changed", "symbolReference"],
+            "linkedChangedPaths": ["ginS/gins.go"],
+            "linkedSymbols": ["gins.QUERY"],
+            "areaIds": ["query-tests"],
+            "testCases": [
+              {
+                "name": "TestQUERY",
+                "line": 36
+              }
+            ]
+          }
+        ]
       }
     }
   },

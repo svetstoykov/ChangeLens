@@ -149,6 +149,7 @@ export function projectDestinationMarkers(
         citation.startLine,
         citation.endLine,
       );
+      const symbol = symbolForCitation(symbolIndex, claimId, citation.nodeId);
       markers.push({
         id: `finding:${finding.id}:${citation.nodeId}:${index}`,
         kind: "finding",
@@ -165,6 +166,8 @@ export function projectDestinationMarkers(
           claimId,
           nodeId: citation.nodeId,
         },
+        symbolLabel: symbol?.label ?? null,
+        symbolStartLine: symbol?.startLine ?? null,
       });
     }
   }
@@ -196,7 +199,7 @@ export function resolveMarkerForFocus(
     );
     if (byClaim.length === 0) return null;
     const withSymbol = byClaim.find(
-      (marker) => marker.kind === "claim" && marker.symbolStartLine !== null,
+      (marker) => marker.symbolStartLine !== null,
     );
     if (withSymbol !== undefined) return withSymbol;
     const withRanges = byClaim.find((marker) => marker.focusRanges.length > 0);

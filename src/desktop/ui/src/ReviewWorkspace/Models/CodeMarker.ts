@@ -37,4 +37,6 @@ export type CodeMarker =
       readonly focusRanges: readonly CodeMarkerLineRange[];
       readonly title: string;
       readonly focus: EvidenceFocus;
+      readonly symbolLabel: string | null;
+      readonly symbolStartLine: number | null;
     };

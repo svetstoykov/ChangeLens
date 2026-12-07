@@ -460,7 +460,7 @@ function mapOriginalLineToModified(
 }
 
 function jumpTargetRange(marker: CodeMarker): CodeMarkerLineRange {
-  if (marker.kind === "claim" && marker.symbolStartLine !== null) {
+  if (marker.symbolStartLine !== null) {
     return {
       startLine: marker.symbolStartLine,
       endLine: marker.symbolStartLine,
@@ -530,15 +530,12 @@ export function CodeView({
   const rawMarkerLine = Math.max(
     1,
     focusMarker !== null
-      ? ((focusMarker.kind === "claim" ? focusMarker.symbolStartLine : null) ??
+      ? (focusMarker.symbolStartLine ??
           focusMarker.focusRanges[0]?.startLine ??
           focusMarker.startLine)
       : 1,
   );
-  const symbolLabel =
-    focusMarker !== null && focusMarker.kind === "claim"
-      ? focusMarker.symbolLabel
-      : null;
+  const symbolLabel = focusMarker?.symbolLabel ?? null;
   const isAfterSideAbsent =
     fileStatus === "deleted" ||
     (content.kind === "loaded" && content.after?.state === "absent");

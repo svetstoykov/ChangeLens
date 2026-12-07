@@ -6,9 +6,24 @@
       "detail": null
     },
     {
+      "kind": "repositoryStackDetected",
+      "count": 2,
+      "detail": "Rust 1.85, Tauri, Node 22, ES Modules, Vitest"
+    },
+    {
+      "kind": "changedSymbolsExtracted",
+      "count": 54,
+      "detail": "54 declarations across 4 files (TypeScript, Rust)"
+    },
+    {
       "kind": "correspondenceCandidates",
       "count": 40,
       "detail": null
+    },
+    {
+      "kind": "relatedTestsLinked",
+      "count": 4,
+      "detail": "4 tests across 3 files (static)"
     },
     {
       "kind": "disclosedEvidenceNodes",
@@ -1281,18 +1296,577 @@
       "failureReason": null
     },
     "structural": {
-      "status": "notAnalyzed",
+      "status": "analyzed",
       "unsupportedChangedFileCount": 0,
       "repositoryProfile": {
-        "ecosystems": [],
-        "markers": []
+        "ecosystems": [
+          {
+            "name": "Rust",
+            "runtimes": ["Rust 1.85"],
+            "manifestPaths": ["Cargo.toml", "crates/tauri/Cargo.toml"],
+            "frameworks": ["Tauri"],
+            "testFrameworks": [],
+            "notablePackages": ["serde", "tauri"]
+          },
+          {
+            "name": "TypeScript",
+            "runtimes": ["Node 22"],
+            "manifestPaths": ["package.json"],
+            "frameworks": ["ES Modules"],
+            "testFrameworks": ["Vitest"],
+            "notablePackages": ["@tauri-apps/api"]
+          }
+        ],
+        "markers": ["Cargo.toml", "Cargo.lock", "package.json"]
       },
-      "citationSymbols": [],
+      "citationSymbols": [
+        {
+          "claimId": "thesis",
+          "nodeId": "n014",
+          "name": "ImageSize",
+          "containerName": null,
+          "kind": "interface",
+          "startLine": 9,
+          "endLine": 60
+        },
+        {
+          "claimId": "thesis",
+          "nodeId": "n012",
+          "name": "ImageSize",
+          "containerName": null,
+          "kind": "interface",
+          "startLine": 9,
+          "endLine": 60
+        },
+        {
+          "claimId": "thesis",
+          "nodeId": "n016",
+          "name": "transformImage",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 124,
+          "endLine": 135
+        },
+        {
+          "claimId": "thesis",
+          "nodeId": "n021",
+          "name": "PredefinedMenuItemOptions",
+          "containerName": null,
+          "kind": "interface",
+          "startLine": 84,
+          "endLine": 120
+        },
+        {
+          "claimId": "thesis",
+          "nodeId": "n029",
+          "name": "setIcon",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 224,
+          "endLine": 230
+        },
+        {
+          "claimId": "thesis",
+          "nodeId": "n010",
+          "name": "from",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 131,
+          "endLine": 180
+        },
+        {
+          "claimId": "track:js-image-alias:summary",
+          "nodeId": "n014",
+          "name": "ImageSize",
+          "containerName": null,
+          "kind": "interface",
+          "startLine": 9,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:js-image-alias:summary",
+          "nodeId": "n012",
+          "name": "ImageSize",
+          "containerName": null,
+          "kind": "interface",
+          "startLine": 9,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:js-image-alias:summary",
+          "nodeId": "n016",
+          "name": "transformImage",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 124,
+          "endLine": 135
+        },
+        {
+          "claimId": "track:js-image-alias:summary",
+          "nodeId": "n021",
+          "name": "PredefinedMenuItemOptions",
+          "containerName": null,
+          "kind": "interface",
+          "startLine": 84,
+          "endLine": 120
+        },
+        {
+          "claimId": "track:js-image-alias:summary",
+          "nodeId": "n029",
+          "name": "setIcon",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 224,
+          "endLine": 230
+        },
+        {
+          "claimId": "track:js-image-alias:purpose:0",
+          "nodeId": "n014",
+          "name": "ImageSize",
+          "containerName": null,
+          "kind": "interface",
+          "startLine": 9,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:js-image-alias:purpose:0",
+          "nodeId": "n012",
+          "name": "ImageSize",
+          "containerName": null,
+          "kind": "interface",
+          "startLine": 9,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:js-image-alias:purpose:1",
+          "nodeId": "n014",
+          "name": "ImageSize",
+          "containerName": null,
+          "kind": "interface",
+          "startLine": 9,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:js-image-alias:purpose:2",
+          "nodeId": "n013",
+          "name": "fromPath",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 82,
+          "endLine": 120
+        },
+        {
+          "claimId": "track:js-image-alias:purpose:2",
+          "nodeId": "n015",
+          "name": "fromPath",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 99,
+          "endLine": 120
+        },
+        {
+          "claimId": "track:js-image-alias:relationship:r1",
+          "nodeId": "n012",
+          "name": "ImageSize",
+          "containerName": null,
+          "kind": "interface",
+          "startLine": 9,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:js-image-alias:relationship:r1",
+          "nodeId": "n014",
+          "name": "ImageSize",
+          "containerName": null,
+          "kind": "interface",
+          "startLine": 9,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:js-image-alias:relationship:r2",
+          "nodeId": "n013",
+          "name": "fromPath",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 82,
+          "endLine": 120
+        },
+        {
+          "claimId": "track:js-image-alias:relationship:r2",
+          "nodeId": "n016",
+          "name": "transformImage",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 124,
+          "endLine": 135
+        },
+        {
+          "claimId": "track:js-image-alias:relationship:r7",
+          "nodeId": "n029",
+          "name": "setIcon",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 224,
+          "endLine": 230
+        },
+        {
+          "claimId": "track:js-image-alias:relationship:r7",
+          "nodeId": "n016",
+          "name": "transformImage",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 124,
+          "endLine": 135
+        },
+        {
+          "claimId": "track:js-image-alias:relationship:r8",
+          "nodeId": "n016",
+          "name": "transformImage",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 124,
+          "endLine": 135
+        },
+        {
+          "claimId": "track:js-image-alias:relationship:r9",
+          "nodeId": "n014",
+          "name": "ImageSize",
+          "containerName": null,
+          "kind": "interface",
+          "startLine": 9,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:js-image-alias:relationship:r10",
+          "nodeId": "n016",
+          "name": "transformImage",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 124,
+          "endLine": 135
+        },
+        {
+          "claimId": "track:js-image-alias:relationship:r10",
+          "nodeId": "n014",
+          "name": "ImageSize",
+          "containerName": null,
+          "kind": "interface",
+          "startLine": 9,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:js-image-alias:relationship:r11",
+          "nodeId": "n014",
+          "name": "ImageSize",
+          "containerName": null,
+          "kind": "interface",
+          "startLine": 9,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:js-image-alias:participant:jsImageAlias",
+          "nodeId": "n014",
+          "name": "ImageSize",
+          "containerName": null,
+          "kind": "interface",
+          "startLine": 9,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:js-image-alias:participant:jsImageAlias",
+          "nodeId": "n016",
+          "name": "transformImage",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 124,
+          "endLine": 135
+        },
+        {
+          "claimId": "track:js-image-alias:participant:menuIcon",
+          "nodeId": "n012",
+          "name": "ImageSize",
+          "containerName": null,
+          "kind": "interface",
+          "startLine": 9,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:js-image-alias:participant:menuIcon",
+          "nodeId": "n014",
+          "name": "ImageSize",
+          "containerName": null,
+          "kind": "interface",
+          "startLine": 9,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:js-image-alias:participant:transformImage",
+          "nodeId": "n013",
+          "name": "fromPath",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 82,
+          "endLine": 120
+        },
+        {
+          "claimId": "track:js-image-alias:participant:transformImage",
+          "nodeId": "n016",
+          "name": "transformImage",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 124,
+          "endLine": 135
+        },
+        {
+          "claimId": "track:js-image-alias:participant:imageClass",
+          "nodeId": "n014",
+          "name": "ImageSize",
+          "containerName": null,
+          "kind": "interface",
+          "startLine": 9,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:js-image-alias:participant:aboutIcon",
+          "nodeId": "n018",
+          "name": "PredefinedMenuItemOptions",
+          "containerName": null,
+          "kind": "interface",
+          "startLine": 84,
+          "endLine": 120
+        },
+        {
+          "claimId": "track:js-image-alias:participant:aboutIcon",
+          "nodeId": "n021",
+          "name": "PredefinedMenuItemOptions",
+          "containerName": null,
+          "kind": "interface",
+          "startLine": 84,
+          "endLine": 120
+        },
+        {
+          "claimId": "track:js-image-alias:participant:setIcon",
+          "nodeId": "n029",
+          "name": "setIcon",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 224,
+          "endLine": 230
+        },
+        {
+          "claimId": "track:rust-jsimage-docs:summary",
+          "nodeId": "n006",
+          "name": "from",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 131,
+          "endLine": 180
+        },
+        {
+          "claimId": "track:rust-jsimage-docs:summary",
+          "nodeId": "n010",
+          "name": "from",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 131,
+          "endLine": 180
+        },
+        {
+          "claimId": "track:rust-jsimage-docs:purpose:0",
+          "nodeId": "n010",
+          "name": "from",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 131,
+          "endLine": 180
+        },
+        {
+          "claimId": "track:rust-jsimage-docs:purpose:0",
+          "nodeId": "n006",
+          "name": "from",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 131,
+          "endLine": 180
+        },
+        {
+          "claimId": "track:rust-jsimage-docs:purpose:1",
+          "nodeId": "n010",
+          "name": "from",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 131,
+          "endLine": 180
+        },
+        {
+          "claimId": "track:rust-jsimage-docs:purpose:1",
+          "nodeId": "n006",
+          "name": "from",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 131,
+          "endLine": 180
+        },
+        {
+          "claimId": "track:rust-jsimage-docs:purpose:2",
+          "nodeId": "n006",
+          "name": "from",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 131,
+          "endLine": 180
+        },
+        {
+          "claimId": "track:rust-jsimage-docs:purpose:2",
+          "nodeId": "n010",
+          "name": "from",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 131,
+          "endLine": 180
+        },
+        {
+          "claimId": "track:rust-jsimage-docs:relationship:r12",
+          "nodeId": "n010",
+          "name": "from",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 131,
+          "endLine": 180
+        },
+        {
+          "claimId": "track:rust-jsimage-docs:relationship:r12",
+          "nodeId": "n006",
+          "name": "from",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 131,
+          "endLine": 180
+        },
+        {
+          "claimId": "track:rust-jsimage-docs:relationship:r13",
+          "nodeId": "n010",
+          "name": "from",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 131,
+          "endLine": 180
+        },
+        {
+          "claimId": "track:rust-jsimage-docs:relationship:r13",
+          "nodeId": "n006",
+          "name": "from",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 131,
+          "endLine": 180
+        },
+        {
+          "claimId": "track:rust-jsimage-docs:participant:jsImageEnum",
+          "nodeId": "n010",
+          "name": "from",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 131,
+          "endLine": 180
+        },
+        {
+          "claimId": "track:rust-jsimage-docs:participant:pathVariant",
+          "nodeId": "n006",
+          "name": "from",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 131,
+          "endLine": 180
+        },
+        {
+          "claimId": "track:rust-jsimage-docs:participant:pathVariant",
+          "nodeId": "n010",
+          "name": "from",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 131,
+          "endLine": 180
+        },
+        {
+          "claimId": "track:rust-jsimage-docs:participant:bytesVariant",
+          "nodeId": "n006",
+          "name": "from",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 131,
+          "endLine": 180
+        },
+        {
+          "claimId": "track:rust-jsimage-docs:participant:bytesVariant",
+          "nodeId": "n010",
+          "name": "from",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 131,
+          "endLine": 180
+        }
+      ],
       "relatedTests": {
-        "totalLinkedFiles": 0,
-        "totalLinkedCases": 0,
+        "totalLinkedFiles": 3,
+        "totalLinkedCases": 4,
         "truncated": false,
-        "files": []
+        "files": [
+          {
+            "objectId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1",
+            "path": "crates/tauri/tests/image.rs",
+            "language": "rust",
+            "testFramework": "built-in",
+            "linkKinds": ["symbolReference", "filenameMatch"],
+            "linkedChangedPaths": ["crates/tauri/src/image/mod.rs"],
+            "linkedSymbols": ["Image::from_bytes"],
+            "areaIds": ["rust-jsimage-docs"],
+            "testCases": [
+              {
+                "name": "image_from_bytes_round_trips",
+                "line": 14
+              }
+            ]
+          },
+          {
+            "objectId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2",
+            "path": "packages/api/test/image.test.ts",
+            "language": "typescript",
+            "testFramework": "Vitest",
+            "linkKinds": ["symbolReference", "filenameMatch"],
+            "linkedChangedPaths": ["packages/api/src/image.ts"],
+            "linkedSymbols": ["transformImage"],
+            "areaIds": ["js-image-alias"],
+            "testCases": [
+              {
+                "name": "transforms an image from bytes",
+                "line": 32
+              },
+              {
+                "name": "rejects an unsupported mime type",
+                "line": 58
+              }
+            ]
+          },
+          {
+            "objectId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa3",
+            "path": "crates/tauri/tests/menu.rs",
+            "language": "rust",
+            "testFramework": "built-in",
+            "linkKinds": ["filenameMatch"],
+            "linkedChangedPaths": [
+              "packages/api/src/menu/predefinedMenuItem.ts"
+            ],
+            "linkedSymbols": [],
+            "areaIds": ["js-image-alias"],
+            "testCases": [
+              {
+                "name": "predefined_menu_item_kinds",
+                "line": 22
+              }
+            ]
+          }
+        ]
       }
     }
   },

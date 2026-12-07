@@ -6,9 +6,11 @@ import type { ValidationRemoval } from "../../Analysis/Models/ValidationRemoval"
 import { limitationReasonSeparator } from "../Constants/readingLimitationConstants";
 import type { OverviewChecks } from "../Models/OverviewChecks";
 import type { OverviewOutcome } from "../Models/OverviewOutcome";
+import type { OverviewStructural } from "../Models/OverviewStructural";
 import { keyByOccurrence } from "./keyByOccurrence";
 import { pluralize } from "./pluralize";
 import { projectRemovals } from "./projectRemovals";
+import { describeStructuralChecksSummary } from "./projectStructuralSummary";
 
 const summarisedAssuranceKinds: readonly ReadingAssuranceKind[] = [
   "checkerNotRun",
@@ -32,6 +34,7 @@ export function projectChecks(
   model: ReadingModel,
   outcome: OverviewOutcome,
   validationRemovals: readonly ValidationRemoval[] | null,
+  structural: OverviewStructural,
 ): OverviewChecks {
   const hasAssurance = (kind: ReadingAssuranceKind): boolean =>
     model.assurances.some((assurance) => assurance.kind === kind);
@@ -47,6 +50,7 @@ export function projectChecks(
   const summaryParts = [
     checkerNotRun ? "Claims not independently checked" : null,
     buildAndTestsNotRun ? "Build and tests not run" : null,
+    describeStructuralChecksSummary(structural),
     describeReviewShortState(model.review.status),
     keptLimitations.length > 0
       ? `${keptLimitations.length} ${pluralize(keptLimitations.length, "limitation", "limitations")}`
@@ -62,6 +66,7 @@ export function projectChecks(
       : null,
   ].filter((part): part is string => part !== null);
   return {
+    structural,
     summary:
       summaryParts.length > 0
         ? summaryParts.join(" · ")

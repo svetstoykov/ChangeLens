@@ -6,9 +6,24 @@
       "detail": null
     },
     {
+      "kind": "repositoryStackDetected",
+      "count": 1,
+      "detail": "Python 3.13, Flask, Jinja, pytest"
+    },
+    {
+      "kind": "changedSymbolsExtracted",
+      "count": 9,
+      "detail": "9 declarations across 1 files (Python)"
+    },
+    {
       "kind": "correspondenceCandidates",
       "count": 40,
       "detail": null
+    },
+    {
+      "kind": "relatedTestsLinked",
+      "count": 2,
+      "detail": "2 tests across 1 files (static)"
     },
     {
       "kind": "disclosedEvidenceNodes",
@@ -239,18 +254,130 @@
       "failureReason": null
     },
     "structural": {
-      "status": "notAnalyzed",
+      "status": "analyzed",
       "unsupportedChangedFileCount": 0,
       "repositoryProfile": {
-        "ecosystems": [],
-        "markers": []
+        "ecosystems": [
+          {
+            "name": "Python",
+            "runtimes": ["Python 3.13"],
+            "manifestPaths": ["pyproject.toml"],
+            "frameworks": ["Flask", "Jinja"],
+            "testFrameworks": ["pytest"],
+            "notablePackages": ["Werkzeug"]
+          }
+        ],
+        "markers": ["pyproject.toml", "setup.cfg"]
       },
-      "citationSymbols": [],
+      "citationSymbols": [
+        {
+          "claimId": "thesis",
+          "nodeId": "n001",
+          "name": "debug",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 547,
+          "endLine": 551
+        },
+        {
+          "claimId": "thesis",
+          "nodeId": "n002",
+          "name": "select_jinja_autoescape",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 533,
+          "endLine": 554
+        },
+        {
+          "claimId": "track:autoescape-case-insensitive:summary",
+          "nodeId": "n001",
+          "name": "debug",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 547,
+          "endLine": 551
+        },
+        {
+          "claimId": "track:autoescape-case-insensitive:summary",
+          "nodeId": "n002",
+          "name": "select_jinja_autoescape",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 533,
+          "endLine": 554
+        },
+        {
+          "claimId": "track:autoescape-case-insensitive:step:0",
+          "nodeId": "n001",
+          "name": "debug",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 547,
+          "endLine": 551
+        },
+        {
+          "claimId": "track:autoescape-case-insensitive:step:1",
+          "nodeId": "n002",
+          "name": "select_jinja_autoescape",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 533,
+          "endLine": 554
+        },
+        {
+          "claimId": "track:autoescape-case-insensitive:step:2",
+          "nodeId": "n002",
+          "name": "select_jinja_autoescape",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 533,
+          "endLine": 554
+        },
+        {
+          "claimId": "track:autoescape-case-insensitive:step:2",
+          "nodeId": "n001",
+          "name": "debug",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 547,
+          "endLine": 551
+        },
+        {
+          "claimId": "track:autoescape-case-insensitive:participant:select_jinja_autoescape",
+          "nodeId": "n002",
+          "name": "select_jinja_autoescape",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 533,
+          "endLine": 554
+        }
+      ],
       "relatedTests": {
-        "totalLinkedFiles": 0,
-        "totalLinkedCases": 0,
+        "totalLinkedFiles": 1,
+        "totalLinkedCases": 2,
         "truncated": false,
-        "files": []
+        "files": [
+          {
+            "objectId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1",
+            "path": "tests/test_templating.py",
+            "language": "python",
+            "testFramework": "pytest",
+            "linkKinds": ["symbolReference", "filenameMatch"],
+            "linkedChangedPaths": ["src/flask/sansio/app.py"],
+            "linkedSymbols": ["App.select_jinja_autoescape"],
+            "areaIds": ["autoescape-case-insensitive"],
+            "testCases": [
+              {
+                "name": "test_autoescape_case_insensitive",
+                "line": 120
+              },
+              {
+                "name": "test_autoescape_null",
+                "line": 141
+              }
+            ]
+          }
+        ]
       }
     }
   },

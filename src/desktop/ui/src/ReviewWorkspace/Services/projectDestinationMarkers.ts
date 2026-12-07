@@ -6,6 +6,10 @@ import type { CodeMarker, CodeMarkerLineRange } from "../Models/CodeMarker";
 import type { DestinationContent } from "../Models/DestinationContent";
 import type { EvidenceFocus } from "../Models/EvidenceFocus";
 import type { RailFile } from "../Models/RailFile";
+import {
+  buildCitationSymbolIndex,
+  symbolForCitation,
+} from "./buildCitationSymbolIndex";
 import { resolveCanonicalFile } from "./resolveCanonicalFile";
 
 function toFocusRanges(
@@ -32,6 +36,7 @@ export function projectDestinationMarkers(
   changedFiles: readonly AnalysisChangedFile[] | null,
 ): readonly CodeMarker[] {
   const markers: CodeMarker[] = [];
+  const symbolIndex = buildCitationSymbolIndex(model);
 
   for (const entry of content.entries) {
     const entryFocus = entry.focus;
@@ -51,6 +56,11 @@ export function projectDestinationMarkers(
           citation.startLine,
           citation.endLine,
         );
+        const symbol = symbolForCitation(
+          symbolIndex,
+          entryFocus.claimId,
+          citation.nodeId,
+        );
         markers.push({
           id: `claim:${entry.key}:${citation.nodeId}:${index}`,
           kind: "claim",
@@ -67,6 +77,8 @@ export function projectDestinationMarkers(
             claimId: entryFocus.claimId,
             nodeId: citation.nodeId,
           },
+          symbolLabel: symbol?.label ?? null,
+          symbolStartLine: symbol?.startLine ?? null,
         });
       }
       continue;
@@ -82,6 +94,18 @@ export function projectDestinationMarkers(
           changedFiles,
         );
         const path = resolved?.path ?? evidence.path;
+        const nodeSymbols = model.citations.flatMap((citation) =>
+          citation.nodeId === nodeId
+            ? [
+                symbolForCitation(
+                  symbolIndex,
+                  citation.claimId,
+                  citation.nodeId,
+                ),
+              ]
+            : [],
+        );
+        const symbol = nodeSymbols.find((item) => item !== null) ?? null;
         markers.push({
           id: `nodes:${entry.key}:${nodeId}:${index}`,
           kind: "claim",
@@ -101,6 +125,8 @@ export function projectDestinationMarkers(
             label: entry.text,
             nodeIds: [nodeId],
           },
+          symbolLabel: symbol?.label ?? null,
+          symbolStartLine: symbol?.startLine ?? null,
         });
       }
     }
@@ -169,6 +195,10 @@ export function resolveMarkerForFocus(
         marker.focus.kind === "claim" && marker.focus.claimId === focus.claimId,
     );
     if (byClaim.length === 0) return null;
+    const withSymbol = byClaim.find(
+      (marker) => marker.kind === "claim" && marker.symbolStartLine !== null,
+    );
+    if (withSymbol !== undefined) return withSymbol;
     const withRanges = byClaim.find((marker) => marker.focusRanges.length > 0);
     return withRanges ?? byClaim[0] ?? null;
   }

@@ -515,6 +515,11 @@ export class FakeEngine {
         count: run.prepared.uncommittedFileTotal,
         detail: "Uncommitted work is not part of the analysis.",
       }),
+      findOrDefault("repositoryStackDetected", {
+        kind: "repositoryStackDetected",
+        count: 2,
+        detail: ".NET 10 · xUnit · TypeScript",
+      }),
     ];
     if (stage === "understandingRepository") {
       return understandingRepositoryFacts;
@@ -522,10 +527,27 @@ export class FakeEngine {
 
     const collectingEvidenceFacts: readonly AnalysisFact[] = [
       ...understandingRepositoryFacts,
+      findOrDefault("changedSymbolsExtracted", {
+        kind: "changedSymbolsExtracted",
+        count: 14,
+        detail: "14 declarations across 6 files (C#)",
+      }),
       findOrDefault("correspondenceCandidates", {
         kind: "correspondenceCandidates",
         count: 8,
         detail: null,
+      }),
+    ];
+    if (stage === "collectingEvidence") {
+      return collectingEvidenceFacts;
+    }
+
+    const connectingEvidenceFacts: readonly AnalysisFact[] = [
+      ...collectingEvidenceFacts,
+      findOrDefault("relatedTestsLinked", {
+        kind: "relatedTestsLinked",
+        count: 12,
+        detail: "12 tests across 4 files (static)",
       }),
       findOrDefault("disclosedEvidenceNodes", {
         kind: "disclosedEvidenceNodes",
@@ -533,16 +555,12 @@ export class FakeEngine {
         detail: null,
       }),
     ];
-    if (
-      stage === "collectingEvidence" ||
-      stage === "connectingEvidence" ||
-      stage === "assemblingStory"
-    ) {
-      return collectingEvidenceFacts;
+    if (stage === "connectingEvidence" || stage === "assemblingStory") {
+      return connectingEvidenceFacts;
     }
 
     return [
-      ...collectingEvidenceFacts,
+      ...connectingEvidenceFacts,
       findOrDefault("validationRemovals", {
         kind: "validationRemovals",
         count: 0,

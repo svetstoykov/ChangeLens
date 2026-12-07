@@ -1,7 +1,23 @@
 import type { OverviewAreaCard } from "../Models/OverviewAreaCard";
+import type { OverviewAreaTests } from "../Models/OverviewAreaTests";
 import { findingSeverityOrder } from "../Constants/findingConstants";
 import { describeSeverityCount } from "../Services/describeSeveritySummary";
 import { pluralize } from "../Services/pluralize";
+
+function describeTests(tests: OverviewAreaTests): string {
+  switch (tests.state) {
+    case "unknown":
+      return "Tests: unknown — not analyzed";
+    case "unsupported":
+      return "Tests: unsupported language";
+    case "none":
+      return "No directly linked tests";
+    case "linked":
+      return tests.caseCount > 0
+        ? `${tests.caseCount} related ${pluralize(tests.caseCount, "test", "tests")} (static)`
+        : `${tests.fileCount} linked test ${pluralize(tests.fileCount, "file", "files")} (static)`;
+  }
+}
 
 export interface AreaCardProps {
   readonly card: OverviewAreaCard;
@@ -31,6 +47,9 @@ export function AreaCard({ card, onOpen }: AreaCardProps) {
       <ul className="area-card-meta">
         <li>
           {card.fileCount} {pluralize(card.fileCount, "file", "files")}
+        </li>
+        <li className="area-card-tests" data-state={card.tests.state}>
+          {describeTests(card.tests)}
         </li>
         <li className="area-card-findings">
           {counts === null

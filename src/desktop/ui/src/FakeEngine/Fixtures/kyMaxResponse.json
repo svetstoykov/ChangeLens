@@ -6,9 +6,24 @@
       "detail": null
     },
     {
+      "kind": "repositoryStackDetected",
+      "count": 1,
+      "detail": "Node 22, Fetch API, ES Modules, Vitest"
+    },
+    {
+      "kind": "changedSymbolsExtracted",
+      "count": 70,
+      "detail": "70 declarations across 11 files (TypeScript)"
+    },
+    {
       "kind": "correspondenceCandidates",
       "count": 40,
       "detail": null
+    },
+    {
+      "kind": "relatedTestsLinked",
+      "count": 4,
+      "detail": "4 tests across 3 files (static)"
     },
     {
       "kind": "disclosedEvidenceNodes",
@@ -2510,18 +2525,711 @@
       "failureReason": null
     },
     "structural": {
-      "status": "notAnalyzed",
+      "status": "analyzed",
       "unsupportedChangedFileCount": 0,
       "repositoryProfile": {
-        "ecosystems": [],
-        "markers": []
+        "ecosystems": [
+          {
+            "name": "TypeScript",
+            "runtimes": ["Node 22"],
+            "manifestPaths": ["package.json"],
+            "frameworks": ["Fetch API", "ES Modules"],
+            "testFrameworks": ["Vitest"],
+            "notablePackages": ["ky"]
+          }
+        ],
+        "markers": ["package.json", "tsconfig.json"]
       },
-      "citationSymbols": [],
+      "citationSymbols": [
+        {
+          "claimId": "thesis",
+          "nodeId": "n007",
+          "name": "constructor",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 387,
+          "endLine": 391
+        },
+        {
+          "claimId": "thesis",
+          "nodeId": "n031",
+          "name": "limitResponseSize",
+          "containerName": null,
+          "kind": "constant",
+          "startLine": 132,
+          "endLine": 180
+        },
+        {
+          "claimId": "thesis",
+          "nodeId": "n019",
+          "name": "ResponseSizeError",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 20,
+          "endLine": 30
+        },
+        {
+          "claimId": "thesis",
+          "nodeId": "n038",
+          "name": "isForceRetryError",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 129,
+          "endLine": 154
+        },
+        {
+          "claimId": "thesis",
+          "nodeId": "n042",
+          "name": "fetch",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 26,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:size-limit-enforcement:summary",
+          "nodeId": "n007",
+          "name": "constructor",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 387,
+          "endLine": 391
+        },
+        {
+          "claimId": "track:size-limit-enforcement:summary",
+          "nodeId": "n031",
+          "name": "limitResponseSize",
+          "containerName": null,
+          "kind": "constant",
+          "startLine": 132,
+          "endLine": 180
+        },
+        {
+          "claimId": "track:size-limit-enforcement:summary",
+          "nodeId": "n019",
+          "name": "ResponseSizeError",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 20,
+          "endLine": 30
+        },
+        {
+          "claimId": "track:size-limit-enforcement:step:0",
+          "nodeId": "n007",
+          "name": "constructor",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 387,
+          "endLine": 391
+        },
+        {
+          "claimId": "track:size-limit-enforcement:step:2",
+          "nodeId": "n025",
+          "name": "InternalOptions",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 499,
+          "endLine": 510
+        },
+        {
+          "claimId": "track:size-limit-enforcement:step:7",
+          "nodeId": "n031",
+          "name": "limitResponseSize",
+          "containerName": null,
+          "kind": "constant",
+          "startLine": 132,
+          "endLine": 180
+        },
+        {
+          "claimId": "track:size-limit-enforcement:step:8",
+          "nodeId": "n030",
+          "name": "flush",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 72,
+          "endLine": 120
+        },
+        {
+          "claimId": "track:size-limit-enforcement:relationship:r1",
+          "nodeId": "n007",
+          "name": "constructor",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 387,
+          "endLine": 391
+        },
+        {
+          "claimId": "track:size-limit-enforcement:relationship:r1",
+          "nodeId": "n025",
+          "name": "InternalOptions",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 499,
+          "endLine": 510
+        },
+        {
+          "claimId": "track:size-limit-enforcement:relationship:r3",
+          "nodeId": "n031",
+          "name": "limitResponseSize",
+          "containerName": null,
+          "kind": "constant",
+          "startLine": 132,
+          "endLine": 180
+        },
+        {
+          "claimId": "track:size-limit-enforcement:relationship:r4",
+          "nodeId": "n031",
+          "name": "limitResponseSize",
+          "containerName": null,
+          "kind": "constant",
+          "startLine": 132,
+          "endLine": 180
+        },
+        {
+          "claimId": "track:size-limit-enforcement:relationship:r4",
+          "nodeId": "n019",
+          "name": "ResponseSizeError",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 20,
+          "endLine": 30
+        },
+        {
+          "claimId": "track:size-limit-enforcement:participant:opt",
+          "nodeId": "n025",
+          "name": "InternalOptions",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 499,
+          "endLine": 510
+        },
+        {
+          "claimId": "track:size-limit-enforcement:participant:ctor",
+          "nodeId": "n007",
+          "name": "constructor",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 387,
+          "endLine": 391
+        },
+        {
+          "claimId": "track:size-limit-enforcement:participant:limitFn",
+          "nodeId": "n031",
+          "name": "limitResponseSize",
+          "containerName": null,
+          "kind": "constant",
+          "startLine": 132,
+          "endLine": 180
+        },
+        {
+          "claimId": "track:size-limit-enforcement:participant:limitFn",
+          "nodeId": "n029",
+          "name": "getBodySize",
+          "containerName": null,
+          "kind": "constant",
+          "startLine": 9,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:size-limit-enforcement:participant:sizeError",
+          "nodeId": "n019",
+          "name": "ResponseSizeError",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 20,
+          "endLine": 30
+        },
+        {
+          "claimId": "track:size-limit-enforcement:participant:sizeError",
+          "nodeId": "n031",
+          "name": "limitResponseSize",
+          "containerName": null,
+          "kind": "constant",
+          "startLine": 132,
+          "endLine": 180
+        },
+        {
+          "claimId": "track:response-size-error-surface:summary",
+          "nodeId": "n019",
+          "name": "ResponseSizeError",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 20,
+          "endLine": 30
+        },
+        {
+          "claimId": "track:response-size-error-surface:summary",
+          "nodeId": "n038",
+          "name": "isForceRetryError",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 129,
+          "endLine": 154
+        },
+        {
+          "claimId": "track:response-size-error-surface:summary",
+          "nodeId": "n036",
+          "name": "isErrorType",
+          "containerName": null,
+          "kind": "constant",
+          "startLine": 9,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:response-size-error-surface:relationship:r1",
+          "nodeId": "n038",
+          "name": "isForceRetryError",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 129,
+          "endLine": 154
+        },
+        {
+          "claimId": "track:response-size-error-surface:relationship:r1",
+          "nodeId": "n019",
+          "name": "ResponseSizeError",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 20,
+          "endLine": 30
+        },
+        {
+          "claimId": "track:response-size-error-surface:relationship:r2",
+          "nodeId": "n036",
+          "name": "isErrorType",
+          "containerName": null,
+          "kind": "constant",
+          "startLine": 9,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:response-size-error-surface:relationship:r2",
+          "nodeId": "n038",
+          "name": "isForceRetryError",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 129,
+          "endLine": 154
+        },
+        {
+          "claimId": "track:response-size-error-surface:relationship:r3",
+          "nodeId": "n019",
+          "name": "ResponseSizeError",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 20,
+          "endLine": 30
+        },
+        {
+          "claimId": "track:response-size-error-surface:relationship:r4",
+          "nodeId": "n038",
+          "name": "isForceRetryError",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 129,
+          "endLine": 154
+        },
+        {
+          "claimId": "track:response-size-error-surface:relationship:r5",
+          "nodeId": "n018",
+          "name": "KyError",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 8,
+          "endLine": 14
+        },
+        {
+          "claimId": "track:response-size-error-surface:relationship:r5",
+          "nodeId": "n019",
+          "name": "ResponseSizeError",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 20,
+          "endLine": 30
+        },
+        {
+          "claimId": "track:response-size-error-surface:relationship:r6",
+          "nodeId": "n016",
+          "name": "HTTPError",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 15,
+          "endLine": 34
+        },
+        {
+          "claimId": "track:response-size-error-surface:relationship:r6",
+          "nodeId": "n019",
+          "name": "ResponseSizeError",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 20,
+          "endLine": 30
+        },
+        {
+          "claimId": "track:response-size-error-surface:relationship:r7",
+          "nodeId": "n019",
+          "name": "ResponseSizeError",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 20,
+          "endLine": 30
+        },
+        {
+          "claimId": "track:response-size-error-surface:relationship:r8",
+          "nodeId": "n039",
+          "name": "Options",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 3,
+          "endLine": 22
+        },
+        {
+          "claimId": "track:response-size-error-surface:relationship:r8",
+          "nodeId": "n019",
+          "name": "ResponseSizeError",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 20,
+          "endLine": 30
+        },
+        {
+          "claimId": "track:response-size-error-surface:participant:rse",
+          "nodeId": "n019",
+          "name": "ResponseSizeError",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 20,
+          "endLine": 30
+        },
+        {
+          "claimId": "track:response-size-error-surface:participant:guard",
+          "nodeId": "n038",
+          "name": "isForceRetryError",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 129,
+          "endLine": 154
+        },
+        {
+          "claimId": "track:response-size-error-surface:participant:isky",
+          "nodeId": "n036",
+          "name": "isErrorType",
+          "containerName": null,
+          "kind": "constant",
+          "startLine": 9,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:response-size-error-surface:participant:isky",
+          "nodeId": "n033",
+          "name": "isErrorType",
+          "containerName": null,
+          "kind": "constant",
+          "startLine": 8,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:response-size-error-surface:participant:kyerrordoc",
+          "nodeId": "n018",
+          "name": "KyError",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 8,
+          "endLine": 14
+        },
+        {
+          "claimId": "track:response-size-error-surface:participant:kyerrordoc",
+          "nodeId": "n017",
+          "name": "KyError",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 8,
+          "endLine": 14
+        },
+        {
+          "claimId": "track:response-size-error-surface:participant:httpdoc",
+          "nodeId": "n016",
+          "name": "HTTPError",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 15,
+          "endLine": 34
+        },
+        {
+          "claimId": "track:response-size-error-surface:participant:httpdoc",
+          "nodeId": "n015",
+          "name": "HTTPError",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 15,
+          "endLine": 34
+        },
+        {
+          "claimId": "track:response-size-error-surface:participant:typetest",
+          "nodeId": "n039",
+          "name": "Options",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 3,
+          "endLine": 22
+        },
+        {
+          "claimId": "track:download-progress-body:summary",
+          "nodeId": "n052",
+          "name": "start",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 771,
+          "endLine": 792
+        },
+        {
+          "claimId": "track:download-progress-body:step:3",
+          "nodeId": "n052",
+          "name": "start",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 771,
+          "endLine": 792
+        },
+        {
+          "claimId": "track:download-progress-body:relationship:r1",
+          "nodeId": "n031",
+          "name": "limitResponseSize",
+          "containerName": null,
+          "kind": "constant",
+          "startLine": 132,
+          "endLine": 180
+        },
+        {
+          "claimId": "track:download-progress-body:relationship:r3",
+          "nodeId": "n052",
+          "name": "start",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 771,
+          "endLine": 792
+        },
+        {
+          "claimId": "track:download-progress-body:relationship:r3",
+          "nodeId": "n031",
+          "name": "limitResponseSize",
+          "containerName": null,
+          "kind": "constant",
+          "startLine": 132,
+          "endLine": 180
+        },
+        {
+          "claimId": "track:download-progress-body:participant:streamresp",
+          "nodeId": "n031",
+          "name": "limitResponseSize",
+          "containerName": null,
+          "kind": "constant",
+          "startLine": 132,
+          "endLine": 180
+        },
+        {
+          "claimId": "track:download-progress-body:participant:streamresp",
+          "nodeId": "n027",
+          "name": "flush",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 70,
+          "endLine": 120
+        },
+        {
+          "claimId": "track:download-progress-body:participant:testcancel",
+          "nodeId": "n052",
+          "name": "start",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 771,
+          "endLine": 792
+        },
+        {
+          "claimId": "track:response-size-tests:summary",
+          "nodeId": "n042",
+          "name": "fetch",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 26,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:response-size-tests:summary",
+          "nodeId": "n041",
+          "name": "onDownloadProgress",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 117,
+          "endLine": 145
+        },
+        {
+          "claimId": "track:response-size-tests:purpose:0",
+          "nodeId": "n042",
+          "name": "fetch",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 26,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:response-size-tests:purpose:1",
+          "nodeId": "n042",
+          "name": "fetch",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 26,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:response-size-tests:purpose:2",
+          "nodeId": "n043",
+          "name": "pull",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 72,
+          "endLine": 120
+        },
+        {
+          "claimId": "track:response-size-tests:purpose:3",
+          "nodeId": "n043",
+          "name": "pull",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 72,
+          "endLine": 120
+        },
+        {
+          "claimId": "track:response-size-tests:purpose:5",
+          "nodeId": "n045",
+          "name": "fetch",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 192,
+          "endLine": 240
+        },
+        {
+          "claimId": "track:response-size-tests:purpose:6",
+          "nodeId": "n046",
+          "name": "onDownloadProgress",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 254,
+          "endLine": 300
+        },
+        {
+          "claimId": "track:response-size-tests:purpose:7",
+          "nodeId": "n047",
+          "name": "start",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 307,
+          "endLine": 360
+        },
+        {
+          "claimId": "track:response-size-tests:purpose:8",
+          "nodeId": "n048",
+          "name": "parseJson",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 369,
+          "endLine": 420
+        },
+        {
+          "claimId": "track:response-size-tests:purpose:9",
+          "nodeId": "n049",
+          "name": "start",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 438,
+          "endLine": 452
+        },
+        {
+          "claimId": "track:response-size-tests:purpose:10",
+          "nodeId": "n041",
+          "name": "onDownloadProgress",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 117,
+          "endLine": 145
+        },
+        {
+          "claimId": "track:response-size-tests:participant:runtests",
+          "nodeId": "n042",
+          "name": "fetch",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 26,
+          "endLine": 60
+        },
+        {
+          "claimId": "track:response-size-tests:participant:browsertests",
+          "nodeId": "n041",
+          "name": "onDownloadProgress",
+          "containerName": null,
+          "kind": "method",
+          "startLine": 117,
+          "endLine": 145
+        }
+      ],
       "relatedTests": {
-        "totalLinkedFiles": 0,
-        "totalLinkedCases": 0,
+        "totalLinkedFiles": 3,
+        "totalLinkedCases": 4,
         "truncated": false,
-        "files": []
+        "files": [
+          {
+            "objectId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1",
+            "path": "test/response-size.ts",
+            "language": "typescript",
+            "testFramework": "Vitest",
+            "linkKinds": ["changed", "symbolReference"],
+            "linkedChangedPaths": ["source/utils/body.ts"],
+            "linkedSymbols": ["limitResponseSize"],
+            "areaIds": ["response-size-tests"],
+            "testCases": [
+              {
+                "name": "maxResponseSize rejects oversized bodies",
+                "line": 18
+              },
+              {
+                "name": "maxResponseSize allows exact size",
+                "line": 42
+              }
+            ]
+          },
+          {
+            "objectId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2",
+            "path": "test/stream.ts",
+            "language": "typescript",
+            "testFramework": "Vitest",
+            "linkKinds": ["changed", "filenameMatch"],
+            "linkedChangedPaths": ["source/core/Ky.ts"],
+            "linkedSymbols": ["Ky.fetch"],
+            "areaIds": ["download-progress-body"],
+            "testCases": [
+              {
+                "name": "stream reports download progress",
+                "line": 26
+              }
+            ]
+          },
+          {
+            "objectId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa3",
+            "path": "test/utils.ts",
+            "language": "typescript",
+            "testFramework": "Vitest",
+            "linkKinds": ["filenameMatch"],
+            "linkedChangedPaths": ["source/core/Ky.ts"],
+            "linkedSymbols": [],
+            "areaIds": ["size-limit-enforcement"],
+            "testCases": [
+              {
+                "name": "createHttpClient uses default options",
+                "line": 12
+              }
+            ]
+          }
+        ]
       }
     }
   },

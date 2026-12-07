@@ -460,6 +460,12 @@ function mapOriginalLineToModified(
 }
 
 function jumpTargetRange(marker: CodeMarker): CodeMarkerLineRange {
+  if (marker.kind === "claim" && marker.symbolStartLine !== null) {
+    return {
+      startLine: marker.symbolStartLine,
+      endLine: marker.symbolStartLine,
+    };
+  }
   return (
     marker.focusRanges[0] ?? {
       startLine: marker.startLine,
@@ -514,18 +520,29 @@ export function CodeView({
       : (markers.find(
           (marker) => marker.id === activeMarkerId && marker.path === path,
         ) ?? null);
+  const requestedMarker =
+    jumpRequest !== null && jumpRequest.marker.path === path
+      ? jumpRequest.marker
+      : null;
+  const focusMarker = activeMarker ?? requestedMarker;
   const rawMarkerLine = Math.max(
     1,
-    activeMarker !== null
-      ? (activeMarker.focusRanges[0]?.startLine ?? activeMarker.startLine)
+    focusMarker !== null
+      ? ((focusMarker.kind === "claim" ? focusMarker.symbolStartLine : null) ??
+          focusMarker.focusRanges[0]?.startLine ??
+          focusMarker.startLine)
       : 1,
   );
+  const symbolLabel =
+    focusMarker !== null && focusMarker.kind === "claim"
+      ? focusMarker.symbolLabel
+      : null;
   const isAfterSideAbsent =
     fileStatus === "deleted" ||
     (content.kind === "loaded" && content.after?.state === "absent");
   const needsBeforeMapping =
-    activeMarker !== null &&
-    activeMarker.side === "before" &&
+    focusMarker !== null &&
+    focusMarker.side === "before" &&
     isChangedFile &&
     fileStatus !== "unchanged" &&
     !isAfterSideAbsent;
@@ -1135,6 +1152,7 @@ export function CodeView({
         path={path}
         previousPath={previousPath}
         selectedLine={selectedLine}
+        symbolLabel={symbolLabel}
         beforeSourceLine={beforeSourceLine}
         beforeLineMapped={beforeLineMapped}
         isChangedFile={isChangedFile}

@@ -6,9 +6,24 @@
       "detail": null
     },
     {
+      "kind": "repositoryStackDetected",
+      "count": 1,
+      "detail": "Go 1.24, net/http, go test"
+    },
+    {
+      "kind": "changedSymbolsExtracted",
+      "count": 43,
+      "detail": "43 declarations across 5 files (Go)"
+    },
+    {
       "kind": "correspondenceCandidates",
       "count": 40,
       "detail": null
+    },
+    {
+      "kind": "relatedTestsLinked",
+      "count": 4,
+      "detail": "4 tests across 3 files (static)"
     },
     {
       "kind": "disclosedEvidenceNodes",
@@ -1834,18 +1849,468 @@
       "failureReason": null
     },
     "structural": {
-      "status": "notAnalyzed",
+      "status": "analyzed",
       "unsupportedChangedFileCount": 0,
       "repositoryProfile": {
-        "ecosystems": [],
-        "markers": []
+        "ecosystems": [
+          {
+            "name": "Go",
+            "runtimes": ["Go 1.24"],
+            "manifestPaths": ["go.mod"],
+            "frameworks": ["net/http"],
+            "testFrameworks": ["go test"],
+            "notablePackages": []
+          }
+        ],
+        "markers": ["go.mod", "go.sum"]
       },
-      "citationSymbols": [],
+      "citationSymbols": [
+        {
+          "claimId": "thesis",
+          "nodeId": "n015",
+          "name": "getValue",
+          "containerName": "node",
+          "kind": "method",
+          "startLine": 401,
+          "endLine": 448
+        },
+        {
+          "claimId": "thesis",
+          "nodeId": "n021",
+          "name": "nodeValue",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 395,
+          "endLine": 450
+        },
+        {
+          "claimId": "thesis",
+          "nodeId": "n008",
+          "name": "allocateContext",
+          "containerName": "Engine",
+          "kind": "method",
+          "startLine": 202,
+          "endLine": 212
+        },
+        {
+          "claimId": "thesis",
+          "nodeId": "n031",
+          "name": "getParams",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 31,
+          "endLine": 56
+        },
+        {
+          "claimId": "thesis",
+          "nodeId": "n012",
+          "name": "TestTreeRunDynamicRouting",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 405,
+          "endLine": 425
+        },
+        {
+          "claimId": "track:skipped-node-stack:summary",
+          "nodeId": "n015",
+          "name": "getValue",
+          "containerName": "node",
+          "kind": "method",
+          "startLine": 401,
+          "endLine": 448
+        },
+        {
+          "claimId": "track:skipped-node-stack:summary",
+          "nodeId": "n021",
+          "name": "nodeValue",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 395,
+          "endLine": 450
+        },
+        {
+          "claimId": "track:skipped-node-stack:summary",
+          "nodeId": "n003",
+          "name": "Copy",
+          "containerName": "Context",
+          "kind": "method",
+          "startLine": 108,
+          "endLine": 111
+        },
+        {
+          "claimId": "track:skipped-node-stack:summary",
+          "nodeId": "n008",
+          "name": "allocateContext",
+          "containerName": "Engine",
+          "kind": "method",
+          "startLine": 202,
+          "endLine": 212
+        },
+        {
+          "claimId": "track:skipped-node-stack:summary",
+          "nodeId": "n009",
+          "name": "Routes",
+          "containerName": "Engine",
+          "kind": "method",
+          "startLine": 319,
+          "endLine": 322
+        },
+        {
+          "claimId": "track:skipped-node-stack:summary",
+          "nodeId": "n020",
+          "name": "countParams",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 94,
+          "endLine": 113
+        },
+        {
+          "claimId": "track:skipped-node-stack:relationship:r1",
+          "nodeId": "n021",
+          "name": "nodeValue",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 395,
+          "endLine": 450
+        },
+        {
+          "claimId": "track:skipped-node-stack:relationship:r2",
+          "nodeId": "n021",
+          "name": "nodeValue",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 395,
+          "endLine": 450
+        },
+        {
+          "claimId": "track:skipped-node-stack:relationship:r3",
+          "nodeId": "n008",
+          "name": "allocateContext",
+          "containerName": "Engine",
+          "kind": "method",
+          "startLine": 202,
+          "endLine": 212
+        },
+        {
+          "claimId": "track:skipped-node-stack:relationship:r4",
+          "nodeId": "n008",
+          "name": "allocateContext",
+          "containerName": "Engine",
+          "kind": "method",
+          "startLine": 202,
+          "endLine": 212
+        },
+        {
+          "claimId": "track:skipped-node-stack:relationship:r5",
+          "nodeId": "n020",
+          "name": "countParams",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 94,
+          "endLine": 113
+        },
+        {
+          "claimId": "track:skipped-node-stack:relationship:r5",
+          "nodeId": "n009",
+          "name": "Routes",
+          "containerName": "Engine",
+          "kind": "method",
+          "startLine": 319,
+          "endLine": 322
+        },
+        {
+          "claimId": "track:skipped-node-stack:relationship:r6",
+          "nodeId": "n021",
+          "name": "nodeValue",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 395,
+          "endLine": 450
+        },
+        {
+          "claimId": "track:skipped-node-stack:participant:getvalue",
+          "nodeId": "n021",
+          "name": "nodeValue",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 395,
+          "endLine": 450
+        },
+        {
+          "claimId": "track:skipped-node-stack:participant:getvalue",
+          "nodeId": "n015",
+          "name": "getValue",
+          "containerName": "node",
+          "kind": "method",
+          "startLine": 401,
+          "endLine": 448
+        },
+        {
+          "claimId": "track:skipped-node-stack:participant:skippednode",
+          "nodeId": "n021",
+          "name": "nodeValue",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 395,
+          "endLine": 450
+        },
+        {
+          "claimId": "track:skipped-node-stack:participant:context",
+          "nodeId": "n003",
+          "name": "Copy",
+          "containerName": "Context",
+          "kind": "method",
+          "startLine": 108,
+          "endLine": 111
+        },
+        {
+          "claimId": "track:skipped-node-stack:participant:allocatecontext",
+          "nodeId": "n004",
+          "name": "allocateContext",
+          "containerName": "Engine",
+          "kind": "method",
+          "startLine": 201,
+          "endLine": 210
+        },
+        {
+          "claimId": "track:skipped-node-stack:participant:allocatecontext",
+          "nodeId": "n008",
+          "name": "allocateContext",
+          "containerName": "Engine",
+          "kind": "method",
+          "startLine": 202,
+          "endLine": 212
+        },
+        {
+          "claimId": "track:skipped-node-stack:participant:maxsections",
+          "nodeId": "n009",
+          "name": "Routes",
+          "containerName": "Engine",
+          "kind": "method",
+          "startLine": 319,
+          "endLine": 322
+        },
+        {
+          "claimId": "track:skipped-node-stack:participant:countsections",
+          "nodeId": "n019",
+          "name": "Param",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 24,
+          "endLine": 27
+        },
+        {
+          "claimId": "track:skipped-node-stack:participant:countsections",
+          "nodeId": "n020",
+          "name": "countParams",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 94,
+          "endLine": 113
+        },
+        {
+          "claimId": "track:skipped-node-stack:participant:skippedpath",
+          "nodeId": "n015",
+          "name": "getValue",
+          "containerName": "node",
+          "kind": "method",
+          "startLine": 401,
+          "endLine": 448
+        },
+        {
+          "claimId": "track:test-updates:summary",
+          "nodeId": "n031",
+          "name": "getParams",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 31,
+          "endLine": 56
+        },
+        {
+          "claimId": "track:test-updates:summary",
+          "nodeId": "n038",
+          "name": "TestTreeWildcardConflictEx",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 862,
+          "endLine": 867
+        },
+        {
+          "claimId": "track:test-updates:summary",
+          "nodeId": "n012",
+          "name": "TestTreeRunDynamicRouting",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 405,
+          "endLine": 425
+        },
+        {
+          "claimId": "track:test-updates:purpose:0",
+          "nodeId": "n030",
+          "name": "TestTreeWildcardConflictEx",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 852,
+          "endLine": 857
+        },
+        {
+          "claimId": "track:test-updates:purpose:0",
+          "nodeId": "n038",
+          "name": "TestTreeWildcardConflictEx",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 862,
+          "endLine": 867
+        },
+        {
+          "claimId": "track:test-updates:purpose:1",
+          "nodeId": "n012",
+          "name": "TestTreeRunDynamicRouting",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 405,
+          "endLine": 425
+        },
+        {
+          "claimId": "track:test-updates:relationship:r1",
+          "nodeId": "n031",
+          "name": "getParams",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 31,
+          "endLine": 56
+        },
+        {
+          "claimId": "track:test-updates:relationship:r1",
+          "nodeId": "n021",
+          "name": "nodeValue",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 395,
+          "endLine": 450
+        },
+        {
+          "claimId": "track:test-updates:relationship:r2",
+          "nodeId": "n031",
+          "name": "getParams",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 31,
+          "endLine": 56
+        },
+        {
+          "claimId": "track:test-updates:participant:getskippednodes",
+          "nodeId": "n031",
+          "name": "getParams",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 31,
+          "endLine": 56
+        },
+        {
+          "claimId": "track:test-updates:participant:checkrequests",
+          "nodeId": "n025",
+          "name": "checkRequests",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 36,
+          "endLine": 51
+        },
+        {
+          "claimId": "track:test-updates:participant:checkrequests",
+          "nodeId": "n031",
+          "name": "getParams",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 31,
+          "endLine": 56
+        },
+        {
+          "claimId": "track:test-updates:participant:getvalue",
+          "nodeId": "n021",
+          "name": "nodeValue",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 395,
+          "endLine": 450
+        },
+        {
+          "claimId": "track:test-updates:participant:testtreerundynamicrouting",
+          "nodeId": "n012",
+          "name": "TestTreeRunDynamicRouting",
+          "containerName": null,
+          "kind": "function",
+          "startLine": 405,
+          "endLine": 425
+        },
+        {
+          "claimId": "finding:f1",
+          "nodeId": "n021",
+          "name": "nodeValue",
+          "containerName": null,
+          "kind": "type",
+          "startLine": 395,
+          "endLine": 450
+        }
+      ],
       "relatedTests": {
-        "totalLinkedFiles": 0,
-        "totalLinkedCases": 0,
+        "totalLinkedFiles": 3,
+        "totalLinkedCases": 4,
         "truncated": false,
-        "files": []
+        "files": [
+          {
+            "objectId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1",
+            "path": "tree_test.go",
+            "language": "go",
+            "testFramework": "go test",
+            "linkKinds": ["changed", "filenameMatch"],
+            "linkedChangedPaths": ["tree.go"],
+            "linkedSymbols": ["node.getValue"],
+            "areaIds": ["test-updates"],
+            "testCases": [
+              {
+                "name": "TestTreeGetValue",
+                "line": 31
+              },
+              {
+                "name": "TestTreeFindCaseInsensitive",
+                "line": 88
+              }
+            ]
+          },
+          {
+            "objectId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2",
+            "path": "gin_integration_test.go",
+            "language": "go",
+            "testFramework": "go test",
+            "linkKinds": ["changed", "symbolReference"],
+            "linkedChangedPaths": ["gin.go"],
+            "linkedSymbols": ["Engine.allocateContext"],
+            "areaIds": ["skipped-node-stack"],
+            "testCases": [
+              {
+                "name": "TestEngineHandleContext",
+                "line": 42
+              }
+            ]
+          },
+          {
+            "objectId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa3",
+            "path": "context_test.go",
+            "language": "go",
+            "testFramework": "go test",
+            "linkKinds": ["symbolReference", "filenameMatch"],
+            "linkedChangedPaths": ["context.go"],
+            "linkedSymbols": ["Context.Copy"],
+            "areaIds": ["skipped-node-stack"],
+            "testCases": [
+              {
+                "name": "TestContextCopy",
+                "line": 28
+              }
+            ]
+          }
+        ]
       }
     }
   },

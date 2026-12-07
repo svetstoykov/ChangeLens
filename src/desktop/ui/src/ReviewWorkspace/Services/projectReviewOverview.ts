@@ -10,6 +10,7 @@ import { projectAreaCards } from "./projectAreaCards";
 import { projectChecks } from "./projectChecks";
 import { projectCoverage } from "./projectCoverage";
 import { projectOutcome } from "./projectOutcome";
+import { projectStructuralSummary } from "./projectStructuralSummary";
 import { projectThesis } from "./projectThesis";
 import { projectTriage } from "./projectTriage";
 
@@ -26,6 +27,7 @@ export function projectReviewOverview(
   const outcome = projectOutcome(model);
   const findingsAvailable = outcome.kind === "available";
   const findingGroups = groupFindingsByArea(model);
+  const structural = projectStructuralSummary(model.structural);
   return {
     thesis: projectThesis(model, summary.changeContextProvided),
     outcome,
@@ -51,11 +53,17 @@ export function projectReviewOverview(
       findingGroups,
       findingsAvailable,
     ),
+    structural,
     findingGroups,
     acrossTheChangeCounts:
       findingsAvailable && findingGroups.acrossTheChange.length > 0
         ? countFindingsBySeverity(findingGroups.acrossTheChange)
         : null,
-    checks: projectChecks(model, outcome, summary.validationRemovals),
+    checks: projectChecks(
+      model,
+      outcome,
+      summary.validationRemovals,
+      structural,
+    ),
   };
 }

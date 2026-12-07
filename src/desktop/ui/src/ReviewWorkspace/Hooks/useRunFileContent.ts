@@ -40,6 +40,7 @@ export function useRunFileContent(
   runId: string,
   file: RailFile | null,
   citations: readonly ReadingCitation[],
+  relatedTestPaths: ReadonlySet<string>,
 ): UseRunFileContentResult {
   const [cache, setCache] = useState<RunFileContentCache>(() => ({
     runId,
@@ -84,7 +85,10 @@ export function useRunFileContent(
             analysisClient.getFileContent(runId, file!.path, "after"),
           ]);
         } else {
-          const sides = resolveUnchangedSides(file!.path, citations);
+          const sides = new Set(resolveUnchangedSides(file!.path, citations));
+          if (relatedTestPaths.has(file!.path)) {
+            sides.add("after");
+          }
           if (sides.has("before") && sides.has("after")) {
             [before, after] = await Promise.all([
               analysisClient.getFileContent(runId, file!.path, "before"),
@@ -146,7 +150,15 @@ export function useRunFileContent(
     return () => {
       isActive = false;
     };
-  }, [analysisClient, runId, file, citations, retryToken, cachedLoaded]);
+  }, [
+    analysisClient,
+    runId,
+    file,
+    citations,
+    relatedTestPaths,
+    retryToken,
+    cachedLoaded,
+  ]);
 
   const content: FilePairContent =
     cachedLoaded !== undefined

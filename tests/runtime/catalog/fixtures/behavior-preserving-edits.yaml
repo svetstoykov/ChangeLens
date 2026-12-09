@@ -1,4 +1,4 @@
-id: F10
+id: behavior-preserving-edits
 description: >-
   Behavior-preserving committed changes on feature/review against main: a whitespace-only reformat of the
   formatter, a comment-only typo fix, and a pure move of slugify into its own module whose importer follows.

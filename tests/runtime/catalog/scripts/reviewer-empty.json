@@ -1,6 +1,6 @@
 {
   "id": "reviewer-empty",
-  "description": "Valid F13 curator draft, then an explicit empty reviewer reply {\"findings\": []}: the review runs clean and the recommendation is noDefectsFound.",
+  "description": "Valid defect-swapped-arguments-ts curator draft, then an explicit empty reviewer reply {\"findings\": []}: the review runs clean and the recommendation is noDefectsFound.",
   "exchanges": [
     {
       "role": "curator",

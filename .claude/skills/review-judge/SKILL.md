@@ -14,11 +14,11 @@ already judged, without looking at their verdicts, and measures agreement.
 ## Read first
 
 - `tests/runtime/README.md`, sections "Soft checks and repeats" and "Verdicts".
-- The rubric under "Human verdict rubric" in `docs/evaluation/journeys.md`.
+- The rubric under "Human verdict rubric" in `docs/evaluation/README.md`.
   The strict reading accepted on 2026-10-06 applies: **one inaccurate
   statement in any repeat makes the case `wrong`.**
-- The run's plan in `docs/evaluation/review-plans/<plan-id>.md`: the per-case
-  notes, the known defects behind `should_find`, and which cases are presumed
+- The run's plan under `tests/runtime/plans/`, usually
+  `benchmarks/<plan-id>.md`: the per-case notes, the known defects behind `should_find`, and which cases are presumed
   clean (`should_not_warn`).
 - `run.json` and each `cases/<case>/result.json` in
   `.changelens-review/runs/<run-id>/`.

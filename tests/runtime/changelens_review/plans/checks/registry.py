@@ -2,6 +2,7 @@
 
 from changelens_review.jsontypes import JsonValue
 from changelens_review.plans.checks.analysis import (
+    COMPLETED_STAGES,
     ERROR_CODE,
     OUTCOME,
     PROVIDER_CALLS,
@@ -21,6 +22,7 @@ BUILTIN_CHECKS: dict[str, CheckDefinition] = {
     definition.name: definition
     for definition in (
         OUTCOME,
+        COMPLETED_STAGES,
         CAPTURED_PATHS,
         CITATIONS,
         EXCLUDED_COUNTS,

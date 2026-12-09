@@ -4,12 +4,12 @@ Runs evidence-based runtime reviews against the real ChangeLens engine.
 
 ## How a run works
 
-A plan is a Markdown file with a `review-plan` YAML block that lists cases. The smoke plan in `smoke/smoke-plan.md` has one:
+A plan is a Markdown file with a `review-plan` YAML block that lists cases. The engine smoke plan in `plans/smoke/engine-smoke.md` has one:
 
 ```yaml
 cases:
-  - id: f01-lifecycle
-    fixture: F01                 # the repository to review
+  - id: mixed-change-lifecycle
+    fixture: mixed-committed-change   # the repository to review
     steps: [open, prepare, analyze]
     expect:
       - outcome: completed       # the analysis run finishes
@@ -23,6 +23,8 @@ Besides the built-in checks, an expectation can compare any dotted path: `respon
 
 `provider.calls.curator`, `provider.calls.reviewer`, and `provider.calls.checker` count only the calls of that role, so a plan can pin checker retries separately from the curator call. The reviewer's request carries the same binder payload as the curator's, so the tool tells them apart by the reviewer's fixed system-message line, `You are the ChangeLens reviewer.`
 
+`completed_stages` lists the pipeline stages the engine database records as succeeded for the run, in step order, and passes only on that exact list.
+
 `contains` and `lacks` check membership in a list of the final poll result, so a plan can assert what a live run published without fixing list positions. `in` is a dotted path in which `*` spreads over every member of a list; a mapping `item` matches a member that holds each of its keys with an equal value. `contains` passes on at least one match, or on exactly `count` matches when `count` is given; `lacks` passes on none:
 
 ```yaml
@@ -33,10 +35,10 @@ Besides the built-in checks, an expectation can compare any dotted path: `respon
 
 `no_marker_in` searches for markers in the provider `payload`, the engine `db`, the engine `logs`, or the published `explanation`: the reading model without its `evidence` excerpts, so a marker injected into repository source may reach the payload and the evidence but fails the check when the explanation repeats it. Markers come from the repository fixture and from the case's own `markers` list, such as a marker typed into an analyze step's `change_context`.
 
-`review check smoke` only validates the plan. `review run smoke` then:
+`review check smoke` only validates the two smoke plans. `review run smoke/engine-smoke` then:
 
 1. Builds the engine from the working tree once and records the commit and a hash of uncommitted changes.
-2. For each case, builds the repository. `catalog/fixtures/F01.yaml` becomes a small Git repository whose `feature/review` branch adds a parser guard, a rename, a deletion, a mode change, and a binary edit on top of `main`. A case can clone a public repository instead.
+2. For each case, builds the repository. `catalog/fixtures/mixed-committed-change.yaml` becomes a small Git repository whose `feature/review` branch adds a parser guard, a rename, a deletion, a mode change, and a binary edit on top of `main`. A case can clone a public repository instead.
 3. Computes the oracle from Git: the paths that changed and how, which `captured_paths: oracle` compares against.
 4. Starts the provider proxy in the case's mode (`scripted`, `live`, or `replay`, below) and points the engine at it.
 5. Starts the engine and sends each step as a protocol request: `open` is `repositories.open`, `prepare` is `comparisons.prepare`, and `analyze` starts an analysis run and waits for its terminal state.
@@ -45,7 +47,7 @@ Besides the built-in checks, an expectation can compare any dotted path: `respon
 Each run is stored in `.changelens-review/runs/<UTC timestamp>-<plan id>/`, with `run.json` for the run and one folder per case:
 
 ```text
-cases/f01-lifecycle/
+cases/mixed-change-lifecycle/
   result.json       status, each expectation with its actual value, metrics
   oracle.json       what Git says changed
   protocol.ndjson   every request and response
@@ -84,7 +86,7 @@ A case can review a public repository instead of a fixture. It replaces `fixture
 
 - A history range gives `base` and `head`, such as a merged pull request.
 - An overlay lists `changes`: fixture operations committed as one commit on top of `head`, or of `base` when `head` is omitted.
-- A dirty case lists `uncommitted` operations and their `markers`, as F02 does.
+- A dirty case lists `uncommitted` operations and their `markers`, as `mixed-change-dirty-worktree` does.
 
 `clone` takes an `https://` or `file://` URL. The first use downloads a full bare clone into `.changelens-review/cache/repos/`, which `clean` never removes; later runs reuse it and fetch only a commit the cache lacks, such as a pull-request head no branch contains. Each case gets its own copy with no remotes, only the `base` and `review` branches, and the same pinned Git settings as fixtures. An unreachable URL or a commit the URL does not serve makes the case `error` with a reason that names it. `run.json` and the case's `result.json` record the URL and both commits.
 
@@ -95,8 +97,8 @@ The `curator-minimal-any` script cites only the binder's first node, so a script
 A live explanation changes from run to run, so exact expectations cannot judge it. A case can add a `judge` block of soft checks and a `repeat` count:
 
 ```yaml
-  - id: live-f01-quality
-    fixture: F01
+  - id: mixed-change-quality
+    fixture: mixed-committed-change
     provider: { mode: live }
     deadlines: { run: 300 }
     repeat: 3
@@ -152,7 +154,7 @@ The run, case and repeat only choose the screen that opens first. A busy port or
 Run from the repository root:
 
 ```sh
-uv run --project tests/runtime review check <plan>        # validate a plan
+uv run --project tests/runtime review check <plan>        # validate a plan, or every plan in a folder
 uv run --project tests/runtime review run <plan> [--keep]  # run it; --keep retains heavy output
 uv run --project tests/runtime review compare <run-a> <run-b>  # compare two stored runs case by case
 uv run --project tests/runtime review show <run> <case> [--repeat N]  # explanation next to the diff
@@ -163,7 +165,23 @@ uv run --project tests/runtime review serve [<run> [<case>]] [--repeat N] [--no-
 uv run --project tests/runtime review clean [--all]        # delete heavy output, or whole runs
 ```
 
-`<plan>` is a Markdown path or a plan id in `docs/evaluation/review-plans/`. Results are written to `.changelens-review/runs/<UTC timestamp>-<plan id>/`.
+`<plan>` is a Markdown path anywhere, a folder or plan path under `tests/runtime/plans/` (for example `scenarios` or `scenarios/uncommitted-work`), or a flat plan id such as `uncommitted-work`. A folder runs every plan below it in one shared engine build, each into its own run folder. Plans live in `plans/scenarios/` (engine capabilities), `plans/smoke/` (tool self-checks), and `plans/benchmarks/` (paid, live). Results are written to `.changelens-review/runs/<UTC timestamp>-<plan id>/`.
+
+## Known gaps
+
+The tool cannot yet express these cases; none of them blocks a current plan:
+
+- A hard `kill` step, distinct from the graceful `restart`, so a crash scenario cannot be stated.
+- More than one repository per case, so cross-repository queueing and recents ordering stay untested.
+- Opening or preparing a derived path (a subdirectory, a trailing-slash spelling, a symlinked parent, a sibling non-Git directory); variable substitution works only on whole strings.
+- Bulk fixture generation without listing every operation; `config` overrides that lower the limits are the workaround.
+- Merge commits inside committed fixture history (`merge` is currently an uncommitted-only operation); a pinned real pull request stands in.
+- Commits made on a fixture's bare remote after the working repository was created, and a `repo_unchanged` check that allows named refs to move.
+- A Git executable wrapper that pauses a named command, to create exact pre-capture barriers; a delayed provider reply is an exact barrier for collect only.
+- An oracle computed at a chosen step rather than at fixture build, so mid-run mutation cases cannot compare against the pre-mutation state.
+- Removing an object from a disposable repository copy, loose or packed.
+- Sending a raw-line request that is not a valid envelope, so malformed-JSON and protocol-version scenarios stay with integration tests.
+- Equality across repeats or cases after normalization; `review compare` of two runs, read by a person, is the workaround.
 
 `compare` matches cases by id and reports status changes, expectation differences, soft-check tallies, case metrics, verdicts, provider calls, tokens, cost, and latency per role, stage timings, validation removals, and a diff of the published reading models. The duration metrics line ends with each stage's total, and a repeated case keeps a separate per-attempt `stages (ms):` section. Repeats of repeated cases are paired by number.
 

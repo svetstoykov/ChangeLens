@@ -10,14 +10,14 @@ from changelens_review import __version__
 from changelens_review.errors import SpecError
 from changelens_review.paths import RUNS_ROOT
 from changelens_review.plans.model import Plan
-from changelens_review.plans.parser import load_plan
-from changelens_review.plans.runner import run_plan
+from changelens_review.plans.parser import load_plans
+from changelens_review.plans.runner import run_plans
 from changelens_review.results.calls import call_lines
 from changelens_review.results.compare import compare_runs
 from changelens_review.results.finding_verdicts import FINDING_VERDICTS, record_finding_verdict
 from changelens_review.results.metrics import CaseMetrics, ChangeSize, ProviderUsage
 from changelens_review.results.show import show_case
-from changelens_review.results.store import CaseResult, clean_runs
+from changelens_review.results.store import CaseResult, RunSummary, clean_runs
 from changelens_review.results.stored import StoredCase, StoredRun, load_run
 from changelens_review.results.verdicts import VERDICTS, record_verdict
 from changelens_review.web.constants import DEFAULT_PORT
@@ -33,10 +33,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="review", description="Runtime review tool for the ChangeLens engine.")
     parser.add_argument("--version", action="version", version=__version__)
     commands = parser.add_subparsers(dest="command", required=True)
-    check = commands.add_parser("check", help="validate a plan without running it")
-    check.add_argument("plan", help="plan path or plan id in docs/evaluation/review-plans/")
-    run = commands.add_parser("run", help="validate, then run a plan against a fresh engine build")
-    run.add_argument("plan", help="plan path or plan id in docs/evaluation/review-plans/")
+    check = commands.add_parser("check", help="validate a plan or a folder of plans without running them")
+    check.add_argument("plan", help="plan file, folder of plans, or plan path under tests/runtime/plans/")
+    run = commands.add_parser("run", help="validate, then run a plan or folder of plans against one engine build")
+    run.add_argument("plan", help="plan file, folder of plans, or plan path under tests/runtime/plans/")
     run.add_argument("--keep", action="store_true", help="keep heavy output (fixtures, databases, build)")
     compare = commands.add_parser("compare", help="compare two stored runs case by case")
     compare.add_argument("first", help="run id or run folder (A)")
@@ -103,9 +103,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _clean(arguments.all)
 
 
-def _load(reference: str) -> Plan | None:
+def _load(reference: str) -> tuple[Plan, ...] | None:
     try:
-        return load_plan(reference)
+        return load_plans(reference)
     except SpecError as error:
         for issue in error.issues:
             print(f"error: {issue}", file=sys.stderr)
@@ -113,18 +113,25 @@ def _load(reference: str) -> Plan | None:
 
 
 def _check(reference: str) -> int:
-    plan = _load(reference)
-    if plan is None:
+    plans = _load(reference)
+    if plans is None:
         return EXIT_INVALID_PLAN
-    print(f"plan {plan.id} is valid: {len(plan.cases)} case(s)")
+    for plan in plans:
+        print(f"plan {plan.id} is valid: {len(plan.cases)} case(s)")
     return 0
 
 
 def _run(reference: str, keep: bool) -> int:
-    plan = _load(reference)
-    if plan is None:
+    plans = _load(reference)
+    if plans is None:
         return EXIT_INVALID_PLAN
-    summary = run_plan(plan, keep=keep)
+    summaries = run_plans(plans, keep=keep)
+    for summary in summaries:
+        _print_summary(summary)
+    return max(summary.exit_code for summary in summaries)
+
+
+def _print_summary(summary: RunSummary) -> None:
     for case in summary.cases:
         print(f"{case.status:<8} {case.case_id}")
         if case.repeats:
@@ -146,7 +153,6 @@ def _run(reference: str, keep: bool) -> int:
             usage = usage.plus(metrics.provider)
         print(f"total: {_describe_usage(usage)}")
     print(f"run folder: {summary.folder}")
-    return summary.exit_code
 
 
 def _print_details(result: CaseResult, indent: str) -> None:

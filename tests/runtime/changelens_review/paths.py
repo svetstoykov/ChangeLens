@@ -8,7 +8,7 @@ REPO_ROOT = TOOL_ROOT.parents[1]
 FIXTURE_CATALOG = TOOL_ROOT / "catalog" / "fixtures"
 SCRIPT_CATALOG = TOOL_ROOT / "catalog" / "scripts"
 RUNS_ROOT = REPO_ROOT / ".changelens-review" / "runs"
-PLANS_ROOT = REPO_ROOT / "docs" / "evaluation" / "review-plans"
+PLANS_ROOT = TOOL_ROOT / "plans"
 ENGINE_PROJECT = REPO_ROOT / "src" / "engine" / "ChangeLens.Engine" / "ChangeLens.Engine.csproj"
 
 

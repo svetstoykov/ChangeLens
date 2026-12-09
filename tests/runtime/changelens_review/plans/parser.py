@@ -40,6 +40,8 @@ from changelens_review.validation import mapping_value, reject_unknown_keys
 
 PLAN_BLOCK = re.compile(r"^```yaml review-plan[ \t]*\n(.*?)^```[ \t]*$", re.MULTILINE | re.DOTALL)
 ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+PLAN_SUFFIX = ".md"
+LIVE_REJECTED_FOLDERS = ("scenarios", "smoke")
 TOP_LEVEL_KEYS = {"id", "engine", "defaults", "cases", "review"}
 DEFAULT_KEYS = {"provider", "config", "deadlines"}
 CASE_KEYS = {
@@ -90,20 +92,102 @@ def extract_plan_block(markdown: str, source: str) -> str:
     return blocks[0]
 
 
-def resolve_plan_path(reference: str) -> Path:
-    """Treat a reference ending in .md, or naming an existing path, as a path; otherwise as a plan id."""
+def resolve_plan_path(reference: str, plans_root: Path = PLANS_ROOT) -> Path:
+    """Resolve a reference to one plan file: a path, a folder-relative path under plans_root, or a flat id."""
     candidate = Path(reference)
-    if candidate.suffix == ".md" or candidate.exists():
+    if candidate.suffix == PLAN_SUFFIX or candidate.exists():
         return candidate.resolve()
-    return PLANS_ROOT / f"{reference}.md"
+    direct = plans_root / f"{reference}{PLAN_SUFFIX}"
+    if direct.is_file():
+        return direct
+    matches = sorted(plans_root.rglob(f"{candidate.name}{PLAN_SUFFIX}"))
+    if len(matches) > 1:
+        names = ", ".join(str(path.relative_to(plans_root)) for path in matches)
+        raise SpecError([f"plan id {reference!r} names more than one plan: {names}"])
+    return matches[0] if matches else direct
 
 
-def load_plan(reference: str) -> Plan:
-    """Load and fully validate a plan by path or id."""
-    path = resolve_plan_path(reference)
+def plan_files(reference: str, plans_root: Path = PLANS_ROOT) -> tuple[Path, ...]:
+    """Resolve a folder, which names every plan below it, or a single plan into the Markdown files to load."""
+    for folder in (Path(reference), plans_root / reference):
+        if folder.is_dir():
+            return _folder_plans(folder)
+    return (resolve_plan_path(reference, plans_root),)
+
+
+def _folder_plans(folder: Path) -> tuple[Path, ...]:
+    files = tuple(sorted(folder.rglob(f"*{PLAN_SUFFIX}")))
+    if not files:
+        raise SpecError([f"no plans in {folder}"])
+    return files
+
+
+def load_plan(reference: str, plans_root: Path = PLANS_ROOT) -> Plan:
+    """Load and fully validate a plan by path, folder-relative path, or flat id."""
+    path = resolve_plan_path(reference, plans_root)
     if not path.is_file():
         raise SpecError([f"plan not found: {path}"])
+    plan = _read_plan(path)
+    _reject_duplicate_ids((plan,), plans_root)
+    _reject_live_in_offline_folders((plan,), plans_root)
+    return plan
+
+
+def load_plans(reference: str, plans_root: Path = PLANS_ROOT) -> tuple[Plan, ...]:
+    """Load one plan or every plan in a folder, rejecting duplicate ids and live providers where forbidden."""
+    plans = tuple(_read_plan(path) for path in plan_files(reference, plans_root))
+    _reject_duplicate_ids(plans, plans_root)
+    _reject_live_in_offline_folders(plans, plans_root)
+    return plans
+
+
+def _read_plan(path: Path) -> Plan:
     return parse_plan(extract_plan_block(path.read_text(encoding="utf-8"), str(path)), path)
+
+
+def _declared_id(path: Path) -> str | None:
+    try:
+        raw = yaml.safe_load(extract_plan_block(path.read_text(encoding="utf-8"), str(path)))
+    except (OSError, SpecError, yaml.YAMLError):
+        return None
+    ident = raw.get("id") if isinstance(raw, dict) else None
+    return ident if isinstance(ident, str) else None
+
+
+def _reject_duplicate_ids(plans: tuple[Plan, ...], plans_root: Path) -> None:
+    """A flat plan id names exactly one plan anywhere under plans_root."""
+    declared: dict[str, list[Path]] = {}
+    for path in sorted(plans_root.rglob(f"*{PLAN_SUFFIX}")):
+        ident = _declared_id(path)
+        if ident is not None:
+            declared.setdefault(ident, []).append(path)
+    issues: list[str] = []
+    for plan in plans:
+        paths = declared.get(plan.id, [])
+        if len(paths) > 1:
+            others = ", ".join(str(path) for path in paths if path.resolve() != plan.source.resolve())
+            issues.append(f"{plan.source}: plan id {plan.id!r} is also declared by {others}")
+    if issues:
+        raise SpecError(issues)
+
+
+def _reject_live_in_offline_folders(plans: tuple[Plan, ...], plans_root: Path) -> None:
+    """Scenarios and smoke run free and deterministic; a live provider belongs in benchmarks."""
+    issues: list[str] = []
+    for plan in plans:
+        try:
+            relative = plan.source.resolve().relative_to(plans_root.resolve())
+        except ValueError:
+            continue
+        if relative.parts[0] not in LIVE_REJECTED_FOLDERS:
+            continue
+        if any(case.provider.mode == "live" for case in plan.cases):
+            issues.append(
+                f"{plan.source}: plans/{relative.parts[0]}/ may not use provider.mode live; "
+                "a live plan belongs in plans/benchmarks/"
+            )
+    if issues:
+        raise SpecError(issues)
 
 
 def parse_plan(block: str, source: Path) -> Plan:

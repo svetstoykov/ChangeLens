@@ -17,9 +17,14 @@ def commit(*changes: dict) -> dict:
 
 
 def test_catalog_fixtures_load() -> None:
-    assert {"F01", "F02", "F10", "F12"} <= set(catalog_fixture_ids())
+    assert {
+        "mixed-committed-change",
+        "mixed-change-dirty-worktree",
+        "behavior-preserving-edits",
+        "dirty-edit-reverts-fix",
+    } <= set(catalog_fixture_ids())
 
-    f01 = load_catalog_fixture("F01")
+    f01 = load_catalog_fixture("mixed-committed-change")
     assert f01.target == "main"
     assert [c.branch for c in f01.commits] == ["main", "feature/review"]
     assert [op.kind for op in f01.commits[1].operations] == [
@@ -35,20 +40,23 @@ def test_catalog_fixtures_load() -> None:
 
 
 def test_seeded_defect_fixtures_record_their_defect() -> None:
-    defects = {fixture_id: load_catalog_fixture(fixture_id).defect for fixture_id in ("F13", "F14", "F15")}
+    defects = {
+        fixture_id: load_catalog_fixture(fixture_id).defect
+        for fixture_id in ("defect-swapped-arguments-ts", "defect-off-by-one-python", "defect-missing-nil-check-go")
+    }
 
     assert defects == {
-        "F13": KnownDefect("src/page-label.ts", "after", 10, 10),
-        "F14": KnownDefect("pager/pages.py", "after", 7, 7),
-        "F15": KnownDefect("users/greeting.go", "after", 6, 6),
+        "defect-swapped-arguments-ts": KnownDefect("src/page-label.ts", "after", 10, 10),
+        "defect-off-by-one-python": KnownDefect("pager/pages.py", "after", 7, 7),
+        "defect-missing-nil-check-go": KnownDefect("users/greeting.go", "after", 6, 6),
     }
-    assert load_catalog_fixture("F01").defect is None
+    assert load_catalog_fixture("mixed-committed-change").defect is None
 
 
 def test_derived_fixture_resolves_through_its_base() -> None:
-    chain = resolve_chain(load_catalog_fixture("F02"))
+    chain = resolve_chain(load_catalog_fixture("mixed-change-dirty-worktree"))
 
-    assert [spec.id for spec in chain] == ["F01", "F02"]
+    assert [spec.id for spec in chain] == ["mixed-committed-change", "mixed-change-dirty-worktree"]
     assert effective_target(chain) == "main"
     assert effective_markers(chain)[-1] == "untracked-marker-only"
     assert chain[1].uncommitted[0].stage is True
@@ -72,7 +80,11 @@ def test_derived_fixture_resolves_through_its_base() -> None:
         ({"id": "X", "commits": [commit()]}, "must declare the comparison target"),
         ({"id": "X", "target": "main", "commits": [commit()], "bogus": 1}, "unknown key 'bogus'"),
         (
-            {"id": "X", "base": "F01", "uncommitted": [{"append": {"path": "a", "text": "x"}, "stage": "yes"}]},
+            {
+                "id": "X",
+                "base": "mixed-committed-change",
+                "uncommitted": [{"append": {"path": "a", "text": "x"}, "stage": "yes"}],
+            },
             "stage must be true or false",
         ),
         (
@@ -110,7 +122,7 @@ def test_unknown_base_is_rejected() -> None:
 
 
 def test_commits_on_top_of_uncommitted_state_are_rejected() -> None:
-    spec = parse_fixture({"id": "X", "base": "F02", "commits": [commit()]}, "inline")
+    spec = parse_fixture({"id": "X", "base": "mixed-change-dirty-worktree", "commits": [commit()]}, "inline")
 
     with pytest.raises(SpecError, match="leaves uncommitted state"):
         resolve_chain(spec)

@@ -1,6 +1,6 @@
 {
-  "id": "curator-valid-f01",
-  "description": "Valid F01 curator draft: one participant-map track in which label invokes parseName, both cited to their after-side quotes.",
+  "id": "curator-valid-mixed-change",
+  "description": "Valid mixed-committed-change curator draft: one participant-map track in which label invokes parseName, both cited to their after-side quotes.",
   "exchanges": [
     {
       "role": "curator",

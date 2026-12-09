@@ -1,6 +1,6 @@
 {
   "id": "curator-invalid-mixed",
-  "description": "F01 curator draft with prohibited material: an unknown thesis citation, an invalid relationship kind, a relationship that does not cite one endpoint, and an unknown dropped node. Mechanical validation should remove four items and still publish.",
+  "description": "mixed-committed-change curator draft with prohibited material: an unknown thesis citation, an invalid relationship kind, a relationship that does not cite one endpoint, and an unknown dropped node. Mechanical validation should remove four items and still publish.",
   "exchanges": [
     {
       "role": "curator",

@@ -1,6 +1,6 @@
 {
   "id": "reviewer-all-withheld",
-  "description": "Valid F13 curator draft, then a reviewer reply whose two findings both fail validation: f1 cites an undisclosed node id and f2 anchors on a closing brace that occurs twice in its quote. No finding publishes, two are withheld, and the recommendation is noDefectsConfirmed, never a clean review.",
+  "description": "Valid defect-swapped-arguments-ts curator draft, then a reviewer reply whose two findings both fail validation: f1 cites an undisclosed node id and f2 anchors on a closing brace that occurs twice in its quote. No finding publishes, two are withheld, and the recommendation is noDefectsConfirmed, never a clean review.",
   "exchanges": [
     {
       "role": "curator",

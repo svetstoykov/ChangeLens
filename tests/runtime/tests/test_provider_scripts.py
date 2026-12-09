@@ -46,7 +46,7 @@ def reviewer_request_for(payload: object, system: str = "You are the ChangeLens 
 def test_catalog_scripts_load() -> None:
     ids = catalog_script_ids()
 
-    assert {"curator-valid-f01", "curator-invalid-mixed", "curator-minimal-any"} <= set(ids)
+    assert {"curator-valid-mixed-change", "curator-invalid-mixed", "curator-minimal-any"} <= set(ids)
     for script_id in ids:
         assert load_script(script_id).id == script_id
 
@@ -110,7 +110,7 @@ def test_reviewer_exchanges_are_accepted_and_resolve_selectors_against_the_revie
 
 
 def test_path_selectors_resolve_to_quoted_nodes() -> None:
-    script = load_script("curator-valid-f01")
+    script = load_script("curator-valid-mixed-change")
 
     content = json.loads(render_content(script.exchanges[0].reply.content, request_for(BINDER)))
 
@@ -129,7 +129,7 @@ def test_index_selectors_and_literals_survive_rendering() -> None:
 
 
 def test_unmatched_selector_is_a_harness_error() -> None:
-    script = load_script("curator-valid-f01")
+    script = load_script("curator-valid-mixed-change")
 
     with pytest.raises(SelectorError, match="src/parse-name.ts"):
         render_content(script.exchanges[0].reply.content, request_for({"comparison": {}, "evidence": []}))

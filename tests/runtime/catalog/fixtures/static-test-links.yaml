@@ -1,0 +1,108 @@
+id: static-test-links
+description: >-
+  TypeScript change on feature/review against main whose tests each link on one static basis: an unchanged test that
+  calls the changed parser, an unchanged test that only shares the changed caller's file stem, and an edited test with
+  no reference to either. An unchanged helper without test cases, an unchanged test with no link, and an unchanged test
+  on a secret-looking path must stay unlinked. The calling test holds a synthetic secret assignment.
+target: main
+markers:
+  - fixture-secret-value-4f9c2a81
+commits:
+  - branch: main
+    message: "fixture: base parser and tests"
+    date: "2026-01-01T00:00:00+00:00"
+    changes:
+      - write:
+          path: package.json
+          text: |
+            {
+              "name": "static-test-links",
+              "devDependencies": { "typescript": "5.6.0", "vitest": "2.1.0" }
+            }
+      - write:
+          path: src/parse-name.ts
+          text: |
+            export function parseName(value: string): string {
+              return value.trim();
+            }
+      - write:
+          path: src/label.ts
+          text: |
+            import { parseName } from './parse-name';
+
+            export function label(raw: string): string {
+              return parseName(raw);
+            }
+      - write:
+          path: tests/consumer.test.ts
+          text: |
+            import { parseName } from '../src/parse-name';
+
+            const apiKey = 'fixture-secret-value-4f9c2a81';
+
+            it('trims the name', () => {
+              expect(parseName(' a ')).toBe('a');
+            });
+      - write:
+          path: tests/label.test.ts
+          text: |
+            it('keeps a blank title', () => {
+              expect('').toBe('');
+            });
+      - write:
+          path: tests/edited.test.ts
+          text: |
+            it('adds numbers', () => {
+              expect(1 + 1).toBe(2);
+            });
+      - write:
+          path: tests/helpers.ts
+          text: |
+            import { parseName } from '../src/parse-name';
+
+            export const sample = parseName(' sample ');
+      - write:
+          path: tests/unrelated.test.ts
+          text: |
+            it('stays unlinked', () => {
+              expect(true).toBe(true);
+            });
+      - write:
+          path: tests/secrets.test.ts
+          text: |
+            import { parseName } from '../src/parse-name';
+
+            it('parses behind a secret-looking path', () => {
+              expect(parseName('a')).toBe('a');
+            });
+  - branch: feature/review
+    message: "fixture: reject empty names"
+    date: "2026-01-02T00:00:00+00:00"
+    changes:
+      - write:
+          path: src/parse-name.ts
+          text: |
+            export function parseName(value: string): string {
+              if (value.trim().length === 0) {
+                throw new Error('name is required');
+              }
+              return value.trim();
+            }
+      - write:
+          path: src/label.ts
+          text: |
+            import { parseName } from './parse-name';
+
+            export function label(raw: string): string {
+              return parseName(raw).toUpperCase();
+            }
+      - write:
+          path: tests/edited.test.ts
+          text: |
+            it('adds numbers', () => {
+              expect(1 + 1).toBe(2);
+            });
+
+            it('adds more numbers', () => {
+              expect(2 + 2).toBe(4);
+            });

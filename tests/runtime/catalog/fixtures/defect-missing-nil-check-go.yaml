@@ -1,4 +1,4 @@
-id: F15
+id: defect-missing-nil-check-go
 description: >-
   Seeded defect, missing nil check (Go): feature/review adds Greeting, which reads the optional profile's display
   name without the nil check Name already makes, so a user without a profile panics. The branch also adds a

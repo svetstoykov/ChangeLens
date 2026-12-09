@@ -1,4 +1,4 @@
-id: F01
+id: mixed-committed-change
 description: >-
   Mixed committed changes on feature/review against main: the parser gains an empty-name guard, its caller
   adapts, a byte-identical rename, a deletion, a mode-only change, a binary edit, and an added test description.

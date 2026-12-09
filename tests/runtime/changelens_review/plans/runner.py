@@ -1,6 +1,8 @@
 """Runs a validated plan case by case against an engine built from the working tree."""
 
 import os
+import shutil
+import tempfile
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -36,6 +38,7 @@ from changelens_review.results.store import CHANGE_PATCH, CaseResult, RunStore, 
 
 ENGINE_LOG = "engine.log"
 PROTOCOL_TRANSCRIPT = "protocol.ndjson"
+BUILD_LOG = "build.log"
 
 
 @dataclass(frozen=True)
@@ -49,14 +52,42 @@ class ProviderSetup:
 
 def run_plan(plan: Plan, *, keep: bool = False, runs_root: Path = RUNS_ROOT) -> RunSummary:
     """Build the engine once, run every case, and delete heavy output unless keep is set."""
-    store = RunStore.create(plan, runs_root)
+    return run_plans((plan,), keep=keep, runs_root=runs_root)[0]
+
+
+def run_plans(plans: tuple[Plan, ...], *, keep: bool = False, runs_root: Path = RUNS_ROOT) -> tuple[RunSummary, ...]:
+    """Build the engine once, run every plan into its own run folder, and delete heavy output unless keep is set."""
+    build_directory = Path(tempfile.mkdtemp(prefix="suite-build-", dir=_build_parent(runs_root)))
     try:
         try:
-            build = build_engine(store.heavy / "build", store.folder / "build.log")
+            build = build_engine(build_directory, build_directory / BUILD_LOG)
         except HarnessError as error:
-            for case in plan.cases:
-                store.write_case(_unrunnable(case, f"engine build failed: {error}"))
-            return store.finish()
+            return tuple(_unbuilt(plan, f"engine build failed: {error}", runs_root) for plan in plans)
+        return tuple(_run_every_case(plan, build, keep, runs_root) for plan in plans)
+    finally:
+        if not keep:
+            shutil.rmtree(build_directory, ignore_errors=True)
+
+
+def _build_parent(runs_root: Path) -> Path:
+    parent = runs_root.parent / "build"
+    parent.mkdir(parents=True, exist_ok=True)
+    return parent
+
+
+def _unbuilt(plan: Plan, reason: str, runs_root: Path) -> RunSummary:
+    store = RunStore.create(plan, runs_root)
+    try:
+        for case in plan.cases:
+            store.write_case(_unrunnable(case, reason))
+        return store.finish()
+    finally:
+        store.delete_heavy()
+
+
+def _run_every_case(plan: Plan, build: EngineBuild, keep: bool, runs_root: Path) -> RunSummary:
+    store = RunStore.create(plan, runs_root)
+    try:
         store.record_engine(build.fingerprint)
         for case in plan.cases:
             store.write_case(run_case(case, build, store))

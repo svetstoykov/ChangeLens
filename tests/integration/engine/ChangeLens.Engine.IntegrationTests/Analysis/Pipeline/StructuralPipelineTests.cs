@@ -75,6 +75,9 @@ public sealed class StructuralPipelineTests
                 && file.GetProperty("testFramework").GetString() == "xUnit"
                 && file.GetProperty("areaIds").EnumerateArray().Any(area => area.GetString() == "t1"));
         Assert.Contains(relatedFiles, file => file.GetProperty("path").GetString() == "src/ui/payment.test.ts");
+        Assert.Contains(
+            result.GetProperty("readingModel").GetProperty("assurances").EnumerateArray(),
+            assurance => assurance.GetProperty("kind").GetString() == "testsNotExecuted");
 
         await host.StopAsync(TestContext.Current.CancellationToken);
     }
@@ -128,6 +131,35 @@ public sealed class StructuralPipelineTests
         Assert.Equal(1, structural.GetProperty("unsupportedChangedFileCount").GetInt32());
         Assert.Empty(structural.GetProperty("citationSymbols").EnumerateArray());
         Assert.Empty(structural.GetProperty("repositoryProfile").GetProperty("ecosystems").EnumerateArray());
+
+        await host.StopAsync(TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>Asynchronously verifies a changed file on an excluded path is left out of the changed-symbol fact.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task ChangedSymbolFactLeavesOutExcludedPaths()
+    {
+        using var repository = TemporaryGitRepository.CreateUnborn();
+        repository.CommitFileToTarget("src/total.ts", "export function total(): number {\n  return 1;\n}\n");
+        repository.CommitFileAtHead("src/total.ts", "export function total(): number {\n  return 2;\n}\n");
+        repository.CommitFileAtHead("src/credentials.ts", "export function credentials(): number {\n  return 3;\n}\n");
+        var client = new ScriptedModelCompletionClient(ScriptedReplies.Curator);
+        await using var host = await AnalysisPipelineTestHost.CreateAsync(
+            services => services.Replace(ServiceDescriptor.Scoped<IModelCompletionClient>(_ => client)),
+            AnalysisPipelineTestHost.ReviewDisabled);
+        await host.StartAsync(TestContext.Current.CancellationToken);
+        await host.OpenRepositoryAsync(repository.RootPath);
+        var freshnessToken = await host.PrepareFreshnessTokenAsync(repository.RootPath, repository.DefaultTarget);
+        var runId = await host.StartAsync(repository.RootPath, repository.DefaultTarget, freshnessToken);
+
+        using var terminal = await host.PollUntilTerminalAsync(runId, TimeSpan.FromSeconds(60));
+
+        var fact = Assert.Single(
+            terminal.RootElement.GetProperty("result").GetProperty("facts").EnumerateArray(),
+            candidate => candidate.GetProperty("kind").GetString() == "changedSymbolsExtracted");
+        Assert.Equal(1, fact.GetProperty("count").GetInt32());
+        Assert.StartsWith("1 file ", fact.GetProperty("detail").GetString(), StringComparison.Ordinal);
 
         await host.StopAsync(TestContext.Current.CancellationToken);
     }

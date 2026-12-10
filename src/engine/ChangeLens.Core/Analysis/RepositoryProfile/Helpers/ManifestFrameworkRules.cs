@@ -24,6 +24,7 @@ internal static class ManifestFrameworkRules
         ["playwright"] = "Playwright",
         ["@playwright/test"] = "Playwright",
         ["mocha"] = "Mocha",
+        ["ava"] = "AVA",
     };
 
     private static readonly Dictionary<string, string> PythonFrameworks = new(StringComparer.OrdinalIgnoreCase)

@@ -535,13 +535,22 @@ function projectRelationships(
     toName: nameOf(relationship.toParticipantId),
   }));
   return {
-    chips: rows.map(({ relationship, fromName, toName }) => ({
-      key: relationship.claimId,
-      label: relationship.kind,
-      endpoints: `${fromName} → ${toName}`,
-      symbolLabel: symbolLabelForClaim(symbolIndex, relationship.claimId),
-      focus: { kind: "claim", claimId: relationship.claimId },
-    })),
+    chips: rows.map(({ relationship, fromName, toName }) => {
+      const symbolLabel = symbolLabelForClaim(
+        symbolIndex,
+        relationship.claimId,
+      );
+      return {
+        key: relationship.claimId,
+        label: relationship.kind,
+        endpoints: { from: fromName, to: toName },
+        symbolLabel:
+          symbolLabel === fromName || symbolLabel === toName
+            ? null
+            : symbolLabel,
+        focus: { kind: "claim", claimId: relationship.claimId },
+      };
+    }),
     entries: rows.map(({ relationship, fromName, toName }, index) => ({
       key: relationship.claimId,
       number: index + 1,

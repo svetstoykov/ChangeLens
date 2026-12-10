@@ -206,7 +206,11 @@ export function DestinationWorkspace({
                   onDiffLayoutChange={onDiffLayoutChange}
                   onSelectMarker={onSelectMarker}
                   onRetryLoad={onRetryFileContent}
-                  onOpenEvidenceTab={() => onTab("evidence")}
+                  onOpenEvidenceTab={() => {
+                    onFocus({ kind: "file", path: selectedFile.path });
+                    onTab("evidence");
+                    tabRefs.current.evidence?.focus();
+                  }}
                 />
               ) : (
                 <p className="unknown-state">

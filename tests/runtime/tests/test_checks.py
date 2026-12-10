@@ -267,6 +267,22 @@ def test_citations_without_a_reading_model_fail(f01) -> None:
     assert not result.passed
 
 
+def test_completed_stages(f01) -> None:
+    steps = tuple(
+        {"run_id": "run-1", "stage": stage, "state": state, "finished_at_unix_ms": 1}
+        for stage, state in (("capturing", "succeededWithLimitations"), ("understandingRepository", "succeeded"))
+    )
+    ev = evidence(f01, database=DatabaseSnapshot(runs=(), steps=steps, manifest_entries=()))
+
+    assert check("completed_stages", ["capturing", "understandingRepository"], ev).passed
+    assert not check("completed_stages", ["understandingRepository", "capturing"], ev).passed
+
+    failed = DatabaseSnapshot(runs=(), steps=(steps[0], {**steps[1], "state": "failed"}), manifest_entries=())
+    result = check("completed_stages", ["capturing", "understandingRepository"], evidence(f01, database=failed))
+    assert not result.passed
+    assert result.actual == ["capturing"]
+
+
 def test_contains(f01) -> None:
     poll = {
         "readingModel": {
@@ -412,6 +428,8 @@ def test_validate_expectation() -> None:
     assert validate_expectation("provider.calls.reviewer", 0) is None
     assert validate_expectation("provider.calls.reviewer", -1) is not None
     assert validate_expectation("repo_unchanged", False) is not None
+    assert validate_expectation("completed_stages", ["capturing"]) is None
+    assert "completed_stages must be" in validate_expectation("completed_stages", [])
     assert "unknown check 'verdict'" in validate_expectation("verdict", 1)
     assert validate_expectation("response.readingModel.thesis.text", "x") is None
     assert validate_expectation("steps[3].response.state", "rejectedStale") is None

@@ -13,10 +13,10 @@ BLOCK = """
 id: store-sample
 engine: working-tree
 defaults:
-  provider: { mode: scripted, script: curator-valid-f01 }
+  provider: { mode: scripted, script: curator-valid-mixed-change }
 cases:
   - id: only
-    fixture: F01
+    fixture: mixed-committed-change
     steps: [open, { prepare: {} }, { analyze: {} }]
     expect:
       - outcome: completed

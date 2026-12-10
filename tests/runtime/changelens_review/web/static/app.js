@@ -145,12 +145,12 @@
     run: {
       term: "Run",
       tip: "One execution of a review plan: every case in the plan, run against a fresh engine build.",
-      body: "A run executes every case of one plan against an engine built from the working tree. It gets its own folder, named after the time it started and the plan id, for example 20260924T142524Z-quality-benchmark."
+      body: "A run executes every case of one plan against an engine built from the working tree. It gets its own folder, named after the time it started and the plan id, for example 20260924T142524Z-explanation-quality."
     },
     plan: {
       term: "Plan",
       tip: "A Markdown file listing the cases to run and what to check in each.",
-      body: "A plan lives in docs/evaluation/review-plans/. It lists cases, and for each case the repository to review, the steps to send to the engine, and the checks to apply. Its prose also describes what to look for in each case; the case screen shows that text as plan notes."
+      body: "A plan lives in tests/runtime/plans/. It lists cases, and for each case the repository to review, the steps to send to the engine, and the checks to apply. Its prose also describes what to look for in each case; the case screen shows that text as plan notes."
     },
     case: {
       term: "Case",
@@ -2336,8 +2336,8 @@
       infoVisualFlow(),
       infoFlowLinks(),
       infoLeadList([
-        ["Plan.", "plan", "A Markdown file in docs/evaluation/review-plans/ that lists cases and what to check in each."],
-        ["Run.", "run", "`review run <plan>` builds the engine once, then runs every case. Each run gets a folder named after its start time and plan, like 20260924T142524Z-quality-benchmark."],
+        ["Plan.", "plan", "A Markdown file in tests/runtime/plans/ that lists cases and what to check in each."],
+        ["Run.", "run", "`review run <plan>` builds the engine once, then runs every case. Each run gets a folder named after its start time and plan, like 20260924T142524Z-explanation-quality."],
         ["Case.", "case", "One code change: a small fixture repository, or a real project cloned at two commits."],
         ["Repeats.", "repeat", "The AI's wording changes from one attempt to the next, so a case can run several times. Judge the case by looking across its repeats."],
         ["Checks.", "softCheck", "Hard checks must hold, or the case fails. Soft checks are hints about quality: they are counted, never fail the case."],
@@ -2505,7 +2505,7 @@
 
   function infoVisualTree() {
     var rows = [
-      ["20260924T142524Z-quality-benchmark/", "one run"],
+      ["20260924T142524Z-explanation-quality/", "one run"],
       ["├─ run.json", "the run: plan, engine commit, start and end time, totals, list of cases"],
       ["├─ build.log", "output of the engine build"],
       ["├─ cases/", "one folder per case"],
@@ -2541,7 +2541,7 @@
   function infoFiles() {
     var runJson = [
       "{",
-      "  \"run_id\": \"20260924T142524Z-quality-benchmark\",",
+      "  \"run_id\": \"20260924T142524Z-explanation-quality\",",
       "  \"plan_id\": \"quality-benchmark\",",
       "  \"engine\": { \"commit\": \"ca2ec13a3a97…\", \"dirty_diff_sha256\": null },",
       "  \"complete\": true,",

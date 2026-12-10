@@ -13,10 +13,10 @@ MISSING_SHA = "0123456789abcdef0123456789abcdef01234567"
 
 
 class Upstream:
-    """F01 served over file:// with one commit reachable only from a pull-request ref."""
+    """mixed-committed-change served over file:// with one commit reachable only from a pull-request ref."""
 
     def __init__(self, root: Path) -> None:
-        built = build_fixture(load_catalog_fixture("F01"), root / "upstream")
+        built = build_fixture(load_catalog_fixture("mixed-committed-change"), root / "upstream")
         self.path = built.path
         self.url = f"file://{self.path}"
         self.base = git_text(self.path, "rev-parse", "main")

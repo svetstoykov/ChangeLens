@@ -1,4 +1,4 @@
-id: F14
+id: defect-off-by-one-python
 description: >-
   Seeded defect, off-by-one (Python): feature/review adds page_slice, whose slice end adds one past the page size,
   so every full page returns the first item of the next page as well. Its new caller in the command-line module

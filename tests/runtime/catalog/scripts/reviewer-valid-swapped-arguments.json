@@ -1,6 +1,6 @@
 {
-  "id": "reviewer-valid-f13",
-  "description": "Valid F13 curator draft, then a reviewer reply with two valid findings: a Warning anchored exactly on the swapped formatRange call (src/page-label.ts after line 10), and an Info anchored on pluralize. Both publish and the recommendation is issuesWorthAddressing.",
+  "id": "reviewer-valid-swapped-arguments",
+  "description": "Valid defect-swapped-arguments-ts curator draft, then a reviewer reply with two valid findings: a Warning anchored exactly on the swapped formatRange call (src/page-label.ts after line 10), and an Info anchored on pluralize. Both publish and the recommendation is issuesWorthAddressing.",
   "exchanges": [
     {
       "role": "curator",

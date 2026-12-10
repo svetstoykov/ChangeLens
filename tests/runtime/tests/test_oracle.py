@@ -17,7 +17,7 @@ from changelens_review.fixtures.oracle import (
 from changelens_review.fixtures.spec import load_catalog_fixture
 from changelens_review.gitcli import git, git_text
 
-F01_CHANGES = (
+MIXED_CHANGES = (
     PathChange("modified", "assets/blob.bin", None),
     PathChange("modified", "scripts/check.sh", None),
     PathChange("renamed", "src/format-name.ts", "src/old-format.ts"),
@@ -29,11 +29,11 @@ F01_CHANGES = (
 
 
 def test_f01_oracle_matches_hand_written_facts(tmp_path: Path) -> None:
-    built = build_fixture(load_catalog_fixture("F01"), tmp_path / "repo")
+    built = build_fixture(load_catalog_fixture("mixed-committed-change"), tmp_path / "repo")
 
     oracle = compute_oracle(built)
 
-    assert oracle.changes == F01_CHANGES
+    assert oracle.changes == MIXED_CHANGES
     assert oracle.line_counts == LineCounts(added=8, deleted=3, binary_files=1)
     assert oracle.target_ref == "refs/heads/main"
     assert oracle.merge_base == oracle.target_revision == git_text(built.path, "rev-parse", "main")
@@ -46,24 +46,24 @@ def test_f01_oracle_matches_hand_written_facts(tmp_path: Path) -> None:
 
 
 def test_f02_oracle_counts_dirty_state_and_keeps_committed_changes(tmp_path: Path) -> None:
-    built = build_fixture(load_catalog_fixture("F02"), tmp_path / "repo")
+    built = build_fixture(load_catalog_fixture("mixed-change-dirty-worktree"), tmp_path / "repo")
 
     oracle = compute_oracle(built)
 
-    assert oracle.changes == F01_CHANGES
+    assert oracle.changes == MIXED_CHANGES
     assert oracle.status_counts == StatusCounts(staged=1, unstaged=2, untracked=1, conflicted=0, distinct=3)
 
 
 def test_f12_oracle_matches_f01_with_one_unstaged_revert(tmp_path: Path) -> None:
-    built = build_fixture(load_catalog_fixture("F12"), tmp_path / "repo")
+    built = build_fixture(load_catalog_fixture("dirty-edit-reverts-fix"), tmp_path / "repo")
 
     oracle = compute_oracle(built)
 
-    assert oracle.changes == F01_CHANGES
+    assert oracle.changes == MIXED_CHANGES
     assert oracle.status_counts == StatusCounts(staged=0, unstaged=1, untracked=0, conflicted=0, distinct=1)
 
 
-F10_CHANGES = (
+BEHAVIOR_PRESERVING_CHANGES = (
     PathChange("modified", "src/format.ts", None),
     PathChange("modified", "src/math.ts", None),
     PathChange("added", "src/slug.ts", None),
@@ -73,11 +73,11 @@ F10_CHANGES = (
 
 
 def test_f10_oracle_covers_only_the_cosmetic_changes(tmp_path: Path) -> None:
-    built = build_fixture(load_catalog_fixture("F10"), tmp_path / "repo")
+    built = build_fixture(load_catalog_fixture("behavior-preserving-edits"), tmp_path / "repo")
 
     oracle = compute_oracle(built)
 
-    assert oracle.changes == F10_CHANGES
+    assert oracle.changes == BEHAVIOR_PRESERVING_CHANGES
     assert oracle.status_counts == StatusCounts(staged=0, unstaged=0, untracked=0, conflicted=0, distinct=0)
 
 
@@ -100,7 +100,7 @@ def test_status_counting_handles_conflicts_and_staged_renames() -> None:
 
 
 def test_snapshot_detects_worktree_and_ref_changes(tmp_path: Path) -> None:
-    built = build_fixture(load_catalog_fixture("F01"), tmp_path / "repo")
+    built = build_fixture(load_catalog_fixture("mixed-committed-change"), tmp_path / "repo")
     before = snapshot_repository(built.path)
 
     assert snapshot_repository(built.path) == before

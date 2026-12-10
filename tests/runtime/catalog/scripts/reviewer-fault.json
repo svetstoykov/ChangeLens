@@ -1,6 +1,6 @@
 {
   "id": "reviewer-fault",
-  "description": "Valid F13 curator draft, then a 503 provider fault for the reviewer call. The review is failed (reviewFailed) while the explanation still publishes and the run completes with limitations; the engine does not retry.",
+  "description": "Valid defect-swapped-arguments-ts curator draft, then a 503 provider fault for the reviewer call. The review is failed (reviewFailed) while the explanation still publishes and the run completes with limitations; the engine does not retry.",
   "exchanges": [
     {
       "role": "curator",

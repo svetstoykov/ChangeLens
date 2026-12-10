@@ -7,7 +7,7 @@ from changelens_review.paths import TOOL_ROOT
 from changelens_review.plans.parser import load_plan
 from changelens_review.plans.runner import run_plan
 
-SMOKE_PLAN = TOOL_ROOT / "smoke" / "smoke-plan.md"
+SMOKE_PLAN = TOOL_ROOT / "plans" / "smoke" / "engine-smoke.md"
 
 
 @pytest.mark.engine
@@ -29,4 +29,4 @@ def test_smoke_plan_passes_against_the_real_engine(tmp_path: Path) -> None:
     assert run_document["complete"] is True
     assert run_document["engine"]["commit"]
     assert not (summary.folder / "heavy").exists()
-    assert (summary.folder / "cases" / "f01-lifecycle" / "provider" / "001-curator.json").is_file()
+    assert (summary.folder / "cases" / "mixed-change-lifecycle" / "provider" / "001-curator.json").is_file()

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using ChangeLens.Core.Analysis.ChangeAnatomy.Helpers;
 using ChangeLens.Core.Analysis.ChangeAnatomy.Interfaces;
 using ChangeLens.Core.Analysis.Correspondence.Interfaces;
 using ChangeLens.Core.Analysis.Snapshots.Models;
@@ -89,7 +90,9 @@ internal sealed class AnalysisCollectEvidenceStep(
         {
             cancellationToken.ThrowIfCancellationRequested();
             var language = SymbolLanguageRules.LanguageForPath(entry.Path);
-            if (language is null)
+            if (language is null
+                || ChangeAnatomyPathRules.ExclusionReason(entry.Path) is not null
+                || (entry.OriginalPath is not null && ChangeAnatomyPathRules.ExclusionReason(entry.OriginalPath) is not null))
             {
                 continue;
             }

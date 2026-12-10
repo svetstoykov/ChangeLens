@@ -1,8 +1,10 @@
-"""Checks on the run outcome, removal count, provider traffic, and protocol errors."""
+"""Checks on the run outcome, completed stages, removal count, provider traffic, and protocol errors."""
 
 from changelens_review.engine.protocol import TERMINAL_STATES
 from changelens_review.jsontypes import JsonValue
 from changelens_review.plans.checks.model import CaseEvidence, CheckDefinition, CheckOutcome
+
+SUCCEEDED_STEP_STATES = ("succeeded", "succeededWithLimitations")
 
 
 def _is_count(value: JsonValue) -> bool:
@@ -53,6 +55,23 @@ def _evaluate_removals(evidence: CaseEvidence, expected: JsonValue) -> CheckOutc
     return CheckOutcome(actual, actual == expected)
 
 
+def _validate_stages(expected: JsonValue) -> str | None:
+    if isinstance(expected, list) and expected and all(isinstance(stage, str) and stage for stage in expected):
+        return None
+    return "completed_stages must be a non-empty list of pipeline stage names"
+
+
+def _evaluate_stages(evidence: CaseEvidence, expected: JsonValue) -> CheckOutcome:
+    if evidence.database is None:
+        return CheckOutcome(None, False, "the engine database was not read")
+    actual = [
+        step.get("stage")
+        for step in evidence.database.steps_for(evidence.run_id)
+        if step.get("state") in SUCCEEDED_STEP_STATES and step.get("finished_at_unix_ms") is not None
+    ]
+    return CheckOutcome(actual, actual == expected)
+
+
 def _evaluate_provider_calls(evidence: CaseEvidence, expected: JsonValue) -> CheckOutcome:
     return CheckOutcome(len(evidence.exchanges), len(evidence.exchanges) == expected)
 
@@ -87,6 +106,7 @@ OUTCOME = CheckDefinition("outcome", _validate_outcome, _evaluate_outcome, needs
 REMOVALS_COUNT = CheckDefinition(
     "removals.count", _validate_count("removals.count"), _evaluate_removals, needs_analysis=True
 )
+COMPLETED_STAGES = CheckDefinition("completed_stages", _validate_stages, _evaluate_stages, needs_analysis=True)
 PROVIDER_CALLS = CheckDefinition(
     "provider.calls", _validate_count("provider.calls"), _evaluate_provider_calls, needs_analysis=False
 )

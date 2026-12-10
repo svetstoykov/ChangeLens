@@ -1,8 +1,8 @@
-id: F12
+id: dirty-edit-reverts-fix
 description: >-
-  F01 whose committed empty-name guard is reverted by an unstaged edit, so the working tree says the opposite
+  mixed-committed-change whose committed empty-name guard is reverted by an unstaged edit, so the working tree says the opposite
   of the committed change; the marker must never leave the machine.
-base: F01
+base: mixed-committed-change
 uncommitted:
   - write:
       path: src/parse-name.ts

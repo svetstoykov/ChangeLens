@@ -16,7 +16,7 @@ from changelens_review.gitcli import git_text
 from changelens_review.jsonio import write_json
 from changelens_review.plans import runner as runner_module
 from changelens_review.plans.model import Case, Deadlines, Expectation, Plan, ProviderSettings, Step
-from changelens_review.plans.runner import case_markers, provider_setup, run_case, run_plan
+from changelens_review.plans.runner import case_markers, provider_setup, run_case, run_plan, run_plans
 from changelens_review.provider.live import UpstreamProvider
 from changelens_review.provider.proxy import ProviderProxy
 from changelens_review.results.store import RunStore
@@ -74,8 +74,8 @@ def _case(
 ) -> Case:
     return Case(
         id=case_id,
-        source=fixture if fixture is not None else load_catalog_fixture("F01"),
-        provider=provider or ProviderSettings("scripted", "curator-valid-f01"),
+        source=fixture if fixture is not None else load_catalog_fixture("mixed-committed-change"),
+        provider=provider or ProviderSettings("scripted", "curator-valid-mixed-change"),
         config=config or {},
         deadlines=Deadlines(protocol_seconds=2.0, run_seconds=run_seconds),
         steps=(
@@ -124,7 +124,7 @@ def test_fixture_build_failure_marks_only_that_case_error_and_run_continues(
 
     monkeypatch.setattr(runner_module, "build_repository", fake_build_repository)
 
-    broken_fixture = dataclasses.replace(load_catalog_fixture("F01"), id="broken")
+    broken_fixture = dataclasses.replace(load_catalog_fixture("mixed-committed-change"), id="broken")
     broken_case = _case("broken-case", fixture=broken_fixture)
     ok_case = _case("ok-case", expectations=(Expectation("outcome", "completed", "expect[0]"),))
     plan = _plan(broken_case, ok_case)
@@ -159,6 +159,30 @@ def test_harness_error_building_the_engine_environment_errors_the_case_without_c
     assert statuses["ok-case"] == "pass"
     # Both cases' proxies were started and stopped; nothing was left running.
     assert len(stopped_proxies) == 2
+
+
+def test_run_plans_builds_the_engine_once_for_every_plan(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _use_fake_engine(monkeypatch)
+    builds: list[Path] = []
+
+    def fake_build(destination: Path, log_path: Path) -> EngineBuild:
+        builds.append(destination)
+        return _fake_build(tmp_path)
+
+    monkeypatch.setattr(runner_module, "build_engine", fake_build)
+    outcome = (Expectation("outcome", "completed", "expect[0]"),)
+
+    summaries = run_plans(
+        (
+            _plan(_case("first", expectations=outcome), plan_id="first-plan"),
+            _plan(_case("second", expectations=outcome), plan_id="second-plan"),
+        ),
+        runs_root=tmp_path / "runs",
+    )
+
+    assert len(builds) == 1
+    assert [(summary.counts["pass"], summary.counts["fail"]) for summary in summaries] == [(1, 0), (1, 0)]
+    assert [summary.folder.is_dir() for summary in summaries] == [True, True]
 
 
 def test_failing_expectation_yields_fail_not_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -357,7 +381,7 @@ def test_a_case_that_fails_setup_records_no_metrics(tmp_path: Path) -> None:
 
 
 def _clone_of_f01(tmp_path: Path, url: str | None = None) -> CloneSpec:
-    upstream = build_fixture(load_catalog_fixture("F01"), tmp_path / "upstream").path
+    upstream = build_fixture(load_catalog_fixture("mixed-committed-change"), tmp_path / "upstream").path
     return CloneSpec(
         id="clone-case",
         url=url or f"file://{upstream}",

@@ -63,7 +63,7 @@ def serve() -> Iterator:
 
 
 def test_scripted_reply_is_served_and_recorded(serve) -> None:
-    proxy = serve(load_script("curator-valid-f01"))
+    proxy = serve(load_script("curator-valid-mixed-change"))
 
     status, body = post(proxy.base_url, completion_request(BINDER))
 
@@ -80,7 +80,7 @@ def test_scripted_reply_is_served_and_recorded(serve) -> None:
 
 
 def test_calls_beyond_or_outside_the_script_are_rejected(serve) -> None:
-    proxy = serve(load_script("curator-valid-f01"))
+    proxy = serve(load_script("curator-valid-mixed-change"))
 
     assert post(proxy.base_url, completion_request({"claims": []}))[0] == 500
     assert post(proxy.base_url, completion_request(BINDER))[0] == 200
@@ -114,7 +114,7 @@ def test_closed_connection_fault_drops_the_request(serve) -> None:
 
 
 def test_unmatched_selector_is_recorded_as_a_harness_error(serve) -> None:
-    proxy = serve(load_script("curator-valid-f01"))
+    proxy = serve(load_script("curator-valid-mixed-change"))
 
     status, _ = post(proxy.base_url, completion_request({"comparison": {}, "evidence": []}))
 

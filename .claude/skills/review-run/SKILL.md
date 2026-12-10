@@ -20,7 +20,9 @@ Run the declared plan from the repository root:
 uv run --project tests/runtime review run <plan>
 ```
 
-`<plan>` is a Markdown path or a plan id in `docs/evaluation/review-plans/`.
+`<plan>` is a Markdown path, a path under `tests/runtime/plans/` without `.md`
+(such as `scenarios/uncommitted-work` or `benchmarks/explanation-quality`), a
+plan id, or a folder (such as `scenarios`) to run every plan in it.
 Use `--keep` only when the investigation needs heavy fixture, database, or
 build output. The exit code is `0` when every case passed or was skipped, `1`
 when a case failed or errored, and `2` when the plan is invalid.
@@ -83,8 +85,8 @@ Report the findings in the response. Take case counts, statuses, soft-check
 tallies, metrics, and verdicts from the run store and add explanation around
 those facts without restating them differently. Summarize the run folder,
 case counts, findings grouped by impact, evidence labels, and unresolved
-limitations. Keep any written report under `docs/evaluation/`, which is local
-and must never be staged or committed.
+limitations. Write any report to `.changelens-review/runs/<run-id>/report.md`,
+which is local and must never be staged or committed.
 
 When the run has live cases, end the reply with a handoff for a fresh session
 so the verdicts are judged with a clean context. Print it as a block the user
@@ -93,7 +95,7 @@ can paste:
 ```text
 /session-orchestrator
 /review-judge <run-id>
-Plan: <plan-id>. Compare against: <baseline run id from the plan, if any>.
+Plan: <plan-id>. Compare against: <baseline run id from docs/evaluation/benchmark-results.md, if any>.
 Context: <one line on what changed in the engine since the baseline>.
 ```
 

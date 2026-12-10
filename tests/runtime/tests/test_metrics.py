@@ -46,7 +46,7 @@ def test_cost_is_unknown_when_no_call_reports_it() -> None:
 
 
 def test_change_size_counts_f01_paths_and_lines(tmp_path: Path) -> None:
-    oracle = compute_oracle(build_fixture(load_catalog_fixture("F01"), tmp_path / "repo"))
+    oracle = compute_oracle(build_fixture(load_catalog_fixture("mixed-committed-change"), tmp_path / "repo"))
 
     size = ChangeSize.of(oracle)
 

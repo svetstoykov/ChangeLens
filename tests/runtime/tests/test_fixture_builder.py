@@ -9,7 +9,7 @@ from changelens_review.gitcli import git, git_text, run_git
 
 
 def test_f01_builds_the_expected_history(tmp_path: Path) -> None:
-    built = build_fixture(load_catalog_fixture("F01"), tmp_path / "repo")
+    built = build_fixture(load_catalog_fixture("mixed-committed-change"), tmp_path / "repo")
     repo = built.path
 
     assert built.target == "main"
@@ -29,14 +29,14 @@ def test_f01_builds_the_expected_history(tmp_path: Path) -> None:
 
 
 def test_f01_builds_reproducibly(tmp_path: Path) -> None:
-    first = build_fixture(load_catalog_fixture("F01"), tmp_path / "a")
-    second = build_fixture(load_catalog_fixture("F01"), tmp_path / "b")
+    first = build_fixture(load_catalog_fixture("mixed-committed-change"), tmp_path / "a")
+    second = build_fixture(load_catalog_fixture("mixed-committed-change"), tmp_path / "b")
 
     assert git_text(first.path, "rev-parse", "HEAD") == git_text(second.path, "rev-parse", "HEAD")
 
 
 def test_f02_leaves_staged_unstaged_and_untracked_edits(tmp_path: Path) -> None:
-    built = build_fixture(load_catalog_fixture("F02"), tmp_path / "repo")
+    built = build_fixture(load_catalog_fixture("mixed-change-dirty-worktree"), tmp_path / "repo")
     porcelain = git(built.path, "status", "--porcelain=v1", "-z", "--untracked-files=all").decode()
 
     assert sorted(entry for entry in porcelain.split("\0") if entry) == [
@@ -53,7 +53,7 @@ def test_f02_leaves_staged_unstaged_and_untracked_edits(tmp_path: Path) -> None:
 
 
 def test_f12_reverts_the_committed_guard_in_the_worktree_only(tmp_path: Path) -> None:
-    built = build_fixture(load_catalog_fixture("F12"), tmp_path / "repo")
+    built = build_fixture(load_catalog_fixture("dirty-edit-reverts-fix"), tmp_path / "repo")
 
     worktree = (built.path / "src/parse-name.ts").read_text()
 
@@ -66,9 +66,12 @@ def test_f12_reverts_the_committed_guard_in_the_worktree_only(tmp_path: Path) ->
 @pytest.mark.parametrize(
     ("fixture_id", "defect_line"),
     [
-        ("F13", "  return `Selected ${formatRange(high, low)}`;"),
-        ("F14", "    return items[start : start + size + 1]"),
-        ("F15", '\treturn fmt.Sprintf("Hello, %s (@%s)", user.Profile.DisplayName, user.Login)'),
+        ("defect-swapped-arguments-ts", "  return `Selected ${formatRange(high, low)}`;"),
+        ("defect-off-by-one-python", "    return items[start : start + size + 1]"),
+        (
+            "defect-missing-nil-check-go",
+            '\treturn fmt.Sprintf("Hello, %s (@%s)", user.Profile.DisplayName, user.Login)',
+        ),
     ],
 )
 def test_a_seeded_defect_names_changed_lines_on_its_side(tmp_path: Path, fixture_id: str, defect_line: str) -> None:
@@ -110,4 +113,4 @@ def test_existing_destination_is_refused(tmp_path: Path) -> None:
     (tmp_path / "repo").mkdir()
 
     with pytest.raises(HarnessError, match="already exists"):
-        build_fixture(load_catalog_fixture("F01"), tmp_path / "repo")
+        build_fixture(load_catalog_fixture("mixed-committed-change"), tmp_path / "repo")

@@ -8,17 +8,17 @@ from changelens_review.errors import SpecError
 from changelens_review.fixtures.spec import CloneSpec
 from changelens_review.jsonio import write_json
 from changelens_review.paths import PLANS_ROOT
-from changelens_review.plans.parser import load_plan, resolve_plan_path
+from changelens_review.plans.parser import load_plan, load_plans, resolve_plan_path
 
 VALID_BLOCK = """
 id: sample
 engine: working-tree
 defaults:
-  provider: { mode: scripted, script: curator-valid-f01 }
+  provider: { mode: scripted, script: curator-valid-mixed-change }
   config: { Analysis.Checker.Enabled: false }
 cases:
-  - id: f01-lifecycle
-    fixture: F01
+  - id: mixed-change-lifecycle
+    fixture: mixed-committed-change
     steps:
       - open: { repository: $fixture }
       - prepare: { target: main }
@@ -29,7 +29,7 @@ cases:
       - provider.calls: 1
   - id: inline-dirty
     fixture:
-      base: F01
+      base: mixed-committed-change
       uncommitted:
         - write: { path: scratch.txt, text: "marker-inline\\n" }
       markers: [marker-inline]
@@ -67,7 +67,7 @@ def test_valid_plan_parses(tmp_path: Path) -> None:
     assert plan.block == VALID_BLOCK
     first, second = plan.cases
     assert first.config == {"Analysis.Checker.Enabled": False}
-    assert first.provider.script == "curator-valid-f01"
+    assert first.provider.script == "curator-valid-mixed-change"
     assert first.deadlines.protocol_seconds == 10.0 and first.deadlines.run_seconds == 60.0
     assert [step.kind for step in first.steps] == ["open", "prepare", "analyze"]
     assert first.steps[2].await_mode == "terminal"
@@ -94,8 +94,8 @@ def test_review_settings_are_configurable(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("old", "new", "message"),
     [
-        ("fixture: F01", "fixture: F99", "not in the catalog"),
-        ("script: curator-valid-f01", "script: curator-missing", "unknown script"),
+        ("fixture: mixed-committed-change", "fixture: F99", "not in the catalog"),
+        ("script: curator-valid-mixed-change", "script: curator-missing", "unknown script"),
         ("- open: { repository: $fixture }", "- launch: {}", "unknown step 'launch'"),
         ("- outcome: completed", "- verdict: completed", "unknown check 'verdict'"),
         ("- outcome: completed", "- outcome: finished", "outcome must be"),
@@ -106,13 +106,17 @@ def test_review_settings_are_configurable(tmp_path: Path) -> None:
         ),
         ("Analysis.Checker.Enabled", "Analysis.Checker.Enabeld", "unknown config key"),
         ("Analysis.Checker.Enabled: false", "Analysis.ModelCompletion.BaseUrl: x", "the harness owns this setting"),
-        ("mode: scripted, script: curator-valid-f01", "mode: live, script: x", "a live provider does not take script"),
-        ("mode: scripted, script: curator-valid-f01", "mode: live, model: 7", "expected a model name"),
-        ("mode: scripted, script: curator-valid-f01", "mode: replay", "needs the id of a stored run"),
-        ("mode: scripted, script: curator-valid-f01", "mode: replay, from: no-such-run, case: a", "is not in"),
-        ("mode: scripted, script: curator-valid-f01", "mode: replay, from: ../up, case: a", "is not a run id"),
-        ("mode: scripted, script: curator-valid-f01", "mode: scripted, from: x", "does not take from"),
-        ("id: inline-dirty", "id: f01-lifecycle", "duplicate case id"),
+        (
+            "mode: scripted, script: curator-valid-mixed-change",
+            "mode: live, script: x",
+            "a live provider does not take script",
+        ),
+        ("mode: scripted, script: curator-valid-mixed-change", "mode: live, model: 7", "expected a model name"),
+        ("mode: scripted, script: curator-valid-mixed-change", "mode: replay", "needs the id of a stored run"),
+        ("mode: scripted, script: curator-valid-mixed-change", "mode: replay, from: no-such-run, case: a", "is not in"),
+        ("mode: scripted, script: curator-valid-mixed-change", "mode: replay, from: ../up, case: a", "is not a run id"),
+        ("mode: scripted, script: curator-valid-mixed-change", "mode: scripted, from: x", "does not take from"),
+        ("id: inline-dirty", "id: mixed-change-lifecycle", "duplicate case id"),
         ("src/engine/ChangeLens.Core/Analysis/DraftValidation", "src/does-not-exist", "does not exist"),
         ("      - prepare: { target: main }\n", "", "analyze needs an earlier prepare step"),
         ("markers: [marker-inline]", "markers: []", "neither the case nor its repository declares markers"),
@@ -147,29 +151,82 @@ def test_plan_needs_exactly_one_block(tmp_path: Path) -> None:
         load_plan(str(path))
 
 
-def test_bare_id_resolves_to_the_plans_folder() -> None:
-    assert resolve_plan_path("phase-02-regression") == PLANS_ROOT / "phase-02-regression.md"
+def test_folder_relative_reference_resolves_below_the_plans_folder() -> None:
+    assert resolve_plan_path("scenarios/uncommitted-work") == PLANS_ROOT / "scenarios" / "uncommitted-work.md"
+
+
+def test_flat_id_resolves_wherever_the_plan_sits_in_the_plans_folder() -> None:
+    assert resolve_plan_path("uncommitted-work") == PLANS_ROOT / "scenarios" / "uncommitted-work.md"
+
+
+def plan_in(plans_root: Path, folder: str, plan_id: str, block: str = VALID_BLOCK) -> Path:
+    path = plans_root / folder / f"{plan_id}.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        f"# Plan\n\n```yaml review-plan\n{block.replace('id: sample', f'id: {plan_id}', 1)}```\n", encoding="utf-8"
+    )
+    return path
+
+
+def test_a_folder_reference_loads_every_plan_below_it(tmp_path: Path) -> None:
+    plan_in(tmp_path, "scenarios", "first-plan")
+    plan_in(tmp_path, "scenarios", "second-plan")
+
+    assert [plan.id for plan in load_plans("scenarios", plans_root=tmp_path)] == ["first-plan", "second-plan"]
+
+
+def test_duplicate_flat_ids_are_rejected_across_the_plans_folder(tmp_path: Path) -> None:
+    plan_in(tmp_path, "scenarios", "same-plan")
+    plan_in(tmp_path, "smoke", "same-plan")
+
+    with pytest.raises(SpecError, match="also declared by"):
+        load_plans("scenarios", plans_root=tmp_path)
+
+
+def test_live_provider_is_rejected_in_scenarios_and_smoke(tmp_path: Path) -> None:
+    block = VALID_BLOCK.replace(
+        "provider: { mode: scripted, script: curator-valid-mixed-change }",
+        'provider: { mode: live, model: "vendor/model" }',
+        1,
+    )
+    plan_in(tmp_path, "scenarios", "live-plan", block)
+
+    with pytest.raises(SpecError, match="may not use provider.mode live"):
+        load_plans("scenarios", plans_root=tmp_path)
+
+
+def test_live_provider_is_allowed_in_benchmarks(tmp_path: Path) -> None:
+    block = VALID_BLOCK.replace(
+        "provider: { mode: scripted, script: curator-valid-mixed-change }",
+        'provider: { mode: live, model: "vendor/model" }',
+        1,
+    )
+    plan_in(tmp_path, "benchmarks", "live-plan", block)
+
+    assert [plan.id for plan in load_plans("benchmarks", plans_root=tmp_path)] == ["live-plan"]
 
 
 def test_check_command_reports_validity(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["check", str(plan_file(tmp_path, VALID_BLOCK))]) == 0
     assert "plan sample is valid: 2 case(s)" in capsys.readouterr().out
 
-    broken = plan_file(tmp_path, VALID_BLOCK.replace("fixture: F01", "fixture: F99", 1))
+    broken = plan_file(tmp_path, VALID_BLOCK.replace("fixture: mixed-committed-change", "fixture: F99", 1))
     assert main(["check", str(broken)]) == 2
     assert "not in the catalog" in capsys.readouterr().err
 
 
 def test_case_provider_with_another_mode_replaces_the_default(tmp_path: Path) -> None:
     block = VALID_BLOCK.replace(
-        "fixture: F01\n", 'fixture: F01\n    provider: { mode: live, model: "vendor/model" }\n', 1
+        "fixture: mixed-committed-change\n",
+        'fixture: mixed-committed-change\n    provider: { mode: live, model: "vendor/model" }\n',
+        1,
     )
 
     plan = load_plan(str(plan_file(tmp_path, block)))
 
     live, scripted = plan.cases
     assert (live.provider.mode, live.provider.model, live.provider.script) == ("live", "vendor/model", None)
-    assert (scripted.provider.mode, scripted.provider.script) == ("scripted", "curator-valid-f01")
+    assert (scripted.provider.mode, scripted.provider.script) == ("scripted", "curator-valid-mixed-change")
 
 
 def test_replay_provider_names_a_stored_case(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -180,7 +237,7 @@ def test_replay_provider_names_a_stored_case(tmp_path: Path, monkeypatch: pytest
         {"sequence": 1, "role": "curator", "outcome": "live", "response_status": 200, "request": {}, "response": {}},
     )
     block = VALID_BLOCK.replace(
-        "mode: scripted, script: curator-valid-f01", "mode: replay, from: run-a, case: live-f01", 1
+        "mode: scripted, script: curator-valid-mixed-change", "mode: replay, from: run-a, case: live-f01", 1
     )
 
     plan = load_plan(str(plan_file(tmp_path, block)))
@@ -224,7 +281,11 @@ def test_a_case_can_use_a_cloned_repository(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("old", "new", "message"),
     [
-        ("    repository:\n", "    fixture: F01\n    repository:\n", "give exactly one of fixture or repository"),
+        (
+            "    repository:\n",
+            "    fixture: mixed-committed-change\n    repository:\n",
+            "give exactly one of fixture or repository",
+        ),
         ("https://github.com/example/project.git", "ssh://github.com/example/project.git", "https:// or file://"),
         ("8be07d40000000000000000000000000000000bb", "8be07d4", "repository.head: give a full 40-character"),
         (
@@ -244,7 +305,7 @@ def test_invalid_cloned_repositories_report_located_issues(tmp_path: Path, old: 
 
 
 def test_a_case_without_a_repository_source_is_rejected(tmp_path: Path) -> None:
-    issues = issues_for(tmp_path, "    fixture: F01\n", "")
+    issues = issues_for(tmp_path, "    fixture: mixed-committed-change\n", "")
 
     assert "cases[0]: give exactly one of fixture or repository" in issues
 
@@ -303,7 +364,7 @@ def test_replay_provider_names_a_repeat_of_a_stored_case(tmp_path: Path, monkeyp
         {"sequence": 1, "role": "curator", "outcome": "live", "response_status": 200, "request": {}, "response": {}},
     )
     block = VALID_BLOCK.replace(
-        "mode: scripted, script: curator-valid-f01", "mode: replay, from: run-a, case: live-f01, repeat: 2", 1
+        "mode: scripted, script: curator-valid-mixed-change", "mode: replay, from: run-a, case: live-f01, repeat: 2", 1
     )
 
     assert load_plan(str(plan_file(tmp_path, block))).cases[0].provider.replay_repeat == 2
@@ -314,7 +375,11 @@ def test_replay_provider_names_a_repeat_of_a_stored_case(tmp_path: Path, monkeyp
 
 
 def with_case_markers(block: str, markers: str) -> str:
-    return block.replace("    fixture: F01\n    steps:", f"    fixture: F01\n    markers: {markers}\n    steps:", 1)
+    return block.replace(
+        "    fixture: mixed-committed-change\n    steps:",
+        f"    fixture: mixed-committed-change\n    markers: {markers}\n    steps:",
+        1,
+    )
 
 
 def test_a_case_can_declare_markers(tmp_path: Path) -> None:

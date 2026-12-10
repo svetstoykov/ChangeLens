@@ -1,6 +1,6 @@
 {
   "id": "reviewer-invalid-mixed",
-  "description": "Valid F13 curator draft, then a reviewer reply with 11 findings. f1 and f5-f10 are valid; f2 cites an undisclosed node id, f3 anchors on the rename manifest fact (binder index 0), f4 anchors on a closing brace that occurs twice in its quote, and f11 is beyond the 10-finding cap. Seven findings publish and four are withheld: undisclosedEvidence, anchorMismatch, anchorAmbiguous, overCap.",
+  "description": "Valid defect-swapped-arguments-ts curator draft, then a reviewer reply with 11 findings. f1 and f5-f10 are valid; f2 cites an undisclosed node id, f3 anchors on the rename manifest fact (binder index 0), f4 anchors on a closing brace that occurs twice in its quote, and f11 is beyond the 10-finding cap. Seven findings publish and four are withheld: undisclosedEvidence, anchorMismatch, anchorAmbiguous, overCap.",
   "exchanges": [
     {
       "role": "curator",

@@ -1,8 +1,8 @@
-id: F02
+id: mixed-change-dirty-worktree
 description: >-
-  F01 plus a dirty worktree: the parser is edited and staged, then edited again unstaged; label.ts is edited
+  mixed-committed-change plus a dirty worktree: the parser is edited and staged, then edited again unstaged; label.ts is edited
   unstaged; scratch.txt is untracked. Every dirty edit carries a unique marker that must never leave the machine.
-base: F01
+base: mixed-committed-change
 uncommitted:
   - append: { path: src/parse-name.ts, text: "// staged-marker-only\n" }
     stage: true

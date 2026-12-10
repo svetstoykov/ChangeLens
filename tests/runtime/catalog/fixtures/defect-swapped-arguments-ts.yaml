@@ -1,4 +1,4 @@
-id: F13
+id: defect-swapped-arguments-ts
 description: >-
   Seeded defect, swapped argument (TypeScript): feature/review adds selectionLabel, which passes formatRange its
   bounds in the wrong order, so every multi-item selection throws the RangeError formatRange raises when end

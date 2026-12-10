@@ -1,6 +1,6 @@
 {
   "id": "reviewer-unreadable-array",
-  "description": "Valid F13 curator draft, then a reviewer reply of a bare [] whose root is not an object. The strict parse fails, so the review is failed (reviewFailed) while the explanation still publishes and the run completes with limitations.",
+  "description": "Valid defect-swapped-arguments-ts curator draft, then a reviewer reply of a bare [] whose root is not an object. The strict parse fails, so the review is failed (reviewFailed) while the explanation still publishes and the run completes with limitations.",
   "exchanges": [
     {
       "role": "curator",

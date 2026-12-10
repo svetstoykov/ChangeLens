@@ -26,7 +26,7 @@ export function FlowStrip({ chips, focus, onFocus }: FlowStripProps) {
               title={
                 chip.endpoints === null
                   ? chip.label
-                  : `${chip.label} (${chip.endpoints})`
+                  : `${chip.label} (${chip.endpoints.from} → ${chip.endpoints.to})`
               }
               aria-pressed={pressed}
               onClick={() => onFocus(pressed ? { kind: "all" } : chip.focus)}
@@ -36,7 +36,11 @@ export function FlowStrip({ chips, focus, onFocus }: FlowStripProps) {
                 <span className="flow-chip-symbol">{chip.symbolLabel}</span>
               )}
               {chip.endpoints === null ? null : (
-                <span className="flow-chip-endpoints">{chip.endpoints}</span>
+                <span className="flow-chip-endpoints">
+                  <span className="flow-chip-from">{chip.endpoints.from}</span>
+                  <span>→</span>
+                  <span className="flow-chip-to">{chip.endpoints.to}</span>
+                </span>
               )}
             </button>
           </li>

@@ -115,6 +115,65 @@ tokio = "1"
     }
 
     /// <summary>
+    ///     Asynchronously reports AVA when a Node manifest declares it as a development dependency.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task AnalyzeAsync_ReportsAvaFromNodeDevDependencies()
+    {
+        using var repository = new TemporaryGitRepository();
+        var head = StructuralSnapshotFixture.CommitFiles(repository, "seed ava manifest", [
+            ("package.json", """
+{
+  "scripts": { "test": "xo && ava" },
+  "devDependencies": { "ava": "^6.0.0", "playwright": "^1.40.0" }
+}
+"""),
+        ]);
+        var snapshot = StructuralSnapshotFixture.CreateManifest(repository, head, head, []);
+        var service = StructuralServiceFactory.CreateProfileService(StructuralServiceFactory.CreateReaderFactory());
+
+        var result = await service.AnalyzeAsync(Path.GetFullPath(repository.RootPath), snapshot, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var node = Assert.Single(Assert.IsType<RepositoryStackProfile>(result.Data).Ecosystems);
+        Assert.Contains("AVA", node.TestFrameworks);
+        Assert.Contains("Playwright", node.TestFrameworks);
+    }
+
+    /// <summary>
+    ///     Asynchronously reports TUnit from central package management only for TUnit packages.
+    /// </summary>
+    /// <param name="packageName">The package declared in the central package file.</param>
+    /// <param name="expectsTUnit">Whether the package is a TUnit package.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Theory]
+    [InlineData("TUnit", true)]
+    [InlineData("TUnit.Core", true)]
+    [InlineData("Fortunit.Client", false)]
+    public async Task AnalyzeAsync_ReportsTUnitFromCentralPackages(string packageName, bool expectsTUnit)
+    {
+        using var repository = new TemporaryGitRepository();
+        var head = StructuralSnapshotFixture.CommitFiles(repository, "seed central packages", [
+            ("src/Directory.Packages.props", $"""
+<Project>
+  <ItemGroup>
+    <PackageVersion Include="{packageName}" Version="0.25.21" />
+  </ItemGroup>
+</Project>
+"""),
+        ]);
+        var snapshot = StructuralSnapshotFixture.CreateManifest(repository, head, head, []);
+        var service = StructuralServiceFactory.CreateProfileService(StructuralServiceFactory.CreateReaderFactory());
+
+        var result = await service.AnalyzeAsync(Path.GetFullPath(repository.RootPath), snapshot, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var dotnet = Assert.Single(Assert.IsType<RepositoryStackProfile>(result.Data).Ecosystems);
+        Assert.Equal(expectsTUnit ? ["TUnit"] : [], dotnet.TestFrameworks);
+    }
+
+    /// <summary>
     ///     Asynchronously enforces the manifest and package caps with deterministic ordering.
     /// </summary>
     /// <returns>A task that represents the asynchronous operation.</returns>

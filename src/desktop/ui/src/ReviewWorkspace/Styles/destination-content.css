@@ -58,7 +58,8 @@
 
 .flow-chip-label,
 .flow-chip-symbol,
-.flow-chip-endpoints {
+.flow-chip-from,
+.flow-chip-to {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -77,10 +78,20 @@
 }
 
 .flow-chip-endpoints {
-  max-width: 24ch;
+  display: inline-flex;
+  min-width: 0;
+  gap: 4px;
   color: var(--text-tertiary);
   font-family: "IBM Plex Mono", monospace;
   font-size: 11px;
+}
+
+.flow-chip-from {
+  max-width: 16ch;
+}
+
+.flow-chip-to {
+  max-width: 24ch;
 }
 
 .flow-chip[aria-pressed="true"],

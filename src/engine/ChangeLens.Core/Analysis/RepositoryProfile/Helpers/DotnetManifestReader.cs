@@ -127,5 +127,10 @@ internal static class DotnetManifestReader
         {
             facts.AddTestFramework("MSTest");
         }
+        else if (name.Equals("TUnit", StringComparison.OrdinalIgnoreCase)
+                 || name.StartsWith("TUnit.", StringComparison.OrdinalIgnoreCase))
+        {
+            facts.AddTestFramework("TUnit");
+        }
     }
 }

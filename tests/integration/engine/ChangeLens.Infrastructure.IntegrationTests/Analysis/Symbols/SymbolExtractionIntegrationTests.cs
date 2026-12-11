@@ -243,6 +243,333 @@ async fn async_pays() {}
         Assert.DoesNotContain(extraction.TestDeclarations, test => test.Name == "process");
     }
 
+    /// <summary>Extracts Java declarations and JUnit tests.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task ExtractAsync_ExtractsJavaDeclarationsAndTests()
+    {
+        var source = """
+import org.junit.jupiter.api.Test;
+class PaymentServiceTest {
+    void pays() {
+        PaymentClient client = new PaymentClient();
+        client.process();
+    }
+    @Test void refunds() { helper(); }
+}
+class PaymentClient { void process() {} }
+""";
+        var result = await StructuralServiceFactory.CreateExtractor()
+            .ExtractAsync(SymbolLanguageIds.Java, "PaymentServiceTest.java", source, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var extraction = result.Data!;
+        AssertSymbol(extraction, "PaymentServiceTest", null, SymbolKind.Type, 2, 8);
+        AssertSymbol(extraction, "pays", "PaymentServiceTest", SymbolKind.Method, 3, 6);
+        AssertSymbol(extraction, "PaymentClient", null, SymbolKind.Type, 9, 9);
+        AssertSymbol(extraction, "process", "PaymentClient", SymbolKind.Method, 9, 9);
+        AssertTest(extraction, "refunds", 7, TestFramework.Junit);
+        Assert.Contains(extraction.References, reference => reference.Name == "Test" && reference.Kind == SymbolReferenceKind.Imported);
+        Assert.Contains(extraction.References, reference => reference.Name == "process" && reference.Kind == SymbolReferenceKind.Called);
+    }
+
+    /// <summary>Extracts C declarations and Unity tests.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task ExtractAsync_ExtractsCDeclarationsAndTests()
+    {
+        var source = """
+#include "unity.h"
+struct Payment { int value; };
+int payment_total(struct Payment *payment) {
+    return payment->value;
+}
+void test_payment_total(void) {
+    payment_total(0);
+}
+""";
+        var result = await StructuralServiceFactory.CreateExtractor()
+            .ExtractAsync(SymbolLanguageIds.C, "payment_test.c", source, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var extraction = result.Data!;
+        AssertSymbol(extraction, "Payment", null, SymbolKind.Type, 2, 2);
+        AssertSymbol(extraction, "value", "Payment", SymbolKind.Field, 2, 2);
+        AssertSymbol(extraction, "payment_total", null, SymbolKind.Function, 3, 5);
+        AssertSymbol(extraction, "test_payment_total", null, SymbolKind.Function, 6, 8);
+        AssertTest(extraction, "test_payment_total", 6, TestFramework.Unity);
+        Assert.Contains(extraction.References, reference => reference.Name == "payment_total");
+    }
+
+    /// <summary>Extracts C++ declarations and GoogleTest cases.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task ExtractAsync_ExtractsCppDeclarationsAndTests()
+    {
+        var source = """
+#include <gtest/gtest.h>
+class PaymentClient {
+public:
+    void process() {}
+};
+TEST(PaymentClient, Pays) {
+    PaymentClient client;
+    client.process();
+}
+""";
+        var result = await StructuralServiceFactory.CreateExtractor()
+            .ExtractAsync(SymbolLanguageIds.Cpp, "payment_test.cpp", source, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var extraction = result.Data!;
+        AssertSymbol(extraction, "PaymentClient", null, SymbolKind.Type, 2, 5);
+        AssertSymbol(extraction, "process", "PaymentClient", SymbolKind.Method, 4, 4);
+        AssertTest(extraction, "PaymentClient.Pays", 6, TestFramework.GoogleTest);
+        Assert.Contains(extraction.References, reference => reference.Name == "PaymentClient");
+        Assert.Contains(extraction.References, reference => reference.Name == "process" && reference.ContainerName == "client");
+    }
+
+    /// <summary>Extracts PHP declarations and PHPUnit tests.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task ExtractAsync_ExtractsPhpDeclarationsAndTests()
+    {
+        var source = """
+    <?php
+    class PaymentTest {
+        public function testPays(): void {
+            $client = new PaymentClient();
+            $client->process();
+        }
+    }
+    class PaymentClient {
+        public function process(): void {}
+    }
+    """;
+        var result = await StructuralServiceFactory.CreateExtractor()
+            .ExtractAsync(SymbolLanguageIds.Php, "PaymentTest.php", source, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var extraction = result.Data!;
+        AssertSymbol(extraction, "PaymentTest", null, SymbolKind.Type, 2, 7);
+        AssertSymbol(extraction, "testPays", "PaymentTest", SymbolKind.Method, 3, 6);
+        AssertSymbol(extraction, "PaymentClient", null, SymbolKind.Type, 8, 10);
+        AssertSymbol(extraction, "process", "PaymentClient", SymbolKind.Method, 9, 9);
+        AssertTest(extraction, "testPays", 3, TestFramework.Phpunit);
+        Assert.Contains(extraction.References, reference => reference.Name == "PaymentClient");
+        Assert.Contains(extraction.References, reference => reference.Name == "process" && reference.Kind == SymbolReferenceKind.Called);
+    }
+
+    /// <summary>Extracts Ruby declarations and RSpec examples.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task ExtractAsync_ExtractsRubyDeclarationsAndTests()
+    {
+        var source = """
+    class PaymentClient
+      def process
+        helper
+      end
+    end
+
+    RSpec.describe PaymentClient do
+      it "pays" do
+        PaymentClient.new.process
+      end
+    end
+    """;
+        var result = await StructuralServiceFactory.CreateExtractor()
+            .ExtractAsync(SymbolLanguageIds.Ruby, "payment_client_spec.rb", source, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var extraction = result.Data!;
+        AssertSymbol(extraction, "PaymentClient", null, SymbolKind.Type, 1, 5);
+        AssertSymbol(extraction, "process", "PaymentClient", SymbolKind.Method, 2, 4);
+        AssertTest(extraction, "pays", 8, TestFramework.Rspec);
+        Assert.Contains(extraction.References, reference => reference.Name == "PaymentClient");
+        Assert.Contains(extraction.References, reference => reference.Name == "process");
+    }
+
+    /// <summary>Extracts Scala declarations and ScalaTest examples.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task ExtractAsync_ExtractsScalaDeclarationsAndTests()
+    {
+        var source = """
+    import org.scalatest.funsuite.AnyFunSuite
+    class PaymentSuite extends AnyFunSuite {
+      def total(value: Int): Int = value
+      test("pays") {
+        total(1)
+      }
+    }
+    object PaymentClient { val limit = 5 }
+    """;
+        var result = await StructuralServiceFactory.CreateExtractor()
+            .ExtractAsync(SymbolLanguageIds.Scala, "PaymentSuite.scala", source, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var extraction = result.Data!;
+        AssertSymbol(extraction, "PaymentSuite", null, SymbolKind.Type, 2, 7);
+        AssertSymbol(extraction, "total", "PaymentSuite", SymbolKind.Method, 3, 3);
+        AssertSymbol(extraction, "PaymentClient", null, SymbolKind.Type, 8, 8);
+        AssertSymbol(extraction, "limit", "PaymentClient", SymbolKind.Field, 8, 8);
+        AssertTest(extraction, "pays", 4, TestFramework.Scalatest);
+        Assert.Contains(extraction.References, reference => reference.Name == "total");
+    }
+
+    /// <summary>Extracts Bash declarations and Bats tests.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task ExtractAsync_ExtractsBashDeclarationsAndTests()
+    {
+        var source = """
+    #!/usr/bin/env bats
+    setup() {
+      helper
+    }
+    @test "adds numbers" {
+      add 1 2
+    }
+
+    helper() { echo ready; }
+    function add { echo "$1"; }
+    """;
+        var result = await StructuralServiceFactory.CreateExtractor()
+            .ExtractAsync(SymbolLanguageIds.Bash, "math.bats", source, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var extraction = result.Data!;
+        AssertSymbol(extraction, "setup", null, SymbolKind.Function, 2, 4);
+        AssertSymbol(extraction, "helper", null, SymbolKind.Function, 9, 9);
+        AssertSymbol(extraction, "add", null, SymbolKind.Function, 10, 10);
+        AssertTest(extraction, "adds numbers", 5, TestFramework.Bats);
+        Assert.Contains(extraction.References, reference => reference.Name == "helper");
+        Assert.Contains(extraction.References, reference => reference.Name == "add");
+    }
+
+    /// <summary>
+    ///     Recognizes test declarations from other frameworks supported by the same grammar.
+    /// </summary>
+    /// <param name="language">The grammar language identifier.</param>
+    /// <param name="path">The test file path.</param>
+    /// <param name="source">The test file source.</param>
+    /// <param name="name">The expected test declaration name.</param>
+    /// <param name="framework">The expected test framework.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Theory]
+    [InlineData(SymbolLanguageIds.C, "test_payment.c", "#include <check.h>\nSTART_TEST(pays) { ck_assert(1); }\nEND_TEST", "pays", TestFramework.Check)]
+    [InlineData(SymbolLanguageIds.Cpp, "payment_test.cpp", "#include <catch2/catch_test_macros.hpp>\nTEST_CASE(\"pays\") { REQUIRE(true); }",
+        "pays", TestFramework.Catch2)]
+    [InlineData(SymbolLanguageIds.Php, "tests/PaymentTest.php", "<?php\nit('pays', function () { expect(true)->toBeTrue(); });",
+        "pays", TestFramework.Pest)]
+    [InlineData(SymbolLanguageIds.Ruby, "payment_test.rb", "class PaymentTest < Minitest::Test\n  def test_pays; assert true; end\nend",
+        "test_pays", TestFramework.Minitest)]
+    public async Task ExtractAsync_RecognizesAdditionalTestFrameworks(
+        string language, string path, string source, string name, TestFramework framework)
+    {
+        var result = await StructuralServiceFactory.CreateExtractor()
+            .ExtractAsync(language, path, source, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var extraction = result.Data!;
+        Assert.Single(extraction.TestDeclarations);
+        AssertTest(extraction, name, 2, framework);
+    }
+
+    /// <summary>Extracts declarations from every Vue script block and ignores template markup.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task ExtractAsync_ExtractsVueScriptsAndIgnoresTemplateMarkup()
+    {
+        var source = """
+    <template><div>{{ templateOnly }}</div></template>
+    <script lang="ts">
+    export const legacyValue = 1;
+    </script>
+    <script setup lang="ts">
+    function processPayment(): number { return legacyValue; }
+    test('script call', () => processPayment());
+    </script>
+    """;
+        var result = await StructuralServiceFactory.CreateExtractor()
+            .ExtractAsync(SymbolLanguageIds.Vue, "Payment.vue", source, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var extraction = result.Data!;
+        AssertSymbol(extraction, "legacyValue", null, SymbolKind.Constant, 3, 3);
+        AssertSymbol(extraction, "processPayment", null, SymbolKind.Function, 6, 6);
+        Assert.Empty(extraction.TestDeclarations);
+        Assert.Contains(extraction.References, reference => reference.Name == "legacyValue");
+        Assert.DoesNotContain(extraction.References, reference => reference.Name == "templateOnly");
+
+        var templateResult = await StructuralServiceFactory.CreateExtractor()
+            .ExtractAsync(
+                SymbolLanguageIds.Vue, "TemplateOnly.vue", "<template><p>{{ value }}</p></template>", TestContext.Current.CancellationToken);
+        Assert.True(templateResult.IsSuccess);
+        Assert.Empty(templateResult.Data!.Symbols);
+        Assert.Empty(templateResult.Data.Diagnostics.SyntaxErrorSpans);
+    }
+
+    /// <summary>Extracts declarations from every Svelte script block and ignores template markup.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task ExtractAsync_ExtractsSvelteScriptsAndIgnoresTemplateMarkup()
+    {
+        var source = """
+    <script>
+    export const legacyValue = 1;
+    </script>
+    <h1>{templateOnly}</h1>
+    <script lang="ts">
+    function processPayment(): number { return legacyValue; }
+    test('script call', () => processPayment());
+    </script>
+    """;
+        var result = await StructuralServiceFactory.CreateExtractor()
+            .ExtractAsync(SymbolLanguageIds.Svelte, "Payment.svelte", source, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var extraction = result.Data!;
+        AssertSymbol(extraction, "legacyValue", null, SymbolKind.Constant, 2, 2);
+        AssertSymbol(extraction, "processPayment", null, SymbolKind.Function, 6, 6);
+        Assert.Empty(extraction.TestDeclarations);
+        Assert.Contains(extraction.References, reference => reference.Name == "legacyValue");
+        Assert.DoesNotContain(extraction.References, reference => reference.Name == "templateOnly");
+    }
+
+    /// <summary>Extracts Astro frontmatter and scripts while ignoring template markup.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task ExtractAsync_ExtractsAstroFrontmatterAndScripts()
+    {
+        var source = """
+    ---
+    const frontmatterValue = 1;
+    ---
+    <script>
+    export const scriptValue = frontmatterValue;
+    </script>
+    <script lang="ts">
+    function processPayment(): number { return scriptValue; }
+    test('script call', () => processPayment());
+    </script>
+    <div>{templateOnly}</div>
+    """;
+        var result = await StructuralServiceFactory.CreateExtractor()
+            .ExtractAsync(SymbolLanguageIds.Astro, "Payment.astro", source, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var extraction = result.Data!;
+        AssertSymbol(extraction, "frontmatterValue", null, SymbolKind.Constant, 2, 2);
+        AssertSymbol(extraction, "scriptValue", null, SymbolKind.Constant, 5, 5);
+        AssertSymbol(extraction, "processPayment", null, SymbolKind.Function, 8, 8);
+        Assert.Empty(extraction.TestDeclarations);
+        Assert.Contains(extraction.References, reference => reference.Name == "frontmatterValue");
+        Assert.Contains(extraction.References, reference => reference.Name == "scriptValue");
+        Assert.DoesNotContain(extraction.References, reference => reference.Name == "templateOnly");
+    }
+
     /// <summary>
     ///     Excludes declarations that intersect syntax-error nodes and counts them.
     /// </summary>
@@ -264,6 +591,39 @@ async fn async_pays() {}
         Assert.Empty(extraction.VerifiedSymbols);
         Assert.Equal(1, extraction.Diagnostics.SyntaxErrorSymbolCount);
         Assert.NotEmpty(extraction.Diagnostics.SyntaxErrorSpans);
+    }
+
+    /// <summary>
+    ///     Keeps clean declarations when a declaration in the same source file overlaps a syntax error.
+    /// </summary>
+    /// <param name="language">The grammar language identifier.</param>
+    /// <param name="path">The source path.</param>
+    /// <param name="source">The source with a malformed declaration followed by a clean declaration.</param>
+    /// <param name="errorLine">The line containing malformed syntax.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Theory]
+    [InlineData(SymbolLanguageIds.Java, "Payment.java", "class Broken { void broken() { int value = ; } }\nclass Clean {}", 1)]
+    [InlineData(SymbolLanguageIds.C, "payment.c", "void broken(void) { int value = ; }\nvoid clean(void) {}", 1)]
+    [InlineData(SymbolLanguageIds.Cpp, "payment.cc", "void broken() { int value = ; }\nvoid clean() {}", 1)]
+    [InlineData(SymbolLanguageIds.Php, "payment.php", "<?php\nfunction broken() { $value = ; }\nfunction clean() {}", 2)]
+    [InlineData(SymbolLanguageIds.Ruby, "payment.rb", "def broken\n  value = )\nend\ndef clean\nend", 2)]
+    [InlineData(SymbolLanguageIds.Scala, "Payment.scala", "def broken(): Int = { val value = ) ; 1 }\ndef clean(): Int = 1", 1)]
+    [InlineData(SymbolLanguageIds.Bash, "payment.sh", "broken() {\n  echo > ;\n}\nclean() { echo ok; }", 2)]
+    public async Task ExtractAsync_ExcludesMalformedDeclarationsAndKeepsCleanDeclarations(
+        string language, string path, string source, int errorLine)
+    {
+        var result = await StructuralServiceFactory.CreateExtractor()
+            .ExtractAsync(language, path, source, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var extraction = result.Data!;
+        var malformed = Assert.Single(extraction.Symbols, symbol => symbol.Name == "broken");
+        Assert.True(malformed.HasSyntaxError);
+        var clean = Assert.Single(extraction.VerifiedSymbols);
+        Assert.Equal("clean", clean.Name, ignoreCase: true);
+        Assert.DoesNotContain(extraction.VerifiedSymbols, symbol => symbol.Name == "broken");
+        Assert.Equal(language == SymbolLanguageIds.Java ? 2 : 1, extraction.Diagnostics.SyntaxErrorSymbolCount);
+        Assert.Contains(extraction.Diagnostics.SyntaxErrorSpans, span => span.Contains(errorLine));
     }
 
     /// <summary>

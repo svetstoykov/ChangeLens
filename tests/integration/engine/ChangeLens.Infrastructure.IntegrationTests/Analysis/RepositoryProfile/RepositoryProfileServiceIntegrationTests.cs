@@ -142,6 +142,296 @@ tokio = "1"
     }
 
     /// <summary>
+    ///     Asynchronously detects Java facts from Maven, Gradle, and a nested Gradle version catalog.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task AnalyzeAsync_DetectsJavaBuildManifestsAndVersionCatalog()
+    {
+        using var repository = new TemporaryGitRepository();
+        var head = StructuralSnapshotFixture.CommitFiles(repository, "seed java manifests", [
+            ("pom.xml", """
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>org.example</groupId><artifactId>billing</artifactId><version>1.0</version>
+  <properties><maven.compiler.release>17</maven.compiler.release></properties>
+  <dependencies>
+    <dependency><groupId>io.quarkus</groupId><artifactId>quarkus-rest</artifactId><version>3.9.4</version></dependency>
+    <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>5.10.2</version><scope>test</scope></dependency>
+  </dependencies>
+</project>
+"""),
+            ("services/api/build.gradle", """
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '3.2.0'
+}
+java { sourceCompatibility = JavaVersion.VERSION_21 }
+dependencies {
+    implementation 'org.scala-lang:scala-library:2.13.12'
+    testImplementation 'org.testng:testng:7.10.2'
+}
+"""),
+            ("services/api/gradle/libs.versions.toml", """
+[versions]
+jackson = "2.17.0"
+[libraries]
+jackson = { module = "com.fasterxml.jackson.core:jackson-databind", version.ref = "jackson" }
+"""),
+        ]);
+        var snapshot = StructuralSnapshotFixture.CreateManifest(repository, head, head, []);
+        var service = StructuralServiceFactory.CreateProfileService(StructuralServiceFactory.CreateReaderFactory());
+
+        var result = await service.AnalyzeAsync(Path.GetFullPath(repository.RootPath), snapshot, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var java = Assert.Single(Assert.IsType<RepositoryStackProfile>(result.Data).Ecosystems);
+        Assert.Equal("Java", java.Name);
+        Assert.Contains("Java 17", java.Runtimes);
+        Assert.Contains("Java 21", java.Runtimes);
+        Assert.Contains("Scala 2.13.12", java.Runtimes);
+        Assert.Contains("Spring Boot", java.Frameworks);
+        Assert.Contains("Quarkus", java.Frameworks);
+        Assert.Contains("JUnit", java.TestFrameworks);
+        Assert.Contains("TestNG", java.TestFrameworks);
+        Assert.Contains("org.junit.jupiter:junit-jupiter", java.NotablePackages);
+        Assert.Contains("org.testng:testng", java.NotablePackages);
+        Assert.Contains("com.fasterxml.jackson.core:jackson-databind", java.NotablePackages);
+        Assert.Contains("pom.xml", java.ManifestPaths);
+        Assert.Contains("services/api/build.gradle", java.ManifestPaths);
+        Assert.Contains("services/api/gradle/libs.versions.toml", java.ManifestPaths);
+    }
+
+    /// <summary>
+    ///     Asynchronously detects C and C++ build and dependency facts from supported manifests.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task AnalyzeAsync_DetectsCppBuildAndDependencyManifests()
+    {
+        using var repository = new TemporaryGitRepository();
+        var head = StructuralSnapshotFixture.CommitFiles(repository, "seed cpp manifests", [
+            ("CMakeLists.txt", """
+cmake_minimum_required(VERSION 3.25)
+project(native LANGUAGES C CXX)
+set(CMAKE_C_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
+find_package(fmt REQUIRED)
+find_package(Catch2 CONFIG REQUIRED)
+include(FetchContent)
+FetchContent_Declare(spdlog URL https://example.invalid/spdlog)
+enable_testing()
+"""),
+            ("meson.build", "project('native-meson', 'cpp')\ncheck_dep = dependency('check')\n"),
+            ("vcpkg.json", "{ \"dependencies\": [\"zlib\", \"unity\"] }"),
+            ("conanfile.txt", "[requires]\nboost/1.84.0\n"),
+            ("conanfile.py", "requires = \"gtest/1.14.0\"\n"),
+            ("Makefile", "all:\n\t$(CXX) main.cpp -o app\n"),
+        ]);
+        var snapshot = StructuralSnapshotFixture.CreateManifest(repository, head, head, []);
+        var service = StructuralServiceFactory.CreateProfileService(StructuralServiceFactory.CreateReaderFactory());
+
+        var result = await service.AnalyzeAsync(Path.GetFullPath(repository.RootPath), snapshot, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var cpp = Assert.Single(Assert.IsType<RepositoryStackProfile>(result.Data).Ecosystems);
+        Assert.Equal("C / C++", cpp.Name);
+        Assert.Contains("C", cpp.Runtimes);
+        Assert.Contains("C++", cpp.Runtimes);
+        Assert.Contains("C 17", cpp.Runtimes);
+        Assert.Contains("C++ 20", cpp.Runtimes);
+        Assert.Contains("CTest", cpp.TestFrameworks);
+        Assert.Contains("GoogleTest", cpp.TestFrameworks);
+        Assert.Contains("Catch2", cpp.TestFrameworks);
+        Assert.Contains("Unity", cpp.TestFrameworks);
+        Assert.Contains("Check", cpp.TestFrameworks);
+        Assert.Contains("check", cpp.NotablePackages);
+        Assert.Contains("fmt", cpp.NotablePackages);
+        Assert.Contains("spdlog", cpp.NotablePackages);
+        Assert.Contains("zlib", cpp.NotablePackages);
+        Assert.Contains("boost", cpp.NotablePackages);
+        Assert.Contains("gtest", cpp.NotablePackages);
+        Assert.Contains("CMakeLists.txt", cpp.ManifestPaths);
+        Assert.Contains("meson.build", cpp.ManifestPaths);
+        Assert.Contains("vcpkg.json", cpp.ManifestPaths);
+        Assert.Contains("conanfile.txt", cpp.ManifestPaths);
+        Assert.Contains("conanfile.py", cpp.ManifestPaths);
+        Assert.Contains("Makefile", cpp.ManifestPaths);
+    }
+
+    /// <summary>
+    ///     Asynchronously detects Composer PHP runtime, framework, and testing dependencies.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task AnalyzeAsync_DetectsPhpComposerDependencies()
+    {
+        using var repository = new TemporaryGitRepository();
+        var head = StructuralSnapshotFixture.CommitFiles(repository, "seed composer manifest", [
+            ("composer.json", """
+{
+  "require": { "php": "^8.3", "laravel/framework": "^11.0", "symfony/console": "^7.0" },
+  "require-dev": { "phpunit/phpunit": "^11.0", "pestphp/pest": "^2.0" }
+}
+"""),
+        ]);
+        var snapshot = StructuralSnapshotFixture.CreateManifest(repository, head, head, []);
+        var service = StructuralServiceFactory.CreateProfileService(StructuralServiceFactory.CreateReaderFactory());
+
+        var result = await service.AnalyzeAsync(Path.GetFullPath(repository.RootPath), snapshot, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var php = Assert.Single(Assert.IsType<RepositoryStackProfile>(result.Data).Ecosystems);
+        Assert.Equal("PHP", php.Name);
+        Assert.Contains("PHP 8.3", php.Runtimes);
+        Assert.Contains("Laravel", php.Frameworks);
+        Assert.Contains("Symfony", php.Frameworks);
+        Assert.Contains("PHPUnit", php.TestFrameworks);
+        Assert.Contains("Pest", php.TestFrameworks);
+        Assert.Contains("laravel/framework", php.NotablePackages);
+        Assert.Contains("symfony/console", php.NotablePackages);
+        Assert.Contains("phpunit/phpunit", php.NotablePackages);
+        Assert.Contains("pestphp/pest", php.NotablePackages);
+        Assert.Contains("composer.json", php.ManifestPaths);
+    }
+
+    /// <summary>
+    ///     Asynchronously detects Ruby facts declared in a Gemfile and gemspec.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task AnalyzeAsync_DetectsRubyBundlerAndGemspecDependencies()
+    {
+        using var repository = new TemporaryGitRepository();
+        var head = StructuralSnapshotFixture.CommitFiles(repository, "seed ruby manifests", [
+            ("Gemfile", """
+ruby "3.3.0"
+gem "rails"
+gem "sinatra"
+gem "hanami"
+gem "rspec-rails"
+gem "minitest"
+"""),
+            ("example.gemspec", """
+Gem::Specification.new do |spec|
+  spec.required_ruby_version = ">= 3.2"
+  spec.add_dependency "hanami-router"
+end
+"""),
+        ]);
+        var snapshot = StructuralSnapshotFixture.CreateManifest(repository, head, head, []);
+        var service = StructuralServiceFactory.CreateProfileService(StructuralServiceFactory.CreateReaderFactory());
+
+        var result = await service.AnalyzeAsync(Path.GetFullPath(repository.RootPath), snapshot, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var ruby = Assert.Single(Assert.IsType<RepositoryStackProfile>(result.Data).Ecosystems);
+        Assert.Equal("Ruby", ruby.Name);
+        Assert.Contains("Ruby 3.3.0", ruby.Runtimes);
+        Assert.Contains("Ruby 3.2", ruby.Runtimes);
+        Assert.Contains("Rails", ruby.Frameworks);
+        Assert.Contains("Sinatra", ruby.Frameworks);
+        Assert.Contains("Hanami", ruby.Frameworks);
+        Assert.Contains("RSpec", ruby.TestFrameworks);
+        Assert.Contains("Minitest", ruby.TestFrameworks);
+        Assert.Contains("hanami-router", ruby.NotablePackages);
+        Assert.Contains("Gemfile", ruby.ManifestPaths);
+        Assert.Contains("example.gemspec", ruby.ManifestPaths);
+    }
+
+    /// <summary>
+    ///     Asynchronously detects Scala facts and test frameworks declared by sbt.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task AnalyzeAsync_DetectsScalaSbtDependencies()
+    {
+        using var repository = new TemporaryGitRepository();
+        var head = StructuralSnapshotFixture.CommitFiles(repository, "seed sbt manifest", [
+            ("build.sbt", """
+scalaVersion := "2.13.14"
+libraryDependencies ++= Seq(
+  "com.typesafe.akka" %% "akka-actor" % "2.8.5",
+  "org.typelevel" %% "cats-effect" % "3.5.4",
+  "org.scalatest" %% "scalatest" % "3.2.18" % Test,
+  "org.scalameta" %% "munit" % "1.0.0" % Test
+)
+"""),
+        ]);
+        var snapshot = StructuralSnapshotFixture.CreateManifest(repository, head, head, []);
+        var service = StructuralServiceFactory.CreateProfileService(StructuralServiceFactory.CreateReaderFactory());
+
+        var result = await service.AnalyzeAsync(Path.GetFullPath(repository.RootPath), snapshot, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var scala = Assert.Single(Assert.IsType<RepositoryStackProfile>(result.Data).Ecosystems);
+        Assert.Equal("Scala", scala.Name);
+        Assert.Contains("Scala 2.13.14", scala.Runtimes);
+        Assert.Contains("Akka", scala.Frameworks);
+        Assert.Contains("Cats Effect", scala.Frameworks);
+        Assert.Contains("ScalaTest", scala.TestFrameworks);
+        Assert.Contains("MUnit", scala.TestFrameworks);
+        Assert.Contains("com.typesafe.akka:akka-actor", scala.NotablePackages);
+        Assert.Contains("build.sbt", scala.ManifestPaths);
+    }
+
+    /// <summary>
+    ///     Asynchronously reports Bats when a repository contains a Bats test file.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task AnalyzeAsync_ReportsBatsFromShellTestFile()
+    {
+        using var repository = new TemporaryGitRepository();
+        var head = StructuralSnapshotFixture.CommitFiles(repository, "seed bats file", [
+            ("scripts/check.bats", "@test \"works\" { [ 1 -eq 1 ]; }\n"),
+        ]);
+        var snapshot = StructuralSnapshotFixture.CreateManifest(repository, head, head, []);
+        var service = StructuralServiceFactory.CreateProfileService(StructuralServiceFactory.CreateReaderFactory());
+
+        var result = await service.AnalyzeAsync(Path.GetFullPath(repository.RootPath), snapshot, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var shell = Assert.Single(Assert.IsType<RepositoryStackProfile>(result.Data).Ecosystems);
+        Assert.Equal("Shell", shell.Name);
+        Assert.Equal(["Bats"], shell.TestFrameworks);
+        Assert.Empty(shell.ManifestPaths);
+    }
+
+    /// <summary>
+    ///     Asynchronously detects JavaScript framework dependencies from package.json.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task AnalyzeAsync_DetectsJavaScriptComponentFrameworks()
+    {
+        using var repository = new TemporaryGitRepository();
+        var head = StructuralSnapshotFixture.CommitFiles(repository, "seed component frameworks", [
+            ("package.json", """
+{
+  "dependencies": { "vue": "^3.4.0", "svelte": "^4.0.0", "astro": "^4.0.0", "nuxt": "^3.0.0" }
+}
+"""),
+        ]);
+        var snapshot = StructuralSnapshotFixture.CreateManifest(repository, head, head, []);
+        var service = StructuralServiceFactory.CreateProfileService(StructuralServiceFactory.CreateReaderFactory());
+
+        var result = await service.AnalyzeAsync(Path.GetFullPath(repository.RootPath), snapshot, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var node = Assert.Single(Assert.IsType<RepositoryStackProfile>(result.Data).Ecosystems);
+        Assert.Equal(RepositoryProfileConstants.NodeEcosystemName, node.Name);
+        Assert.Contains("Vue", node.Frameworks);
+        Assert.Contains("Svelte", node.Frameworks);
+        Assert.Contains("Astro", node.Frameworks);
+        Assert.Contains("Nuxt", node.Frameworks);
+        Assert.Contains("vue", node.NotablePackages);
+        Assert.Contains("svelte", node.NotablePackages);
+        Assert.Contains("astro", node.NotablePackages);
+        Assert.Contains("nuxt", node.NotablePackages);
+    }
+
+    /// <summary>
     ///     Asynchronously reports TUnit from central package management only for TUnit packages.
     /// </summary>
     /// <param name="packageName">The package declared in the central package file.</param>

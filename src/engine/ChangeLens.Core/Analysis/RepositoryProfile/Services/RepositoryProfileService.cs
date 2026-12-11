@@ -40,6 +40,12 @@ public sealed class RepositoryProfileService(
         ("python", RepositoryProfileConstants.PythonEcosystemName),
         ("go", RepositoryProfileConstants.GoEcosystemName),
         ("rust", RepositoryProfileConstants.RustEcosystemName),
+        ("java", RepositoryProfileConstants.JavaEcosystemName),
+        ("cpp", RepositoryProfileConstants.CppEcosystemName),
+        ("php", RepositoryProfileConstants.PhpEcosystemName),
+        ("ruby", RepositoryProfileConstants.RubyEcosystemName),
+        ("scala", RepositoryProfileConstants.ScalaEcosystemName),
+        ("shell", RepositoryProfileConstants.ShellEcosystemName),
     ];
 
     private readonly IFrozenGitTreeReaderFactory _readerFactory = readerFactory ?? throw new ArgumentNullException(nameof(readerFactory));
@@ -191,7 +197,12 @@ public sealed class RepositoryProfileService(
                 "node" => NodeManifestReader.Read(file.Path, text, builder, hasTypeScriptConfig),
                 "python" => PythonManifestReader.Read(file.Path, text, builder),
                 "go" => GoManifestReader.Read(file.Path, text, builder),
-                _ => RustManifestReader.Read(file.Path, text, builder),
+                "rust" => RustManifestReader.Read(file.Path, text, builder),
+                "java" => JavaManifestReader.Read(file.Path, text, builder),
+                "cpp" => CppManifestReader.Read(file.Path, text, builder),
+                "php" => PhpManifestReader.Read(file.Path, text, builder),
+                "ruby" => RubyManifestReader.Read(file.Path, text, builder),
+                _ => ScalaManifestReader.Read(file.Path, text, builder),
             };
             if (skipReason is not null)
             {
@@ -217,6 +228,13 @@ public sealed class RepositoryProfileService(
             rust.AddTestFramework("built-in");
         }
 
+        if (HasBatsFiles(treeFiles))
+        {
+            var shell = new EcosystemFactsBuilder();
+            shell.AddTestFramework(RepositoryProfileConstants.BatsFrameworkName);
+            builders.Add("shell", shell);
+        }
+
         return builders;
     }
 
@@ -240,4 +258,8 @@ public sealed class RepositoryProfileService(
     private static bool HasRustTestFiles(IReadOnlyList<FrozenGitTreeFile> files) =>
         files.Any(file => ChangeAnatomyPathRules.ExclusionReason(file.Path) is null
             && file.Path.Split('/').Contains("tests", StringComparer.Ordinal));
+
+    private static bool HasBatsFiles(IReadOnlyList<FrozenGitTreeFile> files) =>
+        files.Any(file => ChangeAnatomyPathRules.ExclusionReason(file.Path) is null
+            && file.Path.EndsWith(RepositoryProfileConstants.ShellBatsFileExtension, StringComparison.OrdinalIgnoreCase));
 }

@@ -26,6 +26,27 @@ internal static class TreeSitterGrammarConstants
     /// <summary>Defines the Tree-sitter grammar name for Rust.</summary>
     internal const string RustGrammar = "Rust";
 
+    /// <summary>Defines the Tree-sitter grammar name for Java.</summary>
+    internal const string JavaGrammar = "java";
+
+    /// <summary>Defines the Tree-sitter grammar name for C.</summary>
+    internal const string CGrammar = "c";
+
+    /// <summary>Defines the Tree-sitter grammar name for C++.</summary>
+    internal const string CppGrammar = "cpp";
+
+    /// <summary>Defines the Tree-sitter grammar name for PHP.</summary>
+    internal const string PhpGrammar = "php";
+
+    /// <summary>Defines the Tree-sitter grammar name for Ruby.</summary>
+    internal const string RubyGrammar = "ruby";
+
+    /// <summary>Defines the Tree-sitter grammar name for Scala.</summary>
+    internal const string ScalaGrammar = "scala";
+
+    /// <summary>Defines the Tree-sitter grammar name for Bash.</summary>
+    internal const string BashGrammar = "bash";
+
     /// <summary>Defines the embedded query pack folder suffix.</summary>
     internal const string QueryPackResourceSuffix = ".Queries.";
 

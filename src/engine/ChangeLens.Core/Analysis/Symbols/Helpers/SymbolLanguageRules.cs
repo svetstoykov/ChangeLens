@@ -19,7 +19,30 @@ public static class SymbolLanguageRules
         [".py"] = SymbolLanguageIds.Python,
         [".go"] = SymbolLanguageIds.Go,
         [".rs"] = SymbolLanguageIds.Rust,
+        [".java"] = SymbolLanguageIds.Java,
+        [".c"] = SymbolLanguageIds.C,
+        [".cpp"] = SymbolLanguageIds.Cpp,
+        [".cc"] = SymbolLanguageIds.Cpp,
+        [".cxx"] = SymbolLanguageIds.Cpp,
+        [".hpp"] = SymbolLanguageIds.Cpp,
+        [".hh"] = SymbolLanguageIds.Cpp,
+        [".hxx"] = SymbolLanguageIds.Cpp,
+        [".h"] = SymbolLanguageIds.Cpp,
+        [".php"] = SymbolLanguageIds.Php,
+        [".rb"] = SymbolLanguageIds.Ruby,
+        [".rake"] = SymbolLanguageIds.Ruby,
+        [".gemspec"] = SymbolLanguageIds.Ruby,
+        [".scala"] = SymbolLanguageIds.Scala,
+        [".sc"] = SymbolLanguageIds.Scala,
+        [".sh"] = SymbolLanguageIds.Bash,
+        [".bash"] = SymbolLanguageIds.Bash,
+        [".bats"] = SymbolLanguageIds.Bash,
+        [".vue"] = SymbolLanguageIds.Vue,
+        [".svelte"] = SymbolLanguageIds.Svelte,
+        [".astro"] = SymbolLanguageIds.Astro,
     };
+
+    private const string Gemfile = "Gemfile";
 
     /// <summary>
     ///     Returns the supported language identifier for a repository-relative path.
@@ -31,8 +54,22 @@ public static class SymbolLanguageRules
     {
         ArgumentNullException.ThrowIfNull(path);
         var extension = Path.GetExtension(path);
-        return extension.Length > 0 && ExtensionLanguages.TryGetValue(extension, out var language) ? language : null;
+        if (ExtensionLanguages.TryGetValue(extension, out var language))
+        {
+            return language;
+        }
+
+        var separator = path.AsSpan().LastIndexOfAny('/', '\\');
+        return path.AsSpan(separator + 1).Equals(Gemfile, StringComparison.OrdinalIgnoreCase)
+            ? SymbolLanguageIds.Ruby
+            : null;
     }
+
+    /// <summary>Returns whether the grammar selector identifies a single-file component.</summary>
+    /// <param name="language">The language identifier to check.</param>
+    /// <returns>Whether the file is a Vue, Svelte, or Astro component.</returns>
+    public static bool IsComponent(string language) =>
+        language is SymbolLanguageIds.Vue or SymbolLanguageIds.Svelte or SymbolLanguageIds.Astro;
 
     /// <summary>
     ///     Returns whether a repository-relative path has a supported language.

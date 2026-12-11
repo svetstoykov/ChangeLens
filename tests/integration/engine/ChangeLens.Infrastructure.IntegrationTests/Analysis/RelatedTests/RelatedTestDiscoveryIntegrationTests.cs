@@ -1,4 +1,5 @@
 using ChangeLens.Core.Analysis.RelatedTests.Models;
+using ChangeLens.Core.Analysis.Symbols.Models;
 using ChangeLens.Infrastructure.IntegrationTests.Analysis.StructuralSupport;
 using Xunit;
 
@@ -63,6 +64,91 @@ public sealed class RelatedTestDiscoveryIntegrationTests
             Assert.NotEmpty(file.TestCases);
         });
         Assert.Equal(5, discovery.Diagnostics.ConfirmedTestFileCount);
+    }
+
+    /// <summary>
+    ///     Asynchronously links related tests for the additional bundled grammar languages.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task DiscoverAsync_LinksTestsForAdditionalBundledLanguages()
+    {
+        using var repository = new TemporaryGitRepository();
+        var before = StructuralSnapshotFixture.CommitFiles(repository, "seed bundled language sources and tests", [
+            ("src/PaymentService.java", "public class PaymentService { public void charge() {} }\n"),
+            ("src/payment.cc", "class Payment { public: void charge() {} };\n"),
+            ("src/Payment.php", "<?php class Payment { public function charge() {} }\n"),
+            ("src/payment.rb", "class Payment\n  def charge; end\nend\n"),
+            ("src/Payment.scala", "class Payment { def charge(): Unit = () }\n"),
+            ("src/deploy.sh", "deploy_app() { echo deploy; }\n"),
+            ("src/Button.vue", "<script lang=\"ts\">export class Button { click(): void {} }</script>\n"),
+            ("src/check.c", "void check_payment(void) {}\n"),
+            ("src/test/java/PaymentServiceTests.java", "class PaymentServiceTests { void helper() { new PaymentService().charge(); } }\n"),
+            ("src/test/java/PaymentServiceTest.java", JavaPaymentTest("charge")),
+            ("src/payment_test.cc", "#include <gtest/gtest.h>\nTEST(PaymentTest, Charges) { Payment p; p.charge(); }\n"),
+            ("tests/PaymentTest.php", """
+                <?php
+                use PHPUnit\Framework\TestCase;
+                class PaymentTest extends TestCase {
+                    public function testCharge() { (new Payment())->charge(); }
+                }
+                """),
+            ("spec/payment_spec.rb", "require 'rspec'\nRSpec.describe Payment do\n  it('charges') { Payment.new.charge }\nend\n"),
+            ("src/PaymentSpec.scala", """
+                import munit.FunSuite
+                class PaymentSpec extends FunSuite {
+                  test("charges") { new Payment().charge() }
+                }
+                """),
+            ("test/deploy.bats", "@test \"deploys\" { run deploy_app; [ \"$status\" -eq 0 ]; }\n"),
+            ("src/Button.test.ts", "import { describe, it } from 'vitest';\nimport { Button } from './Button.vue';\ndescribe('Button', () => { it('clicks', () => new Button().click()); });\n"),
+            ("src/Button.test.js", "import { it } from 'vitest';\nit('renders by default', () => {});\n"),
+            ("tests/check_test.c", "void test_payment(void) { check_payment(); }\n"),
+        ]);
+        var after = StructuralSnapshotFixture.CommitFiles(repository, "change bundled language sources", [
+            ("src/PaymentService.java", "public class PaymentService { public void charge() {} public void refund() {} }\n"),
+            ("src/payment.cc", "class Payment { public: void charge() {} void refund() {} };\n"),
+            ("src/Payment.php", "<?php class Payment { public function charge() {} public function refund() {} }\n"),
+            ("src/payment.rb", "class Payment\n  def charge; end\n  def refund; end\nend\n"),
+            ("src/Payment.scala", "class Payment { def charge(): Unit = (); def refund(): Unit = () }\n"),
+            ("src/deploy.sh", "deploy_app() { echo deploy; }\nrollback_app() { echo rollback; }\n"),
+            ("src/Button.vue", "<script lang=\"ts\">export class Button { click(): void {} reset(): void {} }</script>\n"),
+            ("src/check.c", "void check_payment(void) {}\nvoid check_refund(void) {}\n"),
+            ("src/test/java/PaymentServiceTest.java", JavaPaymentTest("refund")),
+        ]);
+        var changedPaths = new[]
+        {
+            "src/PaymentService.java", "src/payment.cc", "src/Payment.php", "src/payment.rb", "src/Payment.scala",
+            "src/deploy.sh", "src/Button.vue", "src/check.c", "src/test/java/PaymentServiceTest.java",
+        };
+        var entries = changedPaths
+            .Select(path => StructuralSnapshotFixture.Modified(repository, before, after, path))
+            .ToArray();
+        var snapshot = StructuralSnapshotFixture.CreateManifest(repository, before, after, entries);
+        var service = StructuralServiceFactory.CreateDiscoveryService(
+            StructuralServiceFactory.CreateReaderFactory(), StructuralServiceFactory.CreateExtractor());
+
+        var result = await service.DiscoverAsync(Path.GetFullPath(repository.RootPath), snapshot, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var discovery = Assert.IsType<RelatedTestDiscovery>(result.Data);
+        Assert.Equal(9, discovery.Files.Count);
+        var changedJavaTest = AssertAdditionalLinked(
+            discovery, "src/test/java/PaymentServiceTest.java", "src/PaymentService.java", "java", TestFramework.Testng);
+        Assert.Contains(RelatedTestLinkKind.Changed, changedJavaTest.LinkKinds);
+        AssertAdditionalLinked(discovery, "src/payment_test.cc", "src/payment.cc", "cpp", TestFramework.GoogleTest);
+        AssertAdditionalLinked(discovery, "tests/PaymentTest.php", "src/Payment.php", "php", TestFramework.Phpunit);
+        AssertAdditionalLinked(discovery, "spec/payment_spec.rb", "src/payment.rb", "ruby", TestFramework.Rspec);
+        AssertAdditionalLinked(discovery, "src/PaymentSpec.scala", "src/Payment.scala", "scala", TestFramework.Munit);
+        AssertAdditionalLinked(discovery, "test/deploy.bats", "src/deploy.sh", "bash", TestFramework.Bats);
+        AssertAdditionalLinked(discovery, "src/Button.test.ts", "src/Button.vue", "typescript", TestFramework.Vitest);
+        AssertAdditionalLinked(discovery, "tests/check_test.c", "src/check.c", "c", null);
+        var javaScriptTest = Assert.Single(discovery.Files, file => file.Path == "src/Button.test.js");
+        Assert.Equal(["src/Button.vue"], javaScriptTest.LinkedChangedPaths);
+        Assert.Equal([RelatedTestLinkKind.FilenameMatch], javaScriptTest.LinkKinds);
+        Assert.Equal("javascript", javaScriptTest.Language);
+        Assert.Equal(TestFramework.Vitest, javaScriptTest.TestFramework);
+        Assert.DoesNotContain(discovery.Files, file => file.Path == "src/test/java/PaymentServiceTests.java");
     }
 
     /// <summary>
@@ -321,6 +407,30 @@ public class AlphaTests
         Assert.Matches("^[0-9a-f]{40}$", file.ObjectId);
         Assert.False(string.IsNullOrWhiteSpace(file.Language));
     }
+
+    private static RelatedTestFile AssertAdditionalLinked(
+        RelatedTestDiscovery discovery,
+        string testPath,
+        string changedPath,
+        string language,
+        TestFramework? framework)
+    {
+        var file = Assert.Single(discovery.Files, candidate => candidate.Path == testPath);
+        Assert.Contains(changedPath, file.LinkedChangedPaths);
+        Assert.Equal(language, file.Language);
+        Assert.Equal(framework, file.TestFramework);
+        Assert.Contains(RelatedTestLinkKind.SymbolReference, file.LinkKinds);
+        Assert.Contains(RelatedTestLinkKind.FilenameMatch, file.LinkKinds);
+        Assert.NotEmpty(file.TestCases);
+        return file;
+    }
+
+    private static string JavaPaymentTest(string method) => $$"""
+import org.testng.annotations.Test;
+class PaymentServiceTest {
+    @Test public void charges() { new PaymentService().{{method}}(); }
+}
+""";
 
     private static string CSharpSource(string method) => $$"""
 public class PaymentClient

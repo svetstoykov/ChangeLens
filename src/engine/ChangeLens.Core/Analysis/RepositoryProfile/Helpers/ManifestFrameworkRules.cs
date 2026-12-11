@@ -1,3 +1,5 @@
+using ChangeLens.Core.Analysis.RepositoryProfile.Constants;
+
 namespace ChangeLens.Core.Analysis.RepositoryProfile.Helpers;
 
 /// <summary>
@@ -13,6 +15,7 @@ internal static class ManifestFrameworkRules
         ["vite"] = "Vite",
         ["vue"] = "Vue",
         ["svelte"] = "Svelte",
+        ["astro"] = RepositoryProfileConstants.AstroFrameworkName,
         ["@angular/core"] = "Angular",
         ["nuxt"] = "Nuxt",
     };

@@ -7,6 +7,7 @@ using ChangeLens.Core.Analysis.RelatedTests.Models;
 using ChangeLens.Core.Analysis.Snapshots.Helpers;
 using ChangeLens.Core.Analysis.Snapshots.Interfaces;
 using ChangeLens.Core.Analysis.Snapshots.Models;
+using ChangeLens.Core.Analysis.Symbols.Constants;
 using ChangeLens.Core.Analysis.Symbols.Helpers;
 using ChangeLens.Core.Analysis.Symbols.Interfaces;
 using ChangeLens.Core.Analysis.Symbols.Models;
@@ -409,7 +410,7 @@ public sealed class RelatedTestDiscoveryService(
         foreach (var changedStem in changedStems)
         {
             if (changedStem.Path.Equals(path, StringComparison.Ordinal)
-                || !changedStem.Language.Equals(language, StringComparison.Ordinal))
+                || !LanguagesMatchForFilename(changedStem.Language, language))
             {
                 continue;
             }
@@ -438,6 +439,11 @@ public sealed class RelatedTestDiscoveryService(
         return new RelatedTestFile(
             path, objectId, language, framework, orderedKinds, [.. linkedPaths], [.. linkedSymbols], cases);
     }
+
+    private static bool LanguagesMatchForFilename(string sourceLanguage, string testLanguage) =>
+        sourceLanguage.Equals(testLanguage, StringComparison.Ordinal)
+        || (SymbolLanguageRules.IsComponent(sourceLanguage)
+            && testLanguage is SymbolLanguageIds.TypeScript or SymbolLanguageIds.JavaScript);
 
     private static bool IsQualified(SymbolReference reference, ChangedSymbolTarget target)
     {

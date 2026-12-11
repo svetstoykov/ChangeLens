@@ -127,9 +127,9 @@ mod tests {
     use super::{
         AnalysisGetActiveResult, AnalysisRunState, AnalysisRunSummary, AnalysisStartResult,
         ReadingAssuranceKind, ReadingFindingSeverity, ReadingLimitationKind, ReadingModel,
-        ReadingRelatedTestLanguage, ReadingRelatedTestLinkKind, ReadingReviewFailureReason,
-        ReadingReviewRecommendation, ReadingReviewStatus, ReadingStructureStatus,
-        ReadingSymbolKind, ReadingTestFramework, ValidationRemovalScope,
+        ReadingRelatedTestFile, ReadingRelatedTestLanguage, ReadingRelatedTestLinkKind,
+        ReadingReviewFailureReason, ReadingReviewRecommendation, ReadingReviewStatus,
+        ReadingStructureStatus, ReadingSymbolKind, ReadingTestFramework, ValidationRemovalScope,
     };
 
     const ACCEPTED_FIXTURE: &str = include_str!(concat!(
@@ -187,6 +187,10 @@ mod tests {
     const COMPLETED_WITH_FINDINGS_FIXTURE: &str = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../../contracts/engine-protocol/v1/fixtures/analysis-poll-run.completed-with-findings.result.json"
+    ));
+    const POLYGLOT_TESTS_FIXTURE: &str = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../contracts/engine-protocol/v1/fixtures/analysis-poll-run.polyglot-tests.result.json"
     ));
     const REVIEW_CLEAN_FIXTURE: &str = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -445,6 +449,56 @@ mod tests {
     }
 
     #[test]
+    fn round_trips_the_shared_polyglot_run_fixture() {
+        let value = fixture_result(POLYGLOT_TESTS_FIXTURE);
+        let summary: AnalysisRunSummary =
+            serde_json::from_value(value.clone()).expect("the polyglot run must deserialize");
+
+        assert_eq!(
+            serde_json::to_value(summary).expect("the polyglot run must serialize"),
+            value
+        );
+    }
+
+    #[test]
+    fn round_trips_additional_related_test_language_and_framework_values() {
+        let fixture = fixture_result(POLYGLOT_TESTS_FIXTURE);
+        let fixture_file = &fixture["readingModel"]["structural"]["relatedTests"]["files"][0];
+
+        for (field, wire_value) in [
+            ("language", "c"),
+            ("language", "php"),
+            ("language", "scala"),
+            ("language", "bash"),
+            ("language", "fsharp"),
+            ("testFramework", "TestNG"),
+            ("testFramework", "Catch2"),
+            ("testFramework", "Unity"),
+            ("testFramework", "Check"),
+            ("testFramework", "PHPUnit"),
+            ("testFramework", "Pest"),
+            ("testFramework", "Minitest"),
+            ("testFramework", "ScalaTest"),
+            ("testFramework", "MUnit"),
+            ("testFramework", "Bats"),
+            ("testFramework", "Expecto"),
+        ] {
+            let mut value = fixture_file.clone();
+            value[field] = serde_json::json!(wire_value);
+            let file: ReadingRelatedTestFile = serde_json::from_value(value.clone())
+                .unwrap_or_else(|error| {
+                    panic!("could not deserialize {field} {wire_value:?}: {error}")
+                });
+
+            assert_eq!(
+                serde_json::to_value(file).expect("the related test file must serialize"),
+                value,
+                "round trip changed the related test file with {field} {wire_value:?}"
+            );
+        }
+    }
+
+    #[test]
     fn deserializes_the_structural_unsupported_fixture() {
         let reading_model = reading_model_from_fixture(STRUCTURAL_UNSUPPORTED_FIXTURE);
         let structural = &reading_model.structural;
@@ -505,13 +559,9 @@ mod tests {
 
     #[test]
     fn rejects_unknown_structural_values_and_fields() {
-        let mutations: [fn(&mut serde_json::Value); 6] = [
+        let mutations: [fn(&mut serde_json::Value); 5] = [
             |model| model["structural"]["status"] = serde_json::json!("mostlyAnalyzed"),
             |model| model["structural"]["citationSymbols"][0]["kind"] = serde_json::json!("lambda"),
-            |model| {
-                model["structural"]["relatedTests"]["files"][0]["language"] =
-                    serde_json::json!("kotlin")
-            },
             |model| {
                 model["structural"]["relatedTests"]["files"][0]["linkKinds"][0] =
                     serde_json::json!("guessed")
@@ -529,6 +579,22 @@ mod tests {
             serde_json::from_value::<AnalysisRunSummary>(value)
                 .expect_err("a malformed structural section must be rejected");
         }
+    }
+
+    #[test]
+    fn rejects_an_unknown_related_test_language_in_the_polyglot_fixture() {
+        let mut value = fixture_result(POLYGLOT_TESTS_FIXTURE);
+        value["readingModel"]["structural"]["relatedTests"]["files"][0]["language"] =
+            serde_json::json!("unknown-test-language");
+
+        let error = serde_json::from_value::<AnalysisRunSummary>(value)
+            .expect_err("an unknown related test language must be rejected");
+
+        assert!(
+            error
+                .to_string()
+                .contains("unknown variant `unknown-test-language`")
+        );
     }
 
     #[test]

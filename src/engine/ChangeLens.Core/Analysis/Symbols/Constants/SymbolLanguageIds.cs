@@ -22,4 +22,34 @@ public static class SymbolLanguageIds
 
     /// <summary>Defines the Rust language identifier.</summary>
     public const string Rust = "rust";
+
+    /// <summary>Defines the Java language identifier.</summary>
+    public const string Java = "java";
+
+    /// <summary>Defines the Kotlin language identifier.</summary>
+    public const string Kotlin = "kotlin";
+
+    /// <summary>Defines the C language identifier.</summary>
+    public const string C = "c";
+
+    /// <summary>Defines the C++ language identifier.</summary>
+    public const string Cpp = "cpp";
+
+    /// <summary>Defines the PHP language identifier.</summary>
+    public const string Php = "php";
+
+    /// <summary>Defines the Ruby language identifier.</summary>
+    public const string Ruby = "ruby";
+
+    /// <summary>Defines the Scala language identifier.</summary>
+    public const string Scala = "scala";
+
+    /// <summary>Defines the Bash language identifier.</summary>
+    public const string Bash = "bash";
+
+    /// <summary>Defines the PowerShell language identifier.</summary>
+    public const string PowerShell = "powershell";
+
+    /// <summary>Defines the F# language identifier.</summary>
+    public const string FSharp = "fsharp";
 }

@@ -25,4 +25,36 @@ pub enum ReadingTestFramework {
     GoTest,
     #[serde(rename = "built-in")]
     BuiltIn,
+    #[serde(rename = "JUnit")]
+    JUnit,
+    #[serde(rename = "TestNG")]
+    TestNG,
+    #[serde(rename = "Kotest")]
+    Kotest,
+    #[serde(rename = "GoogleTest")]
+    GoogleTest,
+    #[serde(rename = "Catch2")]
+    Catch2,
+    #[serde(rename = "Unity")]
+    Unity,
+    #[serde(rename = "Check")]
+    Check,
+    #[serde(rename = "PHPUnit")]
+    PHPUnit,
+    #[serde(rename = "Pest")]
+    Pest,
+    #[serde(rename = "RSpec")]
+    RSpec,
+    #[serde(rename = "Minitest")]
+    Minitest,
+    #[serde(rename = "ScalaTest")]
+    ScalaTest,
+    #[serde(rename = "MUnit")]
+    MUnit,
+    #[serde(rename = "Bats")]
+    Bats,
+    #[serde(rename = "Pester")]
+    Pester,
+    #[serde(rename = "Expecto")]
+    Expecto,
 }

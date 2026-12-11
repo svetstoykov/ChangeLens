@@ -331,7 +331,7 @@ public sealed class EvidenceGraphServiceIntegrationTests
 
         Assert.True(result.IsSuccess);
         var graph = Assert.IsType<EvidenceGraphModel>(result.Data);
-        Assert.True(graph.Diagnostics.SkipReasons.TryGetValue("larger than the configured blob bound", out var count));
+        Assert.True(graph.Diagnostics.SkipReasons.TryGetValue("Skipped because the file exceeds the analysis size limit", out var count));
         Assert.True(count >= 1);
     }
 

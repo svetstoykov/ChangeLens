@@ -449,6 +449,8 @@ libraryDependencies ++= Seq(
                     testImplementation("io.kotest:kotest-runner-junit5:5.9.1")
                 }
                 """),
+            ("settings.gradle.kts", "rootProject.name = \"billing\"\ninclude(\":app\")\n"),
+            ("gradle/libs.versions.toml", "[libraries]\ncommons-io = { module = \"commons-io:commons-io\", version = \"2.18.0\" }\n"),
             ("pom.xml", "<project><properties><maven.compiler.release>21</maven.compiler.release></properties></project>"),
         ]);
         var snapshot = StructuralSnapshotFixture.CreateManifest(repository, head, head, []);
@@ -463,10 +465,43 @@ libraryDependencies ++= Seq(
         Assert.Equal(["Kotlin 2.1.0"], kotlin.Runtimes);
         Assert.Contains("Android", kotlin.Frameworks);
         Assert.Equal(["JUnit", "Kotest"], kotlin.TestFrameworks);
-        Assert.Equal(["app/build.gradle.kts"], kotlin.ManifestPaths);
+        Assert.Equal(["app/build.gradle.kts", "gradle/libs.versions.toml", "settings.gradle.kts"], kotlin.ManifestPaths);
+        Assert.Contains("commons-io:commons-io", kotlin.NotablePackages);
+        Assert.Contains("Kotlin 2.1.0", profile.StackSummary);
+        Assert.Contains("Android", profile.StackSummary);
+        Assert.Contains("JUnit", profile.StackSummary);
+        Assert.Contains("Kotest", profile.StackSummary);
         var java = Assert.Single(profile.Ecosystems, ecosystem => ecosystem.Name == "Java");
         Assert.Equal(["Java 21"], java.Runtimes);
         Assert.Equal(["pom.xml"], java.ManifestPaths);
+    }
+
+    /// <summary>Keeps a nested Java Gradle build separate from a root Kotlin Gradle build.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task AnalyzeAsync_KeepsNestedJavaGradleBuildSeparateFromRootKotlinBuild()
+    {
+        using var repository = new TemporaryGitRepository();
+        var head = StructuralSnapshotFixture.CommitFiles(repository, "seed independent Gradle builds", [
+            ("settings.gradle.kts", "rootProject.name = \"billing\"\ninclude(\":app\")\n"),
+            ("build.gradle.kts", "allprojects {}\njava { sourceCompatibility = JavaVersion.VERSION_21 }\n"),
+            ("app/build.gradle.kts", "plugins { id(\"org.jetbrains.kotlin.jvm\") version \"2.1.0\" }\n"),
+            ("tools/settings.gradle", "rootProject.name = 'tools'\n"),
+            ("tools/build.gradle", "plugins { id 'java' }\n"),
+        ]);
+        var snapshot = StructuralSnapshotFixture.CreateManifest(repository, head, head, []);
+        var service = StructuralServiceFactory.CreateProfileService(StructuralServiceFactory.CreateReaderFactory());
+
+        var result = await service.AnalyzeAsync(Path.GetFullPath(repository.RootPath), snapshot, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var profile = Assert.IsType<RepositoryStackProfile>(result.Data);
+        var kotlin = Assert.Single(profile.Ecosystems, ecosystem => ecosystem.Name == "Kotlin");
+        Assert.Equal(["Java 21", "Kotlin 2.1.0"], kotlin.Runtimes);
+        Assert.Equal(["app/build.gradle.kts", "build.gradle.kts", "settings.gradle.kts"], kotlin.ManifestPaths);
+        Assert.Contains("Kotlin 2.1.0", profile.StackSummary);
+        var java = Assert.Single(profile.Ecosystems, ecosystem => ecosystem.Name == "Java");
+        Assert.Equal(["tools/build.gradle", "tools/settings.gradle"], java.ManifestPaths);
     }
 
     /// <summary>Reads F# project facts and names the shared ecosystem according to the project types.</summary>
@@ -534,12 +569,15 @@ libraryDependencies ++= Seq(
         var result = await service.AnalyzeAsync(Path.GetFullPath(repository.RootPath), snapshot, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
-        var powershell = Assert.Single(Assert.IsType<RepositoryStackProfile>(result.Data).Ecosystems);
+        var profile = Assert.IsType<RepositoryStackProfile>(result.Data);
+        var powershell = Assert.Single(profile.Ecosystems);
         Assert.Equal("PowerShell", powershell.Name);
         Assert.Equal(["7.4"], powershell.Runtimes);
         Assert.Equal(["Pester"], powershell.TestFrameworks);
         Assert.Equivalent(new[] { "Deploy.psm1", "Pester", "PSReadLine" }, powershell.NotablePackages, strict: true);
         Assert.Equal(["Deploy.psd1"], powershell.ManifestPaths);
+        Assert.Contains("PowerShell 7.4", profile.StackSummary);
+        Assert.Contains("Pester", profile.StackSummary);
     }
 
     /// <summary>Detects Pester from a test script in a repository without a module manifest.</summary>
@@ -557,10 +595,13 @@ libraryDependencies ++= Seq(
         var result = await service.AnalyzeAsync(Path.GetFullPath(repository.RootPath), snapshot, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
-        var powershell = Assert.Single(Assert.IsType<RepositoryStackProfile>(result.Data).Ecosystems);
+        var profile = Assert.IsType<RepositoryStackProfile>(result.Data);
+        var powershell = Assert.Single(profile.Ecosystems);
         Assert.Equal("PowerShell", powershell.Name);
         Assert.Equal(["Pester"], powershell.TestFrameworks);
         Assert.Empty(powershell.ManifestPaths);
+        Assert.Contains("PowerShell", profile.StackSummary);
+        Assert.Contains("Pester", profile.StackSummary);
     }
 
     /// <summary>Discovers Dockerfile variants and caps distinct literal base images across the repository.</summary>
@@ -596,6 +637,8 @@ libraryDependencies ++= Seq(
         Assert.Equal(["builder", "package", "runtime", "tools"], docker.NotablePackages);
         Assert.Equivalent(new[] { "Containerfile", "docker/ci.Dockerfile", "docker/Dockerfile.tools", "Dockerfile" },
             docker.ManifestPaths, strict: true);
+        Assert.Contains("Docker", profile.StackSummary);
+        Assert.Contains("${BASE}", profile.StackSummary);
     }
 
     /// <summary>

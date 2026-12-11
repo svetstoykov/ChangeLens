@@ -188,6 +188,7 @@ public sealed class RepositoryProfileService(
         IReadOnlyList<FrozenGitTreeFile> treeFiles)
     {
         var builders = new Dictionary<string, EcosystemFactsBuilder>(StringComparer.Ordinal);
+        var gradleManifests = new List<(string Path, EcosystemFactsBuilder Facts)>();
         var nodeFiles = candidates.GetValueOrDefault("node") ?? [];
         var hasTypeScriptConfig = nodeFiles.Any(file =>
             RepositoryManifestPathRules.FileName(file.Path).Equals(
@@ -203,7 +204,9 @@ public sealed class RepositoryProfileService(
             }
 
             var key = RepositoryManifestPathRules.EcosystemFor(file.Path)!;
-            var builder = key == "java" ? new EcosystemFactsBuilder() : GetBuilder(builders, key);
+            var isGradle = key == "java" && !RepositoryManifestPathRules.FileName(file.Path)
+                .Equals(RepositoryProfileConstants.JavaMavenManifestFileName, StringComparison.OrdinalIgnoreCase);
+            var builder = isGradle ? new EcosystemFactsBuilder() : GetBuilder(builders, key);
 
             var skipReason = key switch
             {
@@ -220,9 +223,9 @@ public sealed class RepositoryProfileService(
                 RepositoryProfileConstants.DockerEcosystemKey => DockerManifestReader.Read(file.Path, text, builder),
                 _ => ScalaManifestReader.Read(file.Path, text, builder),
             };
-            if (key == "java")
+            if (isGradle)
             {
-                GetBuilder(builders, builder.DeclaresKotlin ? RepositoryProfileConstants.KotlinEcosystemKey : key).Merge(builder);
+                gradleManifests.Add((file.Path, builder));
             }
 
             if (skipReason is not null)
@@ -231,6 +234,8 @@ public sealed class RepositoryProfileService(
                     "Repository profile skipped manifest {ManifestPath} with reason {SkipReason}.", file.Path, skipReason);
             }
         }
+
+        MergeGradleFacts(gradleManifests, candidates.GetValueOrDefault("java") ?? [], builders);
 
         if (builders.TryGetValue("python", out var python)
             && HasPythonTestFiles(treeFiles)
@@ -264,6 +269,28 @@ public sealed class RepositoryProfileService(
         }
 
         return builders;
+    }
+
+    private static void MergeGradleFacts(
+        IReadOnlyList<(string Path, EcosystemFactsBuilder Facts)> manifests,
+        IReadOnlyList<FrozenGitTreeFile> javaCandidates,
+        Dictionary<string, EcosystemFactsBuilder> builders)
+    {
+        var projectDirectories = javaCandidates
+            .Select(file => RepositoryManifestPathRules.GradleProjectMarkerDirectory(file.Path))
+            .OfType<string>()
+            .ToHashSet(StringComparer.Ordinal);
+
+        foreach (var project in manifests.GroupBy(manifest =>
+            RepositoryManifestPathRules.GradleProjectDirectory(manifest.Path, projectDirectories), StringComparer.Ordinal))
+        {
+            var key = project.Any(manifest => manifest.Facts.DeclaresKotlin) ? RepositoryProfileConstants.KotlinEcosystemKey : "java";
+            var builder = GetBuilder(builders, key);
+            foreach (var manifest in project)
+            {
+                builder.Merge(manifest.Facts);
+            }
+        }
     }
 
     private static EcosystemFactsBuilder GetBuilder(Dictionary<string, EcosystemFactsBuilder> builders, string key)

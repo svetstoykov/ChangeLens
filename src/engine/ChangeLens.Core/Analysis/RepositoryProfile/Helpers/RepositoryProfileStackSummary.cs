@@ -45,6 +45,22 @@ internal static class RepositoryProfileStackSummary
                     parts.Add("Rust");
                     AddAll(ecosystem.Frameworks, parts);
                     break;
+                case RepositoryProfileConstants.KotlinEcosystemName:
+                    AddIfPresent(ecosystem.Runtimes.FirstOrDefault(runtime =>
+                        runtime.StartsWith($"{ecosystem.Name} ", StringComparison.Ordinal)) ?? ecosystem.Name, parts);
+                    AddAll(ecosystem.Frameworks, parts);
+                    AddAll(ecosystem.TestFrameworks, parts);
+                    break;
+                case RepositoryProfileConstants.PowerShellEcosystemName:
+                    var runtime = ecosystem.Runtimes.FirstOrDefault();
+                    AddIfPresent(runtime is null ? ecosystem.Name : $"{ecosystem.Name} {runtime}", parts);
+                    AddAll(ecosystem.Frameworks, parts);
+                    AddAll(ecosystem.TestFrameworks, parts);
+                    break;
+                case RepositoryProfileConstants.DockerEcosystemName:
+                    parts.Add(ecosystem.Name);
+                    AddAll(ecosystem.Runtimes, parts);
+                    break;
             }
         }
 

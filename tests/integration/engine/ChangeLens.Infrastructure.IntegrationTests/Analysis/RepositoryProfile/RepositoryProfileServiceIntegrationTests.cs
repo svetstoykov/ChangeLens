@@ -260,6 +260,34 @@ enable_testing()
     }
 
     /// <summary>
+    ///     Asynchronously ignores vcpkg dependencies with non-string names while retaining valid dependencies.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task AnalyzeAsync_IgnoresNonStringVcpkgDependencyNames()
+    {
+        using var repository = new TemporaryGitRepository();
+        var head = StructuralSnapshotFixture.CommitFiles(repository, "seed invalid vcpkg dependency", [
+            ("vcpkg.json", """
+{
+  "dependencies": [
+    { "name": 42 },
+    { "name": "zlib" }
+  ]
+}
+"""),
+        ]);
+        var snapshot = StructuralSnapshotFixture.CreateManifest(repository, head, head, []);
+        var service = StructuralServiceFactory.CreateProfileService(StructuralServiceFactory.CreateReaderFactory());
+
+        var result = await service.AnalyzeAsync(Path.GetFullPath(repository.RootPath), snapshot, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var cpp = Assert.Single(Assert.IsType<RepositoryStackProfile>(result.Data).Ecosystems);
+        Assert.Equal("zlib", Assert.Single(cpp.NotablePackages));
+    }
+
+    /// <summary>
     ///     Asynchronously detects Composer PHP runtime, framework, and testing dependencies.
     /// </summary>
     /// <returns>A task that represents the asynchronous operation.</returns>

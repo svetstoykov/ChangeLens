@@ -132,6 +132,7 @@ internal static class CppManifestReader
                     ? dependency.GetString()
                     : dependency.ValueKind == JsonValueKind.Object
                         && dependency.TryGetProperty("name", out var nameElement)
+                        && nameElement.ValueKind == JsonValueKind.String
                         ? nameElement.GetString()
                         : null;
                 if (!string.IsNullOrWhiteSpace(name))

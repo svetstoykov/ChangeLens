@@ -5,6 +5,9 @@ namespace ChangeLens.Core.Analysis.RelatedTests.Constants;
 /// </summary>
 public static class RelatedTestConstants
 {
+    /// <summary>Defines the file name suffix for Pester scripts.</summary>
+    public const string PesterTestSuffix = ".Tests.ps1";
+
     /// <summary>Defines the maximum number of candidate test files read per run.</summary>
     public const int MaximumCandidateFiles = 250;
 

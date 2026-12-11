@@ -154,7 +154,7 @@ public sealed class RelatedTestDiscoveryService(
 
         var targets = BuildTargets(changedSupported, afterExtractions, beforeExtractions);
         var targetsByName = targets
-            .GroupBy(target => target.Name, StringComparer.Ordinal)
+            .GroupBy(target => ReferenceKey(target.Name, SymbolLanguageRules.LanguageForPath(target.Path)), StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.ToArray(), StringComparer.Ordinal);
         var changedStems = BuildChangedStems(changedSupported);
         var candidatePaths = SelectCandidatePaths(
@@ -383,7 +383,7 @@ public sealed class RelatedTestDiscoveryService(
         foreach (var reference in extraction.References)
         {
             if (reference.Name.Length < RelatedTestConstants.MinimumSymbolNameLength
-                || !targetsByName.TryGetValue(reference.Name, out var matchingTargets))
+                || !targetsByName.TryGetValue(ReferenceKey(reference.Name, language), out var matchingTargets))
             {
                 continue;
             }
@@ -439,6 +439,9 @@ public sealed class RelatedTestDiscoveryService(
         return new RelatedTestFile(
             path, objectId, language, framework, orderedKinds, [.. linkedPaths], [.. linkedSymbols], cases);
     }
+
+    private static string ReferenceKey(string name, string? language) =>
+        language == SymbolLanguageIds.PowerShell ? name.ToUpperInvariant() : name;
 
     private static bool LanguagesMatchForFilename(string sourceLanguage, string testLanguage) =>
         sourceLanguage.Equals(testLanguage, StringComparison.Ordinal)

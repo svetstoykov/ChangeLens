@@ -1,4 +1,5 @@
 using ChangeLens.Core.Analysis.Symbols.Constants;
+using ChangeLens.Core.Analysis.Symbols.Interfaces;
 using ChangeLens.Core.Analysis.Symbols.Models;
 using ChangeLens.Infrastructure.Analysis.Symbols.Services;
 using ChangeLens.Infrastructure.IntegrationTests.Analysis.StructuralSupport;
@@ -477,6 +478,259 @@ TEST(PaymentClient, Pays) {
         AssertTest(extraction, name, 2, framework);
     }
 
+    /// <summary>Extracts Kotlin declarations and recognizes JUnit and Kotest test cases.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task ExtractAsync_ExtractsKotlinDeclarationsAndTests()
+    {
+        const string source = """
+            import org.junit.jupiter.api.Test
+            import io.kotest.core.spec.style.FunSpec
+            import io.kotest.core.spec.style.ShouldSpec
+            import io.kotest.core.spec.style.DescribeSpec
+            import io.kotest.core.spec.style.StringSpec
+            interface Gateway
+            enum class Status { Paid }
+            object Defaults {
+                val limit = 10
+            }
+            class PaymentTests {
+                @Test fun refunds() { refundPayment() }
+            }
+            class ChargeSpec : FunSpec({
+                test("charges") { chargePayment() }
+            })
+            class RetrySpec : ShouldSpec({
+                should("retry") { chargePayment() }
+            })
+            class ReceiptSpec : DescribeSpec({
+                describe("payment receipts") {
+                    it("reports a receipt") { chargePayment() }
+                }
+            })
+            class DeclineSpec : StringSpec({
+                "declines" { chargePayment() }
+            })
+            fun helper() { test("ordinary call") {} }
+            """;
+        ISymbolExtractor extractor = StructuralServiceFactory.CreateExtractor();
+        var result = await extractor.ExtractAsync(SymbolLanguageIds.Kotlin, "PaymentTests.kt", source, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var extraction = result.Data!;
+        AssertSymbol(extraction, "Gateway", null, SymbolKind.Interface, 6, 6);
+        AssertSymbol(extraction, "Status", null, SymbolKind.Type, 7, 7);
+        AssertSymbol(extraction, "Defaults", null, SymbolKind.Type, 8, 10);
+        AssertSymbol(extraction, "limit", "Defaults", SymbolKind.Property, 9, 9);
+        AssertSymbol(extraction, "PaymentTests", null, SymbolKind.Type, 11, 13);
+        AssertSymbol(extraction, "refunds", "PaymentTests", SymbolKind.Function, 12, 12);
+        AssertTest(extraction, "refunds", 12, TestFramework.Junit);
+        AssertTest(extraction, "charges", 15, TestFramework.Kotest);
+        AssertTest(extraction, "retry", 18, TestFramework.Kotest);
+        AssertTest(extraction, "reports a receipt", 22, TestFramework.Kotest);
+        AssertTest(extraction, "declines", 26, TestFramework.Kotest);
+        Assert.Equal(5, extraction.TestDeclarations.Count);
+        Assert.Contains(extraction.References, reference => reference.Name == "FunSpec" && reference.Kind == SymbolReferenceKind.Imported);
+        Assert.Contains(extraction.References, reference => reference.Name == "chargePayment" && reference.Kind == SymbolReferenceKind.Called);
+    }
+
+    /// <summary>Extracts F# declarations and test cases from attributes and Expecto calls.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task ExtractAsync_ExtractsFSharpDeclarationsAndTests()
+    {
+        const string source = """
+            namespace Billing
+            open Xunit
+            open NUnit.Framework
+            open Expecto
+            type Receipt = { Amount: int }
+            type Status = Paid | Declined
+            type Gateway() =
+                member _.Charge(amount) = amount
+            module PaymentTests =
+                let limit = 10
+                let charge amount = amount + limit
+                [<Fact>]
+                let refunds () = charge 5 |> ignore
+                [<Theory>]
+                let retries amount = charge amount |> ignore
+                [<Test>]
+                let pays () = charge 1 |> ignore
+                [<TestCase(1)>]
+                let accepts amount = charge amount |> ignore
+                let cases =
+                    testList "payments" [
+                        testCase "charges" (fun _ -> charge 1 |> ignore)
+                        test "declines" { return () }
+                    ]
+            """;
+        ISymbolExtractor extractor = StructuralServiceFactory.CreateExtractor();
+        var result = await extractor.ExtractAsync(SymbolLanguageIds.FSharp, "PaymentTests.fs", source, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var extraction = result.Data!;
+        AssertSymbol(extraction, "Billing", null, SymbolKind.Module, 1, 24);
+        AssertSymbol(extraction, "Receipt", "Billing", SymbolKind.Type, 5, 5);
+        AssertSymbol(extraction, "Status", "Billing", SymbolKind.Type, 6, 6);
+        AssertSymbol(extraction, "Gateway", "Billing", SymbolKind.Type, 7, 8);
+        AssertSymbol(extraction, "Charge", "Gateway", SymbolKind.Method, 8, 8);
+        AssertSymbol(extraction, "PaymentTests", "Billing", SymbolKind.Module, 9, 24);
+        AssertSymbol(extraction, "limit", "PaymentTests", SymbolKind.Field, 10, 10);
+        AssertSymbol(extraction, "charge", "PaymentTests", SymbolKind.Function, 11, 11);
+        AssertTest(extraction, "refunds", 13, TestFramework.Xunit);
+        AssertTest(extraction, "retries", 15, TestFramework.Xunit);
+        AssertTest(extraction, "pays", 17, TestFramework.Nunit);
+        AssertTest(extraction, "accepts", 19, TestFramework.Nunit);
+        AssertTest(extraction, "charges", 22, TestFramework.Expecto);
+        AssertTest(extraction, "declines", 23, TestFramework.Expecto);
+        Assert.Equal(6, extraction.TestDeclarations.Count);
+        Assert.Contains(extraction.References, reference => reference.Name == "Expecto" && reference.Kind == SymbolReferenceKind.Imported);
+        Assert.Contains(extraction.References, reference => reference.Name == "charge" && reference.Kind == SymbolReferenceKind.Called);
+    }
+
+    /// <summary>Extracts PowerShell declarations, command references, and Pester leaf cases.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task ExtractAsync_ExtractsPowerShellDeclarationsAndTests()
+    {
+        const string source = """
+            Import-Module -Name './Deployment.psm1'
+            function Invoke-Deploy {
+                Start-Deployment
+            }
+            filter Select-Target { $_ }
+            class Target {}
+            enum State { Ready }
+            Describe "Deploy" {
+                Context "when ready" {
+                    It -Name "deploys" { Invoke-Deploy }
+                }
+            }
+            """;
+        ISymbolExtractor extractor = StructuralServiceFactory.CreateExtractor();
+        var result = await extractor.ExtractAsync(SymbolLanguageIds.PowerShell, "Deploy.Tests.ps1", source, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var extraction = result.Data!;
+        AssertSymbol(extraction, "Invoke-Deploy", null, SymbolKind.Function, 2, 4);
+        AssertSymbol(extraction, "Select-Target", null, SymbolKind.Function, 5, 5);
+        AssertSymbol(extraction, "Target", null, SymbolKind.Type, 6, 6);
+        AssertSymbol(extraction, "State", null, SymbolKind.Type, 7, 7);
+        AssertTest(extraction, "deploys", 10, TestFramework.Pester);
+        Assert.Single(extraction.TestDeclarations);
+        Assert.Contains(extraction.References, reference => reference.Name == "Deployment" && reference.Kind == SymbolReferenceKind.Imported);
+        Assert.Contains(extraction.References, reference => reference.Name == "Start-Deployment" && reference.Kind == SymbolReferenceKind.Called);
+
+        var script = await extractor.ExtractAsync(SymbolLanguageIds.PowerShell, "Deploy.ps1", source, TestContext.Current.CancellationToken);
+        Assert.True(script.IsSuccess);
+        Assert.Empty(script.Data!.TestDeclarations);
+    }
+
+    /// <summary>Extracts Docker stages and environment and build argument keys.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task ExtractAsync_ExtractsDockerfileDeclarations()
+    {
+        const string source = """
+            ARG BASE=alpine:3.20
+            FROM ${BASE} AS builder
+            ENV FLAVOR=vanilla MODE=debug
+            FROM builder AS release
+            """;
+        ISymbolExtractor extractor = StructuralServiceFactory.CreateExtractor();
+        var result = await extractor.ExtractAsync(SymbolLanguageIds.Dockerfile, "Dockerfile", source, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var extraction = result.Data!;
+        AssertSymbol(extraction, "BASE", null, SymbolKind.Constant, 1, 1);
+        AssertSymbol(extraction, "builder", null, SymbolKind.Module, 2, 2);
+        AssertSymbol(extraction, "FLAVOR", null, SymbolKind.Constant, 3, 3);
+        AssertSymbol(extraction, "MODE", null, SymbolKind.Constant, 3, 3);
+        AssertSymbol(extraction, "release", null, SymbolKind.Module, 4, 4);
+        Assert.Empty(extraction.TestDeclarations);
+    }
+
+    /// <summary>Extracts Protobuf declarations and references with service and message containers.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task ExtractAsync_ExtractsProtobufDeclarations()
+    {
+        const string source = """
+            syntax = "proto3";
+            package billing.v1;
+            import "shared/money.proto";
+            message Payment {
+              message Receipt {
+                Money amount = 1;
+              }
+            }
+            enum Status { STATUS_UNSPECIFIED = 0; }
+            service Payments {
+              rpc Charge (Payment) returns (Payment.Receipt);
+            }
+            """;
+        ISymbolExtractor extractor = StructuralServiceFactory.CreateExtractor();
+        var result = await extractor.ExtractAsync(SymbolLanguageIds.Protobuf, "payments.proto", source, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var extraction = result.Data!;
+        AssertSymbol(extraction, "billing.v1", null, SymbolKind.Module, 2, 2);
+        AssertSymbol(extraction, "Payment", null, SymbolKind.Type, 4, 8);
+        AssertSymbol(extraction, "Receipt", "Payment", SymbolKind.Type, 5, 7);
+        AssertSymbol(extraction, "Status", null, SymbolKind.Type, 9, 9);
+        AssertSymbol(extraction, "Payments", null, SymbolKind.Interface, 10, 12);
+        AssertSymbol(extraction, "Charge", "Payments", SymbolKind.Method, 11, 11);
+        Assert.Contains(extraction.References, reference => reference.Name == "money" && reference.Kind == SymbolReferenceKind.Imported);
+        Assert.Contains(extraction.References, reference => reference.Name == "Money" && reference.Kind == SymbolReferenceKind.Identifier);
+        Assert.Contains(extraction.References, reference => reference.Name == "Receipt" && reference.Kind == SymbolReferenceKind.Identifier);
+        Assert.Empty(extraction.TestDeclarations);
+    }
+
+    /// <summary>Extracts GraphQL schema and operation declarations with root field containers.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task ExtractAsync_ExtractsGraphQLDeclarations()
+    {
+        const string source = """
+            scalar Money
+            enum Status { PAID }
+            interface Node { id: ID! }
+            input PaymentInput { amount: Money! }
+            type Payment implements Node { id: ID! status: Status }
+            union SearchResult = Payment
+            type Query { payment: Payment }
+            type Mutation { charge(input: PaymentInput!): Payment }
+            type Subscription { updates: Payment }
+            query GetPayment { payment { ...PaymentFields } }
+            mutation Charge($input: PaymentInput!) { charge(input: $input) { id } }
+            subscription TrackPayment { updates { id } }
+            fragment PaymentFields on Payment { id status }
+            """;
+        ISymbolExtractor extractor = StructuralServiceFactory.CreateExtractor();
+        var result = await extractor.ExtractAsync(SymbolLanguageIds.GraphQL, "payments.graphql", source, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var extraction = result.Data!;
+        AssertSymbol(extraction, "Money", null, SymbolKind.Type, 1, 1);
+        AssertSymbol(extraction, "Status", null, SymbolKind.Type, 2, 2);
+        AssertSymbol(extraction, "Node", null, SymbolKind.Interface, 3, 3);
+        AssertSymbol(extraction, "PaymentInput", null, SymbolKind.Type, 4, 4);
+        AssertSymbol(extraction, "Payment", null, SymbolKind.Type, 5, 5);
+        AssertSymbol(extraction, "SearchResult", null, SymbolKind.Type, 6, 6);
+        AssertSymbol(extraction, "Query", null, SymbolKind.Type, 7, 7);
+        AssertSymbol(extraction, "payment", "Query", SymbolKind.Method, 7, 7);
+        AssertSymbol(extraction, "charge", "Mutation", SymbolKind.Method, 8, 8);
+        AssertSymbol(extraction, "updates", "Subscription", SymbolKind.Method, 9, 9);
+        AssertSymbol(extraction, "GetPayment", null, SymbolKind.Function, 10, 10);
+        AssertSymbol(extraction, "Charge", null, SymbolKind.Function, 11, 11);
+        AssertSymbol(extraction, "TrackPayment", null, SymbolKind.Function, 12, 12);
+        AssertSymbol(extraction, "PaymentFields", null, SymbolKind.Function, 13, 13);
+        Assert.DoesNotContain(extraction.Symbols, symbol => symbol.ContainerName == "Payment" && symbol.Kind == SymbolKind.Method);
+        Assert.Contains(extraction.References, reference => reference.Name == "PaymentInput" && reference.Kind == SymbolReferenceKind.Identifier);
+        Assert.Empty(extraction.TestDeclarations);
+    }
+
     /// <summary>Extracts declarations from every Vue script block and ignores template markup.</summary>
     /// <returns>A task that represents the asynchronous operation.</returns>
     [Fact]
@@ -598,7 +852,7 @@ TEST(PaymentClient, Pays) {
     /// </summary>
     /// <param name="language">The grammar language identifier.</param>
     /// <param name="path">The source path.</param>
-    /// <param name="source">The source with a malformed declaration followed by a clean declaration.</param>
+    /// <param name="source">The source with a malformed declaration and a clean declaration.</param>
     /// <param name="errorLine">The line containing malformed syntax.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
     [Theory]
@@ -609,6 +863,12 @@ TEST(PaymentClient, Pays) {
     [InlineData(SymbolLanguageIds.Ruby, "payment.rb", "def broken\n  value = )\nend\ndef clean\nend", 2)]
     [InlineData(SymbolLanguageIds.Scala, "Payment.scala", "def broken(): Int = { val value = ) ; 1 }\ndef clean(): Int = 1", 1)]
     [InlineData(SymbolLanguageIds.Bash, "payment.sh", "broken() {\n  echo > ;\n}\nclean() { echo ok; }", 2)]
+    [InlineData(SymbolLanguageIds.Kotlin, "Payment.kt", "fun broken() { val value = ) }\nfun clean() {}", 1)]
+    [InlineData(SymbolLanguageIds.FSharp, "Payment.fs", "let broken () = (1 + )\nlet clean () = 1", 1)]
+    [InlineData(SymbolLanguageIds.PowerShell, "Deploy.ps1", "function broken { $value = ) }\nfunction clean { 'ready' }", 1)]
+    [InlineData(SymbolLanguageIds.Dockerfile, "Dockerfile", "FROM alpine AS clean\nFROM alpine AS broken extra\n", 2)]
+    [InlineData(SymbolLanguageIds.Protobuf, "payment.proto", "message broken { string value = ; }\nmessage clean {}", 1)]
+    [InlineData(SymbolLanguageIds.GraphQL, "payment.gql", "type broken { value: }\ntype clean { value: String }", 1)]
     public async Task ExtractAsync_ExcludesMalformedDeclarationsAndKeepsCleanDeclarations(
         string language, string path, string source, int errorLine)
     {
@@ -671,6 +931,30 @@ TEST(PaymentClient, Pays) {
         Assert.True(result.IsFailure);
         Assert.Equal(SymbolErrorCode.ParseTimedOut, result.Errors[0].Code);
         Assert.Contains(logger.Entries, entry => entry.Level == LogLevel.Warning);
+    }
+
+    /// <summary>Returns a logged file-level skip for deeply nested Kotlin input past the parse budget.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task ExtractAsync_KotlinTimeoutReturnsLoggedFileLevelSkip()
+    {
+        var logger = new RecordingLogger<TreeSitterSymbolExtractor>();
+        ISymbolExtractor extractor = StructuralServiceFactory.CreateExtractor(logger, TimeSpan.Zero);
+        var source = "fun broken() { " + new string('(', 4_096) + "0";
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        var result = await extractor.ExtractAsync(SymbolLanguageIds.Kotlin, "Slow.kt", source, cancellationToken);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(SymbolErrorCode.ParseTimedOut, result.Errors[0].Code);
+        Assert.Contains(logger.Entries, entry => entry.Level == LogLevel.Warning
+            && entry.Message.Contains(SymbolLanguageIds.Kotlin, StringComparison.Ordinal)
+            && entry.Message.Contains(SymbolErrorCode.ParseTimedOut, StringComparison.Ordinal));
+
+        ISymbolExtractor normalExtractor = StructuralServiceFactory.CreateExtractor();
+        var next = await normalExtractor.ExtractAsync(SymbolLanguageIds.Kotlin, "Clean.kt", "fun clean() {}", cancellationToken);
+        Assert.True(next.IsSuccess);
+        AssertSymbol(next.Data!, "clean", null, SymbolKind.Function, 1, 1);
     }
 
     private static void AssertSymbol(

@@ -40,9 +40,22 @@ public static class SymbolLanguageRules
         [".vue"] = SymbolLanguageIds.Vue,
         [".svelte"] = SymbolLanguageIds.Svelte,
         [".astro"] = SymbolLanguageIds.Astro,
+        [".kt"] = SymbolLanguageIds.Kotlin,
+        [".kts"] = SymbolLanguageIds.Kotlin,
+        [".fs"] = SymbolLanguageIds.FSharp,
+        [".fsx"] = SymbolLanguageIds.FSharp,
+        [".fsi"] = SymbolLanguageIds.FSharp,
+        [".ps1"] = SymbolLanguageIds.PowerShell,
+        [".psm1"] = SymbolLanguageIds.PowerShell,
+        [".psd1"] = SymbolLanguageIds.PowerShell,
+        [".proto"] = SymbolLanguageIds.Protobuf,
+        [".graphql"] = SymbolLanguageIds.GraphQL,
+        [".gql"] = SymbolLanguageIds.GraphQL,
     };
 
     private const string Gemfile = "Gemfile";
+    private const string Dockerfile = "Dockerfile";
+    private const string Containerfile = "Containerfile";
 
     /// <summary>
     ///     Returns the supported language identifier for a repository-relative path.
@@ -53,17 +66,32 @@ public static class SymbolLanguageRules
     public static string? LanguageForPath(string path)
     {
         ArgumentNullException.ThrowIfNull(path);
+        var separator = path.AsSpan().LastIndexOfAny('/', '\\');
+        var fileName = path.AsSpan(separator + 1);
+        if (IsDockerfile(fileName))
+        {
+            return SymbolLanguageIds.Dockerfile;
+        }
+
         var extension = Path.GetExtension(path);
         if (ExtensionLanguages.TryGetValue(extension, out var language))
         {
             return language;
         }
 
-        var separator = path.AsSpan().LastIndexOfAny('/', '\\');
-        return path.AsSpan(separator + 1).Equals(Gemfile, StringComparison.OrdinalIgnoreCase)
+        return fileName.Equals(Gemfile, StringComparison.OrdinalIgnoreCase)
             ? SymbolLanguageIds.Ruby
             : null;
     }
+
+    /// <summary>Returns whether the file name identifies a Dockerfile or Containerfile.</summary>
+    /// <param name="fileName">The path's final segment.</param>
+    /// <returns>Whether the name follows a supported container build file pattern.</returns>
+    internal static bool IsDockerfile(ReadOnlySpan<char> fileName) =>
+        fileName.Equals(Dockerfile, StringComparison.OrdinalIgnoreCase)
+        || fileName.Equals(Containerfile, StringComparison.OrdinalIgnoreCase)
+        || fileName.StartsWith(Dockerfile + ".", StringComparison.OrdinalIgnoreCase)
+        || fileName.EndsWith("." + Dockerfile, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Returns whether the grammar selector identifies a single-file component.</summary>
     /// <param name="language">The language identifier to check.</param>

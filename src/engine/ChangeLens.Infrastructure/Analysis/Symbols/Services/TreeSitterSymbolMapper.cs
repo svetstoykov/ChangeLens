@@ -1,6 +1,7 @@
 using ChangeLens.Core.Analysis.Symbols.Constants;
 using ChangeLens.Core.Analysis.Symbols.Helpers;
 using ChangeLens.Core.Analysis.Symbols.Models;
+using ChangeLens.Infrastructure.Analysis.Symbols.Constants;
 using ChangeLens.Infrastructure.Analysis.Symbols.Helpers;
 using ChangeLens.Infrastructure.Analysis.Symbols.Models;
 using TreeSitter;
@@ -33,6 +34,8 @@ internal static class TreeSitterSymbolMapper
         var cpp = grammar.LanguageId == SymbolLanguageIds.Cpp;
         var additionalGrammar = grammar.LanguageId is SymbolLanguageIds.Java or SymbolLanguageIds.C or SymbolLanguageIds.Cpp
             or SymbolLanguageIds.Php or SymbolLanguageIds.Ruby or SymbolLanguageIds.Scala or SymbolLanguageIds.Bash
+            or SymbolLanguageIds.Kotlin or SymbolLanguageIds.FSharp or SymbolLanguageIds.PowerShell
+            or SymbolLanguageIds.Dockerfile or SymbolLanguageIds.Protobuf or SymbolLanguageIds.GraphQL
             || SymbolLanguageRules.IsComponent(grammar.LanguageId);
         var namespaces = new HashSet<string>(StringComparer.Ordinal);
         var errorNodes = CollectErrorNodes(root, cpp, namespaces);
@@ -53,10 +56,12 @@ internal static class TreeSitterSymbolMapper
             Node? testDeclaration = null;
             Node? testNameNode = null;
             string? testCallee = null;
+            string? testParameter = null;
             Node? referenceContainer = null;
             string? importSource = null;
             string? importCallee = null;
             string? importTarget = null;
+            string? importParameter = null;
             var attributes = new List<string>();
             var calls = new List<string>();
             var imports = new List<string>();
@@ -95,6 +100,9 @@ internal static class TreeSitterSymbolMapper
                     case "test.callee":
                         testCallee = capture.Node.Text;
                         break;
+                    case "test.parameter":
+                        testParameter = capture.Node.Text;
+                        break;
                     case "reference.import":
                         imports.Add(capture.Node.Text);
                         break;
@@ -106,6 +114,9 @@ internal static class TreeSitterSymbolMapper
                         break;
                     case "reference.import_target":
                         importTarget = capture.Node.Text;
+                        break;
+                    case "reference.import_parameter":
+                        importParameter = capture.Node.Text;
                         break;
                     case "reference.call":
                         calls.Add(capture.Node.Text);
@@ -132,7 +143,12 @@ internal static class TreeSitterSymbolMapper
                 importSources.Add(importSource);
             }
 
-            if (importTarget is not null && importCallee is "require" or "require_relative" or "source" or ".")
+            if (importTarget is not null
+                && (importCallee is "require" or "require_relative" or "source" or "."
+                    || (grammar.LanguageId == SymbolLanguageIds.PowerShell
+                        && string.Equals(importCallee, TreeSitterGrammarConstants.PowerShellImportCommand, StringComparison.OrdinalIgnoreCase)
+                        && IsPowerShellNameParameter(importParameter)
+                        && !importTarget.Contains('$'))))
             {
                 imports.Add(importTarget);
             }
@@ -188,7 +204,12 @@ internal static class TreeSitterSymbolMapper
                         tests, testKeys, testDeclaration, testNameNode, testCallee, attributes,
                         pendingTypeScriptTests, grammar, path, ref truncated);
                 }
-                else if (!Intersects(testDeclaration, errorNodes, true)
+                else if (!Intersects(
+                        grammar.LanguageId == SymbolLanguageIds.FSharp && testCallee is not null
+                            ? AdditionalTestDeclarationRules.ExpectoCaseSpan(testDeclaration)
+                            : testDeclaration,
+                        errorNodes, true)
+                    && (grammar.LanguageId != SymbolLanguageIds.PowerShell || IsPowerShellNameParameter(testParameter))
                     && AdditionalTestDeclarationRules.GetTest(
                         grammar.LanguageId, path, testDeclaration, testNameNode, testCallee, attributes, batsNames) is { } test
                     && !string.IsNullOrWhiteSpace(test.Name))
@@ -233,6 +254,9 @@ internal static class TreeSitterSymbolMapper
         return new SymbolExtractionResult(symbols, tests, references, diagnostics);
     }
 
+    private static bool IsPowerShellNameParameter(string? parameter) =>
+        parameter is null || parameter.TrimEnd(':').Equals(TreeSitterGrammarConstants.PowerShellNameParameter, StringComparison.OrdinalIgnoreCase);
+
     private static void AddSymbol(
         List<DeclaredSymbol> symbols,
         Node definition,
@@ -244,7 +268,18 @@ internal static class TreeSitterSymbolMapper
         bool additionalGrammar,
         ref bool truncated)
     {
-        if (IsInLocalScope(definition, grammar))
+        if (IsInLocalScope(definition, grammar)
+            || (grammar.LanguageId == SymbolLanguageIds.FSharp && definition.Type == "type_definition"
+                && definition.NamedChildren.Any(child => child.Type == "type_extension"))
+            || (grammar.LanguageId == SymbolLanguageIds.FSharp && definition.Type == "function_or_value_defn"
+                && FindAncestor(definition, "type_definition") is not null))
+        {
+            return;
+        }
+
+        var container = scope is null ? ResolveContainer(definition, grammar) : Normalize(scope);
+        if (grammar.LanguageId == SymbolLanguageIds.GraphQL && kind == SymbolKind.Method
+            && container is not ("Query" or "Mutation" or "Subscription"))
         {
             return;
         }
@@ -263,7 +298,7 @@ internal static class TreeSitterSymbolMapper
 
         symbols.Add(new DeclaredSymbol(
             name,
-            scope is null ? ResolveContainer(definition, grammar) : Normalize(scope),
+            container,
             AdjustKind(kind, definition, grammar),
             StartLine(definition),
             EndLine(definition),
@@ -405,6 +440,12 @@ internal static class TreeSitterSymbolMapper
 
     private static SymbolKind AdjustKind(SymbolKind kind, Node definition, TreeSitterGrammar grammar)
     {
+        if (grammar.LanguageId == SymbolLanguageIds.FSharp && kind == SymbolKind.Type
+            && definition.NamedChildren.Any(child => child.Type == "interface_type_defn"))
+        {
+            return SymbolKind.Interface;
+        }
+
         if (grammar.LanguageId == SymbolLanguageIds.CSharp && kind == SymbolKind.Field && IsConstField(definition))
         {
             return SymbolKind.Constant;
@@ -494,6 +535,18 @@ internal static class TreeSitterSymbolMapper
             var nameNode = current.Type == "impl_item"
                 ? current.GetChildForField("type")
                 : current.GetChildForField("name");
+            nameNode ??= grammar.LanguageId switch
+            {
+                SymbolLanguageIds.Kotlin => current.NamedChildren.FirstOrDefault(child => child.Type == "type_identifier"),
+                SymbolLanguageIds.FSharp when current.Type == "module_defn" =>
+                    current.NamedChildren.FirstOrDefault(child => child.Type == "identifier"),
+                SymbolLanguageIds.FSharp when current.Type == "type_definition" => current.NamedChildren
+                    .SelectMany(child => child.NamedChildren)
+                    .FirstOrDefault(child => child.Type == "type_name")?.GetChildForField("type_name"),
+                SymbolLanguageIds.Protobuf => current.NamedChildren.FirstOrDefault(child => child.Type is "message_name" or "service_name"),
+                SymbolLanguageIds.GraphQL => current.NamedChildren.FirstOrDefault(child => child.Type == "name"),
+                _ => null,
+            };
             if (nameNode is not null)
             {
                 return Normalize(nameNode.Text);
@@ -683,6 +736,8 @@ internal static class TreeSitterSymbolMapper
                 return Normalize(value.Split("::", StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? value);
             case SymbolLanguageIds.Python:
             case SymbolLanguageIds.Java:
+            case SymbolLanguageIds.Kotlin:
+            case SymbolLanguageIds.FSharp:
                 return Normalize(value.Split('.').LastOrDefault() ?? value);
             case SymbolLanguageIds.C:
             case SymbolLanguageIds.Cpp:
@@ -702,6 +757,13 @@ internal static class TreeSitterSymbolMapper
             case SymbolLanguageIds.Bash:
             case SymbolLanguageIds.Ruby:
                 return Normalize(Path.GetFileNameWithoutExtension(value.Trim('"', '\'')));
+            case SymbolLanguageIds.PowerShell:
+                var module = Path.GetFileName(value.Trim('"', '\'').Replace('\\', '/'));
+                return Normalize(SymbolLanguageRules.LanguageForPath(module) == SymbolLanguageIds.PowerShell
+                    ? Path.GetFileNameWithoutExtension(module)
+                    : module);
+            case SymbolLanguageIds.Protobuf:
+                return Normalize(Path.GetFileNameWithoutExtension(value.Trim('"', '\'').Replace('\\', '/')));
             default:
                 return Normalize(value);
         }

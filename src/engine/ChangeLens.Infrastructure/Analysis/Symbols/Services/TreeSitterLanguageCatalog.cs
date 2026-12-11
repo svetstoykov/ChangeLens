@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Runtime.InteropServices;
 using ChangeLens.Core.Analysis.Symbols.Constants;
 using ChangeLens.Infrastructure.Analysis.Symbols.Constants;
 using ChangeLens.Infrastructure.Analysis.Symbols.Models;
@@ -93,6 +94,36 @@ internal sealed class TreeSitterLanguageCatalog
         "function_definition", "block", "lambda_expression",
     };
 
+    private static readonly IReadOnlySet<string> KotlinContainers = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "class_declaration", "object_declaration", "companion_object",
+    };
+
+    private static readonly IReadOnlySet<string> KotlinLocalScopes = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "function_body", "lambda_literal", "anonymous_function", "anonymous_initializer",
+    };
+
+    private static readonly IReadOnlySet<string> FSharpContainers = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "namespace", "named_module", "module_defn", "type_definition",
+    };
+
+    private static readonly IReadOnlySet<string> FSharpLocalScopes = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "function_or_value_defn", "member_defn", "fun_expression", "function_expression",
+    };
+
+    private static readonly IReadOnlySet<string> ProtobufContainers = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "message", "service",
+    };
+
+    private static readonly IReadOnlySet<string> GraphQLContainers = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "object_type_definition", "object_type_extension",
+    };
+
     private readonly ConcurrentDictionary<string, Language> _languages = new(StringComparer.Ordinal);
 
     /// <summary>
@@ -139,6 +170,18 @@ internal sealed class TreeSitterLanguageCatalog
             languageId, TreeSitterGrammarConstants.ScalaGrammar, languageId, ScalaContainers, ScalaLocalScopes),
         SymbolLanguageIds.Bash => new TreeSitterGrammar(
             languageId, TreeSitterGrammarConstants.BashGrammar, languageId, NoNodeTypes, NoNodeTypes),
+        SymbolLanguageIds.Kotlin => new TreeSitterGrammar(
+            languageId, TreeSitterGrammarConstants.KotlinGrammar, languageId, KotlinContainers, KotlinLocalScopes),
+        SymbolLanguageIds.FSharp => new TreeSitterGrammar(
+            languageId, TreeSitterGrammarConstants.FSharpGrammar, languageId, FSharpContainers, FSharpLocalScopes),
+        SymbolLanguageIds.PowerShell => new TreeSitterGrammar(
+            languageId, TreeSitterGrammarConstants.PowerShellGrammar, languageId, NoNodeTypes, NoNodeTypes),
+        SymbolLanguageIds.Dockerfile => new TreeSitterGrammar(
+            languageId, TreeSitterGrammarConstants.DockerfileGrammar, languageId, NoNodeTypes, NoNodeTypes),
+        SymbolLanguageIds.Protobuf => new TreeSitterGrammar(
+            languageId, TreeSitterGrammarConstants.ProtobufGrammar, languageId, ProtobufContainers, NoNodeTypes),
+        SymbolLanguageIds.GraphQL => new TreeSitterGrammar(
+            languageId, TreeSitterGrammarConstants.GraphQLGrammar, languageId, GraphQLContainers, NoNodeTypes),
         SymbolLanguageIds.Vue or SymbolLanguageIds.Svelte or SymbolLanguageIds.Astro => new TreeSitterGrammar(
             languageId, TreeSitterGrammarConstants.TypeScriptGrammar, SymbolLanguageIds.TypeScript,
             TypeScriptContainers, TypeScriptLocalScopes),
@@ -151,5 +194,25 @@ internal sealed class TreeSitterLanguageCatalog
     /// <param name="grammar">The resolved grammar. Cannot be <see langword="null" />.</param>
     /// <returns>The native language handle.</returns>
     internal Language GetLanguage(TreeSitterGrammar grammar) =>
-        this._languages.GetOrAdd(grammar.GrammarName, static name => new Language(name));
+        this._languages.GetOrAdd(grammar.GrammarName, LoadLanguage);
+
+    private static Language LoadLanguage(string name)
+    {
+        if (name is not (TreeSitterGrammarConstants.KotlinGrammar or TreeSitterGrammarConstants.FSharpGrammar
+            or TreeSitterGrammarConstants.PowerShellGrammar or TreeSitterGrammarConstants.DockerfileGrammar
+            or TreeSitterGrammarConstants.ProtobufGrammar or TreeSitterGrammarConstants.GraphQLGrammar))
+        {
+            return new Language(name);
+        }
+
+        var rid = RuntimeInformation.RuntimeIdentifier;
+        var library = rid switch
+        {
+            TreeSitterGrammarConstants.MacArmRuntime => $"libtree-sitter-{name}.dylib",
+            TreeSitterGrammarConstants.WindowsX64Runtime => $"tree-sitter-{name}.dll",
+            _ => throw new PlatformNotSupportedException($"Tree-sitter grammar {name} is unavailable for {rid}."),
+        };
+        var path = Path.Combine(AppContext.BaseDirectory, "runtimes", rid, "native", library);
+        return new Language(path, $"tree_sitter_{name}");
+    }
 }

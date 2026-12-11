@@ -25,7 +25,9 @@ internal static class DotnetManifestReader
             return null;
         }
 
-        if (!fileName.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase)
+        var isProject = fileName.EndsWith(RepositoryProfileConstants.CSharpProjectExtension, StringComparison.OrdinalIgnoreCase)
+            || fileName.EndsWith(RepositoryProfileConstants.FSharpProjectExtension, StringComparison.OrdinalIgnoreCase);
+        if (!isProject
             && !fileName.Equals(RepositoryProfileConstants.DotnetCentralPackagesFileName, StringComparison.OrdinalIgnoreCase))
         {
             return null;
@@ -52,7 +54,7 @@ internal static class DotnetManifestReader
             return "empty .NET manifest";
         }
 
-        if (fileName.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase))
+        if (isProject)
         {
             ReadProject(document.Root, facts);
         }
@@ -122,6 +124,10 @@ internal static class DotnetManifestReader
         else if (name.Contains("nunit", StringComparison.OrdinalIgnoreCase))
         {
             facts.AddTestFramework("NUnit");
+        }
+        else if (name.Equals(RepositoryProfileConstants.ExpectoFrameworkName, StringComparison.OrdinalIgnoreCase))
+        {
+            facts.AddTestFramework(RepositoryProfileConstants.ExpectoFrameworkName);
         }
         else if (name.Contains("mstest", StringComparison.OrdinalIgnoreCase))
         {

@@ -20,6 +20,20 @@
     <EmbeddedResource Include="Analysis/Symbols/Queries/*.scm" />
   </ItemGroup>
 
+  <PropertyGroup>
+    <IsRidAgnostic>false</IsRidAgnostic>
+    <GrammarRuntimeIdentifier Condition="'$(RuntimeIdentifier)' != ''">$(RuntimeIdentifier)</GrammarRuntimeIdentifier>
+    <GrammarRuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">$(NETCoreSdkPortableRuntimeIdentifier)</GrammarRuntimeIdentifier>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(GrammarRuntimeIdentifier)' == 'osx-arm64' Or '$(GrammarRuntimeIdentifier)' == 'win-x64'">
+    <None Update="Analysis/Symbols/Grammars/runtimes/$(GrammarRuntimeIdentifier)/native/*">
+      <TargetPath>runtimes/$(GrammarRuntimeIdentifier)/native/%(Filename)%(Extension)</TargetPath>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </None>
+  </ItemGroup>
+
   <ItemGroup>
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
       <_Parameter1>ChangeLens.Infrastructure.IntegrationTests</_Parameter1>

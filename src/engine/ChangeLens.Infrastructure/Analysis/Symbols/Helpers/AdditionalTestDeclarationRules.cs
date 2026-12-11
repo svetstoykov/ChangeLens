@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using ChangeLens.Core.Analysis.RelatedTests.Constants;
 using ChangeLens.Core.Analysis.Symbols.Constants;
 using ChangeLens.Core.Analysis.Symbols.Models;
 using TreeSitter;
@@ -8,6 +9,12 @@ namespace ChangeLens.Infrastructure.Analysis.Symbols.Helpers;
 /// <summary>Recognizes framework test declarations in bundled grammar captures.</summary>
 internal static partial class AdditionalTestDeclarationRules
 {
+    private static readonly HashSet<string> KotestSpecTypes = new(StringComparer.Ordinal)
+    {
+        "AnnotationSpec", "BehaviorSpec", "DescribeSpec", "ExpectSpec", "FeatureSpec", "FreeSpec", "FunSpec",
+        "ShouldSpec", "StringSpec", "WordSpec",
+    };
+
     /// <summary>Recognizes a test in a captured declaration and resolves its name and line.</summary>
     /// <param name="language">The grammar selector.</param>
     /// <param name="path">The repository-relative source path.</param>
@@ -52,9 +59,94 @@ internal static partial class AdditionalTestDeclarationRules
                     && batsNames is not null && batsNames.TryGetValue(line, out var batsName)
                     ? new TestDeclaration(batsName, line, TestFramework.Bats)
                     : null;
+            case SymbolLanguageIds.Kotlin:
+                return KotlinTest(declaration, name, callee, attributes, line);
+            case SymbolLanguageIds.FSharp:
+                return FSharpTest(declaration, name, callee, attributes, line);
+            case SymbolLanguageIds.PowerShell:
+                return path.EndsWith(RelatedTestConstants.PesterTestSuffix, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(callee, "It", StringComparison.OrdinalIgnoreCase)
+                    && name.NamedChildren.Any(child => child.Type == "verbatim_string_characters"
+                        || (child.Type == "expandable_string_literal" && child.NamedChildren.Count == 0))
+                    ? new TestDeclaration(Unquote(name.Text), line, TestFramework.Pester)
+                    : null;
             default:
                 return null;
         }
+    }
+
+    private static TestDeclaration? KotlinTest(
+        Node declaration, Node name, string? callee, IReadOnlyList<string> attributes, int line)
+    {
+        if (declaration.Type == "function_declaration")
+        {
+            return attributes.Any(attribute => attribute.Split('.')[^1] == "Test")
+                ? new TestDeclaration(Unquote(name.Text), line, TestFramework.Junit)
+                : null;
+        }
+
+        if (callee is not (null or "test" or "should" or "it")
+            || name.NamedChildren.Any(child => child.Type != "string_content"))
+        {
+            return null;
+        }
+
+        for (var ancestor = declaration.Parent; ancestor is not null; ancestor = ancestor.Parent)
+        {
+            if (ancestor.Type == "class_declaration")
+            {
+                var spec = ancestor.NamedChildren.Where(child => child.Type == "delegation_specifier")
+                    .SelectMany(child => child.NamedChildren)
+                    .Select(type => type.Type == "constructor_invocation"
+                        ? type.NamedChildren.FirstOrDefault(child => child.Type == "user_type")
+                        : type)
+                    .Any(type => type?.NamedChildren.LastOrDefault(child => child.Type == "type_identifier") is { } identifier
+                        && KotestSpecTypes.Contains(identifier.Text));
+                return spec ? new TestDeclaration(Unquote(name.Text), line, TestFramework.Kotest) : null;
+            }
+        }
+
+        return null;
+    }
+
+    private static TestDeclaration? FSharpTest(
+        Node declaration, Node name, string? callee, IReadOnlyList<string> attributes, int line)
+    {
+        if (callee is null)
+        {
+            foreach (var attribute in attributes)
+            {
+                var attributeName = attribute.Split('(', ' ')[0].Split('.')[^1];
+                var framework = attributeName switch
+                {
+                    "Fact" or "Theory" or "FactAttribute" or "TheoryAttribute" => TestFramework.Xunit,
+                    "Test" or "TestCase" or "TestAttribute" or "TestCaseAttribute" => TestFramework.Nunit,
+                    _ => (TestFramework?)null,
+                };
+                if (framework is { } recognized)
+                {
+                    return new TestDeclaration(name.Text, line, recognized);
+                }
+            }
+
+            return null;
+        }
+
+        var call = callee.Split('.')[^1];
+        if (call is not ("testCase" or "test" or "testList"))
+        {
+            return null;
+        }
+
+        if (call == "testList"
+            && declaration.Parent is { Type: "application_expression" } application
+            && application.NamedChildren.LastOrDefault() is { Type: "list_expression" } list
+            && list.NamedChildren.Count > 0)
+        {
+            return null;
+        }
+
+        return new TestDeclaration(Unquote(name.Text.TrimStart('@')), line, TestFramework.Expecto);
     }
 
     /// <summary>Resolves the test framework for declarations whose syntax is shared.</summary>
@@ -74,6 +166,22 @@ internal static partial class AdditionalTestDeclarationRules
             SymbolLanguageIds.Scala => importSources.Contains("munit") ? TestFramework.Munit : TestFramework.Scalatest,
             _ => null,
         };
+
+    /// <summary>Returns the source span of an applied Expecto case, including its body when present.</summary>
+    /// <param name="declaration">The label-bearing application.</param>
+    /// <returns>The enclosing case expression or the label-bearing application.</returns>
+    internal static Node ExpectoCaseSpan(Node declaration)
+    {
+        var parent = declaration.Parent;
+        if (parent?.NamedChildren.FirstOrDefault()?.StartIndex == declaration.StartIndex
+            && (parent.Type is "application_expression" or "ce_expression"
+                || (parent.Type == "infix_expression" && parent.NamedChildren.Any(child => child.Type == "infix_op" && child.Text == "<|"))))
+        {
+            return parent;
+        }
+
+        return declaration;
+    }
 
     /// <summary>Identifies the implicit terminator at a Catch2 macro header.</summary>
     /// <param name="node">The candidate missing syntax node.</param>

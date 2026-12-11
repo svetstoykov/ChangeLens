@@ -14,6 +14,24 @@ internal sealed class EcosystemFactsBuilder
     private readonly SortedSet<string> _testFrameworks = new(StringComparer.Ordinal);
     private readonly SortedSet<string> _notablePackages = new(StringComparer.Ordinal);
 
+    /// <summary>Gets whether the JVM manifest declares Kotlin.</summary>
+    internal bool DeclaresKotlin { get; set; }
+
+    /// <summary>Combines the declared facts of another manifest with this ecosystem.</summary>
+    /// <param name="manifest">The facts read from the manifest.</param>
+    internal void Merge(EcosystemFactsBuilder manifest)
+    {
+        foreach (var path in manifest._manifestPaths)
+        {
+            this.AddManifest(path);
+        }
+
+        this._runtimes.UnionWith(manifest._runtimes);
+        this._frameworks.UnionWith(manifest._frameworks);
+        this._testFrameworks.UnionWith(manifest._testFrameworks);
+        this._notablePackages.UnionWith(manifest._notablePackages);
+    }
+
     /// <summary>
     ///     Records a manifest path read for this ecosystem.
     /// </summary>
@@ -89,10 +107,11 @@ internal sealed class EcosystemFactsBuilder
     ///     Builds the capped immutable ecosystem profile.
     /// </summary>
     /// <param name="name">The ecosystem display name. Cannot be <see langword="null" />.</param>
+    /// <param name="maximumRuntimes">The number of runtime entries to publish.</param>
     /// <returns>The ecosystem profile with deterministic ordering and package cap.</returns>
-    internal RepositoryEcosystemProfile Build(string name) => new(
+    internal RepositoryEcosystemProfile Build(string name, int maximumRuntimes = int.MaxValue) => new(
         name,
-        [.. this._runtimes],
+        this._runtimes.Take(maximumRuntimes).ToArray(),
         this._manifestPaths.OrderBy(path => path, StringComparer.Ordinal).ToArray(),
         [.. this._frameworks],
         [.. this._testFrameworks],

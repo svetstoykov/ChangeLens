@@ -24,6 +24,8 @@ internal static class RepositoryProfileStackSummary
             switch (ecosystem.Name)
             {
                 case RepositoryProfileConstants.DotnetEcosystemName:
+                case RepositoryProfileConstants.FSharpEcosystemName:
+                case RepositoryProfileConstants.MixedDotnetEcosystemName:
                     AddDotnet(ecosystem, parts);
                     break;
                 case RepositoryProfileConstants.NodeEcosystemName:

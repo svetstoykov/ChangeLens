@@ -5,6 +5,35 @@ namespace ChangeLens.Core.Analysis.RepositoryProfile.Constants;
 /// </summary>
 public static class RepositoryProfileConstants
 {
+    internal const string CSharpProjectExtension = ".csproj";
+    internal const string FSharpProjectExtension = ".fsproj";
+    internal const string FSharpEcosystemName = "F# (.NET)";
+    internal const string MixedDotnetEcosystemName = "C# / F# (.NET)";
+    internal const string ExpectoFrameworkName = "Expecto";
+    internal const string KotlinEcosystemName = "Kotlin";
+    internal const string KotlinEcosystemKey = "kotlin";
+    internal const string KotlinGradlePluginPrefix = "org.jetbrains.kotlin.";
+    internal const string KotlinPackageGroup = "org.jetbrains.kotlin";
+    internal const string KotlinStandardLibraryPackage = "kotlin-stdlib";
+    internal const string KotestFrameworkName = "Kotest";
+    internal const string KotestPackageGroup = "io.kotest";
+    internal const string AndroidGradlePluginPrefix = "com.android.";
+    internal const string PowerShellEcosystemName = "PowerShell";
+    internal const string PowerShellEcosystemKey = "powershell";
+    internal const string PowerShellManifestExtension = ".psd1";
+    internal const string PowerShellVersionProperty = "PowerShellVersion";
+    internal const string PowerShellRootModuleProperty = "RootModule";
+    internal const string PowerShellRequiredModulesProperty = "RequiredModules";
+    internal const string PowerShellModuleNameProperty = "ModuleName";
+    internal const string PesterFrameworkName = "Pester";
+    internal const string DockerEcosystemName = "Docker";
+    internal const string DockerEcosystemKey = "docker";
+    internal const string DockerFromInstruction = "FROM";
+    internal const string DockerStageAliasKeyword = "AS";
+    internal const string DockerInstructionOptionPrefix = "--";
+    internal const string DockerEscapeDirective = "escape";
+    internal const int MaximumDockerBaseImages = 12;
+
     /// <summary>Defines the display name of the C# and .NET ecosystem.</summary>
     public const string DotnetEcosystemName = "C# (.NET)";
 

@@ -155,12 +155,11 @@ export function TargetCombobox({
     choose(target);
   }
 
-  const displayedValue = expanded ? query : (selectedTarget?.name ?? query);
   const inputPlaceholder = expanded
     ? selectedTarget
       ? `Search branches (selected: ${selectedTarget.name})`
       : "Search local and cached remote branches"
-    : "Choose baseline branch…";
+    : (selectedTarget?.name ?? "Choose baseline branch…");
 
   return (
     <div
@@ -198,7 +197,7 @@ export function TargetCombobox({
             }
             autoComplete="off"
             placeholder={inputPlaceholder}
-            value={displayedValue}
+            value={query}
             onChange={(event) => {
               onQueryChange(event.target.value);
               setExpanded(true);

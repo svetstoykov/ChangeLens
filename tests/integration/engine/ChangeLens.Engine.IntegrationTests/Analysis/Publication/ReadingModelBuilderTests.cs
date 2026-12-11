@@ -266,6 +266,15 @@ public sealed class ReadingModelBuilderTests
         Assert.Equal("Invokes parser.", reading.Areas[0].Relationships[0].Explanation);
     }
 
+    /// <summary>Verifies prose cleanup leaves ordinary sentences and punctuation untouched.</summary>
+    [Fact]
+    public void PreservesNormalProsePunctuation()
+    {
+        const string text = "Moves the build to .NET 10 (see the csproj).";
+
+        Assert.Equal(text, ReadingProseSanitizer.StripInternalNodeIds(text));
+    }
+
     private static EvidenceBinderModel FixtureBinder(params string[] nodeIds) => DraftValidationFixtureBinderBuilder.Create(nodeIds);
 
     private static EvidenceGraphModel FixtureGraph(params string[] nodeIds)

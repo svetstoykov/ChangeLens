@@ -71,6 +71,18 @@ export function OutcomePanel({
         ) : null}
       </header>
 
+      {limitationStepCount !== null && limitationStepCount > 0 ? (
+        <p className="outcome-limitation-note tabular-nums">
+          {limitationStepCount}{" "}
+          {pluralize(
+            limitationStepCount,
+            "analysis step",
+            "analysis steps",
+          )}{" "}
+          finished with limitations — see Scope &amp; limitations.
+        </p>
+      ) : null}
+
       {outcome.kind === "available" ? (
         <>
           {outcome.showCleanReviewCaveat ? (
@@ -81,17 +93,6 @@ export function OutcomePanel({
           {outcome.withheldNote === null ? null : (
             <p className="outcome-note">{outcome.withheldNote}</p>
           )}
-          {limitationStepCount !== null && limitationStepCount > 0 ? (
-            <p className="outcome-limitation-note tabular-nums">
-              {limitationStepCount}{" "}
-              {pluralize(
-                limitationStepCount,
-                "analysis step",
-                "analysis steps",
-              )}{" "}
-              finished with limitations — see Scope &amp; limitations.
-            </p>
-          ) : null}
           {severityCounts === null ? null : (
             <FindingsTriage
               counts={severityCounts}

@@ -6,9 +6,5 @@ export function sanitizeReadingProse(text: string): string {
   if (!text.includes("(")) {
     return text;
   }
-  return text
-    .replace(parenthesizedNodeIdList, "")
-    .replace(/\s+([.,;:!?])/g, "$1")
-    .replace(/[ \t]{2,}/g, " ")
-    .trim();
+  return text.replace(parenthesizedNodeIdList, "").trim();
 }

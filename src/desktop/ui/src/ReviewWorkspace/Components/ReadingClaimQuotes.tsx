@@ -63,7 +63,12 @@ export function ReadingClaimQuotes({
               type="button"
               className="reading-quote-overflow-toggle tabular-nums"
               aria-expanded={chipsExpanded}
-              onClick={() => setChipsExpanded((expanded) => !expanded)}
+              onClick={() => {
+                if (chipsExpanded) {
+                  setOpenKey(null);
+                }
+                setChipsExpanded(!chipsExpanded);
+              }}
             >
               {chipsExpanded ? "Show fewer" : `+${hiddenCount} more`}
             </button>

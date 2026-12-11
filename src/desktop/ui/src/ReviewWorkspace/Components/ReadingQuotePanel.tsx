@@ -29,13 +29,17 @@ export function ReadingQuotePanel({
   const startLine = full ? evidence.startLine : quoteWindow.startLine;
   const endLine = full ? evidence.endLine : quoteWindow.endLine;
   const segments = splitQuoteByFocus(text, startLine, evidence.nodeId, focus);
+  const fullRange = `${evidence.startLine}–${evidence.endLine}`;
+  const visibleRange = `${startLine}–${endLine}`;
 
   return (
     <div id={id} className="reading-quote">
       <div className="reading-quote-meta">
         <code className="reading-quote-path">{evidence.path}</code>
-        <span className="reading-quote-lines">
-          {startLine}–{endLine}
+        <span className="reading-quote-lines tabular-nums">
+          {full
+            ? `Lines ${fullRange}`
+            : `Lines ${fullRange} (showing ${visibleRange})`}
         </span>
       </div>
       <pre className="reading-quote-text">

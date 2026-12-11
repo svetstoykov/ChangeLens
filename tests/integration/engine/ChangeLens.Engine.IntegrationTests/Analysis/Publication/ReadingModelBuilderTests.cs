@@ -245,6 +245,36 @@ public sealed class ReadingModelBuilderTests
         Assert.DoesNotContain(reading.Limitations, limitation => limitation.Path?.Length > 256);
     }
 
+    /// <summary>Verifies publication strips raw parenthesized internal node identifiers from prose while preserving normal parentheticals.</summary>
+    [Fact]
+    public void StripsRawInternalNodeIdentifiersFromPublishedProse()
+    {
+        var binder = FixtureBinder("n015", "n018");
+        var graph = FixtureGraph("n015", "n018");
+        var thesis = new MentalModelStatement("thesis", "Adds validation (n015, n018) returning (HTTP 400).", ["n015"], []);
+        var summary = new MentalModelStatement("summary", "Guards empty keys (n015) before lookup.", ["n015"], []);
+        var step = new MentalModelStatement("step-1", "Rejects malformed input (n015–n018).", ["n015"], []);
+        var relationship = new MentalModelRelationship("rel-1", "r1", "p1", "p2", "calls", "Invokes parser (n018).", ["n018"], [], []);
+        var model = new MentalModel(thesis, [new MentalModelTrack(
+            "track", "Track", summary, CuratorContractConstants.Walk, [], [relationship], [step], [])]);
+
+        var reading = ReadingModelBuilder.Build(binder.Comparison, model, [], binder, graph, new CheckerFacts(false, false), PublicationReview.NotRun);
+
+        Assert.Equal("Adds validation returning (HTTP 400).", reading.Thesis!.Text);
+        Assert.Equal("Guards empty keys before lookup.", reading.Areas[0].Summary!.Text);
+        Assert.Equal("Rejects malformed input.", reading.Areas[0].OrderedSteps[0].Text);
+        Assert.Equal("Invokes parser.", reading.Areas[0].Relationships[0].Explanation);
+    }
+
+    /// <summary>Verifies prose cleanup leaves ordinary sentences and punctuation untouched.</summary>
+    [Fact]
+    public void PreservesNormalProsePunctuation()
+    {
+        const string text = "Moves the build to .NET 10 (see the csproj).";
+
+        Assert.Equal(text, ReadingProseSanitizer.StripInternalNodeIds(text));
+    }
+
     private static EvidenceBinderModel FixtureBinder(params string[] nodeIds) => DraftValidationFixtureBinderBuilder.Create(nodeIds);
 
     private static EvidenceGraphModel FixtureGraph(params string[] nodeIds)

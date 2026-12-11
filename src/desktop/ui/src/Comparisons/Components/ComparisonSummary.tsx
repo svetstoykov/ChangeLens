@@ -1,4 +1,3 @@
-import type { RefObject } from "react";
 import type { IconName } from "../../Visuals/Components/Icon";
 import { Icon } from "../../Visuals/Components/Icon";
 import type { ComparisonReadiness } from "../Models/ComparisonReadiness";
@@ -7,218 +6,163 @@ import type {
   RemoteBaselineStatus,
 } from "../Models/ComparisonWorkspaceState";
 import type { PreparedComparison } from "../Models/PreparedComparison";
+import type { AnalysisStartBlockedReason } from "../../Analysis/Models/AnalysisStartBlockedReason";
 
 interface ComparisonSummaryProps {
-  readonly headingRef?: RefObject<HTMLHeadingElement | null>;
   readonly preparedComparison: PreparedComparison | null;
   readonly freshness: ComparisonFreshnessState;
   readonly preparationFailedTarget: string | null;
-  readonly remoteBaseline: RemoteBaselineStatus;
-  readonly onRefreshRemoteBaseline: () => void;
-  readonly onCancelRemoteBaselineRefresh: () => void;
+  readonly blockedReason: AnalysisStartBlockedReason | null;
+  readonly isPreparing: boolean;
+  readonly isRefreshing: boolean;
 }
 
 export function ComparisonSummary({
-  headingRef,
   preparedComparison,
   freshness,
   preparationFailedTarget,
-  remoteBaseline,
-  onRefreshRemoteBaseline,
-  onCancelRemoteBaselineRefresh,
+  blockedReason,
+  isPreparing,
+  isRefreshing,
 }: ComparisonSummaryProps) {
-  if (preparedComparison === null) {
+  if (isPreparing) {
     return (
-      <section
-        className="comparison-summary"
-        aria-labelledby="comparison-summary-heading"
-      >
-        <SummaryHeading headingRef={headingRef} />
-        <div className="empty-comparison">
-          <span>
-            <Icon
-              name={preparationFailedTarget === null ? "compare" : "warning"}
-            />
-          </span>
-          {preparationFailedTarget === null ? (
-            <>
-              <strong>No comparison prepared yet</strong>
-              <p>
-                Select a baseline branch to see change counts, readiness, and
-                freshness here.
-              </p>
-            </>
-          ) : (
-            <>
-              <strong>Comparison could not be prepared</strong>
-              <p>
-                ChangeLens could not compare the current work with{" "}
-                <code>{preparationFailedTarget}</code>. Use Refresh comparison
-                to try again, or choose another baseline.
-              </p>
-            </>
-          )}
-        </div>
-      </section>
+      <div className="setup-stats-inline" role="status">
+        <span className="setup-readiness-pill" data-readiness="checking">
+          <Icon name="refresh" className="spin-icon" />
+          Preparing comparison…
+        </span>
+      </div>
     );
   }
 
+  if (preparedComparison === null) {
+    return (
+      <div className="setup-stats-inline" role="status">
+        {preparationFailedTarget === null ? (
+          <span className="setup-stats-empty">
+            Select a baseline branch to see change counts and readiness.
+          </span>
+        ) : (
+          <span className="setup-readiness-pill" data-readiness="conflicts">
+            <Icon name="alertOctagon" />
+            Could not prepare comparison with{" "}
+            <code>{preparationFailedTarget}</code>
+          </span>
+        )}
+      </div>
+    );
+  }
+
+  const readinessPill = describeReadinessPill(
+    preparedComparison.readiness,
+    isRefreshing ? "checking" : freshness,
+  );
+  const hint = describeBlockedHint(blockedReason);
+
   return (
-    <section
-      className="comparison-summary"
-      aria-labelledby="comparison-summary-heading"
-    >
-      <SummaryHeading headingRef={headingRef} />
-      {preparedComparison.target.kind === "remoteTracking" ? (
-        <RemoteBaselineIndicator
-          name={preparedComparison.target.name}
-          status={remoteBaseline}
-          onRefresh={onRefreshRemoteBaseline}
-          onCancel={onCancelRemoteBaselineRefresh}
+    <div className="setup-stats-inline">
+      <span
+        className="setup-readiness-pill"
+        data-readiness={readinessPill.state}
+        role="status"
+      >
+        <Icon
+          name={readinessPill.icon}
+          className={readinessPill.spinning ? "spin-icon" : undefined}
         />
-      ) : null}
-      <Readiness
-        readiness={preparedComparison.readiness}
-        freshness={freshness}
-      />
-      {preparedComparison.uncommittedFileTotal > 0 ? (
-        <div className="exclusion-notice" role="status">
-          <Icon name="warning" />
-          <div className="exclusion-notice-body">
-            <strong>
-              {preparedComparison.uncommittedFileTotal}{" "}
-              {preparedComparison.uncommittedFileTotal === 1 ? "file" : "files"}{" "}
-              will not be analyzed
-            </strong>
-            <small>
-              ChangeLens analyzes committed branch changes only. Staged,
-              unstaged, and untracked work is excluded from the snapshot.
-            </small>
-            <small>
-              {preparedComparison.stagedFileCount} staged ·{" "}
-              {preparedComparison.unstagedFileCount} unstaged ·{" "}
-              {preparedComparison.untrackedFileCount} untracked
-            </small>
-          </div>
+        {readinessPill.label}
+      </span>
+
+      <span className="setup-stat-divider" aria-hidden="true" />
+
+      <dl className="setup-stat-pills" aria-label="Comparison counts">
+        <div className="setup-stat-pill">
+          <dt className="sr-only">Changed files</dt>
+          <dd className="tabular-nums">
+            <strong>{preparedComparison.changedFileTotal}</strong>{" "}
+            {preparedComparison.changedFileTotal === 1 ? "file" : "files"}
+          </dd>
         </div>
-      ) : null}
-      <dl className="comparison-facts">
-        <Fact
-          label="Changed files"
-          value={preparedComparison.changedFileTotal}
-          icon="file"
-        />
-        <Fact
-          label="Current commits"
-          value={preparedComparison.currentWorkCommitCount}
-          icon="commit"
-        />
-        <Fact
-          label="Target-only commits"
-          value={preparedComparison.targetOnlyCommitCount}
-          icon="branch"
-        />
-        <Fact
-          label="Uncommitted"
-          value={preparedComparison.uncommittedFileTotal}
-          icon="warning"
-          emphasis={preparedComparison.uncommittedFileTotal > 0}
-        />
-        <Fact
-          label="Staged"
-          value={preparedComparison.stagedFileCount}
-          icon="check"
-        />
-        <Fact
-          label="Unstaged"
-          value={preparedComparison.unstagedFileCount}
-          icon="file"
-        />
-        <Fact
-          label="Untracked"
-          value={preparedComparison.untrackedFileCount}
-          icon="info"
-        />
+        <div className="setup-stat-pill">
+          <dt className="sr-only">Current commits</dt>
+          <dd className="tabular-nums">
+            <strong>{preparedComparison.currentWorkCommitCount}</strong>{" "}
+            {preparedComparison.currentWorkCommitCount === 1
+              ? "commit"
+              : "commits"}
+          </dd>
+        </div>
+        {preparedComparison.targetOnlyCommitCount > 0 ? (
+          <div className="setup-stat-pill">
+            <dt className="sr-only">Target-only commits</dt>
+            <dd className="tabular-nums">
+              <strong>{preparedComparison.targetOnlyCommitCount}</strong>{" "}
+              target-only
+            </dd>
+          </div>
+        ) : null}
         {preparedComparison.readiness.state === "conflicts" ? (
-          <Fact
-            label="Conflicted"
-            value={preparedComparison.readiness.conflictedFileCount}
-            icon="conflict"
-            emphasis
-          />
+          <div className="setup-stat-pill" data-tone="danger">
+            <dt className="sr-only">Conflicted files</dt>
+            <dd className="tabular-nums">
+              <strong>
+                {preparedComparison.readiness.conflictedFileCount}
+              </strong>{" "}
+              conflicted
+            </dd>
+          </div>
         ) : null}
       </dl>
-      <p className="fact-note">
-        File categories can overlap when the same file has staged and unstaged
-        changes.
-      </p>
-      <details className="technical-details">
-        <summary>
-          <span>Technical details</span>
-          <Icon name="chevronDown" />
-        </summary>
-        <dl>
-          <div>
-            <dt>Target revision</dt>
-            <dd>
-              <code>{preparedComparison.target.revision}</code>
-            </dd>
-          </div>
-          <div>
-            <dt>Merge base</dt>
-            <dd>
-              <code>{preparedComparison.mergeBaseRevision}</code>
-            </dd>
-          </div>
-        </dl>
-      </details>
-    </section>
-  );
-}
 
-function SummaryHeading({
-  headingRef,
-}: {
-  readonly headingRef?: RefObject<HTMLHeadingElement | null>;
-}) {
-  return (
-    <header className="summary-heading">
-      <span className="summary-heading-icon">
-        <Icon name="currentChange" />
-      </span>
-      <div>
-        <p className="eyebrow">Comparison overview</p>
-        <h3 id="comparison-summary-heading" ref={headingRef} tabIndex={-1}>
-          Current change
-        </h3>
-      </div>
-    </header>
-  );
-}
-
-function Fact({
-  label,
-  value,
-  icon,
-  emphasis = false,
-}: {
-  readonly label: string;
-  readonly value: number;
-  readonly icon: IconName;
-  readonly emphasis?: boolean;
-}) {
-  return (
-    <div data-emphasis={emphasis}>
-      <dt>
-        <Icon name={icon} />
-        {label}
-      </dt>
-      <dd>{value}</dd>
+      {hint !== null ? (
+        <span className="setup-blocked-hint">{hint}</span>
+      ) : null}
     </div>
   );
 }
 
-function RemoteBaselineIndicator({
+export function UncommittedExclusionStrip({
+  comparison,
+}: {
+  readonly comparison: PreparedComparison;
+}) {
+  if (comparison.uncommittedFileTotal <= 0) return null;
+
+  const breakdown: string[] = [];
+  if (comparison.stagedFileCount > 0) {
+    breakdown.push(`${comparison.stagedFileCount} staged`);
+  }
+  if (comparison.unstagedFileCount > 0) {
+    breakdown.push(`${comparison.unstagedFileCount} unstaged`);
+  }
+  if (comparison.untrackedFileCount > 0) {
+    breakdown.push(`${comparison.untrackedFileCount} untracked`);
+  }
+
+  return (
+    <div className="uncommitted-strip" role="status">
+      <Icon name="warning" />
+      <p>
+        <strong className="tabular-nums">
+          {comparison.uncommittedFileTotal} uncommitted{" "}
+          {comparison.uncommittedFileTotal === 1 ? "file" : "files"} excluded
+        </strong>
+        {breakdown.length > 0 ? (
+          <span className="uncommitted-breakdown tabular-nums">
+            {" "}
+            — {breakdown.join(" · ")}.
+          </span>
+        ) : (
+          "."
+        )}{" "}
+        ChangeLens analyzes committed branch changes only.
+      </p>
+    </div>
+  );
+}
+
+export function RemoteBaselineBanner({
   name,
   status,
   onRefresh,
@@ -235,17 +179,22 @@ function RemoteBaselineIndicator({
 
   return (
     <div className="remote-baseline-notice" data-status={status} role="status">
-      <Icon name={presentation.icon} />
-      <div className="remote-baseline-notice-body">
-        <strong>{presentation.title}</strong>
-        <small>
-          <code>{name}</code> {presentation.detail}
-        </small>
-      </div>
+      <Icon
+        name={presentation.icon}
+        className={
+          status === "checking" || status === "refreshing"
+            ? "spin-icon"
+            : undefined
+        }
+      />
+      <p className="remote-baseline-notice-body">
+        <strong>{presentation.title}:</strong> <code>{name}</code>{" "}
+        {presentation.detail}
+      </p>
       {status === "moved" ? (
         <button
           type="button"
-          className="remote-baseline-notice-action"
+          className="secondary-button remote-baseline-notice-action"
           onClick={onRefresh}
         >
           <Icon name="refresh" />
@@ -255,7 +204,7 @@ function RemoteBaselineIndicator({
       {status === "refreshing" ? (
         <button
           type="button"
-          className="remote-baseline-notice-action"
+          className="secondary-button remote-baseline-notice-action"
           onClick={onCancel}
         >
           Cancel
@@ -263,6 +212,105 @@ function RemoteBaselineIndicator({
       ) : null}
     </div>
   );
+}
+
+export function SetupTechnicalDetails({
+  comparison,
+}: {
+  readonly comparison: PreparedComparison;
+}) {
+  return (
+    <details className="setup-technical-details">
+      <summary>
+        <span>Technical details</span>
+        <Icon name="chevronDown" />
+      </summary>
+      <div className="setup-technical-body">
+        <dl className="setup-technical-grid">
+          <div>
+            <dt>Target ref</dt>
+            <dd>
+              <code>{comparison.target.fullName}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Target revision</dt>
+            <dd>
+              <code>{comparison.target.revision}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Merge base</dt>
+            <dd>
+              <code>{comparison.mergeBaseRevision}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Working copy</dt>
+            <dd className="tabular-nums">
+              <code>
+                {comparison.stagedFileCount} staged ·{" "}
+                {comparison.unstagedFileCount} unstaged ·{" "}
+                {comparison.untrackedFileCount} untracked
+              </code>
+            </dd>
+          </div>
+        </dl>
+        <p className="fact-note">
+          File categories can overlap when the same file has both staged and
+          unstaged changes.
+        </p>
+      </div>
+    </details>
+  );
+}
+
+function describeBlockedHint(
+  blockedReason: AnalysisStartBlockedReason | null,
+): string | null {
+  switch (blockedReason) {
+    case "conflicts":
+      return "Resolve conflicts outside ChangeLens, then refresh.";
+    case "noCommittedChanges":
+      return "No committed branch changes to analyze.";
+    case "comparisonNotReady":
+      return "Refresh to verify the comparison before starting.";
+    default:
+      return null;
+  }
+}
+
+function describeReadinessPill(
+  readiness: ComparisonReadiness,
+  freshness: ComparisonFreshnessState,
+): {
+  readonly state: ComparisonFreshnessState | ComparisonReadiness["state"];
+  readonly icon: IconName;
+  readonly label: string;
+  readonly spinning?: boolean;
+} {
+  if (freshness === "checking") {
+    return {
+      state: "checking",
+      icon: "refresh",
+      label: "Checking freshness…",
+      spinning: true,
+    };
+  }
+  if (freshness === "stale") {
+    return { state: "stale", icon: "warning", label: "Stale" };
+  }
+  if (freshness === "unknown") {
+    return { state: "unknown", icon: "warning", label: "Freshness unknown" };
+  }
+  switch (readiness.state) {
+    case "empty":
+      return { state: "empty", icon: "info", label: "No committed changes" };
+    case "conflicts":
+      return { state: "conflicts", icon: "conflict", label: "Conflicts" };
+    case "ready":
+      return { state: "ready", icon: "check", label: "Ready" };
+  }
 }
 
 function describeRemoteBaselineStatus(
@@ -276,7 +324,7 @@ function describeRemoteBaselineStatus(
     case "checking":
       return {
         icon: "refresh",
-        title: "Checking the remote baseline",
+        title: "Checking remote baseline",
         detail: "is being compared with its remote.",
       };
     case "moved":
@@ -288,107 +336,14 @@ function describeRemoteBaselineStatus(
     case "refreshing":
       return {
         icon: "refresh",
-        title: "Fetching the remote baseline",
+        title: "Fetching remote baseline",
         detail: "is being updated from its remote.",
       };
     case "unreachable":
       return {
         icon: "warning",
-        title: "Remote baseline check failed",
-        detail: "could not be checked, so it may be out of date.",
+        title: "Remote check unavailable",
+        detail: "could not be checked and may be out of date.",
       };
   }
-}
-
-function Readiness({
-  readiness,
-  freshness,
-}: {
-  readonly readiness: ComparisonReadiness;
-  readonly freshness: ComparisonFreshnessState;
-}) {
-  if (freshness === "stale") {
-    return (
-      <ReadinessStatus
-        state="stale"
-        icon="warning"
-        title="Comparison is stale"
-        text="Refresh before relying on these facts."
-      />
-    );
-  }
-  if (freshness === "unknown") {
-    return (
-      <ReadinessStatus
-        state="unknown"
-        icon="warning"
-        title="Freshness is unknown"
-        text="Refresh before relying on these facts."
-      />
-    );
-  }
-  if (freshness === "checking") {
-    return (
-      <ReadinessStatus
-        state="checking"
-        icon="refresh"
-        title="Checking freshness"
-        text="Confirming that the repository still matches."
-      />
-    );
-  }
-  switch (readiness.state) {
-    case "empty":
-      return (
-        <ReadinessStatus
-          state="empty"
-          icon="info"
-          title="No changes to analyze"
-          text="The current work matches the selected baseline."
-        />
-      );
-    case "conflicts":
-      return (
-        <ReadinessStatus
-          state="conflicts"
-          icon="conflict"
-          title="Conflicts need attention"
-          text="Resolve them outside ChangeLens, then refresh."
-        />
-      );
-    case "ready":
-      return (
-        <ReadinessStatus
-          state="ready"
-          icon="check"
-          title="Ready to analyze"
-          text="The comparison is current and conflict-free."
-        />
-      );
-  }
-}
-
-type ReadinessDisplayState =
-  ComparisonFreshnessState | ComparisonReadiness["state"];
-
-function ReadinessStatus({
-  state,
-  icon,
-  title,
-  text,
-}: {
-  readonly state: ReadinessDisplayState;
-  readonly icon: IconName;
-  readonly title: string;
-  readonly text: string;
-}) {
-  return (
-    <div className="readiness-status" data-readiness={state} role="status">
-      <Icon name={icon} />
-      <span>
-        <strong>{title}</strong>
-        <small>{text}</small>
-      </span>
-    </div>
-  );
 }

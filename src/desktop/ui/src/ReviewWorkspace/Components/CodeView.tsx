@@ -95,7 +95,7 @@ const readOnlyEditorOptions = {
   folding: true,
   minimap: { enabled: false },
   scrollBeyondLastLine: false,
-  fontFamily: '"IBM Plex Mono", monospace',
+  fontFamily: '"JetBrains Mono", ui-monospace, monospace',
   fontSize: 13,
   lineHeight: 20,
   renderLineHighlight: "line",

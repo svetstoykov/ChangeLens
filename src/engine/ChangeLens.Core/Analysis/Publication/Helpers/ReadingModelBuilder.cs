@@ -70,7 +70,7 @@ public static class ReadingModelBuilder
             relationship.FromParticipantId,
             relationship.ToParticipantId,
             relationship.Kind,
-            relationship.Explanation,
+            ReadingProseSanitizer.StripInternalNodeIds(relationship.Explanation),
             TrustFor(relationship.ClaimId, citations),
             relationship.EvidenceNodeIds)).ToArray();
         var steps = track.OrderedSteps.Select(statement => ToStatement(statement, citations)).ToArray();
@@ -88,7 +88,8 @@ public static class ReadingModelBuilder
     }
 
     private static ReadingStatement ToStatement(MentalModelStatement statement, IReadOnlyDictionary<string, IReadOnlyList<Citation>> citations) =>
-        new(statement.ClaimId, statement.Text, TrustFor(statement.ClaimId, citations), statement.EvidenceNodeIds);
+        new(statement.ClaimId, ReadingProseSanitizer.StripInternalNodeIds(statement.Text), TrustFor(statement.ClaimId, citations),
+            statement.EvidenceNodeIds);
 
     private static ReadingTrust TrustFor(string claimId, IReadOnlyDictionary<string, IReadOnlyList<Citation>> citations)
     {

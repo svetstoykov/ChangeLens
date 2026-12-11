@@ -50,7 +50,7 @@ public sealed class CorrespondenceSelectionIntegrationTests
         Assert.Equal(1, diagnostics.TruncatedFileCount);
         Assert.Equal(1, diagnostics.SkipReasons["inside 'vendor'"]);
         Assert.Equal(1, diagnostics.SkipReasons["binary content"]);
-        Assert.Equal(1, diagnostics.SkipReasons["larger than the configured blob bound"]);
+        Assert.Equal(1, diagnostics.SkipReasons["Skipped because the file exceeds the analysis size limit"]);
         Assert.Equal(3, diagnostics.SkipReasons.Count);
         Assert.Contains(ranking.Candidates, candidate => candidate.Path == "consumer.txt");
     }

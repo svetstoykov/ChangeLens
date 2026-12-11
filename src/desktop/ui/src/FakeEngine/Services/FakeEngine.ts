@@ -59,6 +59,7 @@ export class FakeEngine {
   private readonly scenario: FakeScenario | null;
   private readonly fakeStage: AnalysisActiveStage | null;
   private readonly fakeRunOutcome: FakeRunOutcome | null;
+  private readonly startupError: string | null;
   private readonly runs = new Map<string, FakeRun>();
   private editorLinkCalls: FakeEditorLinkCall[] = [];
   private colorTheme: ColorTheme | null = null;
@@ -72,12 +73,14 @@ export class FakeEngine {
     scenario: FakeScenario | null,
     fakeStage: AnalysisActiveStage | null = null,
     fakeRunOutcome: FakeRunOutcome | null = null,
+    startupError: string | null = null,
   ) {
     this.failingCommands = failingCommands;
     this.reviewFailureReason = reviewFailureReason;
     this.scenario = scenario;
     this.fakeStage = fakeStage;
     this.fakeRunOutcome = fakeRunOutcome;
+    this.startupError = startupError;
     this.load();
   }
 
@@ -126,6 +129,19 @@ export class FakeEngine {
   }
 
   private dispatch(command: string, args: InvokeArgs | undefined): unknown {
+    if (this.startupError !== null && command === "engine_check_status") {
+      throw {
+        kind: "operation",
+        requestId: "fake-request-invalid-params",
+        errors: [
+          {
+            type: "Validation",
+            code: "fake.invalidParameter",
+            message: this.startupError,
+          },
+        ],
+      };
+    }
     if (this.failingCommands.has(command)) {
       throw {
         kind: "operation",

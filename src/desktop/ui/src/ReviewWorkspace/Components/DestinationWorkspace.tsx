@@ -13,11 +13,20 @@ import type { RailFile } from "../Models/RailFile";
 import type { TestsScope } from "../Models/TestsScope";
 import type { WorkspaceDestination } from "../Models/WorkspaceDestination";
 import type { WorkspaceTab } from "../Models/WorkspaceTab";
+import { countFindingsBySeverity } from "../Services/countFindingsBySeverity";
+import {
+  listRelatedTestsForArea,
+  listUnexplainedRelatedTests,
+} from "../Services/projectStructuralSummary";
 import { isCodeViewTab } from "../Services/resolveCodeModeForFile";
 import { CodeView } from "./CodeView";
-import { DestinationHeader } from "./DestinationHeader";
+import {
+  DestinationHeader,
+  type DestinationTabItem,
+} from "./DestinationHeader";
 import { EvidenceTab } from "./EvidenceTab";
 import { ExplanationPanel } from "./ExplanationPanel";
+import { FlowStrip } from "./FlowStrip";
 import { TestsTab } from "./TestsTab";
 
 export interface DestinationWorkspaceProps {
@@ -30,7 +39,10 @@ export interface DestinationWorkspaceProps {
   readonly tab: WorkspaceTab;
   readonly onTab: (tab: WorkspaceTab) => void;
   readonly explanationOpen: boolean;
+  readonly isOverlayInspector: boolean;
   readonly onToggleExplanation: () => void;
+  readonly onCloseExplanation: () => void;
+  readonly onOpenMobileRail?: () => void;
   readonly selectedFile: RailFile | null;
   readonly diffLayout: DiffLayoutMode;
   readonly onDiffLayoutChange: (layout: DiffLayoutMode) => void;
@@ -45,16 +57,25 @@ export interface DestinationWorkspaceProps {
   readonly onOpenTestFile: (path: string, line: number) => void;
 }
 
-const tabOrder: readonly {
-  readonly id: WorkspaceTab;
-  readonly label: string;
-}[] = [
-  { id: "keyChanges", label: "Key changes" },
-  { id: "fullDiff", label: "Full diff" },
-  { id: "fullFile", label: "Full file" },
-  { id: "evidence", label: "Evidence" },
-  { id: "tests", label: "Tests" },
-];
+function testFileCountForScope(
+  structural: ReadingStructure,
+  scope: TestsScope,
+): number {
+  if (
+    structural.status === "notAnalyzed" ||
+    structural.status === "noSupportedLanguages"
+  ) {
+    return 0;
+  }
+  switch (scope.kind) {
+    case "area":
+      return listRelatedTestsForArea(structural, scope.areaId).length;
+    case "unexplained":
+      return listUnexplainedRelatedTests(structural).length;
+    case "all":
+      return structural.relatedTests.files.length;
+  }
+}
 
 export function DestinationWorkspace({
   runId,
@@ -66,7 +87,10 @@ export function DestinationWorkspace({
   tab,
   onTab,
   explanationOpen,
+  isOverlayInspector,
   onToggleExplanation,
+  onCloseExplanation,
+  onOpenMobileRail,
   selectedFile,
   diffLayout,
   onDiffLayoutChange,
@@ -96,6 +120,24 @@ export function DestinationWorkspace({
         ? { kind: "unexplained" }
         : { kind: "all" };
 
+  const linkedTestFileCount = testFileCountForScope(structural, testsScope);
+  const tabs: readonly DestinationTabItem[] = [
+    { id: "keyChanges", label: "Key changes" },
+    { id: "fullDiff", label: "Full diff" },
+    { id: "fullFile", label: "Full file" },
+    { id: "evidence", label: "Evidence" },
+    {
+      id: "tests",
+      label:
+        linkedTestFileCount > 0 ? `Tests (${linkedTestFileCount})` : "Tests",
+    },
+  ];
+
+  const findingCounts =
+    content.findings.length > 0
+      ? countFindingsBySeverity(content.findings)
+      : null;
+
   function handleTabKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (
       event.key !== "ArrowLeft" &&
@@ -106,17 +148,17 @@ export function DestinationWorkspace({
       return;
     }
     event.preventDefault();
-    const currentIndex = tabOrder.findIndex((item) => item.id === tab);
+    const currentIndex = tabs.findIndex((item) => item.id === tab);
     let nextIndex: number;
     if (event.key === "Home") {
       nextIndex = 0;
     } else if (event.key === "End") {
-      nextIndex = tabOrder.length - 1;
+      nextIndex = tabs.length - 1;
     } else {
       const delta = event.key === "ArrowRight" ? 1 : -1;
-      nextIndex = (currentIndex + delta + tabOrder.length) % tabOrder.length;
+      nextIndex = (currentIndex + delta + tabs.length) % tabs.length;
     }
-    const nextTab = tabOrder[nextIndex]?.id;
+    const nextTab = tabs[nextIndex]?.id;
     if (nextTab === undefined) return;
     onTab(nextTab);
     tabRefs.current[nextTab]?.focus();
@@ -126,55 +168,30 @@ export function DestinationWorkspace({
     <article
       className="destination-workspace"
       data-explanation={explanationOpen ? "open" : "closed"}
+      data-overlay-inspector={isOverlayInspector ? "true" : undefined}
       aria-labelledby={reviewDestinationHeadingId}
     >
       <DestinationHeader
         context={content.context}
         title={content.title}
-        summary={content.summary}
-        chips={content.chips}
-        focus={focus}
-        onFocus={onFocus}
+        tabs={tabs}
+        activeTab={tab}
+        tabDomId={tabDomId}
+        panelId={panelId}
+        drawerId={drawerId}
+        tabRefs={tabRefs}
+        explanationOpen={explanationOpen}
+        findingCounts={findingCounts}
+        onTab={onTab}
+        onTabKeyDown={handleTabKeyDown}
+        onToggleExplanation={onToggleExplanation}
+        onOpenMobileRail={onOpenMobileRail}
       />
-      <div className="workspace-tab-bar">
-        <div
-          className="workspace-tabs"
-          role="tablist"
-          aria-label="Destination content"
-          onKeyDown={handleTabKeyDown}
-        >
-          {tabOrder.map((item) => {
-            const isSelected = tab === item.id;
-            return (
-              <button
-                key={item.id}
-                ref={(element) => {
-                  tabRefs.current[item.id] = element;
-                }}
-                type="button"
-                role="tab"
-                id={tabDomId(item.id)}
-                className="workspace-tab"
-                aria-selected={isSelected}
-                aria-controls={panelId}
-                tabIndex={isSelected ? 0 : -1}
-                onClick={() => onTab(item.id)}
-              >
-                {item.label}
-              </button>
-            );
-          })}
-        </div>
-        <button
-          type="button"
-          className="explanation-toggle"
-          aria-expanded={explanationOpen}
-          aria-controls={explanationOpen ? drawerId : undefined}
-          onClick={onToggleExplanation}
-        >
-          {explanationOpen ? "Hide explanation" : "Show explanation"}
-        </button>
-      </div>
+
+      {content.chips.length === 0 ? null : (
+        <FlowStrip chips={content.chips} focus={focus} onFocus={onFocus} />
+      )}
+
       <div className="destination-body">
         <section className="destination-center" aria-label="Code and evidence">
           <div
@@ -234,11 +251,20 @@ export function DestinationWorkspace({
             )}
           </div>
         </section>
+
+        {explanationOpen && isOverlayInspector ? (
+          <div
+            className="explanation-backdrop"
+            aria-hidden="true"
+            onClick={onCloseExplanation}
+          />
+        ) : null}
+
         {explanationOpen ? (
           <aside
             className="explanation-drawer"
             id={drawerId}
-            aria-label="Explanation"
+            aria-label="Inspector"
           >
             <ExplanationPanel
               destination={destination}
@@ -246,6 +272,7 @@ export function DestinationWorkspace({
               focus={focus}
               onFocus={onFocus}
               selectedFile={selectedFile}
+              onClose={isOverlayInspector ? onCloseExplanation : undefined}
             />
           </aside>
         ) : null}

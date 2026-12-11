@@ -4,7 +4,6 @@ import {
   useImperativeHandle,
   useRef,
   useState,
-  type ReactNode,
   type Ref,
 } from "react";
 import type { ComparisonTarget } from "../Models/ComparisonTarget";
@@ -16,6 +15,7 @@ export interface TargetComboboxHandle {
 
 interface TargetComboboxProps {
   readonly comboboxRef?: Ref<TargetComboboxHandle>;
+  readonly currentBranchName: string | null;
   readonly targets: readonly ComparisonTarget[];
   readonly selectedTarget: ComparisonTarget | null;
   readonly query: string;
@@ -23,14 +23,27 @@ interface TargetComboboxProps {
   readonly unsupportedTargetCount: number;
   readonly isDiscovering: boolean;
   readonly discoveryFailed: boolean;
-  readonly alert: ReactNode;
   readonly onQueryChange: (query: string) => void;
   readonly onSelect: (target: ComparisonTarget) => void;
   readonly onLoadMore: () => void;
 }
 
+function isCurrentBranchTarget(
+  target: ComparisonTarget,
+  currentBranchName: string | null,
+): boolean {
+  if (currentBranchName === null || target.kind !== "local") {
+    return false;
+  }
+  return (
+    target.name === currentBranchName ||
+    target.fullName === `refs/heads/${currentBranchName}`
+  );
+}
+
 export function TargetCombobox({
   comboboxRef,
+  currentBranchName,
   targets,
   selectedTarget,
   query,
@@ -38,7 +51,6 @@ export function TargetCombobox({
   unsupportedTargetCount,
   isDiscovering,
   discoveryFailed,
-  alert,
   onQueryChange,
   onSelect,
   onLoadMore,
@@ -61,13 +73,23 @@ export function TargetCombobox({
     }),
     [],
   );
+
   const localTargets = targets.filter((target) => target.kind === "local");
   const remoteTargets = targets.filter(
     (target) => target.kind === "remoteTracking",
   );
   const groupedTargets = [...localTargets, ...remoteTargets];
+  const isDisabledAt = (index: number): boolean => {
+    const target = groupedTargets[index];
+    return (
+      target === undefined || isCurrentBranchTarget(target, currentBranchName)
+    );
+  };
+
   const clampedActiveIndex =
-    groupedTargets.length === 0
+    groupedTargets.length === 0 ||
+    activeIndex < 0 ||
+    isDisabledAt(Math.min(activeIndex, groupedTargets.length - 1))
       ? -1
       : Math.min(activeIndex, groupedTargets.length - 1);
 
@@ -78,13 +100,45 @@ export function TargetCombobox({
       ?.scrollIntoView?.({ block: "nearest" });
   }, [expanded, clampedActiveIndex]);
 
-  function moveActive(next: number) {
+  function findNextEnabled(start: number, step: 1 | -1): number {
+    for (
+      let index = start;
+      index >= 0 && index < groupedTargets.length;
+      index += step
+    ) {
+      if (!isDisabledAt(index)) {
+        return index;
+      }
+    }
+    return clampedActiveIndex;
+  }
+
+  function moveActive(direction: "next" | "prev" | "first" | "last") {
     if (groupedTargets.length === 0) return;
     setExpanded(true);
-    setActiveIndex(Math.max(0, Math.min(next, groupedTargets.length - 1)));
+    let nextIndex: number;
+    if (direction === "first") {
+      nextIndex = findNextEnabled(0, 1);
+    } else if (direction === "last") {
+      nextIndex = findNextEnabled(groupedTargets.length - 1, -1);
+    } else if (direction === "next") {
+      nextIndex = findNextEnabled(
+        clampedActiveIndex < 0 ? 0 : clampedActiveIndex + 1,
+        1,
+      );
+    } else {
+      nextIndex = findNextEnabled(
+        clampedActiveIndex < 0
+          ? groupedTargets.length - 1
+          : clampedActiveIndex - 1,
+        -1,
+      );
+    }
+    setActiveIndex(nextIndex);
   }
 
   function choose(target: ComparisonTarget) {
+    if (isCurrentBranchTarget(target, currentBranchName)) return;
     onSelect(target);
     if (query !== "") onQueryChange("");
     setActiveIndex(-1);
@@ -93,14 +147,23 @@ export function TargetCombobox({
 
   function chooseActive() {
     const target = groupedTargets[clampedActiveIndex];
-    if (target === undefined) return;
+    if (
+      target === undefined ||
+      isCurrentBranchTarget(target, currentBranchName)
+    )
+      return;
     choose(target);
   }
 
+  const inputPlaceholder = expanded
+    ? selectedTarget
+      ? `Search branches (selected: ${selectedTarget.name})`
+      : "Search local and cached remote branches"
+    : (selectedTarget?.name ?? "Choose baseline branch…");
+
   return (
-    <section
-      className="target-combobox"
-      aria-labelledby="comparison-target-heading"
+    <div
+      className="target-combobox-inline"
       onBlur={(event) => {
         if (
           !(event.relatedTarget instanceof Node) ||
@@ -108,33 +171,22 @@ export function TargetCombobox({
         ) {
           setExpanded(false);
           setActiveIndex(-1);
+          if (query !== "") onQueryChange("");
         }
       }}
     >
-      <header className="setup-card-heading">
-        <span className="step-number" aria-hidden="true">
-          1
-        </span>
-        <div>
-          <p className="eyebrow">Comparison target</p>
-          <h3 id="comparison-target-heading">Choose your baseline</h3>
-          <p className="section-description">
-            Compare the current work against a local or cached remote branch.
-            Contacting the server only happens for the branch you select as a
-            baseline, and only to read a single ref.
-          </p>
-        </div>
-      </header>
-      <label className="field-label" htmlFor={`${listId}-input`}>
-        Search branches
+      <label className="sr-only" htmlFor={`${listId}-input`}>
+        Baseline branch
       </label>
       <div className="combobox">
         <div className="combobox-field" data-expanded={expanded}>
-          <Icon name="branch" />
+          <Icon name={expanded ? "search" : "branch"} />
           <input
             ref={inputRef}
             id={`${listId}-input`}
+            name="comparisonTarget"
             role="combobox"
+            aria-label="Baseline branch"
             aria-autocomplete="list"
             aria-controls={listId}
             aria-expanded={expanded}
@@ -144,7 +196,7 @@ export function TargetCombobox({
                 : undefined
             }
             autoComplete="off"
-            placeholder="Search local and cached remote branches"
+            placeholder={inputPlaceholder}
             value={query}
             onChange={(event) => {
               onQueryChange(event.target.value);
@@ -166,19 +218,19 @@ export function TargetCombobox({
               switch (event.key) {
                 case "ArrowDown":
                   event.preventDefault();
-                  moveActive(clampedActiveIndex + 1);
+                  moveActive("next");
                   break;
                 case "ArrowUp":
                   event.preventDefault();
-                  moveActive(clampedActiveIndex - 1);
+                  moveActive("prev");
                   break;
                 case "Home":
                   event.preventDefault();
-                  moveActive(0);
+                  moveActive("first");
                   break;
                 case "End":
                   event.preventDefault();
-                  moveActive(groupedTargets.length - 1);
+                  moveActive("last");
                   break;
                 case "Enter":
                   event.preventDefault();
@@ -206,6 +258,7 @@ export function TargetCombobox({
                 id={listId}
                 label="Local branches"
                 targets={localTargets}
+                currentBranchName={currentBranchName}
                 startIndex={0}
                 activeIndex={clampedActiveIndex}
                 selectedTarget={selectedTarget}
@@ -215,6 +268,7 @@ export function TargetCombobox({
                 id={listId}
                 label="Cached remote branches"
                 targets={remoteTargets}
+                currentBranchName={currentBranchName}
                 startIndex={localTargets.length}
                 activeIndex={clampedActiveIndex}
                 selectedTarget={selectedTarget}
@@ -231,55 +285,34 @@ export function TargetCombobox({
                 </p>
               </div>
             ) : null}
+            {isDiscovering ? (
+              <p className="target-loading inline-progress" role="status">
+                <Icon name="refresh" />
+                Loading branches…
+              </p>
+            ) : null}
+            {unsupportedTargetCount > 0 ? (
+              <p className="target-unsupported-note">
+                <Icon name="info" />
+                {unsupportedTargetCount} unsupported{" "}
+                {unsupportedTargetCount === 1 ? "target" : "targets"} hidden.
+              </p>
+            ) : null}
             {nextCursor !== null ? (
               <button
                 className="load-more-button"
                 type="button"
+                onMouseDown={(event) => event.preventDefault()}
                 onClick={onLoadMore}
                 disabled={isDiscovering}
               >
-                Load more targets
+                Load more branches
               </button>
             ) : null}
           </div>
         ) : null}
       </div>
-      {alert}
-      <div
-        className="selected-target"
-        data-selected={selectedTarget !== null}
-        aria-live="polite"
-      >
-        <span className="selected-target-icon">
-          <Icon name={selectedTarget ? "check" : "compare"} />
-        </span>
-        <span>
-          <small>{selectedTarget ? "Selected baseline" : "Next step"}</small>
-          {selectedTarget ? (
-            <code>{selectedTarget.name}</code>
-          ) : (
-            <strong>Choose a branch to prepare the comparison</strong>
-          )}
-        </span>
-      </div>
-      <footer className="target-meta">
-        {unsupportedTargetCount > 0 ? (
-          <p>
-            <Icon name="info" />
-            {unsupportedTargetCount} unsupported target
-            {unsupportedTargetCount === 1 ? " is" : "s are"} hidden.
-          </p>
-        ) : (
-          <span />
-        )}
-        {isDiscovering ? (
-          <p className="inline-progress" role="status">
-            <Icon name="refresh" />
-            Loading targets…
-          </p>
-        ) : null}
-      </footer>
-    </section>
+    </div>
   );
 }
 
@@ -287,6 +320,7 @@ interface TargetGroupProps {
   readonly id: string;
   readonly label: string;
   readonly targets: readonly ComparisonTarget[];
+  readonly currentBranchName: string | null;
   readonly startIndex: number;
   readonly activeIndex: number;
   readonly selectedTarget: ComparisonTarget | null;
@@ -297,6 +331,7 @@ function TargetGroup({
   id,
   label,
   targets,
+  currentBranchName,
   startIndex,
   activeIndex,
   selectedTarget,
@@ -308,6 +343,8 @@ function TargetGroup({
       <strong>{label}</strong>
       {targets.map((target, index) => {
         const targetIndex = startIndex + index;
+        const isCurrent = isCurrentBranchTarget(target, currentBranchName);
+        const isSelected = target.fullName === selectedTarget?.fullName;
         return (
           <button
             id={`${id}-option-${targetIndex}`}
@@ -315,14 +352,19 @@ function TargetGroup({
             role="option"
             type="button"
             tabIndex={-1}
-            aria-selected={target.fullName === selectedTarget?.fullName}
+            disabled={isCurrent}
+            aria-disabled={isCurrent ? "true" : undefined}
+            aria-selected={isSelected}
             data-active={targetIndex === activeIndex ? "true" : undefined}
+            data-current-branch={isCurrent ? "true" : undefined}
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => onSelect(target)}
           >
             <Icon name="branch" />
             <code>{target.name}</code>
-            {target.fullName === selectedTarget?.fullName ? (
+            {isCurrent ? (
+              <span className="option-current-badge">Current branch</span>
+            ) : isSelected ? (
               <Icon name="check" className="option-check" />
             ) : null}
           </button>

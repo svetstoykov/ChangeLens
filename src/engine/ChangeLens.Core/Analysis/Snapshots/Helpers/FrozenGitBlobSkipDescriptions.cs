@@ -15,7 +15,7 @@ internal static class FrozenGitBlobSkipDescriptions
     internal static string Describe(FrozenGitBlobSkipReason reason) => reason switch
     {
         FrozenGitBlobSkipReason.Binary => "binary content",
-        FrozenGitBlobSkipReason.TooLarge => "larger than the configured blob bound",
+        FrozenGitBlobSkipReason.TooLarge => "Skipped because the file exceeds the analysis size limit",
         _ => "unreadable content",
     };
 }

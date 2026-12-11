@@ -24,6 +24,7 @@ interface AppShellProps {
   readonly hasRepository?: boolean;
   readonly repository?: TopbarRepository | null;
   readonly comparison?: TopbarComparison | null;
+  readonly topbarBack?: ReactNode;
   readonly topbarActions?: ReactNode;
   readonly onOpenAnotherRepository?: () => void;
   readonly onShowRepositories?: () => void;
@@ -58,6 +59,7 @@ export function AppShell({
   hasRepository = false,
   repository = null,
   comparison = null,
+  topbarBack = null,
   topbarActions = null,
   onOpenAnotherRepository,
   onShowRepositories,
@@ -100,6 +102,7 @@ export function AppShell({
                 onClick={onShowCurrentChange}
               >
                 <Icon name="currentChange" />
+                <span className="rail-caption">Change</span>
               </button>
             ) : null}
             <button
@@ -113,6 +116,7 @@ export function AppShell({
               onClick={onShowRepositories}
             >
               <Icon name="folder" />
+              <span className="rail-caption">Repos</span>
             </button>
           </nav>
         ) : null}
@@ -125,6 +129,7 @@ export function AppShell({
             onClick={onToggleColorTheme}
           >
             <Icon name={colorTheme === "light" ? "moon" : "sun"} />
+            <span className="rail-caption">Theme</span>
           </button>
           <span
             className="rail-privacy"
@@ -133,6 +138,9 @@ export function AppShell({
             title={localFirstTooltip}
           >
             <Icon name="shield" />
+            <span className="rail-caption" aria-hidden="true">
+              Local
+            </span>
           </span>
         </div>
       </aside>
@@ -177,6 +185,8 @@ export function AppShell({
               </nav>
             ) : null}
           </div>
+
+          {topbarBack}
 
           {repository !== null ? (
             <>

@@ -785,20 +785,23 @@ export function App({
     }
   }
 
-  let topbarActions: ReactNode = null;
+  let topbarBack: ReactNode = null;
   if (isReviewActive && workspace !== null) {
-    topbarActions = (
+    topbarBack = (
       <button
         className="secondary-button topbar-action-button"
         type="button"
-        title="Return to comparison setup"
+        title="Back to comparison setup"
         onClick={() => void returnToSetup(workspace)}
       >
-        <Icon name="sliders" />
-        Configure
+        <Icon name="arrowLeft" />
+        Setup
       </button>
     );
-  } else if (
+  }
+
+  let topbarActions: ReactNode = null;
+  if (
     isProgressActive &&
     !isProgressTerminal &&
     workspace !== null &&
@@ -826,6 +829,7 @@ export function App({
       hasRepository={workspace !== null}
       repository={topbarRepository}
       comparison={topbarComparison}
+      topbarBack={topbarBack}
       topbarActions={topbarActions}
       fullBleedMain={isReviewActive}
       showRepositoryNavigation

@@ -5,6 +5,7 @@ import {
 } from "../../Analysis/Models/AnalysisRunState";
 import type { ReadingReviewFailureReason } from "../../Analysis/Models/ReadingReviewFailureReason";
 import "../Models/FakeEditorLinksHandle";
+import type { FakeScenario } from "../Models/FakeScenario";
 import { FakeEngine, type FakeRunOutcome } from "./FakeEngine";
 import { findFakeScenario } from "./fakeScenarios";
 
@@ -38,15 +39,18 @@ export function installFakeEngine(): void {
   const reviewFailureReason = params.get(
     "fakeReviewFailure",
   ) as ReadingReviewFailureReason | null;
-  const scenario = findFakeScenario(params.get("fakeScenario"));
-  const fakeStage = parseFakeStage(params.get("fakeStage"));
-  const fakeRunOutcome = parseFakeRunOutcome(params.get("fakeRunOutcome"));
+  const scenarioResult = parseFakeScenario(params.get("fakeScenario"));
+  const stageResult = parseFakeStage(params.get("fakeStage"));
+  const outcomeResult = parseFakeRunOutcome(params.get("fakeRunOutcome"));
+  const startupError =
+    scenarioResult.error ?? stageResult.error ?? outcomeResult.error;
   const engine = new FakeEngine(
     failingCommands,
     reviewFailureReason,
-    scenario,
-    fakeStage,
-    fakeRunOutcome,
+    scenarioResult.value,
+    stageResult.value,
+    outcomeResult.value,
+    startupError,
   );
 
   mockIPC((command, args) => engine.handle(command, args));
@@ -97,22 +101,47 @@ function installClipboardRecorder(engine: FakeEngine): void {
   });
 }
 
-function parseFakeStage(value: string | null): AnalysisActiveStage | null {
-  if (value === null || value.length === 0) return null;
-  if ((ANALYSIS_ACTIVE_STAGE_ORDER as readonly string[]).includes(value)) {
-    return value as AnalysisActiveStage;
+function parseFakeScenario(value: string | null): {
+  readonly value: FakeScenario | null;
+  readonly error: string | null;
+} {
+  try {
+    return { value: findFakeScenario(value), error: null };
+  } catch (reason: unknown) {
+    return {
+      value: null,
+      error:
+        reason instanceof Error
+          ? reason.message
+          : `Unknown fakeScenario "${value}".`,
+    };
   }
-  throw new Error(
-    `Unknown fakeStage "${value}". Known: ${ANALYSIS_ACTIVE_STAGE_ORDER.join(", ")}.`,
-  );
 }
 
-function parseFakeRunOutcome(value: string | null): FakeRunOutcome | null {
-  if (value === null || value.length === 0) return null;
-  if ((fakeRunOutcomes as readonly string[]).includes(value)) {
-    return value as FakeRunOutcome;
+function parseFakeStage(value: string | null): {
+  readonly value: AnalysisActiveStage | null;
+  readonly error: string | null;
+} {
+  if (value === null || value.length === 0) return { value: null, error: null };
+  if ((ANALYSIS_ACTIVE_STAGE_ORDER as readonly string[]).includes(value)) {
+    return { value: value as AnalysisActiveStage, error: null };
   }
-  throw new Error(
-    `Unknown fakeRunOutcome "${value}". Known: ${fakeRunOutcomes.join(", ")}.`,
-  );
+  return {
+    value: null,
+    error: `Unknown fakeStage "${value}". Valid stages: ${ANALYSIS_ACTIVE_STAGE_ORDER.join(", ")}.`,
+  };
+}
+
+function parseFakeRunOutcome(value: string | null): {
+  readonly value: FakeRunOutcome | null;
+  readonly error: string | null;
+} {
+  if (value === null || value.length === 0) return { value: null, error: null };
+  if ((fakeRunOutcomes as readonly string[]).includes(value)) {
+    return { value: value as FakeRunOutcome, error: null };
+  }
+  return {
+    value: null,
+    error: `Unknown fakeRunOutcome "${value}". Valid outcomes: ${fakeRunOutcomes.join(", ")}.`,
+  };
 }

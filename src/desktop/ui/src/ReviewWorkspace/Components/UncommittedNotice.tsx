@@ -10,8 +10,8 @@ export function UncommittedNotice({ notices }: UncommittedNoticeProps) {
 
   return (
     <section className="overview-notice" aria-label="Uncommitted work">
-      <Icon name="info" />
-      <div>
+      <Icon name="warning" />
+      <div className="overview-notice-copy">
         {notices.map((notice) => (
           <p key={notice.key}>{notice.value}</p>
         ))}

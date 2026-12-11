@@ -20,7 +20,7 @@ export function StartupFailure({
   return (
     <section className="application-state">
       <span className="state-illustration">
-        <Icon name="warning" />
+        <Icon name="alertOctagon" />
       </span>
       <p className="eyebrow">
         {localStateUnavailable

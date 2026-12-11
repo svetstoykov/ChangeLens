@@ -4,12 +4,14 @@ import { findingAnchorId } from "../Services/findingAnchorId";
 
 export interface FindingCardProps {
   readonly finding: ReadingFinding;
+  readonly location?: string | null;
   readonly selected?: boolean;
   readonly onShowEvidence: () => void;
 }
 
 export function FindingCard({
   finding,
+  location = null,
   selected = false,
   onShowEvidence,
 }: FindingCardProps) {
@@ -25,8 +27,11 @@ export function FindingCard({
         <span className="severity-badge" data-severity={finding.severity}>
           {describeFindingSeverity(finding.severity)}
         </span>
-        <strong className="finding-card-title">{finding.title}</strong>
+        {location === null ? null : (
+          <code className="finding-card-location">{location}</code>
+        )}
       </header>
+      <strong className="finding-card-title">{finding.title}</strong>
       <dl className="finding-card-details">
         <div>
           <dt>Trigger</dt>

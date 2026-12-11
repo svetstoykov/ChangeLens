@@ -1,7 +1,10 @@
+import { useState } from "react";
 import type { EvidenceFocus } from "../Models/EvidenceFocus";
 import type { ExplanationEntry } from "../Models/ExplanationEntry";
 import { explanationEntryAnchorId } from "../Services/explanationEntryAnchorId";
 import { isSameEvidenceFocus } from "../Services/isSameEvidenceFocus";
+
+const collapsedChipLimit = 4;
 
 export interface ExplanationEntryItemProps {
   readonly entry: ExplanationEntry;
@@ -21,10 +24,22 @@ export function ExplanationEntryItem({
   focus,
   onFocus,
 }: ExplanationEntryItemProps) {
+  const [chipsExpanded, setChipsExpanded] = useState(false);
   const selected = isSameEvidenceFocus(focus, entry.focus);
   const chipSelected = entry.chips.some((chip) =>
     isSameEvidenceFocus(focus, chip.focus),
   );
+  const hasOverflow = entry.chips.length > collapsedChipLimit;
+  const activeOverflowChip =
+    hasOverflow &&
+    entry.chips
+      .slice(collapsedChipLimit)
+      .some((chip) => isSameEvidenceFocus(focus, chip.focus));
+  const showAllChips = chipsExpanded || !hasOverflow || activeOverflowChip;
+  const visibleChips = showAllChips
+    ? entry.chips
+    : entry.chips.slice(0, collapsedChipLimit);
+  const hiddenCount = entry.chips.length - visibleChips.length;
 
   return (
     <li
@@ -33,7 +48,10 @@ export function ExplanationEntryItem({
       data-selected={selected || chipSelected}
       tabIndex={-1}
     >
-      <span className="explanation-entry-number" aria-hidden="true">
+      <span
+        className="explanation-entry-number tabular-nums"
+        aria-hidden="true"
+      >
         {numberGlyph(entry.number)}
       </span>
       <div className="explanation-entry-body">
@@ -65,15 +83,15 @@ export function ExplanationEntryItem({
               ✓
             </span>
           ) : null}
-          {entry.chips.length === 0 ? null : (
+          {visibleChips.length === 0 ? null : (
             <ul className="evidence-chips">
-              {entry.chips.map((chip) => {
+              {visibleChips.map((chip) => {
                 const isChipActive = isSameEvidenceFocus(focus, chip.focus);
                 return (
                   <li key={chip.key}>
                     <button
                       type="button"
-                      className="evidence-chip"
+                      className="evidence-chip tabular-nums"
                       title={chip.title}
                       aria-label={chip.title}
                       aria-pressed={isChipActive}
@@ -87,6 +105,18 @@ export function ExplanationEntryItem({
                   </li>
                 );
               })}
+              {hasOverflow && !activeOverflowChip ? (
+                <li>
+                  <button
+                    type="button"
+                    className="evidence-chip-overflow tabular-nums"
+                    aria-expanded={chipsExpanded}
+                    onClick={() => setChipsExpanded((expanded) => !expanded)}
+                  >
+                    {chipsExpanded ? "Fewer" : `+${hiddenCount}`}
+                  </button>
+                </li>
+              ) : null}
             </ul>
           )}
         </div>

@@ -54,23 +54,29 @@ export function CodeViewHeader({
   const vsCodeNote = afterSideAbsent
     ? openInVsCodeDeletedTooltip
     : openInVsCodeWorkingCopyNote;
+  const effectiveDiffLayout: DiffLayoutMode = inlineFallback
+    ? "inline"
+    : diffLayout;
 
   return (
     <header className="code-view-header">
-      <div className="code-view-header-row">
-        <p className="code-view-path">
+      <div className="code-view-header-left">
+        <p
+          className="code-view-path tabular-nums"
+          title={`${path}:${selectedLine}`}
+        >
           {renamed ? (
             <>
               <span className="code-view-previous-path">{previousPath}</span>
               <span className="code-view-path-arrow" aria-hidden="true">
                 →
               </span>
-              <span className="code-view-current-path">{path}</span>
             </>
-          ) : (
+          ) : null}
+          <span className="code-view-path-with-line">
             <span className="code-view-current-path">{path}</span>
-          )}
-          <span className="code-view-line-indicator">:{selectedLine}</span>
+            <span className="code-view-line-indicator">:{selectedLine}</span>
+          </span>
           {beforeSourceLine !== null ? (
             <span
               className="code-view-before-source"
@@ -80,10 +86,11 @@ export function CodeViewHeader({
                   : `Defaulted to line ${selectedLine} because the citation is on before-change line ${beforeSourceLine}.`
               }
             >
-              (before :{beforeSourceLine})
+              (before:{beforeSourceLine})
             </span>
           ) : null}
         </p>
+
         <div className="code-view-badges">
           {symbolLabel === null ? null : (
             <span
@@ -93,88 +100,104 @@ export function CodeViewHeader({
               <code>{symbolLabel}</code>
             </span>
           )}
+          {renamed ? (
+            <span className="code-view-badge" data-kind="renamed">
+              Renamed
+            </span>
+          ) : null}
           {isChangedFile ? null : (
             <span className="code-view-badge" data-kind="unchanged">
-              Unchanged context file
+              Unchanged
             </span>
           )}
           {deletedFile ? (
-            <span className="code-view-badge" data-kind="deleted">
-              Deleted — showing before-change text
+            <span
+              className="code-view-badge"
+              data-kind="deleted"
+              title="Deleted — showing before-change text"
+            >
+              Deleted
             </span>
           ) : null}
         </div>
-        <div className="code-view-header-actions">
-          <div
-            className="code-view-editor-links"
-            role="group"
-            aria-label="Editor links"
+      </div>
+
+      <div className="code-view-header-actions">
+        <div
+          className="code-view-editor-links"
+          role="group"
+          aria-label="Editor links"
+        >
+          <button
+            type="button"
+            className="code-view-editor-link"
+            data-copy-state={copyState}
+            title={`Copy ${path}:${selectedLine}`}
+            onClick={onCopyPathLine}
           >
-            <button
-              type="button"
-              className="code-view-editor-link"
-              data-copy-state={copyState}
-              title={`Copy ${path}:${selectedLine}`}
-              onClick={onCopyPathLine}
-            >
-              <Icon name={copyState === "copied" ? "check" : "copy"} />
-              <span>
-                {copyState === "copied" ? "Copied" : "Copy path:line"}
+            <Icon name={copyState === "copied" ? "check" : "copy"} />
+            <span>{copyState === "copied" ? "Copied" : "Copy path:line"}</span>
+          </button>
+          <button
+            type="button"
+            className="code-view-editor-link"
+            disabled={afterSideAbsent || openingVsCode}
+            title={vsCodeNote}
+            aria-describedby={vsCodeNoteId}
+            onClick={onOpenInVsCode}
+          >
+            <Icon name="externalLink" />
+            <span>Open in VS Code</span>
+          </button>
+          <span className="code-view-sr-status" id={vsCodeNoteId}>
+            {vsCodeNote}
+          </span>
+          <span className="code-view-sr-status" aria-live="polite">
+            {copyState === "copied"
+              ? `Copied ${path}:${selectedLine} to clipboard.`
+              : ""}
+          </span>
+        </div>
+
+        {isDiffMode ? (
+          <div className="code-view-layout-area">
+            {inlineFallback ? (
+              <span
+                className="code-view-inline-note tabular-nums"
+                title={`Side-by-side resumes when the code pane is wider than ${monacoSideBySideBreakpointPx} px (hide inspector or widen the window).`}
+              >
+                Inline below {monacoSideBySideBreakpointPx} px
               </span>
-            </button>
-            <button
-              type="button"
-              className="code-view-editor-link"
-              disabled={afterSideAbsent || openingVsCode}
-              title={vsCodeNote}
-              aria-describedby={vsCodeNoteId}
-              onClick={onOpenInVsCode}
-            >
-              <Icon name="externalLink" />
-              <span>Open in VS Code</span>
-            </button>
-            <span className="code-view-sr-status" aria-live="polite">
-              {copyState === "copied"
-                ? `Copied ${path}:${selectedLine} to clipboard.`
-                : ""}
-            </span>
-          </div>
-          {isDiffMode ? (
+            ) : null}
             <div
               className="code-view-layout-toggle"
               role="group"
               aria-label="Diff layout"
             >
-              {inlineFallback ? (
-                <span
-                  className="code-view-badge"
-                  data-kind="narrow-inline"
-                  title={`Side-by-side resumes when the code pane is wider than ${monacoSideBySideBreakpointPx} px (hide explanation or widen the window).`}
-                >
-                  Inline below {monacoSideBySideBreakpointPx} px
-                </span>
-              ) : null}
               <button
                 type="button"
-                aria-pressed={diffLayout === "sideBySide"}
+                aria-pressed={effectiveDiffLayout === "sideBySide"}
+                disabled={inlineFallback}
+                title={
+                  inlineFallback
+                    ? `Side-by-side requires at least ${monacoSideBySideBreakpointPx} px of editor width`
+                    : "Side-by-side diff"
+                }
                 onClick={() => onDiffLayoutChange("sideBySide")}
               >
                 Side-by-side
               </button>
               <button
                 type="button"
-                aria-pressed={diffLayout === "inline"}
+                aria-pressed={effectiveDiffLayout === "inline"}
                 onClick={() => onDiffLayoutChange("inline")}
               >
                 Inline
               </button>
             </div>
-          ) : null}
-        </div>
+          </div>
+        ) : null}
       </div>
-      <p className="code-view-editor-note" id={vsCodeNoteId}>
-        {vsCodeNote}
-      </p>
     </header>
   );
 }

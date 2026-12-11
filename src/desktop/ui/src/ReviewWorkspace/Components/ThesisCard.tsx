@@ -1,5 +1,6 @@
 import type { ClaimQuoteIndex } from "../Models/ClaimQuoteIndex";
 import type { OverviewThesis } from "../Models/OverviewThesis";
+import { sanitizeReadingProse } from "../Services/sanitizeReadingProse";
 import { ReadingClaimQuotes } from "./ReadingClaimQuotes";
 
 export interface ThesisCardProps {
@@ -14,14 +15,18 @@ export function ThesisCard({ thesis, quoteIndex }: ThesisCardProps) {
       aria-labelledby="overview-thesis-heading"
     >
       <header className="overview-thesis-heading">
-        <h3 id="overview-thesis-heading">What this change does</h3>
+        <h3 id="overview-thesis-heading" className="eyebrow">
+          What changed
+        </h3>
         <span className="origin-label" data-origin={thesis.origin}>
           {thesis.origin === "inferred"
-            ? "Inferred from the implementation"
-            : "Based on your context"}
+            ? "Inferred from implementation"
+            : "From change context"}
         </span>
       </header>
-      <p className="reading-statement-text">{thesis.statement.text}</p>
+      <p className="reading-statement-text thesis-prose">
+        {sanitizeReadingProse(thesis.statement.text)}
+      </p>
       <ReadingClaimQuotes
         claimId={thesis.statement.claimId}
         quoteIndex={quoteIndex}

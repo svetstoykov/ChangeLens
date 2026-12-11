@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MouseEvent } from "react";
 import { ActionAlert } from "../../Actions/Components/ActionAlert";
 import type { ActionError } from "../../Actions/Models/ActionError";
-import { shortenTargetRef } from "../../Analysis/Components/shortenTargetRef";
 import type { AnalysisChangedFile } from "../../Analysis/Models/AnalysisChangedFile";
 import type { AnalysisClient } from "../../Analysis/Interfaces/AnalysisClient";
 import type { AnalysisRunSummary } from "../../Analysis/Models/AnalysisRunSummary";
@@ -69,7 +68,6 @@ export interface ReviewWorkspaceProps {
   readonly analysisClient: AnalysisClient;
   readonly actionError: ActionError | null;
   readonly onDismissActionError: () => void;
-  readonly onReturnToSetup: () => void;
 }
 
 interface DrawerAnchorRequest {
@@ -175,7 +173,6 @@ export function ReviewWorkspace({
   analysisClient,
   actionError,
   onDismissActionError,
-  onReturnToSetup,
 }: ReviewWorkspaceProps) {
   const [navigation, setNavigation] =
     useState<ReviewNavigation>(overviewNavigation);
@@ -185,7 +182,13 @@ export function ReviewWorkspace({
   const [codeStateByDestination, setCodeStateByDestination] = useState<
     ReadonlyMap<string, DestinationCodeState>
   >(() => new Map());
-  const [explanationOpen, setExplanationOpen] = useState(true);
+  const [isOverlayInspector, setIsOverlayInspector] = useState(
+    () => typeof window !== "undefined" && window.innerWidth <= 1200,
+  );
+  const [explanationOpen, setExplanationOpen] = useState(
+    () => typeof window === "undefined" || window.innerWidth > 1200,
+  );
+  const [mobileRailOpen, setMobileRailOpen] = useState(false);
   const [jumpRequest, setJumpRequest] = useState<CodeJumpRequest | null>(null);
   const [drawerAnchor, setDrawerAnchor] = useState<DrawerAnchorRequest | null>(
     null,
@@ -310,6 +313,18 @@ export function ReviewWorkspace({
         ? unexplainedTestCount
         : null
       : unexplainedChangedFileCount + unexplainedTestCount;
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(max-width: 1200px)");
+    function handleChange(event: MediaQueryListEvent): void {
+      setIsOverlayInspector(event.matches);
+      if (event.matches) {
+        setExplanationOpen(false);
+      }
+    }
+    mediaQuery.addEventListener("change", handleChange);
+    return () => mediaQuery.removeEventListener("change", handleChange);
+  }, []);
 
   useEffect(() => {
     const currentRunId = summary.runId;
@@ -708,6 +723,29 @@ export function ReviewWorkspace({
   );
 
   useEffect(() => {
+    const workspace = workspaceRef.current;
+    if (
+      workspace === null ||
+      workspace.getClientRects().length === 0 ||
+      document.querySelector("dialog[open]") !== null
+    ) {
+      return;
+    }
+    const active = document.activeElement;
+    if (
+      active !== null &&
+      active !== document.body &&
+      workspace.contains(active)
+    ) {
+      return;
+    }
+    const heading =
+      workspace.querySelector<HTMLElement>("#review-heading") ??
+      contentRef.current;
+    heading?.focus({ preventScroll: true });
+  }, [summary.runId]);
+
+  useEffect(() => {
     const contentElement = contentRef.current;
     if (navigation === overviewNavigation || contentElement === null) return;
     if (navigation.destination.kind === "overview") {
@@ -781,6 +819,20 @@ export function ReviewWorkspace({
         if (!workspace.contains(active)) return;
       }
       if (event.key === "Escape") {
+        if (mobileRailOpen) {
+          event.preventDefault();
+          setMobileRailOpen(false);
+          return;
+        }
+        if (
+          destination.kind !== "overview" &&
+          isOverlayInspector &&
+          explanationOpen
+        ) {
+          event.preventDefault();
+          setExplanationOpen(false);
+          return;
+        }
         if (destination.kind === "overview") return;
         event.preventDefault();
         navigate(overviewDestination);
@@ -833,6 +885,8 @@ export function ReviewWorkspace({
     markers,
     activeMarkerId,
     explanationOpen,
+    isOverlayInspector,
+    mobileRailOpen,
     railDestinations,
     navigate,
     jumpToMarker,
@@ -872,50 +926,15 @@ export function ReviewWorkspace({
     <section
       ref={workspaceRef}
       className="review-workspace"
-      aria-labelledby="review-heading"
+      aria-label="Change review workspace"
       data-destination={
         destination.kind !== "overview" && content !== null
           ? "workspace"
           : "overview"
       }
     >
-      <header className="review-header">
-        <div className="review-heading">
-          <p className="eyebrow">Change overview</p>
-          <h2 id="review-heading">What changed and what to check</h2>
-          {summary.terminal?.kind === "completedWithLimitations" ? (
-            <p className="workspace-description">
-              {summary.terminal.limitationCount} analysis{" "}
-              {summary.terminal.limitationCount === 1 ? "step" : "steps"}{" "}
-              finished with limitations; they are listed under what was and
-              wasn&apos;t checked.
-            </p>
-          ) : null}
-        </div>
-        <section className="workspace-repository" aria-label="Analysed change">
-          <span className="workspace-repository-icon">
-            <Icon name="folder" />
-          </span>
-          <span className="workspace-repository-copy">
-            <strong>{summary.repository.displayName}</strong>
-            <code title={summary.repository.canonicalPath}>
-              {summary.repository.canonicalPath}
-            </code>
-          </span>
-          <span className="workspace-head" title={summary.comparison.target}>
-            <Icon name="compare" />
-            <code>{shortenTargetRef(summary.comparison.target)}</code>
-          </span>
-        </section>
-        <div className="review-actions">
-          <button type="button" onClick={onReturnToSetup}>
-            <Icon name="currentChange" />
-            Back to repository setup
-          </button>
-        </div>
-      </header>
       {actionError === null ? null : (
-        <ActionAlert error={actionError}>
+        <ActionAlert error={actionError} className="action-alert review-alert">
           <button type="button" onClick={onDismissActionError}>
             Dismiss
           </button>
@@ -934,6 +953,8 @@ export function ReviewWorkspace({
           unexplainedFileCount={unexplainedFileCount}
           files={content?.files ?? []}
           selectedFilePath={selectedFilePath}
+          mobileOpen={mobileRailOpen}
+          onCloseMobile={() => setMobileRailOpen(false)}
           onSelectFile={selectFile}
           onNavigate={(next) => navigate(next)}
         />
@@ -955,7 +976,10 @@ export function ReviewWorkspace({
               tab={activeTab}
               onTab={handleTabChange}
               explanationOpen={explanationOpen}
+              isOverlayInspector={isOverlayInspector}
               onToggleExplanation={toggleExplanation}
+              onCloseExplanation={() => setExplanationOpen(false)}
+              onOpenMobileRail={() => setMobileRailOpen(true)}
               selectedFile={selectedFile}
               diffLayout={activeDiffLayout}
               onDiffLayoutChange={handleDiffLayoutChange}
@@ -974,11 +998,26 @@ export function ReviewWorkspace({
             className="review-overview"
             hidden={destination.kind !== "overview" && content !== null}
           >
+            <div className="overview-mobile-rail-bar">
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => setMobileRailOpen(true)}
+              >
+                <Icon name="menu" />
+                Review sections
+              </button>
+            </div>
             <ChangeOverview
               overview={overview}
               quoteIndex={quoteIndex}
               changedFilesError={
                 changedFiles.kind === "failed" ? changedFiles.error : null
+              }
+              limitationStepCount={
+                summary.terminal?.kind === "completedWithLimitations"
+                  ? summary.terminal.limitationCount
+                  : null
               }
               onOpenArea={(areaId) => navigate({ kind: "area", areaId })}
               onOpenFinding={handleOpenFinding}

@@ -22,37 +22,49 @@ export function FindingsTriage({
     (severity) => counts[severity] > 0,
   );
 
-  if (presentSeverities.length === 0) {
-    return <p className="triage-empty">No findings</p>;
+  if (presentSeverities.length === 0 || findings.length === 0) {
+    return null;
   }
 
+  const showFilterBar = presentSeverities.length >= 2;
+  const activeFilter = showFilterBar ? filter : null;
   const visible =
-    filter === null
+    activeFilter === null
       ? findings
-      : findings.filter((finding) => finding.severity === filter);
+      : findings.filter((finding) => finding.severity === activeFilter);
 
   return (
     <div className="findings-triage">
-      <div
-        className="triage-filters"
-        role="group"
-        aria-label="Filter findings by severity"
-      >
-        {presentSeverities.map((severity) => (
+      {showFilterBar ? (
+        <div
+          className="triage-filters"
+          role="group"
+          aria-label="Filter findings by severity"
+        >
           <button
-            key={severity}
             type="button"
-            className="triage-filter"
-            data-severity={severity}
-            aria-pressed={filter === severity}
-            onClick={() =>
-              setFilter((current) => (current === severity ? null : severity))
-            }
+            className="triage-filter tabular-nums"
+            aria-pressed={activeFilter === null}
+            onClick={() => setFilter(null)}
           >
-            {describeSeverityCount(severity, counts[severity])}
+            All ({findings.length})
           </button>
-        ))}
-      </div>
+          {presentSeverities.map((severity) => (
+            <button
+              key={severity}
+              type="button"
+              className="triage-filter tabular-nums"
+              data-severity={severity}
+              aria-pressed={activeFilter === severity}
+              onClick={() =>
+                setFilter((current) => (current === severity ? null : severity))
+              }
+            >
+              {describeSeverityCount(severity, counts[severity])}
+            </button>
+          ))}
+        </div>
+      ) : null}
       <ul className="triage-list" aria-label="Findings">
         {visible.map((finding) => (
           <li key={finding.id}>
@@ -64,11 +76,17 @@ export function FindingsTriage({
               <span className="severity-badge" data-severity={finding.severity}>
                 {describeFindingSeverity(finding.severity)}
               </span>
-              <span className="triage-row-title">{finding.title}</span>
-              <span className="triage-row-area">{finding.areaLabel}</span>
-              {finding.location === null ? null : (
-                <code className="triage-row-location">{finding.location}</code>
-              )}
+              <span className="triage-row-body">
+                <span className="triage-row-title">{finding.title}</span>
+                {finding.location === null ? null : (
+                  <code className="triage-row-location">
+                    {finding.location}
+                  </code>
+                )}
+              </span>
+              <span className="triage-row-area" title={finding.areaLabel}>
+                {finding.areaLabel}
+              </span>
             </button>
           </li>
         ))}

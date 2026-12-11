@@ -33,6 +33,7 @@ import { describeLimitationReason } from "./describeLimitationReason";
 import { listAreaEvidence } from "./listAreaEvidence";
 import { listUnexplainedRelatedTests } from "./projectStructuralSummary";
 import { resolveCanonicalFile } from "./resolveCanonicalFile";
+import { sanitizeReadingProse } from "./sanitizeReadingProse";
 
 interface AreaFlow {
   readonly chips: readonly FlowChip[];
@@ -441,7 +442,7 @@ function projectAreaFlow(
   const summaryEntry: ExplanationEntry = {
     key: area.summary.claimId,
     number: 1,
-    text: area.summary.text,
+    text: sanitizeReadingProse(area.summary.text),
     detail: "Area summary",
     trustLabel: describeClaimTrust(area.summary.trust, checkerRan),
     focus: { kind: "claim", claimId: area.summary.claimId },
@@ -499,7 +500,7 @@ function projectStatements(
   return {
     chips: statements.map((statement) => ({
       key: statement.claimId,
-      label: statement.text,
+      label: sanitizeReadingProse(statement.text),
       endpoints: null,
       symbolLabel: symbolLabelForClaim(symbolIndex, statement.claimId),
       focus: { kind: "claim", claimId: statement.claimId },
@@ -507,7 +508,7 @@ function projectStatements(
     entries: statements.map((statement, index) => ({
       key: statement.claimId,
       number: index + 1,
-      text: statement.text,
+      text: sanitizeReadingProse(statement.text),
       detail: null,
       trustLabel: describeClaimTrust(statement.trust, checkerRan),
       focus: { kind: "claim", claimId: statement.claimId },
@@ -554,8 +555,8 @@ function projectRelationships(
     entries: rows.map(({ relationship, fromName, toName }, index) => ({
       key: relationship.claimId,
       number: index + 1,
-      text: relationship.explanation,
-      detail: `${fromName} ${relationship.kind} ${toName}`,
+      text: sanitizeReadingProse(relationship.explanation),
+      detail: `${fromName} ${relationship.kind.replace(/-/g, " ")} ${toName}`,
       trustLabel: describeClaimTrust(relationship.trust, checkerRan),
       focus: { kind: "claim", claimId: relationship.claimId },
       chips: claimChips(relationship.claimId, quoteIndex),

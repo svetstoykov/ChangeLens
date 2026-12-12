@@ -29,6 +29,7 @@ interface TargetComboboxProps {
   readonly onQueryChange: (query: string) => void;
   readonly onSelect: (target: ComparisonTarget) => void;
   readonly onLoadMore: () => void;
+  readonly onRetryDiscovery?: () => void;
 }
 
 function isCurrentBranchTarget(
@@ -60,6 +61,7 @@ export function TargetCombobox({
   onQueryChange,
   onSelect,
   onLoadMore,
+  onRetryDiscovery,
 }: TargetComboboxProps) {
   const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -283,14 +285,25 @@ export function TargetCombobox({
                 onSelect={choose}
               />
             </div>
-            {targets.length === 0 && !isDiscovering ? (
+            {discoveryFailed ? (
+              <div className="target-empty" role="alert">
+                <Icon name="info" />
+                <p>The branch list could not be loaded.</p>
+                {onRetryDiscovery !== undefined ? (
+                  <button
+                    className="load-more-button"
+                    type="button"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={onRetryDiscovery}
+                  >
+                    Retry
+                  </button>
+                ) : null}
+              </div>
+            ) : targets.length === 0 && !isDiscovering ? (
               <div className="target-empty">
                 <Icon name="info" />
-                <p>
-                  {discoveryFailed
-                    ? "The branch list could not be loaded."
-                    : "No supported targets match this search."}
-                </p>
+                <p>No supported targets match this search.</p>
               </div>
             ) : null}
             {isDiscovering ? (

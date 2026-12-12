@@ -18,6 +18,7 @@ export interface TargetDiscovery {
   readonly discoveryFailed: boolean;
   readonly setQuery: (query: string) => void;
   readonly loadMore: () => void;
+  readonly retry: () => void;
 }
 
 interface TargetDiscoveryState {
@@ -186,6 +187,15 @@ export function useTargetDiscovery({
     void discover(current.query, true);
   }, [discover]);
 
+  const retry = useCallback(() => {
+    if (queryTimerRef.current !== undefined) {
+      window.clearTimeout(queryTimerRef.current);
+      queryTimerRef.current = undefined;
+    }
+    discoveryEpochRef.current += 1;
+    void discover(stateRef.current.query);
+  }, [discover]);
+
   return {
     query: state.query,
     targets: state.targets,
@@ -195,6 +205,7 @@ export function useTargetDiscovery({
     discoveryFailed: state.discoveryFailed,
     setQuery,
     loadMore,
+    retry,
   };
 }
 

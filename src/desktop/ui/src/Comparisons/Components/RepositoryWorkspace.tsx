@@ -268,6 +268,7 @@ export function RepositoryWorkspace({
               onQueryChange={sourceDiscovery.setQuery}
               onSelect={controller.selectSource}
               onLoadMore={sourceDiscovery.loadMore}
+              onRetryDiscovery={sourceDiscovery.retry}
             />
             <span className="setup-branch-arrow" aria-hidden="true">
               →
@@ -326,7 +327,7 @@ export function RepositoryWorkspace({
         </div>
       </section>
 
-      {preparedComparison !== null && state.remoteBaselineRef !== null ? (
+      {state.remoteBaselineRef !== null ? (
         <RemoteBaselineBanner
           name={shortenTargetRef(state.remoteBaselineRef)}
           status={state.remoteBaseline}

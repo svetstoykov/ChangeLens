@@ -560,8 +560,10 @@ export function useComparisonController({
         stateRef.current.preparedComparison?.target ??
         null;
       const refreshEpoch = ++refreshEpochRef.current;
-      preparationEpochRef.current += 1;
-      freshnessEpochRef.current += 1;
+      if (target !== null) {
+        preparationEpochRef.current += 1;
+        freshnessEpochRef.current += 1;
+      }
       updateState((current) => ({
         ...current,
         selectedSource: source,
@@ -581,18 +583,22 @@ export function useComparisonController({
         });
         if (refreshEpoch !== refreshEpochRef.current) return;
 
-        if (target === null) {
+        const prepareTarget =
+          target ??
+          stateRef.current.selectedTarget ??
+          stateRef.current.preparedComparison?.target ??
+          null;
+        if (prepareTarget === null) {
           updateState((current) => ({
             ...current,
             remoteBaseline: "current",
-            isPreparing: false,
             isRefreshing: false,
           }));
           return;
         }
 
         const prepared = await findExactTargetAndPrepare(
-          target,
+          prepareTarget,
           refreshEpoch,
           source,
         );
@@ -611,7 +617,7 @@ export function useComparisonController({
           freshness: current.preparedComparison ? "stale" : "unknown",
           remoteBaseline: "moved",
           remoteBaselineRef: source.fullName,
-          isPreparing: false,
+          isPreparing: target !== null ? false : current.isPreparing,
           isRefreshing: false,
         }));
         if (target !== null) {
@@ -641,15 +647,45 @@ export function useComparisonController({
   const selectSource = useCallback(
     (source: ComparisonTarget) => {
       const normalized = isCheckedOutSource(source, repository) ? null : source;
+      const target =
+        stateRef.current.selectedTarget ??
+        stateRef.current.preparedComparison?.target ??
+        null;
+
+      if (target === null) {
+        // The saved baseline is still being restored. Record the choice
+        // instead of invalidating the restore, so that restoration runs
+        // against the selected source.
+        refreshEpochRef.current += 1;
+        updateState((current) => {
+          const clearingRemoteSource =
+            current.selectedSource !== null &&
+            current.remoteBaselineRef === current.selectedSource.fullName;
+          return {
+            ...current,
+            selectedSource: normalized,
+            remoteBaseline: clearingRemoteSource
+              ? "idle"
+              : current.remoteBaseline,
+            remoteBaselineRef: clearingRemoteSource
+              ? null
+              : current.remoteBaselineRef,
+            error: null,
+            errorSource: null,
+            isRefreshing: false,
+          };
+        });
+        if (normalized !== null && normalized.kind === "remoteTracking") {
+          void refreshSourceRemote(normalized);
+        }
+        return;
+      }
+
       if (normalized !== null && normalized.kind === "remoteTracking") {
         void refreshSourceRemote(normalized);
         return;
       }
 
-      const target =
-        stateRef.current.selectedTarget ??
-        stateRef.current.preparedComparison?.target ??
-        null;
       refreshEpochRef.current += 1;
       preparationEpochRef.current += 1;
       freshnessEpochRef.current += 1;
@@ -669,11 +705,11 @@ export function useComparisonController({
             : current.remoteBaselineRef,
           error: null,
           errorSource: null,
-          isPreparing: target !== null,
+          isPreparing: true,
           isRefreshing: false,
         };
       });
-      if (target !== null) void prepare(target, undefined, normalized);
+      void prepare(target, undefined, normalized);
     },
     [prepare, refreshSourceRemote, repository, updateState],
   );

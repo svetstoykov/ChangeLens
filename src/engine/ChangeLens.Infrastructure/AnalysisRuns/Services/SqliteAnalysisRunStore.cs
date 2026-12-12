@@ -39,6 +39,12 @@ public sealed class SqliteAnalysisRunStore(
         AnalysisRunState.ValidatingAndPublishing,
     ];
 
+    private static readonly AnalysisRunState[] CompletedStates =
+    [
+        AnalysisRunState.Completed,
+        AnalysisRunState.CompletedWithLimitations,
+    ];
+
     // Detail reads leave the reading-projection text columns unselected; only GetReadingProjectionAsync reads them.
     private static readonly Expression<Func<AnalysisRunEntity, AnalysisRunEntity>> WithoutReadingProjection = run => new AnalysisRunEntity
     {
@@ -223,6 +229,40 @@ public sealed class SqliteAnalysisRunStore(
         catch (Exception exception) when (LocalStateFailure.IsExpectedAccessFailure(exception))
         {
             return this.FailAccess<AnalysisRunDetail?>(exception, nameof(this.GetActiveByRepositoryAsync), startedAt, cancellationToken);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<Result<AnalysisRunReference?>> GetLastCompletedByRepositoryAsync(
+        string canonicalRepositoryPathKey,
+        CancellationToken cancellationToken)
+    {
+        var startedAt = Stopwatch.GetTimestamp();
+
+        try
+        {
+            var run = await context.AnalysisRuns
+                .AsNoTracking()
+                .Where(entity => entity.CanonicalRepositoryPathKey == canonicalRepositoryPathKey
+                    && CompletedStates.Contains(entity.State)
+                    && entity.TerminalAtUnixMilliseconds != null)
+                .OrderByDescending(entity => entity.TerminalAtUnixMilliseconds)
+                .ThenByDescending(entity => entity.RunId)
+                .Select(entity => new { entity.RunId, entity.Target, entity.TerminalAtUnixMilliseconds })
+                .FirstOrDefaultAsync(cancellationToken);
+
+            logger.LogDebug(
+                "Queried the last completed analysis run for repository (found: {Found}, runId: {RunId}) in {ElapsedMilliseconds:0.000} ms.",
+                run is not null, run?.RunId, Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds);
+
+            return run is null
+                ? null
+                : new AnalysisRunReference(run.RunId, run.Target, run.TerminalAtUnixMilliseconds!.Value);
+        }
+        catch (Exception exception) when (LocalStateFailure.IsExpectedAccessFailure(exception))
+        {
+            return this.FailAccess<AnalysisRunReference?>(
+                exception, nameof(this.GetLastCompletedByRepositoryAsync), startedAt, cancellationToken);
         }
     }
 

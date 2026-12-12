@@ -40,6 +40,19 @@ public interface IAnalysisRunStore
     Task<Result<AnalysisRunDetail?>> GetActiveByRepositoryAsync(string canonicalRepositoryPathKey, CancellationToken cancellationToken);
 
     /// <summary>
+    ///     Asynchronously reads the most recently completed run for a canonical repository, if one exists.
+    /// </summary>
+    /// <param name="canonicalRepositoryPathKey">The canonical repository path key. Cannot be <see langword="null" />.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> to observe while waiting for the task.</param>
+    /// <returns>
+    ///     A task whose result contains the reference to the most recently completed run, or <see langword="null" />
+    ///     when the repository has no completed run.
+    /// </returns>
+    Task<Result<AnalysisRunReference?>> GetLastCompletedByRepositoryAsync(
+        string canonicalRepositoryPathKey,
+        CancellationToken cancellationToken);
+
+    /// <summary>
     ///     Asynchronously and atomically takes the oldest pending run that carries no durable cancellation request.
     /// </summary>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> to observe while waiting for the task.</param>

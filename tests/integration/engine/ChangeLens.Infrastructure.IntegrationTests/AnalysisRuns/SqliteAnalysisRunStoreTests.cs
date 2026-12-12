@@ -322,6 +322,58 @@ public sealed class SqliteAnalysisRunStoreTests
     }
 
     /// <summary>
+    ///     Verifies that the last-completed lookup returns the most recent completed run for the repository and
+    ///     ignores runs that ended in another terminal state.
+    /// </summary>
+    [Fact]
+    public async Task GetLastCompletedByRepositoryReturnsLatestCompletedRun()
+    {
+        await using var fixture = await AnalysisRunStoreTestFixture.CreateAsync();
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var olderRunId = await fixture.CreateAcceptedRunAsync();
+        await fixture.Store.CommitTerminalAsync(
+            olderRunId, new AnalysisTerminalSummary(AnalysisTerminalKind.Completed, 2_000, null, null), null, cancellationToken);
+        var newerRunId = await fixture.CreateAcceptedRunAsync();
+        await fixture.Store.CommitTerminalAsync(
+            newerRunId,
+            new AnalysisTerminalSummary(AnalysisTerminalKind.CompletedWithLimitations, 5_000, 1, null),
+            null,
+            cancellationToken);
+        var failedRunId = await fixture.CreateAcceptedRunAsync();
+        await fixture.Store.CommitTerminalAsync(
+            failedRunId,
+            new AnalysisTerminalSummary(AnalysisTerminalKind.Failed, 9_000, null, "analysis.unexpectedFailure"),
+            null,
+            cancellationToken);
+
+        var last = await fixture.Store.GetLastCompletedByRepositoryAsync(
+            AnalysisRunStoreTestFixture.DefaultCanonicalPath,
+            cancellationToken);
+
+        Assert.True(last.IsSuccess);
+        Assert.Equal(newerRunId, last.Data!.RunId);
+        Assert.Equal("main", last.Data.Target);
+        Assert.Equal(5_000, last.Data.CompletedAtUnixMilliseconds);
+    }
+
+    /// <summary>
+    ///     Verifies that the last-completed lookup returns a successful result carrying <see langword="null" /> when
+    ///     the repository has no completed run.
+    /// </summary>
+    [Fact]
+    public async Task GetLastCompletedByRepositoryReturnsNullWhenNoCompletedRunExists()
+    {
+        await using var fixture = await AnalysisRunStoreTestFixture.CreateAsync();
+
+        var last = await fixture.Store.GetLastCompletedByRepositoryAsync(
+            AnalysisRunStoreTestFixture.DefaultCanonicalPath,
+            TestContext.Current.CancellationToken);
+
+        Assert.True(last.IsSuccess);
+        Assert.Null(last.Data);
+    }
+
+    /// <summary>
     ///     Verifies that every <see cref="ChangeLens.Core.AnalysisRuns.Interfaces.IAnalysisRunStore" /> operation converts
     ///     expected SQLite access failures into <c>localState.unavailable</c> instead of throwing.
     /// </summary>
@@ -363,6 +415,8 @@ public sealed class SqliteAnalysisRunStoreTests
         AssertUnavailable(await fixture.Store.CreateOrReturnActiveAsync(fixture.Acceptance(), cancellationToken));
         AssertUnavailable(await fixture.Store.GetDetailAsync(runId, cancellationToken));
         AssertUnavailable(await fixture.Store.GetActiveByRepositoryAsync(AnalysisRunStoreTestFixture.DefaultCanonicalPath, cancellationToken));
+        AssertUnavailable(await fixture.Store.GetLastCompletedByRepositoryAsync(
+            AnalysisRunStoreTestFixture.DefaultCanonicalPath, cancellationToken));
         AssertUnavailable(await fixture.Store.TakeNextPendingAsync(cancellationToken));
         AssertUnavailable(await fixture.Store.TransitionStageAsync(
             runId, AnalysisRunState.Capturing, AnalysisRunState.UnderstandingRepository, 2_000, cancellationToken));

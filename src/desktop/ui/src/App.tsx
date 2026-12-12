@@ -173,6 +173,24 @@ export function App({
       setState({ status: "localStateError", error }),
     );
 
+  const loadLastAnalysis = useCallback(
+    async (repositoryId: string, canonicalPath: string): Promise<void> => {
+      const last = await readLastAnalysis(analysisClient, canonicalPath);
+      if (last === null) return;
+      setLastAnalyses((current) => {
+        const existing = current.get(repositoryId);
+        if (
+          existing !== undefined &&
+          existing.completedAt >= last.completedAt
+        ) {
+          return current;
+        }
+        return new Map(current).set(repositoryId, last);
+      });
+    },
+    [analysisClient],
+  );
+
   useEffect(() => {
     let isCurrent = true;
     openEpochRef.current += 1;
@@ -214,6 +232,10 @@ export function App({
           if (!isCurrent) return;
           if (activeRunId === null) {
             setState({ status: "repositoryOpen", workspace });
+            void loadLastAnalysis(
+              restoration.repositoryId,
+              restoration.repository.canonicalPath,
+            );
             return;
           }
 
@@ -258,6 +280,7 @@ export function App({
     applyStoredTheme,
     colorThemePreferenceClient,
     engineStatusClient,
+    loadLastAnalysis,
     repositoryHistoryClient,
     retryGeneration,
     setHistory,
@@ -271,6 +294,7 @@ export function App({
       workspace: nextWorkspace(current, opened),
     }));
     void refreshHistory();
+    void loadLastAnalysis(opened.repositoryId, opened.repository.canonicalPath);
   }
 
   function attachToAnalysisRun(
@@ -1006,6 +1030,24 @@ async function readActiveRunId(
 ): Promise<string | null> {
   const result = await analysisClient.getActive(canonicalPath);
   return result.state === "active" ? result.run.runId : null;
+}
+
+async function readLastAnalysis(
+  analysisClient: AnalysisClient,
+  canonicalPath: string,
+): Promise<LastAnalysisResult | null> {
+  try {
+    const result = await analysisClient.getLast(canonicalPath);
+    return result.state === "found"
+      ? {
+          runId: result.run.runId,
+          target: result.run.target,
+          completedAt: result.run.completedAt,
+        }
+      : null;
+  } catch {
+    return null;
+  }
 }
 
 async function readRunSummary(

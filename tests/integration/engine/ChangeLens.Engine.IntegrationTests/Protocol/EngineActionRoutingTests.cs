@@ -38,6 +38,7 @@ public sealed class EngineActionRoutingTests
     [InlineData("preferences.setColorTheme", false)]
     [InlineData("analysis.start", false)]
     [InlineData("analysis.getActive", false)]
+    [InlineData("analysis.getLast", false)]
     [InlineData("analysis.pollRun", false)]
     [InlineData("analysis.cancel", false)]
     [InlineData("analysis.listChangedFiles", false)]

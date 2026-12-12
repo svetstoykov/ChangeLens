@@ -23,15 +23,6 @@
   z-index: var(--z-sticky);
 }
 
-.rail-brand {
-  display: grid;
-  width: 100%;
-  height: var(--topbar-height);
-  flex: 0 0 auto;
-  place-items: center;
-  border-bottom: 1px solid var(--border);
-}
-
 .brand-mark {
   display: grid;
   width: 30px;
@@ -47,16 +38,6 @@
 .brand-mark .icon {
   width: 17px;
   height: 17px;
-}
-
-.brand-mark-compact {
-  width: 26px;
-  height: 26px;
-}
-
-.brand-mark-compact .icon {
-  width: 15px;
-  height: 15px;
 }
 
 .rail-nav {

@@ -13,7 +13,7 @@ Version 1 implements these actions:
 | Repositories | `repositories.open`, `repositories.restoreLast`, `repositories.listRecent`, `repositories.removeRecent` |
 | Preferences | `preferences.getColorTheme`, `preferences.setColorTheme` |
 | Comparisons | `comparisons.listTargets`, `comparisons.prepare`, `comparisons.checkFreshness`, `comparisons.checkRemoteBaseline`, `comparisons.refreshRemoteBaseline` |
-| Analysis | `analysis.start`, `analysis.getActive`, `analysis.pollRun`, `analysis.cancel`, `analysis.listChangedFiles`, `analysis.getFileContent` |
+| Analysis | `analysis.start`, `analysis.getActive`, `analysis.getLast`, `analysis.pollRun`, `analysis.cancel`, `analysis.listChangedFiles`, `analysis.getFileContent` |
 
 Actions without input ignore an optional `parameters` value.
 Actions with input require a strict capability-specific `parameters` object.
@@ -29,6 +29,9 @@ with the production serializer and remain at or below 48 KiB.
 Comparison preparation returns repository identity, the exact target and merge base, aggregate commit and file
 counts, a strict `ready`, `empty`, or `conflicts` readiness union, and a 64-character lowercase freshness token.
 Freshness checks return only the strict `current` or `stale` state union.
+
+`analysis.getLast` returns the lightweight identity of the most recently completed run for the repository, or `none`
+when the repository has no completed run.
 
 The analysis run summary returned by `analysis.pollRun` and `analysis.getActive` carries `changeContextProvided`, a boolean
 that is true when the run was started with non-blank change context. A published reading model's `review` always carries

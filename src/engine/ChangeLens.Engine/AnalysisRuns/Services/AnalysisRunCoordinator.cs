@@ -12,7 +12,7 @@ using Microsoft.Extensions.Logging;
 namespace ChangeLens.Engine.AnalysisRuns.Services;
 
 /// <summary>
-///     Orchestrates the four analysis-run use cases over the durable store and comparison-freshness capability.
+///     Orchestrates the analysis-run use cases over the durable store and comparison-freshness capability.
 /// </summary>
 /// <remarks>
 ///     The Engine registers this service as scoped. It serves one protocol request and does not need to be thread-safe.
@@ -82,21 +82,25 @@ internal sealed class AnalysisRunCoordinator(
     /// <inheritdoc />
     public async Task<Result<AnalysisRunDetail?>> GetActiveAsync(string? path, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(path))
+        var keyResult = await this.ResolveCanonicalPathKeyAsync(path, cancellationToken);
+        if (keyResult.IsFailure)
         {
-            return OperationError.NotFound("The repository path could not be resolved to an available repository.",
-                AnalysisErrorCode.RepositoryUnavailable);
+            return Result.ErrorFromResult<AnalysisRunDetail?>(keyResult);
         }
 
-        var resolution = await pathResolver.ResolveAsync(path, cancellationToken);
-        if (resolution.IsFailure)
+        return await store.GetActiveByRepositoryAsync(keyResult.Data!, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<Result<AnalysisRunReference?>> GetLastCompletedAsync(string? path, CancellationToken cancellationToken)
+    {
+        var keyResult = await this.ResolveCanonicalPathKeyAsync(path, cancellationToken);
+        if (keyResult.IsFailure)
         {
-            return OperationError.NotFound("The repository path could not be resolved to an available repository.",
-                AnalysisErrorCode.RepositoryUnavailable);
+            return Result.ErrorFromResult<AnalysisRunReference?>(keyResult);
         }
 
-        var canonicalPathKey = pathKeyProvider.CreateKey(resolution.Data!);
-        return await store.GetActiveByRepositoryAsync(canonicalPathKey, cancellationToken);
+        return await store.GetLastCompletedByRepositoryAsync(keyResult.Data!, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -120,5 +124,23 @@ internal sealed class AnalysisRunCoordinator(
         processorControl.RequestRunCancellation(runId);
         processorControl.SignalPendingWork();
         return Result.Success();
+    }
+
+    private async Task<Result<string>> ResolveCanonicalPathKeyAsync(string? path, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return OperationError.NotFound("The repository path could not be resolved to an available repository.",
+                AnalysisErrorCode.RepositoryUnavailable);
+        }
+
+        var resolution = await pathResolver.ResolveAsync(path, cancellationToken);
+        if (resolution.IsFailure)
+        {
+            return OperationError.NotFound("The repository path could not be resolved to an available repository.",
+                AnalysisErrorCode.RepositoryUnavailable);
+        }
+
+        return pathKeyProvider.CreateKey(resolution.Data!);
     }
 }

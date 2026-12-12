@@ -83,11 +83,6 @@ export function AppShell({
       data-full-bleed={fullBleedMain ? "true" : undefined}
     >
       <aside className="app-rail" aria-label="Primary navigation">
-        <div className="rail-brand" title="ChangeLens">
-          <span className="brand-mark" aria-hidden="true">
-            <Icon name="logo" />
-          </span>
-        </div>
         {showRepositoryNavigation ? (
           <nav className="rail-nav" aria-label="ChangeLens workspace">
             {hasRepository ? (
@@ -147,11 +142,8 @@ export function AppShell({
 
       <header className="command-topbar">
         <div className="topbar-left">
-          <div className="topbar-compact-nav">
-            <span className="brand-mark brand-mark-compact" aria-hidden="true">
-              <Icon name="logo" />
-            </span>
-            {showRepositoryNavigation ? (
+          {showRepositoryNavigation ? (
+            <div className="topbar-compact-nav">
               <nav
                 className="compact-nav-links"
                 aria-label="Compact workspace navigation"
@@ -183,8 +175,8 @@ export function AppShell({
                   <Icon name="folder" />
                 </button>
               </nav>
-            ) : null}
-          </div>
+            </div>
+          ) : null}
 
           {topbarBack}
 

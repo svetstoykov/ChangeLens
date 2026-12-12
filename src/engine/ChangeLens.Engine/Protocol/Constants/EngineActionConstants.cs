@@ -30,6 +30,7 @@ internal static class EngineActionConstants
         EngineStatusActionConstants.CheckStatusAction,
         AnalysisActionConstants.StartAction,
         AnalysisActionConstants.GetActiveAction,
+        AnalysisActionConstants.GetLastAction,
         AnalysisActionConstants.PollRunAction,
         AnalysisActionConstants.CancelAction,
         AnalysisActionConstants.ListChangedFilesAction,

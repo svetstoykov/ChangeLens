@@ -73,12 +73,12 @@ internal static class DotnetManifestReader
             switch (element.Name.LocalName)
             {
                 case "TargetFramework":
-                    facts.AddRuntime(element.Value.Trim());
+                    AddRuntime(element.Value, facts);
                     break;
                 case "TargetFrameworks":
                     foreach (var runtime in element.Value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
                     {
-                        facts.AddRuntime(runtime);
+                        AddRuntime(runtime, facts);
                     }
 
                     break;
@@ -94,6 +94,14 @@ internal static class DotnetManifestReader
         if (root.Attribute("Sdk")?.Value.Contains(".Web", StringComparison.OrdinalIgnoreCase) == true)
         {
             facts.AddFramework("ASP.NET Core");
+        }
+    }
+
+    private static void AddRuntime(string runtime, EcosystemFactsBuilder facts)
+    {
+        if (!runtime.Contains(RepositoryProfileConstants.MsBuildPropertyReferenceMarker, StringComparison.Ordinal))
+        {
+            facts.AddRuntime(runtime);
         }
     }
 

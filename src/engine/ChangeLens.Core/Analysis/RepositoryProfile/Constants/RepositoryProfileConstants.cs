@@ -9,6 +9,7 @@ public static class RepositoryProfileConstants
     internal const string FSharpProjectExtension = ".fsproj";
     internal const string FSharpEcosystemName = "F# (.NET)";
     internal const string MixedDotnetEcosystemName = "C# / F# (.NET)";
+    internal const string MsBuildPropertyReferenceMarker = "$(";
     internal const string ExpectoFrameworkName = "Expecto";
     internal const string KotlinEcosystemName = "Kotlin";
     internal const string KotlinEcosystemKey = "kotlin";

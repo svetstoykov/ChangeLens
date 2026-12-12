@@ -54,6 +54,7 @@ public sealed class SqliteAnalysisRunStore(
         CanonicalRepositoryPath = run.CanonicalRepositoryPath,
         CanonicalRepositoryPathKey = run.CanonicalRepositoryPathKey,
         HeadRevision = run.HeadRevision,
+        SourceRef = run.SourceRef,
         Target = run.Target,
         TargetRevision = run.TargetRevision,
         FreshnessToken = run.FreshnessToken,
@@ -123,6 +124,7 @@ public sealed class SqliteAnalysisRunStore(
                 CanonicalRepositoryPath = acceptance.CanonicalRepositoryPath,
                 CanonicalRepositoryPathKey = acceptance.CanonicalRepositoryPathKey,
                 HeadRevision = acceptance.HeadRevision,
+                SourceRef = acceptance.SourceReference,
                 Target = acceptance.Target,
                 TargetRevision = acceptance.TargetRevision,
                 FreshnessToken = acceptance.FreshnessToken,
@@ -519,6 +521,7 @@ public sealed class SqliteAnalysisRunStore(
                 .Select(run => new
                 {
                     run.CanonicalRepositoryPathKey,
+                    run.SourceRef,
                     run.Target,
                     run.TargetRevision,
                     run.HeadRevision,
@@ -535,6 +538,7 @@ public sealed class SqliteAnalysisRunStore(
 
             var manifest = capture.Manifest;
             if (!StringComparer.Ordinal.Equals(analysis.CanonicalRepositoryPathKey, manifest.CanonicalRepositoryPathKey) ||
+                !StringComparer.Ordinal.Equals(analysis.SourceRef, manifest.SourceReference) ||
                 !StringComparer.Ordinal.Equals(analysis.Target, manifest.TargetReference) ||
                 !StringComparer.Ordinal.Equals(analysis.TargetRevision, manifest.TargetRevision) ||
                 !StringComparer.Ordinal.Equals(analysis.HeadRevision, manifest.HeadRevision))
@@ -785,6 +789,7 @@ public sealed class SqliteAnalysisRunStore(
                     run.SnapshotId,
                     run.ManifestHash,
                     run.CanonicalRepositoryPathKey,
+                    run.SourceRef,
                     run.Target,
                     run.TargetRevisionAtCapture,
                     run.HeadRevisionAtCapture,
@@ -829,7 +834,8 @@ public sealed class SqliteAnalysisRunStore(
                     entry.MergeBaseEntryMode,
                     entry.HeadEntryMode,
                     entry.MergeBaseObjectId,
-                    entry.HeadObjectId)).ToArray());
+                    entry.HeadObjectId)).ToArray(),
+                stored.SourceRef);
             logger.LogInformation(
                 "Read snapshot manifest for run {RunId} with {EntryCount} entries in {ElapsedMilliseconds:0.000} ms.",
                 runId, manifest.Entries.Count, Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds);
@@ -1013,7 +1019,7 @@ public sealed class SqliteAnalysisRunStore(
             run.State,
             new AnalysisRepositoryIdentity(run.RepositoryId, run.RepositoryDisplayName, run.CanonicalRepositoryPath,
                 run.CanonicalRepositoryPathKey, run.HeadRevision),
-            new AnalysisComparisonIdentity(run.Target, run.TargetRevision, run.FreshnessToken),
+            new AnalysisComparisonIdentity(run.Target, run.TargetRevision, run.FreshnessToken, run.SourceRef),
             run.ChangeContext,
             run.RequestedAtUnixMilliseconds,
             run.CaptureStartedAtUnixMilliseconds,

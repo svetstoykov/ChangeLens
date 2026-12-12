@@ -1,6 +1,7 @@
 using ChangeLens.Core.Comparisons.Models;
 using ChangeLens.Core.Comparisons.Services;
 using ChangeLens.Core.Git.Constants;
+using ChangeLens.Core.Repositories.Models;
 using ChangeLens.Infrastructure.Repositories.Services;
 using ChangeLens.Infrastructure.Git.Services;
 using ChangeLens.Infrastructure.IntegrationTests.Git.Support;
@@ -313,6 +314,7 @@ public sealed class GitComparisonPreparerIntegrationTests
         var result = await preparer.PrepareAsync(
             repository.RootPath,
             "refs/heads/topic",
+            null,
             TestContext.Current.CancellationToken);
 
         Assert.True(result.IsFailure);
@@ -349,6 +351,7 @@ public sealed class GitComparisonPreparerIntegrationTests
         var result = await preparer.PrepareAsync(
             repository.RootPath,
             "refs/heads/topic",
+            null,
             TestContext.Current.CancellationToken);
 
         Assert.True(result.IsFailure);
@@ -388,6 +391,7 @@ public sealed class GitComparisonPreparerIntegrationTests
         var result = await preparer.PrepareAsync(
             repository.RootPath,
             "refs/heads/topic",
+            null,
             TestContext.Current.CancellationToken);
 
         Assert.True(result.IsFailure);
@@ -435,6 +439,7 @@ public sealed class GitComparisonPreparerIntegrationTests
         var result = await preparer.PrepareAsync(
             repository.RootPath,
             "refs/heads/topic",
+            null,
             TestContext.Current.CancellationToken);
 
         Assert.True(result.IsFailure);
@@ -481,6 +486,7 @@ public sealed class GitComparisonPreparerIntegrationTests
         var result = await preparer.PrepareAsync(
             repository.RootPath,
             "refs/heads/topic",
+            null,
             TestContext.Current.CancellationToken);
 
         Assert.True(result.IsFailure);
@@ -554,10 +560,130 @@ public sealed class GitComparisonPreparerIntegrationTests
         Assert.Equal(0, result.Data.Files.UncommittedFileTotal);
     }
 
+    /// <summary>
+    ///     Asynchronously prepares a non-checked-out source against a target while ignoring unrelated working-tree changes.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task PrepareAsyncSourceOnDifferentBranchUsesSourceTipWithoutWorkingTreeFacts()
+    {
+        using var repository = new TemporaryGitRepository();
+        var baseRevision = repository.Revision;
+        repository.CreateLocalBranch("target");
+        repository.CreateLocalBranch("feature");
+        repository.CheckoutBranch("feature");
+        repository.CommitFile("feature.txt", "feature\n", "feature work");
+        var featureRevision = repository.Revision;
+        repository.CheckoutBranch("main");
+        repository.WriteFile("fixture.txt", "dirty working tree\n");
+        repository.WriteFile("untracked.txt", "untracked\n");
+
+        var result = await PrepareWithoutMutationAsync(
+            repository,
+            "refs/heads/target",
+            "refs/heads/feature");
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(baseRevision, result.Data!.MergeBaseRevision);
+        Assert.Equal(1, result.Data.CurrentWorkCommitCount);
+        Assert.Equal(0, result.Data.TargetOnlyCommitCount);
+        Assert.Equal(1, result.Data.Files.ChangedFileTotal);
+        Assert.Equal(0, result.Data.Files.UncommittedFileTotal);
+        Assert.Equal(0, result.Data.Files.StagedFileCount);
+        Assert.Equal(0, result.Data.Files.UnstagedFileCount);
+        Assert.Equal(0, result.Data.Files.UntrackedFileCount);
+        Assert.Equal(ComparisonReadiness.Ready, result.Data.Readiness);
+        Assert.NotNull(result.Data.Source);
+        Assert.Equal(ComparisonTargetKind.Local, result.Data.Source.Kind);
+        Assert.Equal("feature", result.Data.Source.Name);
+        Assert.Equal("refs/heads/feature", result.Data.Source.FullName);
+        Assert.Equal(featureRevision, result.Data.Source.Revision);
+        Assert.Equal(new BranchRepositoryHead("main", baseRevision), result.Data.Repository.Head);
+        Assert.Equal(64, result.Data.FreshnessToken.Length);
+    }
+
+    /// <summary>
+    ///     Asynchronously returns the same stable unavailable error for an unresolvable source as for a missing target.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task PrepareAsyncUnresolvableSourceReturnsTargetUnavailableWithoutMutation()
+    {
+        using var repository = new TemporaryGitRepository();
+        repository.CreateLocalBranch("topic");
+
+        var result = await PrepareWithoutMutationAsync(
+            repository,
+            "refs/heads/topic",
+            "refs/heads/missing-source");
+
+        Assert.True(result.IsFailure);
+        Assert.Equal("comparison.targetUnavailable", Assert.Single(result.Errors).Code);
+    }
+
+    /// <summary>
+    ///     Asynchronously rejects a source whose shape is not an approved local or remote-tracking reference.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task PrepareAsyncMalformedSourceReturnsTargetInvalidWithoutMutation()
+    {
+        using var repository = new TemporaryGitRepository();
+        repository.CreateLocalBranch("topic");
+
+        var result = await PrepareWithoutMutationAsync(repository, "refs/heads/topic", "topic");
+
+        Assert.True(result.IsFailure);
+        Assert.Equal("comparison.targetInvalid", Assert.Single(result.Errors).Code);
+    }
+
+    /// <summary>
+    ///     Asynchronously detects a source move made after the committed diff is read.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task PrepareAsyncSourceMovesDuringPreparationReturnsConflictWithoutRetry()
+    {
+        using var repository = new TemporaryGitRepository();
+        var baseRevision = repository.Revision;
+        repository.CreateLocalBranch("topic");
+        repository.CreateLocalBranch("feature");
+        repository.CheckoutBranch("feature");
+        repository.CommitFile("feature.txt", "feature\n", "feature work");
+        repository.CheckoutBranch("main");
+        var changed = false;
+        var runner = new HookedGitCommandRunner(
+            new GitCliCommandRunner(),
+            (command, _, _) =>
+            {
+                if (!changed && command.Arguments.Contains("diff", StringComparer.Ordinal))
+                {
+                    var update = TemporaryGitRepository.RunGit(
+                        ["-C", repository.RootPath, "update-ref", "refs/heads/feature", baseRevision]);
+                    Assert.Equal(0, update.ExitCode);
+                    changed = true;
+                }
+
+                return Task.CompletedTask;
+            });
+        var preparer = CreatePreparer(runner);
+
+        var result = await preparer.PrepareAsync(
+            repository.RootPath,
+            "refs/heads/topic",
+            "refs/heads/feature",
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal("comparison.changedDuringPreparation", Assert.Single(result.Errors).Code);
+        Assert.True(changed);
+    }
+
     private static async Task<ChangeLens.Core.Results.Models.Result<PreparedComparison>>
         PrepareWithoutMutationAsync(
             TemporaryGitRepository repository,
-            string target)
+            string target,
+            string? source = null)
     {
         var before = RepositoryStateSnapshot.Capture(repository.RootPath);
         var runner = new GitCliCommandRunner();
@@ -566,6 +692,7 @@ public sealed class GitComparisonPreparerIntegrationTests
         var result = await preparer.PrepareAsync(
             repository.RootPath,
             target,
+            source,
             TestContext.Current.CancellationToken);
 
         var after = RepositoryStateSnapshot.Capture(repository.RootPath);

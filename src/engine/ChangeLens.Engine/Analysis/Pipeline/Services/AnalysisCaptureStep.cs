@@ -38,7 +38,8 @@ internal sealed class AnalysisCaptureStep(
             await store.GetDetailAsync(runId, CancellationToken.None), "read the capture detail");
         var captureRequest = new SnapshotCaptureRequest(
             initialDetail.RunId, initialDetail.Repository.CanonicalPath, initialDetail.Repository.CanonicalRepositoryPathKey,
-            initialDetail.Comparison.Target, initialDetail.Comparison.TargetRevision, initialDetail.Repository.HeadRevision);
+            initialDetail.Comparison.Target, initialDetail.Comparison.TargetRevision, initialDetail.Repository.HeadRevision,
+            initialDetail.Comparison.Source);
         var captureResult = await captureService.CaptureAsync(captureRequest, userCancellationToken);
         if (captureResult.IsFailure)
         {

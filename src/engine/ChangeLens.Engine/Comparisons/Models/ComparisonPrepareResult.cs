@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using ChangeLens.Core.Comparisons.Models;
 using ChangeLens.Engine.Repositories.Models;
 
@@ -18,6 +19,9 @@ namespace ChangeLens.Engine.Comparisons.Models;
 /// <param name="UntrackedFileCount">The number of distinct untracked lineages.</param>
 /// <param name="Readiness">The tagged comparison readiness.</param>
 /// <param name="FreshnessToken">The deterministic freshness token.</param>
+/// <param name="Source">
+///     The exact analyzed source, or <see langword="null" /> when the comparison analyzed the checked-out HEAD.
+/// </param>
 internal sealed record ComparisonPrepareResult(
     RepositoryResult Repository,
     ComparisonTargetResult Target,
@@ -30,7 +34,8 @@ internal sealed record ComparisonPrepareResult(
     int UnstagedFileCount,
     int UntrackedFileCount,
     ComparisonReadinessResult Readiness,
-    string FreshnessToken)
+    string FreshnessToken,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ComparisonTargetResult? Source)
 {
     /// <summary>
     ///     Maps Core prepared comparison facts to their versioned protocol result.
@@ -69,6 +74,7 @@ internal sealed record ComparisonPrepareResult(
             comparison.Files.UnstagedFileCount,
             comparison.Files.UntrackedFileCount,
             readiness,
-            comparison.FreshnessToken);
+            comparison.FreshnessToken,
+            comparison.Source is null ? null : ComparisonTargetResult.FromDescriptor(comparison.Source));
     }
 }

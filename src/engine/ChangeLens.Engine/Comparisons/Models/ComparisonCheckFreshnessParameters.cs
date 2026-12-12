@@ -20,6 +20,11 @@ internal sealed class ComparisonCheckFreshnessParameters
     public string Target { get; init; } = null!;
 
     /// <summary>
+    ///     Gets the exact analyzed source reference, when one was supplied.
+    /// </summary>
+    public string? Source { get; init; }
+
+    /// <summary>
     ///     Gets the lowercase SHA-256 freshness token from comparison preparation.
     /// </summary>
     [JsonRequired]

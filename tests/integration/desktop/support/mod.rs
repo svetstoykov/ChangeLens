@@ -188,7 +188,12 @@ impl ComparisonService for UnusedComparisonService {
         unreachable!("this desktop test does not list comparison targets")
     }
 
-    fn prepare(&self, _path: &str, _target: &str) -> Result<PreparedComparison, EngineActionError> {
+    fn prepare(
+        &self,
+        _path: &str,
+        _target: &str,
+        _source: Option<&str>,
+    ) -> Result<PreparedComparison, EngineActionError> {
         unreachable!("this desktop test does not prepare comparisons")
     }
 
@@ -196,6 +201,7 @@ impl ComparisonService for UnusedComparisonService {
         &self,
         _path: &str,
         _target: &str,
+        _source: Option<&str>,
         _freshness_token: &str,
     ) -> Result<ComparisonFreshness, EngineActionError> {
         unreachable!("this desktop test does not check comparison freshness")

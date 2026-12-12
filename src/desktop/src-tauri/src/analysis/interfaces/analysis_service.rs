@@ -11,6 +11,7 @@ pub trait AnalysisService: Send + Sync {
         &self,
         path: &str,
         target: &str,
+        source: Option<&str>,
         freshness_token: &str,
         change_context: Option<&str>,
     ) -> Result<AnalysisStartResult, EngineActionError>;

@@ -25,10 +25,10 @@ fn repository_open_and_comparison_actions_reuse_one_process() {
         .list_targets(REPOSITORY_PATH, Some("main"), None, None)
         .expect("the target page must parse");
     let prepared = client
-        .prepare(REPOSITORY_PATH, TARGET)
+        .prepare(REPOSITORY_PATH, TARGET, None)
         .expect("the prepared comparison must parse");
     let freshness = client
-        .check_freshness(REPOSITORY_PATH, TARGET, FRESHNESS_TOKEN)
+        .check_freshness(REPOSITORY_PATH, TARGET, None, FRESHNESS_TOKEN)
         .expect("the freshness result must parse");
 
     assert_eq!(repository.repository.canonical_path, REPOSITORY_PATH);
@@ -49,13 +49,13 @@ fn preserves_ordered_operation_errors_without_restarting() {
     let client = client_for_mode("comparison-ordered-error-once");
 
     let error = client
-        .prepare(REPOSITORY_PATH, TARGET)
+        .prepare(REPOSITORY_PATH, TARGET, None)
         .expect_err("the fixture must fail the first comparison action");
     let process_id = client
         .process_id_for_testing()
         .expect("operation errors must preserve the process");
     client
-        .prepare(REPOSITORY_PATH, TARGET)
+        .prepare(REPOSITORY_PATH, TARGET, None)
         .expect("the later explicit action must use the same process");
 
     assert_eq!(error.kind, ActionErrorKind::Operation);
@@ -120,7 +120,7 @@ fn comparison_timeout_is_not_replayed_and_later_explicit_action_restarts() {
 fn every_comparison_capability_exposes_an_independent_timeout_override() {
     let preparation_client = client_for_mode("comparison-delay-first");
     let preparation = preparation_client
-        .prepare_with_timeout_for_testing(REPOSITORY_PATH, TARGET, Duration::from_millis(50))
+        .prepare_with_timeout_for_testing(REPOSITORY_PATH, TARGET, None, Duration::from_millis(50))
         .expect_err("the delayed preparation response must exceed its test deadline");
     assert_eq!(preparation.errors[0].code, "engine.responseTimedOut");
     assert_eq!(preparation_client.process_id_for_testing(), None);
@@ -130,6 +130,7 @@ fn every_comparison_capability_exposes_an_independent_timeout_override() {
         .check_freshness_with_timeout_for_testing(
             REPOSITORY_PATH,
             TARGET,
+            None,
             FRESHNESS_TOKEN,
             Duration::from_millis(50),
         )

@@ -14,7 +14,12 @@ namespace ChangeLens.Core.Comparisons.Models;
 ///     The resolved target revision when <paramref name="State" /> is <see cref="ComparisonFreshnessState.Current" />;
 ///     otherwise, <see langword="null" />.
 /// </param>
+/// <param name="SourceRevision">
+///     The resolved source revision when one was supplied and <paramref name="State" /> is
+///     <see cref="ComparisonFreshnessState.Current" />; otherwise, <see langword="null" />.
+/// </param>
 public sealed record ComparisonFreshnessCheck(
     ComparisonFreshnessState State,
     RepositoryDescriptor? Repository,
-    string? TargetRevision);
+    string? TargetRevision,
+    string? SourceRevision = null);

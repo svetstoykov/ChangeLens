@@ -88,14 +88,18 @@ internal sealed class ProtocolTestEngine : IAsyncDisposable
     /// <summary>Asynchronously prepares a comparison through the real Engine and returns its freshness token.</summary>
     /// <param name="path">The repository path.</param>
     /// <param name="target">The comparison target.</param>
+    /// <param name="source">The optional analyzed source reference.</param>
     /// <returns>The current freshness token.</returns>
-    public async Task<string> PrepareFreshnessTokenAsync(string path, string target)
+    public async Task<string> PrepareFreshnessTokenAsync(string path, string target, string? source = null)
     {
         var requestId = "analysis-fixture-prepare-" + Guid.NewGuid().ToString("N");
+        var parameters = source is null
+            ? JsonSerializer.Serialize(new { path, target })
+            : JsonSerializer.Serialize(new { path, target, source });
         using var response = await this.SendAsync(
             "comparisons.prepare",
             requestId,
-            JsonSerializer.Serialize(new { path, target }));
+            parameters);
         var result = ProtocolResponseAssertions.AssertResultEnvelope(response, requestId);
 
         return result.GetProperty("freshnessToken").GetString()

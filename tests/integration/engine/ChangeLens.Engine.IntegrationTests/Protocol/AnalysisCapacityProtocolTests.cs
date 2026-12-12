@@ -142,7 +142,7 @@ public sealed class AnalysisCapacityProtocolTests
                 "repo",
                 "/repo",
                 new string('0', 40)),
-            new AnalysisComparisonResult("refs/heads/main", new string('1', 40), new string('2', 64)),
+            new AnalysisComparisonResult("refs/heads/main", new string('1', 40), new string('2', 64), null),
             1,
             null,
             null,

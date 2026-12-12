@@ -458,6 +458,7 @@ internal sealed class EngineHostTestFixture : IAsyncDisposable
         var acceptanceResult = await coordinator.StartAsync(
             canonicalPath,
             "refs/heads/main",
+            null,
             new string('0', 64),
             null,
             TestContext.Current.CancellationToken);

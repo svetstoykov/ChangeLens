@@ -26,15 +26,23 @@ Comparison target discovery returns only local and cached remote-tracking refs. 
 with the exact `targetSetToken`; neither field may appear alone. Complete target-list response envelopes are measured
 with the production serializer and remain at or below 48 KiB.
 
+`comparisons.prepare`, `comparisons.checkFreshness`, and `analysis.start` accept an optional `source` full reference
+name alongside `target`. When `source` is omitted, the checked-out `HEAD` is analyzed and behavior is unchanged. When
+`source` is supplied, the engine resolves that local or remote-tracking branch and analyzes its committed tip without
+touching the checkout; working-tree facts are excluded and freshness follows the source revision.
+
 Comparison preparation returns repository identity, the exact target and merge base, aggregate commit and file
-counts, a strict `ready`, `empty`, or `conflicts` readiness union, and a 64-character lowercase freshness token.
-Freshness checks return only the strict `current` or `stale` state union.
+counts, a strict `ready`, `empty`, or `conflicts` readiness union, and a 64-character lowercase freshness token. It
+carries an optional `source` target-shaped object only when the request supplied one. Freshness checks return only the
+strict `current` or `stale` state union.
 
 `analysis.getLast` returns the lightweight identity of the most recently completed run for the repository, or `none`
 when the repository has no completed run.
 
 The analysis run summary returned by `analysis.pollRun` and `analysis.getActive` carries `changeContextProvided`, a boolean
-that is true when the run was started with non-blank change context. A published reading model's `review` always carries
+that is true when the run was started with non-blank change context. Its `comparison` object carries an optional
+`source` reference name when the run analyzed a source branch instead of the checked-out `HEAD`; `repository.head` then
+holds the analyzed source revision. A published reading model's `review` always carries
 `failureReason`: one of `outputLimit`, `emptyReply`, `parseFailure`, `timeout`, or `providerError` when `review.status` is
 `failed`, and `null` otherwise. A stored `failed` review from before the field existed reads back with `failureReason: null`.
 

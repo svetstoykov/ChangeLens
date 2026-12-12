@@ -1,0 +1,10 @@
+{
+  "protocolVersion": 1,
+  "requestId": "comparison-prepare-source-1",
+  "action": "comparisons.prepare",
+  "parameters": {
+    "path": "/projects/change_lens",
+    "target": "refs/remotes/origin/main",
+    "source": "refs/heads/feature"
+  }
+}

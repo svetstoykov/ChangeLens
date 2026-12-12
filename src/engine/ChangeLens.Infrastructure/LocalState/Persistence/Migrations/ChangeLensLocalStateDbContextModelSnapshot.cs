@@ -161,6 +161,10 @@ namespace ChangeLens.Infrastructure.LocalState.Persistence.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("snapshot_id");
 
+                    b.Property<string>("SourceRef")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("source_ref");
+
                     b.Property<string>("State")
                         .IsRequired()
                         .HasColumnType("TEXT")

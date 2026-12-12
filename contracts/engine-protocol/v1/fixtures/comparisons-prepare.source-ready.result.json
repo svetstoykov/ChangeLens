@@ -1,0 +1,40 @@
+{
+  "protocolVersion": 1,
+  "type": "result",
+  "requestId": "comparison-prepare-source-1",
+  "result": {
+    "repository": {
+      "name": "change_lens",
+      "canonicalPath": "/projects/change_lens",
+      "head": {
+        "kind": "branch",
+        "name": "main",
+        "revision": "0123456789abcdef0123456789abcdef01234567"
+      }
+    },
+    "target": {
+      "kind": "remoteTracking",
+      "name": "origin/main",
+      "fullName": "refs/remotes/origin/main",
+      "revision": "89abcdef0123456789abcdef0123456789abcdef"
+    },
+    "source": {
+      "kind": "local",
+      "name": "feature",
+      "fullName": "refs/heads/feature",
+      "revision": "11223344556677889900aabbccddeeff00112233"
+    },
+    "mergeBaseRevision": "fedcba9876543210fedcba9876543210fedcba98",
+    "currentWorkCommitCount": 2,
+    "targetOnlyCommitCount": 1,
+    "changedFileTotal": 4,
+    "uncommittedFileTotal": 0,
+    "stagedFileCount": 0,
+    "unstagedFileCount": 0,
+    "untrackedFileCount": 0,
+    "readiness": {
+      "state": "ready"
+    },
+    "freshnessToken": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  }
+}

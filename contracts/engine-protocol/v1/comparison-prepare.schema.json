@@ -28,7 +28,8 @@
               "maxLength": 8192,
               "pattern": "^(?=.*\\S)[^\\u0000]+$"
             },
-            "target": { "$ref": "#/$defs/refName" }
+            "target": { "$ref": "#/$defs/refName" },
+            "source": { "$ref": "#/$defs/refName" }
           }
         }
       }
@@ -120,6 +121,7 @@
       "properties": {
         "repository": {},
         "target": { "$ref": "#/$defs/targetResult" },
+        "source": { "$ref": "#/$defs/targetResult" },
         "mergeBaseRevision": { "$ref": "#/$defs/revision" },
         "currentWorkCommitCount": { "$ref": "#/$defs/count" },
         "targetOnlyCommitCount": { "$ref": "#/$defs/count" },

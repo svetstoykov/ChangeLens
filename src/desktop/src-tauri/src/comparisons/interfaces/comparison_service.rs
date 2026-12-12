@@ -15,14 +15,20 @@ pub trait ComparisonService: Send + Sync {
         target_set_token: Option<&str>,
     ) -> Result<ComparisonTargetPage, EngineActionError>;
 
-    /// Prepares the exact comparison against the selected target.
-    fn prepare(&self, path: &str, target: &str) -> Result<PreparedComparison, EngineActionError>;
+    /// Prepares the exact comparison against the selected target and optional analyzed source.
+    fn prepare(
+        &self,
+        path: &str,
+        target: &str,
+        source: Option<&str>,
+    ) -> Result<PreparedComparison, EngineActionError>;
 
     /// Checks whether an already prepared comparison remains current.
     fn check_freshness(
         &self,
         path: &str,
         target: &str,
+        source: Option<&str>,
         freshness_token: &str,
     ) -> Result<ComparisonFreshness, EngineActionError>;
 

@@ -34,17 +34,29 @@ impl ComparisonService for EngineClient {
         )
     }
 
-    fn prepare(&self, path: &str, target: &str) -> Result<PreparedComparison, EngineActionError> {
-        self.prepare_with_timeout(path, target, PREPARATION_RESPONSE_TIMEOUT)
+    fn prepare(
+        &self,
+        path: &str,
+        target: &str,
+        source: Option<&str>,
+    ) -> Result<PreparedComparison, EngineActionError> {
+        self.prepare_with_timeout(path, target, source, PREPARATION_RESPONSE_TIMEOUT)
     }
 
     fn check_freshness(
         &self,
         path: &str,
         target: &str,
+        source: Option<&str>,
         freshness_token: &str,
     ) -> Result<ComparisonFreshness, EngineActionError> {
-        self.check_freshness_with_timeout(path, target, freshness_token, FRESHNESS_RESPONSE_TIMEOUT)
+        self.check_freshness_with_timeout(
+            path,
+            target,
+            source,
+            freshness_token,
+            FRESHNESS_RESPONSE_TIMEOUT,
+        )
     }
 
     fn check_remote_baseline(
@@ -92,9 +104,10 @@ impl EngineClient {
         &self,
         path: &str,
         target: &str,
+        source: Option<&str>,
         timeout: Duration,
     ) -> Result<PreparedComparison, EngineActionError> {
-        self.prepare_with_timeout(path, target, timeout)
+        self.prepare_with_timeout(path, target, source, timeout)
     }
 
     /// Checks comparison freshness with an explicit response `timeout`.
@@ -103,10 +116,11 @@ impl EngineClient {
         &self,
         path: &str,
         target: &str,
+        source: Option<&str>,
         freshness_token: &str,
         timeout: Duration,
     ) -> Result<ComparisonFreshness, EngineActionError> {
-        self.check_freshness_with_timeout(path, target, freshness_token, timeout)
+        self.check_freshness_with_timeout(path, target, source, freshness_token, timeout)
     }
 
     fn list_targets_with_timeout(
@@ -133,11 +147,16 @@ impl EngineClient {
         &self,
         path: &str,
         target: &str,
+        source: Option<&str>,
         timeout: Duration,
     ) -> Result<PreparedComparison, EngineActionError> {
         self.execute_action(
             COMPARISON_PREPARE_ACTION,
-            Some(ComparisonPrepareParameters { path, target }),
+            Some(ComparisonPrepareParameters {
+                path,
+                target,
+                source,
+            }),
             timeout,
         )
     }
@@ -146,6 +165,7 @@ impl EngineClient {
         &self,
         path: &str,
         target: &str,
+        source: Option<&str>,
         freshness_token: &str,
         timeout: Duration,
     ) -> Result<ComparisonFreshness, EngineActionError> {
@@ -154,6 +174,7 @@ impl EngineClient {
             Some(ComparisonCheckFreshnessParameters {
                 path,
                 target,
+                source,
                 freshness_token,
             }),
             timeout,
@@ -208,10 +229,23 @@ mod tests {
         let prepare = crate::comparisons::models::ComparisonPrepareParameters {
             path: "/projects/change_lens",
             target: "refs/remotes/origin/main",
+            source: None,
+        };
+        let source_prepare = crate::comparisons::models::ComparisonPrepareParameters {
+            path: "/projects/change_lens",
+            target: "refs/remotes/origin/main",
+            source: Some("refs/heads/feature"),
         };
         let freshness = crate::comparisons::models::ComparisonCheckFreshnessParameters {
             path: "/projects/change_lens",
             target: "refs/remotes/origin/main",
+            source: None,
+            freshness_token: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        };
+        let source_freshness = crate::comparisons::models::ComparisonCheckFreshnessParameters {
+            path: "/projects/change_lens",
+            target: "refs/remotes/origin/main",
+            source: Some("refs/heads/feature"),
             freshness_token: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
         };
         let check_remote_baseline =
@@ -240,6 +274,14 @@ mod tests {
         assert_eq!(
             serde_json::to_string(&freshness).unwrap(),
             r#"{"path":"/projects/change_lens","target":"refs/remotes/origin/main","freshnessToken":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}"#
+        );
+        assert_eq!(
+            serde_json::to_string(&source_prepare).unwrap(),
+            r#"{"path":"/projects/change_lens","target":"refs/remotes/origin/main","source":"refs/heads/feature"}"#
+        );
+        assert_eq!(
+            serde_json::to_string(&source_freshness).unwrap(),
+            r#"{"path":"/projects/change_lens","target":"refs/remotes/origin/main","source":"refs/heads/feature","freshnessToken":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}"#
         );
         assert_eq!(
             serde_json::to_string(&check_remote_baseline).unwrap(),
@@ -313,6 +355,23 @@ mod request_fixture_tests {
             Some(ComparisonPrepareParameters {
                 path: "/projects/change_lens",
                 target: "refs/remotes/origin/main",
+                source: None,
+            }),
+        );
+    }
+
+    #[test]
+    fn prepare_source_request_matches_shared_fixture() {
+        assert_matches_request_fixture(
+            include_str!(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../../contracts/engine-protocol/v1/fixtures/comparisons-prepare.source.request.json"
+            )),
+            COMPARISON_PREPARE_ACTION,
+            Some(ComparisonPrepareParameters {
+                path: "/projects/change_lens",
+                target: "refs/remotes/origin/main",
+                source: Some("refs/heads/feature"),
             }),
         );
     }
@@ -328,6 +387,24 @@ mod request_fixture_tests {
             Some(ComparisonCheckFreshnessParameters {
                 path: "/projects/change_lens",
                 target: "refs/remotes/origin/main",
+                source: None,
+                freshness_token: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            }),
+        );
+    }
+
+    #[test]
+    fn check_freshness_source_request_matches_shared_fixture() {
+        assert_matches_request_fixture(
+            include_str!(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../../contracts/engine-protocol/v1/fixtures/comparisons-check-freshness.source.request.json"
+            )),
+            COMPARISON_CHECK_FRESHNESS_ACTION,
+            Some(ComparisonCheckFreshnessParameters {
+                path: "/projects/change_lens",
+                target: "refs/remotes/origin/main",
+                source: Some("refs/heads/feature"),
                 freshness_token: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
             }),
         );

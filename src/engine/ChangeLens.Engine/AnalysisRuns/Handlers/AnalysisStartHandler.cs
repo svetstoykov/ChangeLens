@@ -39,8 +39,8 @@ internal sealed class AnalysisStartHandler(IAnalysisRunCoordinator coordinator, 
         }
 
         var parameters = parametersResult.Data!;
-        var outcomeResult = await coordinator.StartAsync(parameters.Path, parameters.Target, parameters.FreshnessToken, parameters.ChangeContext,
-            cancellationToken);
+        var outcomeResult = await coordinator.StartAsync(parameters.Path, parameters.Target, parameters.Source,
+            parameters.FreshnessToken, parameters.ChangeContext, cancellationToken);
         if (outcomeResult.IsFailure)
         {
             return ProtocolResponseFactory.FromResult(request.RequestId, Result.ErrorFromResult<AnalysisStartResult>(outcomeResult));

@@ -140,6 +140,134 @@ public sealed class ComparisonProtocolTests
     }
 
     /// <summary>
+    ///     Verifies a non-checked-out source prepares against its own tip and follows its revision for freshness.
+    /// </summary>
+    [Fact]
+    public async Task EnginePreparesAndChecksFreshnessForNonCheckedOutSource()
+    {
+        var temporaryRoot = ProtocolTestGit.CreateTemporaryRoot();
+
+        try
+        {
+            var repositoryPath = InitializeRepository(temporaryRoot, "source repository");
+            var baseRevision = ProtocolTestGit.Run(
+                ["-C", repositoryPath, "rev-parse", "--verify", "HEAD"]).Trim();
+            ProtocolTestGit.Run(["-C", repositoryPath, "branch", "feature"]);
+            ProtocolTestGit.Run(["-C", repositoryPath, "checkout", "--quiet", "feature"]);
+            File.WriteAllText(Path.Combine(repositoryPath, "feature.txt"), "feature\n");
+            CommitAll(repositoryPath, "feature work");
+            var featureRevision = ProtocolTestGit.Run(
+                ["-C", repositoryPath, "rev-parse", "--verify", "HEAD"]).Trim();
+            ProtocolTestGit.Run(["-C", repositoryPath, "checkout", "--quiet", "main"]);
+            ProtocolTestGit.Run(
+                ["-C", repositoryPath, "update-ref", "refs/remotes/origin/main", baseRevision]);
+            File.WriteAllText(Path.Combine(repositoryPath, "untracked.txt"), "local work\n");
+            await using var engine = ProtocolTestEngine.Start();
+
+            await engine.StandardInput.WriteLineAsync(
+                CreateRequest(
+                    "prepare-source",
+                    "comparisons.prepare",
+                    new
+                    {
+                        path = repositoryPath,
+                        target = "refs/remotes/origin/main",
+                        source = "refs/heads/feature",
+                    }));
+            using var prepare = await engine.ReadResponseAsync();
+            AssertResultEnvelope(prepare.RootElement, "prepare-source");
+            var prepared = prepare.RootElement.GetProperty("result");
+            Assert.Equal(baseRevision, prepared.GetProperty("mergeBaseRevision").GetString());
+            Assert.Equal(1, prepared.GetProperty("currentWorkCommitCount").GetInt32());
+            Assert.Equal(0, prepared.GetProperty("targetOnlyCommitCount").GetInt32());
+            Assert.Equal(1, prepared.GetProperty("changedFileTotal").GetInt32());
+            Assert.Equal(0, prepared.GetProperty("uncommittedFileTotal").GetInt32());
+            Assert.Equal(0, prepared.GetProperty("stagedFileCount").GetInt32());
+            Assert.Equal(0, prepared.GetProperty("unstagedFileCount").GetInt32());
+            Assert.Equal(0, prepared.GetProperty("untrackedFileCount").GetInt32());
+            var source = prepared.GetProperty("source");
+            Assert.Equal("local", source.GetProperty("kind").GetString());
+            Assert.Equal("feature", source.GetProperty("name").GetString());
+            Assert.Equal("refs/heads/feature", source.GetProperty("fullName").GetString());
+            Assert.Equal(featureRevision, source.GetProperty("revision").GetString());
+            Assert.Equal(
+                "main",
+                prepared.GetProperty("repository").GetProperty("head").GetProperty("name").GetString());
+            var freshnessToken = prepared.GetProperty("freshnessToken").GetString()!;
+
+            await engine.StandardInput.WriteLineAsync(
+                CreateRequest(
+                    "freshness-source-current",
+                    "comparisons.checkFreshness",
+                    new
+                    {
+                        path = repositoryPath,
+                        target = "refs/remotes/origin/main",
+                        source = "refs/heads/feature",
+                        freshnessToken,
+                    }));
+            using var current = await engine.ReadResponseAsync();
+            Assert.Equal(
+                "current",
+                current.RootElement.GetProperty("result").GetProperty("state").GetString());
+
+            ProtocolTestGit.Run(["-C", repositoryPath, "checkout", "--quiet", "feature"]);
+            File.WriteAllText(Path.Combine(repositoryPath, "feature.txt"), "more feature\n");
+            CommitAll(repositoryPath, "feature moves");
+            ProtocolTestGit.Run(["-C", repositoryPath, "checkout", "--quiet", "main"]);
+            await engine.StandardInput.WriteLineAsync(
+                CreateRequest(
+                    "freshness-source-stale",
+                    "comparisons.checkFreshness",
+                    new
+                    {
+                        path = repositoryPath,
+                        target = "refs/remotes/origin/main",
+                        source = "refs/heads/feature",
+                        freshnessToken,
+                    }));
+            using var stale = await engine.ReadResponseAsync();
+            Assert.Equal(
+                "stale",
+                stale.RootElement.GetProperty("result").GetProperty("state").GetString());
+
+            await engine.StandardInput.WriteLineAsync(
+                CreateRequest(
+                    "prepare-source-invalid",
+                    "comparisons.prepare",
+                    new
+                    {
+                        path = repositoryPath,
+                        target = "refs/remotes/origin/main",
+                        source = "feature",
+                    }));
+            using var invalid = await engine.ReadResponseAsync();
+            Assert.Equal("comparison.targetInvalid", ProtocolResponseAssertions.FirstErrorCode(invalid));
+
+            await engine.StandardInput.WriteLineAsync(
+                CreateRequest(
+                    "prepare-source-missing",
+                    "comparisons.prepare",
+                    new
+                    {
+                        path = repositoryPath,
+                        target = "refs/remotes/origin/main",
+                        source = "refs/heads/missing-source",
+                    }));
+            engine.StandardInput.Close();
+            using var missing = await engine.ReadResponseAsync();
+            await engine.WaitForExitAsync();
+
+            Assert.Equal("comparison.targetUnavailable", ProtocolResponseAssertions.FirstErrorCode(missing));
+            Assert.Equal(0, engine.ExitCode);
+        }
+        finally
+        {
+            ProtocolTestGit.DeleteTemporaryRoot(temporaryRoot);
+        }
+    }
+
+    /// <summary>
     ///     Verifies empty preparation and a later working-tree change map to the tagged freshness states.
     /// </summary>
     [Fact]

@@ -11,6 +11,9 @@ internal interface IAnalysisRunCoordinator
     /// <summary>Asynchronously starts an analysis run for a prepared comparison.</summary>
     /// <param name="path">The repository path, or <see langword="null" /> when unavailable.</param>
     /// <param name="target">The comparison target, or <see langword="null" /> when unavailable.</param>
+    /// <param name="source">
+    ///     The analyzed source reference, or <see langword="null" /> to analyze the checked-out HEAD.
+    /// </param>
     /// <param name="freshnessToken">The comparison freshness token, or <see langword="null" /> when unavailable.</param>
     /// <param name="changeContext">Optional developer-supplied context for the run.</param>
     /// <param name="cancellationToken">The token that cancels the operation.</param>
@@ -18,6 +21,7 @@ internal interface IAnalysisRunCoordinator
     Task<Result<AnalysisStartOutcome>> StartAsync(
         string? path,
         string? target,
+        string? source,
         string? freshnessToken,
         string? changeContext,
         CancellationToken cancellationToken);

@@ -66,6 +66,7 @@ public sealed class GitComparisonFreshnessChecker(
     public async Task<Result<ComparisonFreshnessCheck>> CheckAsync(
         string? path,
         string? target,
+        string? source,
         string? freshnessToken,
         CancellationToken cancellationToken)
     {
@@ -78,6 +79,12 @@ public sealed class GitComparisonFreshnessChecker(
         if (!ComparisonInputValidator.IsApprovedTargetShape(target))
         {
             this._logger.LogDebug("Rejected comparison freshness check: target shape is not approved.");
+            return TargetInvalidError;
+        }
+
+        if (source is not null && !ComparisonInputValidator.IsApprovedTargetShape(source))
+        {
+            this._logger.LogDebug("Rejected comparison freshness check: source shape is not approved.");
             return TargetInvalidError;
         }
 
@@ -162,35 +169,98 @@ public sealed class GitComparisonFreshnessChecker(
                 return Result.ErrorFromResult<ComparisonFreshnessCheck>(parsedTargetRevision);
             }
 
-            var statusResult = await this.RunAsync(
-                repository.CanonicalPath,
-                startedAt,
-                GitComparisonCommandArguments.Status(),
-                actionCancellation.Token);
-            if (statusResult.IsFailure)
+            ComparisonTargetDescriptor? resolvedSource = null;
+            if (source is not null)
             {
-                return Result.ErrorFromResult<ComparisonFreshnessCheck>(statusResult);
+                var sourceFormatResult = await this.RunAsync(
+                    repository.CanonicalPath,
+                    startedAt,
+                    ["check-ref-format", source],
+                    actionCancellation.Token);
+                if (sourceFormatResult.IsFailure)
+                {
+                    return Result.ErrorFromResult<ComparisonFreshnessCheck>(sourceFormatResult);
+                }
+
+                if (GitOutputText.IsQuiet(sourceFormatResult.Data!, 1))
+                {
+                    return TargetInvalidError;
+                }
+
+                if (!GitOutputText.IsQuiet(sourceFormatResult.Data!, 0))
+                {
+                    return ComparisonInspectionErrors.InspectionFailed;
+                }
+
+                var sourceRevisionResult = await this.RunAsync(
+                    repository.CanonicalPath,
+                    startedAt,
+                    ["rev-parse", "--verify", source + "^{commit}"],
+                    actionCancellation.Token);
+                if (sourceRevisionResult.IsFailure)
+                {
+                    return Result.ErrorFromResult<ComparisonFreshnessCheck>(sourceRevisionResult);
+                }
+
+                if (GitOutputText.IsConfirmedMissingRevision(sourceRevisionResult.Data!))
+                {
+                    return Result.Success(StaleCheck);
+                }
+
+                var parsedSourceRevision = GitComparisonOutputParser.ParseSingleRevision(sourceRevisionResult.Data!);
+                if (parsedSourceRevision.IsFailure)
+                {
+                    return Result.ErrorFromResult<ComparisonFreshnessCheck>(parsedSourceRevision);
+                }
+
+                resolvedSource = ComparisonSourceDescriptorFactory.Create(source, parsedSourceRevision.Data!);
             }
 
-            var parsedStatus = GitComparisonOutputParser.ParseWorkingTree(statusResult.Data!);
-            if (parsedStatus.IsFailure)
+            GitWorkingTreeRecord[] workingTree = [];
+            if (source is null)
             {
-                return Result.ErrorFromResult<ComparisonFreshnessCheck>(parsedStatus);
+                var statusResult = await this.RunAsync(
+                    repository.CanonicalPath,
+                    startedAt,
+                    GitComparisonCommandArguments.Status(),
+                    actionCancellation.Token);
+                if (statusResult.IsFailure)
+                {
+                    return Result.ErrorFromResult<ComparisonFreshnessCheck>(statusResult);
+                }
+
+                var parsedStatus = GitComparisonOutputParser.ParseWorkingTree(statusResult.Data!);
+                if (parsedStatus.IsFailure)
+                {
+                    return Result.ErrorFromResult<ComparisonFreshnessCheck>(parsedStatus);
+                }
+
+                workingTree = parsedStatus.Data!.ToArray();
             }
 
             var resolvedTarget = selectedTarget with { Revision = parsedTargetRevision.Data! };
-            var currentToken = ComparisonFingerprint.CreateFreshnessToken(
-                repository,
-                resolvedTarget,
-                targetsResult.Data.TargetSetToken,
-                parsedStatus.Data!);
+            var currentToken = source is null
+                ? ComparisonFingerprint.CreateFreshnessToken(
+                    repository,
+                    resolvedTarget,
+                    targetsResult.Data.TargetSetToken,
+                    workingTree)
+                : ComparisonFingerprint.CreateSourceFreshnessToken(
+                    repository,
+                    resolvedSource!,
+                    resolvedTarget,
+                    targetsResult.Data.TargetSetToken);
             var state = ComparisonInputValidator.TokensEqual(freshnessToken!, currentToken)
                 ? ComparisonFreshnessState.Current
                 : ComparisonFreshnessState.Stale;
             this._logger.LogInformation("Comparison freshness check for target {Target} resolved to {FreshnessState} in " +
                 "{ElapsedMilliseconds:0.000} ms.", target, state, Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds);
             var check = state == ComparisonFreshnessState.Current
-                ? new ComparisonFreshnessCheck(ComparisonFreshnessState.Current, repository, parsedTargetRevision.Data)
+                ? new ComparisonFreshnessCheck(
+                    ComparisonFreshnessState.Current,
+                    repository,
+                    parsedTargetRevision.Data,
+                    resolvedSource?.Revision)
                 : StaleCheck;
             return Result.Success(check);
         }

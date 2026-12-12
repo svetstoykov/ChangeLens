@@ -62,7 +62,12 @@ internal static class ProtocolResponseAssertions
     {
         AssertExactProperties(summary, AnalysisRunSummaryProperties);
         AssertExactProperties(summary.GetProperty("repository"), "repositoryId", "displayName", "canonicalPath", "head");
-        AssertExactProperties(summary.GetProperty("comparison"), "target", "targetRevision", "freshnessToken");
+        var comparison = summary.GetProperty("comparison");
+        AssertExactProperties(
+            comparison,
+            comparison.TryGetProperty("source", out _)
+                ? ["target", "targetRevision", "freshnessToken", "source"]
+                : ["target", "targetRevision", "freshnessToken"]);
         Assert.Equal(JsonValueKind.Array, summary.GetProperty("facts").ValueKind);
     }
 

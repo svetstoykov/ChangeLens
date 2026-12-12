@@ -13,6 +13,9 @@ pub struct PreparedComparison {
     pub repository: RepositoryDescriptor,
     /// The exact comparison target.
     pub target: ComparisonTarget,
+    /// The analyzed source, when the comparison did not analyze the checked-out HEAD.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<ComparisonTarget>,
     /// The one selected merge-base revision.
     #[serde(deserialize_with = "deserialize_revision")]
     pub merge_base_revision: String,

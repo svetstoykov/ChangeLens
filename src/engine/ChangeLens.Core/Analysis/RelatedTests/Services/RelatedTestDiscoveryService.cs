@@ -217,10 +217,26 @@ public sealed class RelatedTestDiscoveryService(
             caseTotals[path] = extraction.TestDeclarations.Count;
         }
 
+        IReadOnlySet<string> workspaceRoots = new HashSet<string>(StringComparer.Ordinal);
+        if (linkedFiles.Count > 0)
+        {
+            var workspaceRootsResult = await WorkspaceRootResolver.ResolveAsync(
+                reader, treeFiles, linkedFiles, cancellationToken,
+                (path, reason) => this._logger.LogDebug(
+                    "Workspace root resolution skipped {ManifestPath}: {Reason}.", path, reason));
+            if (workspaceRootsResult.IsFailure)
+            {
+                return Result.ErrorFromResult<RelatedTestDiscovery>(workspaceRootsResult);
+            }
+
+            workspaceRoots = workspaceRootsResult.Data!;
+        }
+
         var ordered = linkedFiles
             .OrderByDescending(file => file.LinkKinds.Contains(RelatedTestLinkKind.Changed))
             .ThenByDescending(file => file.LinkedSymbols.Count)
             .ThenByDescending(file => file.LinkKinds.Contains(RelatedTestLinkKind.FilenameMatch))
+            .ThenByDescending(file => SharesWorkspaceWithLinkedSource(file, workspaceRoots))
             .ThenBy(file => file.Path, StringComparer.Ordinal)
             .ToArray();
         var totalLinkedCases = caseTotals.Values.Sum();
@@ -345,7 +361,7 @@ public sealed class RelatedTestDiscoveryService(
             .Where(RelatedTestPathRules.IsTestPath)
             .OrderBy(path => path, StringComparer.Ordinal);
         var changedOtherPaths = changedAfterPaths
-            .Where(path => !RelatedTestPathRules.IsTestPath(path))
+            .Where(path => !RelatedTestPathRules.IsTestPath(path) && !SymbolLanguageRules.IsManifest(SymbolLanguageRules.LanguageForPath(path)!))
             .OrderBy(path => path, StringComparer.Ordinal);
         var changedDirectories = changedSupported
             .Select(entry => RepositoryRelativePath.Segments(entry.Path))
@@ -461,6 +477,13 @@ public sealed class RelatedTestDiscoveryService(
     }
 
     private static bool IsStopName(string name) => RelatedTestConstants.StopNames.Contains(name);
+
+    private static bool SharesWorkspaceWithLinkedSource(RelatedTestFile file, IReadOnlySet<string> workspaceRoots)
+    {
+        var testRoot = WorkspaceRootResolver.ClosestRoot(file.Path, workspaceRoots);
+        return testRoot is not null && file.LinkedChangedPaths.Any(path =>
+            WorkspaceRootResolver.ClosestRoot(path, workspaceRoots) == testRoot);
+    }
 
     private static bool IsAbsent(string objectId) =>
         string.IsNullOrWhiteSpace(objectId) || objectId.All(static character => character == '0');

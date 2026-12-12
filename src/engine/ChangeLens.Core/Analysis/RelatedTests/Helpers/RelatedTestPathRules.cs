@@ -25,7 +25,7 @@ internal static class RelatedTestPathRules
         ArgumentNullException.ThrowIfNull(path);
         var language = SymbolLanguageRules.LanguageForPath(path);
         if (language is null or SymbolLanguageIds.Dockerfile or SymbolLanguageIds.Protobuf or SymbolLanguageIds.GraphQL
-            || SymbolLanguageRules.IsComponent(language))
+            || SymbolLanguageRules.IsComponent(language) || SymbolLanguageRules.IsManifest(language))
         {
             return false;
         }

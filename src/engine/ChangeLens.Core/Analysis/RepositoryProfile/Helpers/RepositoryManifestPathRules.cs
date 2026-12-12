@@ -1,3 +1,5 @@
+using ChangeLens.Core.Analysis.Manifests.Constants;
+using ChangeLens.Core.Analysis.Manifests.Helpers;
 using ChangeLens.Core.Analysis.RepositoryProfile.Constants;
 using ChangeLens.Core.Analysis.Symbols.Helpers;
 using ChangeLens.Core.Git.Helpers;
@@ -5,7 +7,7 @@ using ChangeLens.Core.Git.Helpers;
 namespace ChangeLens.Core.Analysis.RepositoryProfile.Helpers;
 
 /// <summary>
-///     Provides the file-name patterns that classify repository manifests and container or CI markers.
+///     Provides the file-name patterns that classify repository manifests and container markers.
 /// </summary>
 internal static class RepositoryManifestPathRules
 {
@@ -23,6 +25,16 @@ internal static class RepositoryManifestPathRules
     {
         ArgumentNullException.ThrowIfNull(path);
         var fileName = FileName(path);
+        if (ManifestPathRules.KnownEcosystem(path) is { } known)
+        {
+            return known;
+        }
+
+        if (WorkspaceManifestReader.IsBazelManifest(fileName))
+        {
+            return ManifestEcosystems.Bazel;
+        }
+
         if (SymbolLanguageRules.IsDockerfile(fileName))
         {
             return RepositoryProfileConstants.DockerEcosystemKey;
@@ -41,7 +53,8 @@ internal static class RepositoryManifestPathRules
         }
 
         if (fileName.Equals(RepositoryProfileConstants.NodePackageFileName, StringComparison.OrdinalIgnoreCase)
-            || fileName.Equals(RepositoryProfileConstants.NodeTypeScriptConfigFileName, StringComparison.OrdinalIgnoreCase))
+            || fileName.Equals(RepositoryProfileConstants.NodeTypeScriptConfigFileName, StringComparison.OrdinalIgnoreCase)
+            || WorkspaceManifestReader.IsNodeWorkspaceManifest(fileName))
         {
             return "node";
         }
@@ -75,8 +88,7 @@ internal static class RepositoryManifestPathRules
             || fileName.Equals(RepositoryProfileConstants.MesonBuildFileName, StringComparison.OrdinalIgnoreCase)
             || fileName.Equals(RepositoryProfileConstants.VcpkgManifestFileName, StringComparison.OrdinalIgnoreCase)
             || fileName.Equals(RepositoryProfileConstants.ConanTextManifestFileName, StringComparison.OrdinalIgnoreCase)
-            || fileName.Equals(RepositoryProfileConstants.ConanPythonManifestFileName, StringComparison.OrdinalIgnoreCase)
-            || fileName.Equals(RepositoryProfileConstants.MakefileName, StringComparison.OrdinalIgnoreCase))
+            || fileName.Equals(RepositoryProfileConstants.ConanPythonManifestFileName, StringComparison.OrdinalIgnoreCase))
         {
             return "cpp";
         }
@@ -95,29 +107,10 @@ internal static class RepositoryManifestPathRules
         return fileName.Equals(RepositoryProfileConstants.ScalaBuildFileName, StringComparison.OrdinalIgnoreCase) ? "scala" : null;
     }
 
-    /// <summary>
-    ///     Returns whether a repository-relative path is a container or CI marker definition.
-    /// </summary>
-    /// <param name="path">The repository-relative path to inspect. Cannot be <see langword="null" />.</param>
-    /// <returns><see langword="true" /> when the path declares a container or CI workflow.</returns>
-    internal static bool IsMarker(string path)
-    {
-        ArgumentNullException.ThrowIfNull(path);
-        var fileName = FileName(path);
-        if (SymbolLanguageRules.IsDockerfile(fileName))
-        {
-            return true;
-        }
-
-        if (fileName.StartsWith("docker-compose", StringComparison.OrdinalIgnoreCase)
-            && (fileName.EndsWith(".yml", StringComparison.OrdinalIgnoreCase) || fileName.EndsWith(".yaml", StringComparison.OrdinalIgnoreCase)))
-        {
-            return true;
-        }
-
-        return path.StartsWith(".github/workflows/", StringComparison.Ordinal)
-            && (fileName.EndsWith(".yml", StringComparison.OrdinalIgnoreCase) || fileName.EndsWith(".yaml", StringComparison.OrdinalIgnoreCase));
-    }
+    /// <summary>Returns whether a repository-relative path identifies a container build marker.</summary>
+    /// <param name="path">The repository-relative path to inspect.</param>
+    /// <returns>Whether the path identifies a Dockerfile or Containerfile.</returns>
+    internal static bool IsMarker(string path) => SymbolLanguageRules.IsDockerfile(FileName(path));
 
     /// <summary>
     ///     Returns the final segment of a repository-relative path.
@@ -173,7 +166,7 @@ internal static class RepositoryManifestPathRules
         return directory;
     }
 
-    private static string DirectoryName(string path)
+    internal static string DirectoryName(string path)
     {
         var separator = RepositoryRelativePath.LastSeparatorIndex(path);
         return separator < 0 ? string.Empty : path[..separator];

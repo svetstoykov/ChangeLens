@@ -1,5 +1,6 @@
 using System.Text;
 using ChangeLens.Core.Analysis.Symbols.Constants;
+using ChangeLens.Core.Analysis.Symbols.Helpers;
 using ChangeLens.Core.Analysis.Symbols.Interfaces;
 using ChangeLens.Core.Analysis.Symbols.Models;
 using ChangeLens.Core.Results.Models;
@@ -11,7 +12,7 @@ using TreeSitter;
 namespace ChangeLens.Infrastructure.Analysis.Symbols.Services;
 
 /// <summary>
-///     Extracts declarations, test declarations, and references through Tree-sitter grammars.
+///     Extracts declarations, test declarations, and references from source files and manifests.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -86,6 +87,18 @@ public sealed class TreeSitterSymbolExtractor : ISymbolExtractor
         {
             return Task.FromResult(Result.Fail<SymbolExtractionResult>(OperationError.UnprocessableInput(
                 "The source file exceeds the symbol extraction size bound.", SymbolErrorCode.SourceTooLarge)));
+        }
+
+        if (SymbolLanguageRules.IsManifest(language))
+        {
+            var manifest = ManifestSymbolReader.Read(language, path, sourceText, this._parseTimeout, cancellationToken);
+            if (manifest.IsFailure && manifest.Errors[0].Code != SymbolErrorCode.UnsupportedLanguage)
+            {
+                this._logger.LogDebug(
+                    "Symbol extraction skipped manifest {FilePath} with error code {ErrorCode}.", path, manifest.Errors[0].Code);
+            }
+
+            return Task.FromResult(manifest);
         }
 
         var grammar = this._catalog.Resolve(language, path);

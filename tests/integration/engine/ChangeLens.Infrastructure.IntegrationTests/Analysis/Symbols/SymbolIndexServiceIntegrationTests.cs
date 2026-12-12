@@ -152,6 +152,44 @@ public class Outer
         Assert.Equal(SymbolKind.Method, symbol.Kind);
     }
 
+    /// <summary>Asynchronously resolves the OpenAPI operation that encloses an after-side citation.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task FindEnclosingAsync_ResolvesOpenApiOperation()
+    {
+        const string manifestPath = "api/openapi.yaml";
+        using var repository = new TemporaryGitRepository();
+        var head = StructuralSnapshotFixture.CommitFiles(repository, "add OpenAPI operations", [
+            (manifestPath, """
+                openapi: 3.1.0
+                paths:
+                  /users/{id}:
+                    get:
+                      summary: Read a user
+                      responses:
+                        '200':
+                          description: User found
+                    delete:
+                      summary: Delete a user
+                """),
+        ]);
+        var snapshot = StructuralSnapshotFixture.CreateManifest(
+            repository, head, head, [StructuralSnapshotFixture.Added(repository, head, manifestPath)]);
+        var service = StructuralServiceFactory.CreateIndexService(
+            StructuralServiceFactory.CreateReaderFactory(), StructuralServiceFactory.CreateExtractor());
+
+        var result = await service.FindEnclosingAsync(
+            repository.RootPath, snapshot, new SymbolCitation(manifestPath, SymbolSide.After, 7, 7), TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var symbol = Assert.IsType<DeclaredSymbol>(result.Data!.Symbol);
+        Assert.Equal("GET /users/{id}", symbol.Name);
+        Assert.Equal("/users/{id}", symbol.ContainerName);
+        Assert.Equal(SymbolKind.Function, symbol.Kind);
+        Assert.Equal(4, symbol.StartLine);
+        Assert.Equal(8, symbol.EndLine);
+    }
+
     /// <summary>
     ///     Returns no symbol when the focus line is inside a syntax-error span.
     /// </summary>

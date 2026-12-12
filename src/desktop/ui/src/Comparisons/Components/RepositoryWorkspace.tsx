@@ -6,6 +6,7 @@ import type { AnalysisStartRequest } from "../../Analysis/Models/AnalysisStartRe
 import type { AnalysisStartOutcome } from "../../Analysis/Models/AnalysisStartOutcome";
 import type { ComparisonClient } from "../Interfaces/ComparisonClient";
 import { useComparisonController } from "../Hooks/useComparisonController";
+import { useTargetDiscovery } from "../Hooks/useTargetDiscovery";
 import type { RepositoryDescriptor } from "../../Repositories/Models/RepositoryDescriptor";
 import type { RepositoryHead } from "../../Repositories/Models/RepositoryHead";
 import type { ActionError } from "../../Actions/Models/ActionError";
@@ -65,6 +66,10 @@ export function RepositoryWorkspace({
     comparisonClient,
     onRepositoryRefreshed,
   });
+  const sourceDiscovery = useTargetDiscovery({
+    comparisonClient,
+    path: repository.canonicalPath,
+  });
   const { state } = controller;
   const errorCode = state.error?.errors[0].code;
   const canRetryError =
@@ -82,7 +87,7 @@ export function RepositoryWorkspace({
   const selectedTargetFullName = state.selectedTarget?.fullName ?? null;
   const sourceOptions = [
     checkedOutSource,
-    ...state.targets.filter(
+    ...sourceDiscovery.targets.filter(
       (target) =>
         target.fullName !== checkedOutSource.fullName &&
         target.fullName !== selectedTargetFullName,
@@ -255,14 +260,14 @@ export function RepositoryWorkspace({
               checkedOutFullNames={checkedOutFullNames}
               targets={sourceOptions}
               selectedTarget={selectedSource}
-              query={state.query}
-              nextCursor={state.nextCursor}
-              unsupportedTargetCount={state.unsupportedTargetCount}
-              isDiscovering={state.isDiscovering}
-              discoveryFailed={discoveryFailed}
-              onQueryChange={controller.setQuery}
+              query={sourceDiscovery.query}
+              nextCursor={sourceDiscovery.nextCursor}
+              unsupportedTargetCount={sourceDiscovery.unsupportedTargetCount}
+              isDiscovering={sourceDiscovery.isDiscovering}
+              discoveryFailed={sourceDiscovery.discoveryFailed}
+              onQueryChange={sourceDiscovery.setQuery}
               onSelect={controller.selectSource}
-              onLoadMore={controller.loadMore}
+              onLoadMore={sourceDiscovery.loadMore}
             />
             <span className="setup-branch-arrow" aria-hidden="true">
               →

@@ -604,20 +604,29 @@ export function useComparisonController({
         }));
       } catch (reason: unknown) {
         if (refreshEpoch !== refreshEpochRef.current) return;
+        const fetchError = normalizeActionError(reason);
         updateState((current) => ({
           ...current,
           selectedSource: source,
           freshness: current.preparedComparison ? "stale" : "unknown",
           remoteBaseline: "moved",
           remoteBaselineRef: source.fullName,
-          error: normalizeActionError(reason),
-          errorSource: "remoteBaseline",
           isPreparing: false,
           isRefreshing: false,
         }));
         if (target !== null) {
           await prepare(target, undefined, source);
+          if (refreshEpoch !== refreshEpochRef.current) return;
         }
+        updateState((current) =>
+          current.errorSource === null
+            ? {
+                ...current,
+                error: fetchError,
+                errorSource: "remoteBaseline",
+              }
+            : current,
+        );
       }
     },
     [

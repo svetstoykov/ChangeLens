@@ -1,4 +1,5 @@
 import type { OverviewChangedFile } from "../Models/OverviewChangedFile";
+import { describeFileStatus } from "../Services/describeFileStatus";
 
 export interface ChangedFilesCoverageListProps {
   readonly files: readonly OverviewChangedFile[];
@@ -11,39 +12,49 @@ export function ChangedFilesCoverageList({
 }: ChangedFilesCoverageListProps) {
   return (
     <ul className="coverage-file-list">
-      {files.map((file) => (
-        <li key={file.key} className="coverage-file">
-          <div className="coverage-file-header">
+      {files.map((file) => {
+        const statusLabel = describeFileStatus(file.status);
+        const areaSummary =
+          file.explainingAreas.length === 0
+            ? file.withheld
+              ? "Withheld"
+              : "Not explained"
+            : file.explainingAreas
+                .map((area) => `Area ${area.number}: ${area.title}`)
+                .join(" · ");
+
+        return (
+          <li key={file.key} className="coverage-file-item">
             <button
               type="button"
-              className="coverage-file-open"
+              className="coverage-file-row-button"
+              title={file.path}
               onClick={() => onOpenChangedFile(file)}
             >
-              {file.path}
-            </button>
-            <span className="coverage-file-status">
-              {file.status}
-              {file.previousPath === null ? "" : ` from ${file.previousPath}`}
-            </span>
-          </div>
-          {file.explainingAreas.length === 0 ? (
-            <>
-              <span className="coverage-file-label" data-unexplained="true">
-                {file.withheld ? "Withheld" : "Not explained"}
+              <span className="coverage-file-header">
+                <code className="coverage-file-path">{file.path}</code>
+                <span className="coverage-file-status">{statusLabel}</span>
+              </span>
+              {file.previousPath === null ? null : (
+                <span className="coverage-file-renamed">
+                  from <code>{file.previousPath}</code>
+                </span>
+              )}
+              <span
+                className="coverage-file-label"
+                data-unexplained={
+                  file.explainingAreas.length === 0 ? "true" : undefined
+                }
+              >
+                {areaSummary}
               </span>
               {file.detail === null ? null : (
-                <p className="check-detail-text">{file.detail}</p>
+                <span className="check-detail-text">{file.detail}</span>
               )}
-            </>
-          ) : (
-            <span className="coverage-file-label">
-              {file.explainingAreas
-                .map((area) => `Area ${area.number}: ${area.title}`)
-                .join(" · ")}
-            </span>
-          )}
-        </li>
-      ))}
+            </button>
+          </li>
+        );
+      })}
     </ul>
   );
 }

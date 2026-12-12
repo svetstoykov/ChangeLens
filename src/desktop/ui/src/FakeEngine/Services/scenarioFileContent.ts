@@ -130,9 +130,12 @@ export function composeScenarioFileContent(
   const isBinary = pathLimitations.some((limitation) =>
     limitation.detail.toLowerCase().includes("binary"),
   );
-  const exceededAnalysisBlobLimit = pathLimitations.some((limitation) =>
-    limitation.detail.toLowerCase().includes("blob bound"),
-  );
+  const exceededAnalysisBlobLimit = pathLimitations.some((limitation) => {
+    const detail = limitation.detail.toLowerCase();
+    return (
+      detail.includes("blob bound") || detail.includes("analysis size limit")
+    );
+  });
   const snippets = cited.filter((item) => item.side === side);
   const state = isAbsent
     ? "absent"

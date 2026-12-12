@@ -1,15 +1,17 @@
 use crate::analysis::constants::{
     ANALYSIS_CANCEL_ACTION, ANALYSIS_GET_ACTIVE_ACTION, ANALYSIS_GET_FILE_CONTENT_ACTION,
-    ANALYSIS_GET_FILE_CONTENT_RESPONSE_TIMEOUT, ANALYSIS_LIST_CHANGED_FILES_ACTION,
-    ANALYSIS_LIST_CHANGED_FILES_RESPONSE_TIMEOUT, ANALYSIS_OBSERVATION_RESPONSE_TIMEOUT,
-    ANALYSIS_POLL_RUN_ACTION, ANALYSIS_START_ACTION, ANALYSIS_START_RESPONSE_TIMEOUT,
+    ANALYSIS_GET_FILE_CONTENT_RESPONSE_TIMEOUT, ANALYSIS_GET_LAST_ACTION,
+    ANALYSIS_LIST_CHANGED_FILES_ACTION, ANALYSIS_LIST_CHANGED_FILES_RESPONSE_TIMEOUT,
+    ANALYSIS_OBSERVATION_RESPONSE_TIMEOUT, ANALYSIS_POLL_RUN_ACTION, ANALYSIS_START_ACTION,
+    ANALYSIS_START_RESPONSE_TIMEOUT,
 };
 use crate::analysis::models::{
     AnalysisCancelParameters, AnalysisGetActiveParameters, AnalysisGetFileContentParameters,
-    AnalysisListChangedFilesParameters, AnalysisPollRunParameters, AnalysisStartParameters,
+    AnalysisGetLastParameters, AnalysisListChangedFilesParameters, AnalysisPollRunParameters,
+    AnalysisStartParameters,
 };
 use crate::analysis::{
-    AnalysisFileContentResult, AnalysisFileSide, AnalysisGetActiveResult,
+    AnalysisFileContentResult, AnalysisFileSide, AnalysisGetActiveResult, AnalysisGetLastResult,
     AnalysisListChangedFilesResult, AnalysisRunSummary, AnalysisService, AnalysisStartResult,
 };
 use crate::engine_protocol::{EngineActionError, EngineClient};
@@ -36,6 +38,14 @@ impl AnalysisService for EngineClient {
         self.execute_action(
             ANALYSIS_GET_ACTIVE_ACTION,
             Some(AnalysisGetActiveParameters { path }),
+            ANALYSIS_OBSERVATION_RESPONSE_TIMEOUT,
+        )
+    }
+
+    fn get_last(&self, path: &str) -> Result<AnalysisGetLastResult, EngineActionError> {
+        self.execute_action(
+            ANALYSIS_GET_LAST_ACTION,
+            Some(AnalysisGetLastParameters { path }),
             ANALYSIS_OBSERVATION_RESPONSE_TIMEOUT,
         )
     }
@@ -135,6 +145,9 @@ mod tests {
         let get_active = crate::analysis::models::AnalysisGetActiveParameters {
             path: "/projects/change_lens",
         };
+        let get_last = crate::analysis::models::AnalysisGetLastParameters {
+            path: "/projects/change_lens",
+        };
         let poll_run = crate::analysis::models::AnalysisPollRunParameters {
             run_id: "0198a1b2-3c4d-4e5f-8a9b-0123456789ab",
         };
@@ -156,6 +169,10 @@ mod tests {
         );
         assert_eq!(
             serde_json::to_string(&get_active).unwrap(),
+            r#"{"path":"/projects/change_lens"}"#
+        );
+        assert_eq!(
+            serde_json::to_string(&get_last).unwrap(),
             r#"{"path":"/projects/change_lens"}"#
         );
         assert_eq!(
@@ -182,11 +199,13 @@ mod request_fixture_tests {
     use crate::analysis::AnalysisFileSide;
     use crate::analysis::constants::{
         ANALYSIS_CANCEL_ACTION, ANALYSIS_GET_ACTIVE_ACTION, ANALYSIS_GET_FILE_CONTENT_ACTION,
-        ANALYSIS_LIST_CHANGED_FILES_ACTION, ANALYSIS_POLL_RUN_ACTION, ANALYSIS_START_ACTION,
+        ANALYSIS_GET_LAST_ACTION, ANALYSIS_LIST_CHANGED_FILES_ACTION, ANALYSIS_POLL_RUN_ACTION,
+        ANALYSIS_START_ACTION,
     };
     use crate::analysis::models::{
         AnalysisCancelParameters, AnalysisGetActiveParameters, AnalysisGetFileContentParameters,
-        AnalysisListChangedFilesParameters, AnalysisPollRunParameters, AnalysisStartParameters,
+        AnalysisGetLastParameters, AnalysisListChangedFilesParameters, AnalysisPollRunParameters,
+        AnalysisStartParameters,
     };
     use crate::engine_protocol::assert_matches_request_fixture;
 
@@ -216,6 +235,20 @@ mod request_fixture_tests {
             )),
             ANALYSIS_GET_ACTIVE_ACTION,
             Some(AnalysisGetActiveParameters {
+                path: "/projects/change_lens",
+            }),
+        );
+    }
+
+    #[test]
+    fn get_last_request_matches_shared_fixture() {
+        assert_matches_request_fixture(
+            include_str!(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../../contracts/engine-protocol/v1/fixtures/analysis-get-last.request.json"
+            )),
+            ANALYSIS_GET_LAST_ACTION,
+            Some(AnalysisGetLastParameters {
                 path: "/projects/change_lens",
             }),
         );

@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { ActionError } from "./Actions/Models/ActionError";
 import { normalizeActionError } from "./Actions/Services/normalizeActionError";
 import { isLocalStateError } from "./Actions/Services/isLocalStateError";
@@ -10,7 +16,12 @@ import type { AnalysisClient } from "./Analysis/Interfaces/AnalysisClient";
 import type { AnalysisRunSummary } from "./Analysis/Models/AnalysisRunSummary";
 import type { AnalysisStartOutcome } from "./Analysis/Models/AnalysisStartOutcome";
 import type { AnalysisStartRequest } from "./Analysis/Models/AnalysisStartRequest";
-import { AppShell } from "./AppShell";
+import { shortenTargetRef } from "./Analysis/Components/shortenTargetRef";
+import {
+  AppShell,
+  type TopbarComparison,
+  type TopbarRepository,
+} from "./AppShell";
 import { RepositoryWorkspace } from "./Comparisons/Components/RepositoryWorkspace";
 import type { ComparisonClient } from "./Comparisons/Interfaces/ComparisonClient";
 import type { LastAnalysisResult } from "./Comparisons/Models/LastAnalysisResult";
@@ -29,6 +40,7 @@ import type { RecentRepository } from "./Repositories/Models/RecentRepository";
 import type { RepositoryDescriptor } from "./Repositories/Models/RepositoryDescriptor";
 import { StartupFailure } from "./StartupFailure";
 import { StartupProgress } from "./StartupProgress";
+import { Icon } from "./Visuals/Components/Icon";
 import type { ColorThemePreferenceClient } from "./Visuals/Interfaces/ColorThemePreferenceClient";
 import { useColorTheme } from "./Visuals/Hooks/useColorTheme";
 import "./styles.css";
@@ -102,6 +114,28 @@ export function App({
     ReadonlyMap<string, LastAnalysisResult>
   >(new Map());
   const [analysisError, setAnalysisError] = useState<ActionError | null>(null);
+  const [setupComparison, setSetupComparison] =
+    useState<TopbarComparison | null>(null);
+
+  const handleSetupComparisonChange = useCallback(
+    (next: TopbarComparison | null) => {
+      setSetupComparison((current) => {
+        if (current === next) return current;
+        if (
+          current !== null &&
+          next !== null &&
+          current.targetLabel === next.targetLabel &&
+          current.fullTargetRef === next.fullTargetRef &&
+          current.freshness === next.freshness &&
+          current.onRefresh === next.onRefresh
+        ) {
+          return current;
+        }
+        return next;
+      });
+    },
+    [],
+  );
 
   const displayedRun: RetainedAnalysisRun | null =
     state.status === "analysisRun"
@@ -138,6 +172,24 @@ export function App({
     useRepositoryHistory(repositoryHistoryClient, (error) =>
       setState({ status: "localStateError", error }),
     );
+
+  const loadLastAnalysis = useCallback(
+    async (repositoryId: string, canonicalPath: string): Promise<void> => {
+      const last = await readLastAnalysis(analysisClient, canonicalPath);
+      if (last === null) return;
+      setLastAnalyses((current) => {
+        const existing = current.get(repositoryId);
+        if (
+          existing !== undefined &&
+          existing.completedAt >= last.completedAt
+        ) {
+          return current;
+        }
+        return new Map(current).set(repositoryId, last);
+      });
+    },
+    [analysisClient],
+  );
 
   useEffect(() => {
     let isCurrent = true;
@@ -180,6 +232,10 @@ export function App({
           if (!isCurrent) return;
           if (activeRunId === null) {
             setState({ status: "repositoryOpen", workspace });
+            void loadLastAnalysis(
+              restoration.repositoryId,
+              restoration.repository.canonicalPath,
+            );
             return;
           }
 
@@ -224,6 +280,7 @@ export function App({
     applyStoredTheme,
     colorThemePreferenceClient,
     engineStatusClient,
+    loadLastAnalysis,
     repositoryHistoryClient,
     retryGeneration,
     setHistory,
@@ -231,11 +288,13 @@ export function App({
 
   function commitRepository(opened: OpenedRepository) {
     setAnalysisError(null);
+    setSetupComparison(null);
     setState((current) => ({
       status: "repositoryOpen",
       workspace: nextWorkspace(current, opened),
     }));
     void refreshHistory();
+    void loadLastAnalysis(opened.repositoryId, opened.repository.canonicalPath);
   }
 
   function attachToAnalysisRun(
@@ -702,17 +761,101 @@ export function App({
   const workspace = state.workspace;
   const replacing = state.status === "replacingRepository";
   const showingHistory = state.status === "repositoryHistory";
+  const isReviewActive =
+    workspace !== null &&
+    displayedRunId !== null &&
+    reviewModel !== null &&
+    reviewSummary !== null &&
+    !showingHistory;
+  const isProgressActive =
+    workspace !== null &&
+    displayedRunId !== null &&
+    !isReviewActive &&
+    !showingHistory;
+  const isProgressTerminal =
+    analysisRun.error !== null ||
+    analysisRun.summary?.terminal !== null ||
+    analysisRun.summary?.state === "interrupted";
+
+  const topbarRepository: TopbarRepository | null =
+    workspace === null
+      ? null
+      : {
+          name: workspace.repository.name,
+          canonicalPath: workspace.repository.canonicalPath,
+          headLabel:
+            workspace.repository.head.kind === "branch"
+              ? workspace.repository.head.name
+              : "Detached HEAD",
+          isDetached: workspace.repository.head.kind !== "branch",
+        };
+
+  let topbarComparison: TopbarComparison | null = null;
+  if (workspace !== null) {
+    if (displayedRunId !== null && analysisRun.summary !== null) {
+      topbarComparison = {
+        targetLabel: shortenTargetRef(analysisRun.summary.comparison.target),
+        fullTargetRef: analysisRun.summary.comparison.target,
+      };
+    } else if (displayedRunId === null) {
+      topbarComparison =
+        setupComparison ??
+        (workspace.preferredTarget !== null
+          ? {
+              targetLabel: shortenTargetRef(workspace.preferredTarget),
+              fullTargetRef: workspace.preferredTarget,
+            }
+          : null);
+    }
+  }
+
+  let topbarBack: ReactNode = null;
+  if (isReviewActive && workspace !== null) {
+    topbarBack = (
+      <button
+        className="secondary-button topbar-action-button"
+        type="button"
+        title="Back to comparison setup"
+        onClick={() => void returnToSetup(workspace)}
+      >
+        <Icon name="arrowLeft" />
+        Setup
+      </button>
+    );
+  }
+
+  let topbarActions: ReactNode = null;
+  if (
+    isProgressActive &&
+    !isProgressTerminal &&
+    workspace !== null &&
+    analysisRun.summary !== null &&
+    displayedRunId !== null
+  ) {
+    topbarActions = (
+      <button
+        className="secondary-button topbar-action-button"
+        type="button"
+        disabled={analysisRun.summary.cancellationRequested}
+        onClick={() => cancelAnalysisRun(displayedRunId)}
+      >
+        <Icon name="xCircle" />
+        {analysisRun.summary.cancellationRequested
+          ? "Cancelling…"
+          : "Cancel analysis"}
+      </button>
+    );
+  }
+
   return (
     <AppShell
       {...shellThemeProps}
       hasRepository={workspace !== null}
-      reviewWorkspaceActive={
-        workspace !== null &&
-        displayedRunId !== null &&
-        reviewModel !== null &&
-        reviewSummary !== null &&
-        !showingHistory
-      }
+      repository={topbarRepository}
+      comparison={topbarComparison}
+      topbarBack={topbarBack}
+      topbarActions={topbarActions}
+      fullBleedMain={isReviewActive}
       showRepositoryNavigation
       currentDestination={showingHistory ? "repositories" : "change"}
       onShowRepositories={() => {
@@ -817,7 +960,6 @@ export function App({
               model={reviewModel}
               actionError={analysisError}
               onDismissActionError={() => setAnalysisError(null)}
-              onReturnToSetup={() => void returnToSetup(workspace)}
             />
           ) : (
             <AnalysisProgressView
@@ -832,7 +974,6 @@ export function App({
                   void retryAnalysisRun(workspace, analysisRun.summary);
                 }
               }}
-              onCancel={() => cancelAnalysisRun(displayedRunId)}
               onDismissActionError={() => setAnalysisError(null)}
               onReturnToSetup={() => void returnToSetup(workspace)}
             />
@@ -850,6 +991,7 @@ export function App({
             analysisError={analysisError}
             lastAnalysis={lastAnalyses.get(workspace.repositoryId) ?? null}
             onRepositoryRefreshed={handleRepositoryRefreshed}
+            onTopbarComparisonChange={handleSetupComparisonChange}
             onStartAnalysis={(request) => startAnalysis(workspace, request)}
             onDismissAnalysisError={() => setAnalysisError(null)}
             onOpenLastAnalysis={(runId) => {
@@ -888,6 +1030,24 @@ async function readActiveRunId(
 ): Promise<string | null> {
   const result = await analysisClient.getActive(canonicalPath);
   return result.state === "active" ? result.run.runId : null;
+}
+
+async function readLastAnalysis(
+  analysisClient: AnalysisClient,
+  canonicalPath: string,
+): Promise<LastAnalysisResult | null> {
+  try {
+    const result = await analysisClient.getLast(canonicalPath);
+    return result.state === "found"
+      ? {
+          runId: result.run.runId,
+          target: result.run.target,
+          completedAt: result.run.completedAt,
+        }
+      : null;
+  } catch {
+    return null;
+  }
 }
 
 async function readRunSummary(

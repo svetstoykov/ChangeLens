@@ -46,8 +46,8 @@ while (await Console.In.ReadLineAsync() is { } requestLine)
     {
         ValidateComparisonRequest(requestLine, request.RootElement, requestId, action);
     }
-    else if (action is "analysis.start" or "analysis.getActive" or "analysis.pollRun" or "analysis.cancel" or
-             "analysis.listChangedFiles" or "analysis.getFileContent")
+    else if (action is "analysis.start" or "analysis.getActive" or "analysis.getLast" or "analysis.pollRun" or
+             "analysis.cancel" or "analysis.listChangedFiles" or "analysis.getFileContent")
     {
         ValidateAnalysisRequest(requestLine, request.RootElement, requestId, action);
     }
@@ -495,7 +495,7 @@ static void ValidateAnalysisRequest(
             target = "refs/remotes/origin/main",
             freshnessToken = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
         },
-        "analysis.getActive" => new
+        "analysis.getActive" or "analysis.getLast" => new
         {
             path = "/projects/change_lens",
         },
@@ -580,6 +580,21 @@ async Task WriteAnalysisResultAsync(string requestId, string action, string fixt
             {
                 state = "active",
                 run = AnalysisSummary(runId, repositoryId, head, targetRevision, token, "capturing"),
+            },
+        });
+        return;
+    }
+
+    if (action == "analysis.getLast")
+    {
+        await WriteJsonAsync(new
+        {
+            protocolVersion = 1,
+            type = "result",
+            requestId,
+            result = new
+            {
+                state = "none",
             },
         });
         return;

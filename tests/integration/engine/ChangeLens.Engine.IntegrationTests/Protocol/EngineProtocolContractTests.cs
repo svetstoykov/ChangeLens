@@ -249,6 +249,9 @@ public sealed class EngineProtocolContractTests
         "analysis-poll-run.schema.json",
         "analysis-poll-run.review-too-large.result.json")]
     [InlineData("analysis-get-active.schema.json", "analysis-get-active.active.result.json")]
+    [InlineData("analysis-get-last.schema.json", "analysis-get-last.request.json")]
+    [InlineData("analysis-get-last.schema.json", "analysis-get-last.none.result.json")]
+    [InlineData("analysis-get-last.schema.json", "analysis-get-last.found.result.json")]
     [InlineData("analysis-cancel.schema.json", "analysis-cancel.result.json")]
     [InlineData("analysis-list-changed-files.schema.json", "analysis-list-changed-files.request.json")]
     [InlineData("analysis-list-changed-files.schema.json", "analysis-list-changed-files.result.json")]
@@ -738,6 +741,7 @@ public sealed class EngineProtocolContractTests
             "analysis-start.schema.json",
             "analysis-poll-run.schema.json",
             "analysis-get-active.schema.json",
+            "analysis-get-last.schema.json",
             "analysis-cancel.schema.json",
             "analysis-list-changed-files.schema.json",
             "analysis-get-file-content.schema.json",

@@ -1,4 +1,5 @@
-import { useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { TopbarComparison } from "../../AppShell";
 import { AnalysisStartControl } from "../../Analysis/Components/AnalysisStartControl";
 import type { AnalysisStartRequest } from "../../Analysis/Models/AnalysisStartRequest";
 import type { AnalysisStartOutcome } from "../../Analysis/Models/AnalysisStartOutcome";
@@ -8,7 +9,12 @@ import type { RepositoryDescriptor } from "../../Repositories/Models/RepositoryD
 import type { ActionError } from "../../Actions/Models/ActionError";
 import { ActionAlert } from "../../Actions/Components/ActionAlert";
 import type { LastAnalysisResult } from "../Models/LastAnalysisResult";
-import { ComparisonSummary } from "./ComparisonSummary";
+import {
+  ComparisonSummary,
+  RemoteBaselineBanner,
+  SetupTechnicalDetails,
+  UncommittedExclusionStrip,
+} from "./ComparisonSummary";
 import { FreshnessControl } from "./FreshnessControl";
 import { LastAnalysisLink } from "./LastAnalysisLink";
 import { TargetCombobox, type TargetComboboxHandle } from "./TargetCombobox";
@@ -24,6 +30,9 @@ interface RepositoryWorkspaceProps {
   readonly analysisError: ActionError | null;
   readonly lastAnalysis: LastAnalysisResult | null;
   readonly onRepositoryRefreshed: (repository: RepositoryDescriptor) => void;
+  readonly onTopbarComparisonChange?: (
+    comparison: TopbarComparison | null,
+  ) => void;
   readonly onStartAnalysis: (
     request: AnalysisStartRequest,
   ) => Promise<AnalysisStartOutcome>;
@@ -39,13 +48,14 @@ export function RepositoryWorkspace({
   analysisError,
   lastAnalysis,
   onRepositoryRefreshed,
+  onTopbarComparisonChange,
   onStartAnalysis,
   onDismissAnalysisError,
   onOpenLastAnalysis,
 }: RepositoryWorkspaceProps) {
+  const [changeContext, setChangeContext] = useState("");
   const comboboxRef = useRef<TargetComboboxHandle>(null);
-  const summaryHeadingRef = useRef<HTMLHeadingElement>(null);
-  const analysisHeadingRef = useRef<HTMLHeadingElement>(null);
+  const analysisHeadingRef = useRef<HTMLLabelElement>(null);
   const controller = useComparisonController({
     repository,
     preferredTarget,
@@ -60,11 +70,43 @@ export function RepositoryWorkspace({
   const discoveryFailed =
     state.errorSource === "discovery" &&
     errorCode !== comparisonErrorCodes.invalidTargetQuery;
-  const isTargetError =
-    state.errorSource === "discovery" || state.errorSource === "preparation";
   const headName =
     repository.head.kind === "branch" ? repository.head.name : "Detached HEAD";
+  const currentBranchName =
+    repository.head.kind === "branch" ? repository.head.name : null;
   const preparedComparison = state.preparedComparison;
+  const selectedTargetName = state.selectedTarget?.name ?? null;
+  const selectedTargetFullName = state.selectedTarget?.fullName ?? null;
+  const topbarFreshness =
+    state.isPreparing || state.isRefreshing ? "checking" : state.freshness;
+  const refreshComparisonRef = useRef(controller.refresh);
+  useEffect(() => {
+    refreshComparisonRef.current = controller.refresh;
+  }, [controller.refresh]);
+  const handleTopbarRefresh = useCallback(() => {
+    refreshComparisonRef.current();
+  }, []);
+
+  useEffect(() => {
+    if (onTopbarComparisonChange === undefined) return;
+    if (selectedTargetName === null || selectedTargetFullName === null) {
+      onTopbarComparisonChange(null);
+      return;
+    }
+    onTopbarComparisonChange({
+      targetLabel: selectedTargetName,
+      fullTargetRef: selectedTargetFullName,
+      freshness: topbarFreshness,
+      onRefresh: handleTopbarRefresh,
+    });
+  }, [
+    onTopbarComparisonChange,
+    selectedTargetName,
+    selectedTargetFullName,
+    topbarFreshness,
+    handleTopbarRefresh,
+  ]);
+
   const startBlockedReason: AnalysisStartBlockedReason | null =
     preparedComparison === null ||
     state.freshness !== "current" ||
@@ -117,7 +159,7 @@ export function RepositoryWorkspace({
         <button
           type="button"
           onClick={() => {
-            summaryHeadingRef.current?.focus();
+            comboboxRef.current?.focusInput({ expand: false });
             controller.refresh();
           }}
         >
@@ -128,7 +170,7 @@ export function RepositoryWorkspace({
         <button
           type="button"
           onClick={() => {
-            summaryHeadingRef.current?.focus();
+            comboboxRef.current?.focusInput({ expand: false });
             controller.refreshRemoteBaseline();
           }}
         >
@@ -138,12 +180,13 @@ export function RepositoryWorkspace({
     </ActionAlert>
   ) : null;
 
-  async function startAnalysis(changeContext: string | null): Promise<void> {
-    if (preparedComparison === null) return;
+  async function startAnalysis(): Promise<void> {
+    if (preparedComparison === null || startingAnalysis) return;
+    const trimmed = changeContext.trim();
     const outcome = await onStartAnalysis({
       target: preparedComparison.target.fullName,
       freshnessToken: preparedComparison.freshnessToken,
-      changeContext,
+      changeContext: trimmed.length > 0 ? trimmed : null,
     });
     if (outcome === "stale") controller.refresh();
   }
@@ -153,107 +196,88 @@ export function RepositoryWorkspace({
       className="repository-workspace"
       aria-labelledby="repository-workspace-heading"
     >
-      <header className="workspace-hero">
-        <div className="workspace-heading">
-          <h2 id="repository-workspace-heading">Prepare your comparison</h2>
-          <p className="workspace-description">
-            Choose a baseline and add context before ChangeLens analyzes the
-            work in this repository.
-          </p>
+      <div className="setup-hero">
+        <span className="brand-mark setup-hero-mark" aria-hidden="true">
+          <Icon name="logo" />
+        </span>
+        <p className="setup-hero-wordmark">
+          Change<span>Lens</span>
+        </p>
+        <p className="setup-hero-tagline">
+          Evidence-backed review of what your branch changes.
+        </p>
+      </div>
+
+      <header className="setup-page-header">
+        <div className="setup-page-heading">
+          <p className="eyebrow">Comparison setup</p>
+          <h2 id="repository-workspace-heading">Analyze current branch</h2>
         </div>
-        <section className="workspace-repository" aria-label="Repository">
-          <span className="workspace-repository-icon">
-            <Icon name="folder" />
-          </span>
-          <span className="workspace-repository-copy">
-            <strong>{repository.name}</strong>
-            <code title={repository.canonicalPath}>
-              {repository.canonicalPath}
-            </code>
-          </span>
-          <span className="workspace-head" title={headName}>
-            <Icon
-              name={repository.head.kind === "branch" ? "branch" : "detached"}
-            />
-            <code>{headName}</code>
-          </span>
-        </section>
+        <code className="setup-repo-path" title={repository.canonicalPath}>
+          {repository.canonicalPath}
+        </code>
       </header>
-      {lastAnalysis !== null ? (
-        <LastAnalysisLink
-          result={lastAnalysis}
-          disabled={startingAnalysis}
-          onOpen={onOpenLastAnalysis}
-        />
-      ) : null}
-      <div className="comparison-layout">
-        <section className="comparison-setup" aria-label="Comparison setup">
-          <TargetCombobox
-            comboboxRef={comboboxRef}
-            targets={state.targets}
-            selectedTarget={state.selectedTarget}
-            query={state.query}
-            nextCursor={state.nextCursor}
-            unsupportedTargetCount={state.unsupportedTargetCount}
-            isDiscovering={state.isDiscovering}
-            discoveryFailed={discoveryFailed}
-            alert={isTargetError ? comparisonAlert : null}
-            onQueryChange={controller.setQuery}
-            onSelect={controller.selectTarget}
-            onLoadMore={controller.loadMore}
-          />
-          {isTargetError ? null : comparisonAlert}
-          {analysisError !== null ? (
-            <ActionAlert error={analysisError}>
-              <button
-                type="button"
-                onClick={() => {
-                  analysisHeadingRef.current?.focus();
-                  onDismissAnalysisError();
-                }}
-              >
-                Dismiss
-              </button>
-            </ActionAlert>
-          ) : null}
-          <AnalysisStartControl
-            headingRef={analysisHeadingRef}
-            blockedReason={startBlockedReason}
-            starting={startingAnalysis}
-            onStart={(changeContext) => void startAnalysis(changeContext)}
-          />
-        </section>
-        <section
-          className="current-change-facts"
-          aria-label="Current change facts"
-        >
-          {state.isPreparing ? (
-            <p className="workspace-progress" role="status">
-              <Icon name="refresh" />
-              Preparing comparison…
-            </p>
-          ) : null}
-          {state.isRefreshing &&
-          !state.isPreparing &&
-          state.remoteBaseline !== "refreshing" ? (
-            <p className="workspace-progress" role="status">
-              <Icon name="refresh" />
-              Refreshing comparison…
-            </p>
-          ) : null}
+
+      <section
+        className="setup-action-strip"
+        aria-label="Comparison target and start"
+      >
+        <div className="setup-action-row">
+          <div className="setup-branch-selector">
+            <span
+              className="setup-head-chip"
+              title={`Current HEAD: ${headName}`}
+            >
+              <Icon
+                name={repository.head.kind === "branch" ? "branch" : "detached"}
+              />
+              <code>{headName}</code>
+            </span>
+            <span className="setup-branch-arrow" aria-hidden="true">
+              →
+            </span>
+            <TargetCombobox
+              comboboxRef={comboboxRef}
+              currentBranchName={currentBranchName}
+              targets={state.targets}
+              selectedTarget={state.selectedTarget}
+              query={state.query}
+              nextCursor={state.nextCursor}
+              unsupportedTargetCount={state.unsupportedTargetCount}
+              isDiscovering={state.isDiscovering}
+              discoveryFailed={discoveryFailed}
+              onQueryChange={controller.setQuery}
+              onSelect={controller.selectTarget}
+              onLoadMore={controller.loadMore}
+            />
+          </div>
+
+          <button
+            className="primary-button setup-start-button"
+            type="button"
+            data-starting={startingAnalysis}
+            disabled={startBlockedReason !== null}
+            aria-disabled={startingAnalysis}
+            onClick={() => void startAnalysis()}
+          >
+            <Icon name={startingAnalysis ? "refresh" : "play"} />
+            {startingAnalysis ? "Starting…" : "Start analysis"}
+          </button>
+        </div>
+
+        <div className="setup-status-bar">
           <ComparisonSummary
-            headingRef={summaryHeadingRef}
-            preparedComparison={state.preparedComparison}
+            preparedComparison={preparedComparison}
             freshness={state.freshness}
             preparationFailedTarget={
               state.errorSource === "preparation"
                 ? (state.selectedTarget?.name ?? null)
                 : null
             }
-            remoteBaseline={state.remoteBaseline}
-            onRefreshRemoteBaseline={controller.refreshRemoteBaseline}
-            onCancelRemoteBaselineRefresh={
-              controller.cancelRemoteBaselineRefresh
+            blockedReason={startBlockedReason}
+            isPreparing={state.isPreparing}
+            isRefreshing={
+              state.isRefreshing && state.remoteBaseline !== "refreshing"
             }
           />
           <FreshnessControl
@@ -262,8 +286,57 @@ export function RepositoryWorkspace({
             isBusy={state.isPreparing || state.isRefreshing}
             onRefresh={controller.refresh}
           />
-        </section>
-      </div>
+        </div>
+      </section>
+
+      {preparedComparison !== null &&
+      preparedComparison.target.kind === "remoteTracking" ? (
+        <RemoteBaselineBanner
+          name={preparedComparison.target.name}
+          status={state.remoteBaseline}
+          onRefresh={controller.refreshRemoteBaseline}
+          onCancel={controller.cancelRemoteBaselineRefresh}
+        />
+      ) : null}
+
+      {preparedComparison !== null ? (
+        <UncommittedExclusionStrip comparison={preparedComparison} />
+      ) : null}
+
+      {comparisonAlert}
+
+      {analysisError !== null ? (
+        <ActionAlert error={analysisError}>
+          <button
+            type="button"
+            onClick={() => {
+              analysisHeadingRef.current?.focus();
+              onDismissAnalysisError();
+            }}
+          >
+            Dismiss
+          </button>
+        </ActionAlert>
+      ) : null}
+
+      <AnalysisStartControl
+        headingRef={analysisHeadingRef}
+        value={changeContext}
+        disabled={startingAnalysis}
+        onChange={setChangeContext}
+      />
+
+      {lastAnalysis !== null ? (
+        <LastAnalysisLink
+          result={lastAnalysis}
+          disabled={startingAnalysis}
+          onOpen={onOpenLastAnalysis}
+        />
+      ) : null}
+
+      {preparedComparison !== null ? (
+        <SetupTechnicalDetails comparison={preparedComparison} />
+      ) : null}
     </section>
   );
 }

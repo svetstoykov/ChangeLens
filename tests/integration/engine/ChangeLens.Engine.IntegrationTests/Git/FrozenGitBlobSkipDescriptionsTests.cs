@@ -14,7 +14,7 @@ public sealed class FrozenGitBlobSkipDescriptionsTests
     /// </summary>
     [Theory]
     [InlineData(FrozenGitBlobSkipReason.Binary, "binary content")]
-    [InlineData(FrozenGitBlobSkipReason.TooLarge, "larger than the configured blob bound")]
+    [InlineData(FrozenGitBlobSkipReason.TooLarge, "Skipped because the file exceeds the analysis size limit")]
     [InlineData(FrozenGitBlobSkipReason.None, "unreadable content")]
     public void DescribeReturnsStablePhrase(FrozenGitBlobSkipReason reason, string expected)
     {

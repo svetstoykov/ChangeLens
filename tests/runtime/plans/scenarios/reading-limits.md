@@ -41,7 +41,7 @@ cases:
       - citations: resolve
       - provider.calls: 1
       - repo_unchanged: true
-      - contains: { in: readingModel.limitations, item: { kind: fileNotRead, path: django/db/models/query.py, detail: larger than the configured blob bound } }
+      - contains: { in: readingModel.limitations, item: { kind: fileNotRead, path: django/db/models/query.py, detail: Skipped because the file exceeds the analysis size limit } }
       - lacks: { in: readingModel.evidence, item: { path: django/db/models/query.py } }
       - lacks: { in: readingModel.citations, item: { path: django/db/models/query.py } }
 
@@ -60,9 +60,9 @@ cases:
       - citations: resolve
       - provider.calls: 1
       - repo_unchanged: true
-      - contains: { in: readingModel.limitations, item: { kind: fileNotRead, path: src/flask/app.py, detail: larger than the configured blob bound } }
-      - contains: { in: readingModel.limitations, item: { kind: fileNotRead, path: CHANGES.rst, detail: larger than the configured blob bound } }
-      - contains: { in: readingModel.omissionSummaries, item: { sourceKind: fileNotRead, reason: larger than the configured blob bound, totalCount: 2, sampleCount: 2, resolvedSampleCount: 2 } }
+      - contains: { in: readingModel.limitations, item: { kind: fileNotRead, path: src/flask/app.py, detail: Skipped because the file exceeds the analysis size limit } }
+      - contains: { in: readingModel.limitations, item: { kind: fileNotRead, path: CHANGES.rst, detail: Skipped because the file exceeds the analysis size limit } }
+      - contains: { in: readingModel.omissionSummaries, item: { sourceKind: fileNotRead, reason: Skipped because the file exceeds the analysis size limit, totalCount: 2, sampleCount: 2, resolvedSampleCount: 2 } }
       - lacks: { in: readingModel.evidence, item: { path: src/flask/app.py } }
       - lacks: { in: readingModel.citations, item: { path: src/flask/app.py } }
 
@@ -82,7 +82,7 @@ cases:
       - provider.calls: 1
       - repo_unchanged: true
       - lacks: { in: readingModel.limitations, item: { path: crates/ignore/src/incremental.rs } }
-      - contains: { in: readingModel.limitations, item: { kind: fileNotRead, path: crates/ignore/src/walk.rs, detail: larger than the configured blob bound } }
+      - contains: { in: readingModel.limitations, item: { kind: fileNotRead, path: crates/ignore/src/walk.rs, detail: Skipped because the file exceeds the analysis size limit } }
 
   - id: mixed-change-blob-bound
     fixture: mixed-committed-change
@@ -97,7 +97,7 @@ cases:
       - citations: resolve
       - provider.calls: 1
       - repo_unchanged: true
-      - contains: { in: readingModel.limitations, item: { kind: fileNotRead, path: src/parse-name.ts, detail: larger than the configured blob bound } }
+      - contains: { in: readingModel.limitations, item: { kind: fileNotRead, path: src/parse-name.ts, detail: Skipped because the file exceeds the analysis size limit } }
       - lacks: { in: readingModel.limitations, item: { kind: fileNotRead, path: src/label.ts } }
       - lacks: { in: readingModel.evidence, item: { path: src/parse-name.ts } }
       - lacks: { in: readingModel.citations, item: { path: src/parse-name.ts } }

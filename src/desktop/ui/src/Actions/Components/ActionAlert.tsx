@@ -19,7 +19,7 @@ export function ActionAlert({
   const presentation = presentActionError(error, titlesByCode);
   return (
     <section className={className} role="alert">
-      <Icon name="warning" />
+      <Icon name="alertOctagon" />
       <div>
         <strong>{presentation.title}</strong>
         <ul>

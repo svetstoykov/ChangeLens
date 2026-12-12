@@ -2,8 +2,8 @@
   display: grid;
   min-width: 0;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 11px;
-  padding: 15px;
+  gap: var(--space-3);
+  padding: 12px 14px;
   border: 1px solid var(--danger-border);
   border-radius: var(--radius-panel);
   background: var(--danger-soft);
@@ -11,8 +11,8 @@
 }
 
 .action-alert > .icon {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   margin-top: 1px;
 }
 
@@ -20,33 +20,39 @@
   min-width: 0;
 }
 
+.action-alert strong {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
 .action-alert ul {
-  margin: 6px 0 0;
-  padding-left: 19px;
+  margin: 4px 0 0;
+  padding-left: 18px;
   color: var(--text);
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 1.5;
 }
 
 .alert-request-id {
   margin: 6px 0 0;
   color: var(--text-secondary);
-  font-family: "IBM Plex Mono", monospace;
-  font-size: 11px;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
   overflow-wrap: anywhere;
 }
 
 .alert-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }
 
 .alert-actions button {
-  min-height: 34px;
+  min-height: 28px;
+  padding: 4px 10px;
   border-color: var(--danger-border);
   background: var(--surface);
   color: var(--danger);
-  font-size: 11px;
+  font-size: var(--text-xs);
 }

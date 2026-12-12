@@ -11,6 +11,9 @@ internal static class AnalysisActionConstants
     /// <summary>Defines the action that looks up the active run for a repository.</summary>
     internal const string GetActiveAction = "analysis.getActive";
 
+    /// <summary>Defines the action that looks up the most recently completed run for a repository.</summary>
+    internal const string GetLastAction = "analysis.getLast";
+
     /// <summary>Defines the action that polls one analysis run.</summary>
     internal const string PollRunAction = "analysis.pollRun";
 

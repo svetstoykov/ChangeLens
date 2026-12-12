@@ -1,3 +1,4 @@
+import { Icon } from "../../Visuals/Components/Icon";
 import type { OverviewChecks } from "../Models/OverviewChecks";
 import type { OverviewStructural } from "../Models/OverviewStructural";
 import { LimitationList } from "./LimitationList";
@@ -23,7 +24,7 @@ function StructuralCheckItems({
   if (structural.status === "noSupportedLanguages") {
     return (
       <li className="unknown-label">
-        Language not supported for symbol or test extraction
+        Language not supported for symbol or test extraction.
       </li>
     );
   }
@@ -40,7 +41,7 @@ function StructuralCheckItems({
             } linked across ${structural.relatedTestFileCount} ${
               structural.relatedTestFileCount === 1 ? "file" : "files"
             } (static links only; tests were not run).`
-          : "No directly linked tests found (static analysis only; indirect or runtime tests may exist, and tests were not run)."}
+          : "No directly linked tests found (static analysis only; tests were not run)."}
       </li>
       {structural.status === "partialLanguages" &&
       structural.unsupportedChangedFileCount > 0 ? (
@@ -54,8 +55,8 @@ function StructuralCheckItems({
       ) : null}
       {structural.relatedTestsTruncated ? (
         <li className="unknown-label">
-          The run&apos;s linked-test list is truncated; some linked test files
-          may be missing.
+          The linked-test list was truncated; some linked test files may be
+          omitted.
         </li>
       ) : null}
     </>
@@ -67,48 +68,61 @@ export function ChecksPanel({ checks }: ChecksPanelProps) {
 
   return (
     <section
-      className="overview-checks"
+      className="overview-rail-card overview-checks"
       aria-labelledby="overview-checks-heading"
     >
-      <h3 id="overview-checks-heading">What was and wasn&apos;t checked</h3>
-      <details className="check-disclosure check-summary">
-        <summary>{checks.summary}</summary>
-        <ul className="check-list">
-          {checks.checkerNotRun ? (
-            <li>
-              Claims cite the code they describe but weren&apos;t independently
-              checked.
-            </li>
+      <header className="rail-card-header">
+        <h3 id="overview-checks-heading" className="eyebrow">
+          Scope &amp; limitations
+        </h3>
+      </header>
+      <details className="rail-disclosure rail-disclosure-root">
+        <summary>
+          <span>{checks.summary}</span>
+          <Icon name="chevronDown" />
+        </summary>
+        <div className="checks-body">
+          <ul className="check-list">
+            {checks.checkerNotRun ? (
+              <li>
+                Claims cite the code they describe; independent claim checking
+                did not run.
+              </li>
+            ) : null}
+            {checks.buildAndTestsNotRun ? (
+              <li>Build and tests were not run.</li>
+            ) : null}
+            <li>{checks.reviewState}</li>
+            {checks.notes.map((note) => (
+              <li key={note.key}>{note.value}</li>
+            ))}
+            <StructuralCheckItems structural={checks.structural} />
+          </ul>
+          {checks.limitations.length > 0 ? (
+            <details className="check-subdisclosure">
+              <summary className="tabular-nums">
+                Limitations ({checks.limitations.length})
+              </summary>
+              <LimitationList limitations={checks.limitations} />
+            </details>
           ) : null}
-          {checks.buildAndTestsNotRun ? (
-            <li>Build and tests were not run</li>
+          {checks.omissions.length > 0 ? (
+            <details className="check-subdisclosure">
+              <summary className="tabular-nums">
+                Omissions ({checks.omissions.length})
+              </summary>
+              <OmissionList omissions={checks.omissions} />
+            </details>
           ) : null}
-          <li>{checks.reviewState}</li>
-          {checks.notes.map((note) => (
-            <li key={note.key}>{note.value}</li>
-          ))}
-          <StructuralCheckItems structural={checks.structural} />
-        </ul>
-        {checks.limitations.length > 0 ? (
-          <details className="check-disclosure">
-            <summary>Limitations ({checks.limitations.length})</summary>
-            <LimitationList limitations={checks.limitations} />
-          </details>
-        ) : null}
-        {checks.omissions.length > 0 ? (
-          <details className="check-disclosure">
-            <summary>Omission summaries ({checks.omissions.length})</summary>
-            <OmissionList omissions={checks.omissions} />
-          </details>
-        ) : null}
-        {removals === null ? null : removals.items.length === 0 ? (
-          <p className="check-note">{removals.summary}</p>
-        ) : (
-          <details className="check-disclosure">
-            <summary>{removals.summary}</summary>
-            <ValidationRemovalList removals={removals.items} />
-          </details>
-        )}
+          {removals === null ? null : removals.items.length === 0 ? (
+            <p className="check-note">{removals.summary}</p>
+          ) : (
+            <details className="check-subdisclosure">
+              <summary>{removals.summary}</summary>
+              <ValidationRemovalList removals={removals.items} />
+            </details>
+          )}
+        </div>
       </details>
     </section>
   );

@@ -9,54 +9,69 @@ type MonacoBaseTheme = "vs" | "vs-dark";
 
 interface MonacoPalette {
   readonly base: MonacoBaseTheme;
+  readonly codeBg: string;
   readonly surface: string;
-  readonly surfaceHover: string;
+  readonly hover: string;
   readonly border: string;
   readonly borderStrong: string;
   readonly text: string;
   readonly textTertiary: string;
   readonly accent: string;
   readonly accentStrong: string;
-  readonly accentSoft: string;
+  readonly selection: string;
   readonly accentBorder: string;
   readonly success: string;
-  readonly successSoft: string;
   readonly inference: string;
-  readonly dangerSoft: string;
+  readonly addLine: string;
+  readonly addText: string;
+  readonly addGutter: string;
+  readonly delLine: string;
+  readonly delText: string;
+  readonly delGutter: string;
 }
 
 const lightFallbackPalette: Omit<MonacoPalette, "base"> = {
+  codeBg: "#fafbfc",
   surface: "#ffffff",
-  surfaceHover: "#e9eef2",
-  border: "#c7d0d8",
-  borderStrong: "#aeb9c3",
-  text: "#182026",
-  textTertiary: "#5e6a75",
-  accent: "#2f63d7",
-  accentStrong: "#244ab5",
-  accentSoft: "#edf3ff",
-  accentBorder: "#b5ccff",
-  success: "#067365",
-  successSoft: "#d7f3ec",
-  inference: "#6d4cc5",
-  dangerSoft: "#fff0ed",
+  hover: "#f1f4f8",
+  border: "#e2e6ec",
+  borderStrong: "#cbd3de",
+  text: "#111418",
+  textTertiary: "#6b7280",
+  accent: "#2f63eb",
+  accentStrong: "#1e4fd4",
+  selection: "#dbe6fd",
+  accentBorder: "#2f63eb47",
+  success: "#0d7a5f",
+  inference: "#6d4aff",
+  addLine: "#0d7a5f17",
+  addText: "#0d7a5f26",
+  addGutter: "#0d7a5f2e",
+  delLine: "#c92a2a14",
+  delText: "#c92a2a24",
+  delGutter: "#c92a2a29",
 };
 
 const darkFallbackPalette: Omit<MonacoPalette, "base"> = {
-  surface: "#16202b",
-  surfaceHover: "#1b2940",
-  border: "#263241",
-  borderStrong: "#526076",
-  text: "#e1e2ec",
-  textTertiary: "#929daf",
-  accent: "#4c81f5",
-  accentStrong: "#8eafff",
-  accentSoft: "#172747",
-  accentBorder: "#36538c",
-  success: "#40d7c2",
-  successSoft: "#0b2623",
-  inference: "#d0bcff",
-  dangerSoft: "#3a1c23",
+  codeBg: "#0f1217",
+  surface: "#15181f",
+  hover: "#1b2029",
+  border: "#242934",
+  borderStrong: "#343b4a",
+  text: "#eef0f4",
+  textTertiary: "#7a8394",
+  accent: "#5b86ff",
+  accentStrong: "#84a6ff",
+  selection: "#243661",
+  accentBorder: "#5b86ff57",
+  success: "#38c998",
+  inference: "#b49bff",
+  addLine: "#38c9981c",
+  addText: "#38c9982e",
+  addGutter: "#38c99838",
+  delLine: "#f2726f1f",
+  delText: "#f2726f33",
+  delGutter: "#f2726f38",
 };
 
 function toHexByte(value: number): string {
@@ -81,6 +96,26 @@ function parseColorChannel(part: string | undefined): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
+function parseAlphaChannel(part: string | undefined): number | null {
+  if (part === undefined) {
+    return null;
+  }
+  const percent = /^([\d.]+)%$/.exec(part);
+  if (percent !== null) {
+    const numberText = percent[1];
+    if (numberText === undefined) {
+      return null;
+    }
+    const value = Number(numberText);
+    return Number.isFinite(value) ? (value / 100) * 255 : null;
+  }
+  const value = Number(part);
+  if (!Number.isFinite(value)) {
+    return null;
+  }
+  return value <= 1 ? value * 255 : value;
+}
+
 function parseRgbColor(value: string): string | null {
   const match =
     /^rgba?\(\s*([\d.]+%?)\s*[,/ ]\s*([\d.]+%?)\s*[,/ ]\s*([\d.]+%?)(?:\s*[,/]\s*([\d.]+%?)\s*)?\)$/.exec(
@@ -96,7 +131,7 @@ function parseRgbColor(value: string): string | null {
     return null;
   }
   const alpha =
-    match[4] === undefined ? null : (parseColorChannel(match[4]) ?? null);
+    match[4] === undefined ? null : (parseAlphaChannel(match[4]) ?? null);
   if (alpha !== null && alpha < 255) {
     const alphaHex = toHexByte(alpha);
     return `#${toHexByte(red)}${toHexByte(green)}${toHexByte(blue)}${alphaHex}`;
@@ -143,25 +178,30 @@ function buildPalette(
 ): MonacoPalette {
   return {
     base,
-    surface: readToken("--surface", fallbacks.surface),
-    surfaceHover: readToken("--surface-hover", fallbacks.surfaceHover),
-    border: readToken("--border", fallbacks.border),
-    borderStrong: readToken("--border-strong", fallbacks.borderStrong),
+    codeBg: readToken("--editor-bg", fallbacks.codeBg),
+    surface: readToken("--editor-surface", fallbacks.surface),
+    hover: readToken("--editor-hover", fallbacks.hover),
+    border: readToken("--editor-border", fallbacks.border),
+    borderStrong: readToken("--editor-border-strong", fallbacks.borderStrong),
     text: readToken("--text", fallbacks.text),
     textTertiary: readToken("--text-tertiary", fallbacks.textTertiary),
     accent: readToken("--accent", fallbacks.accent),
     accentStrong: readToken("--accent-strong", fallbacks.accentStrong),
-    accentSoft: readToken("--accent-soft", fallbacks.accentSoft),
+    selection: readToken("--editor-selection", fallbacks.selection),
     accentBorder: readToken("--accent-border", fallbacks.accentBorder),
     success: readToken("--success", fallbacks.success),
-    successSoft: readToken("--success-soft", fallbacks.successSoft),
     inference: readToken("--inference", fallbacks.inference),
-    dangerSoft: readToken("--danger-soft", fallbacks.dangerSoft),
+    addLine: readToken("--editor-add-line", fallbacks.addLine),
+    addText: readToken("--editor-add-text", fallbacks.addText),
+    addGutter: readToken("--editor-add-gutter", fallbacks.addGutter),
+    delLine: readToken("--editor-del-line", fallbacks.delLine),
+    delText: readToken("--editor-del-text", fallbacks.delText),
+    delGutter: readToken("--editor-del-gutter", fallbacks.delGutter),
   };
 }
 
 function tokenColor(hexColor: string): string {
-  return hexColor.startsWith("#") ? hexColor.slice(1) : hexColor;
+  return hexColor.startsWith("#") ? hexColor.slice(1, 7) : hexColor;
 }
 
 function buildThemeData(palette: MonacoPalette): editor.IStandaloneThemeData {
@@ -181,42 +221,33 @@ function buildThemeData(palette: MonacoPalette): editor.IStandaloneThemeData {
       { token: "type", foreground: tokenColor(palette.inference) },
     ],
     colors: {
-      "editor.background": palette.surface,
+      "editor.background": palette.codeBg,
       "editor.foreground": palette.text,
-      "editorGutter.background": palette.surface,
+      "editorGutter.background": palette.codeBg,
       "editorLineNumber.foreground": palette.textTertiary,
       "editorLineNumber.activeForeground": palette.text,
-      "editor.lineHighlightBackground": palette.surfaceHover,
+      "editor.lineHighlightBackground": palette.hover,
       "editor.lineHighlightBorder": "#00000000",
-      "editor.selectionBackground": palette.accentSoft,
-      "editor.selectionHighlightBackground": withAlpha(
-        palette.accentSoft,
-        "80",
-      ),
+      "editor.selectionBackground": palette.selection,
+      "editor.selectionHighlightBackground": withAlpha(palette.selection, "99"),
       "editorWidget.background": palette.surface,
       "editorWidget.border": palette.border,
       "editorHoverWidget.background": palette.surface,
       "editorHoverWidget.border": palette.border,
       "editorOverviewRuler.border": palette.border,
-      "editorBracketMatch.background": palette.accentSoft,
+      "editorBracketMatch.background": palette.selection,
       "editorBracketMatch.border": palette.accentBorder,
-      "scrollbarSlider.background": withAlpha(palette.border, "80"),
-      "scrollbarSlider.hoverBackground": withAlpha(palette.borderStrong, "b3"),
-      "scrollbarSlider.activeBackground": withAlpha(palette.accent, "d9"),
+      "scrollbarSlider.background": withAlpha(palette.borderStrong, "80"),
+      "scrollbarSlider.hoverBackground": withAlpha(palette.borderStrong, "bf"),
+      "scrollbarSlider.activeBackground": withAlpha(palette.accent, "cc"),
       "diffEditor.border": palette.border,
       "diffEditor.diagonalFill": withAlpha(palette.border, "66"),
-      "diffEditor.insertedTextBackground": withAlpha(palette.successSoft, "7a"),
-      "diffEditor.insertedLineBackground": withAlpha(palette.successSoft, "66"),
-      "diffEditor.removedTextBackground": withAlpha(palette.dangerSoft, "7a"),
-      "diffEditor.removedLineBackground": withAlpha(palette.dangerSoft, "66"),
-      "diffEditorGutter.insertedLineBackground": withAlpha(
-        palette.successSoft,
-        "8c",
-      ),
-      "diffEditorGutter.removedLineBackground": withAlpha(
-        palette.dangerSoft,
-        "8c",
-      ),
+      "diffEditor.insertedTextBackground": palette.addText,
+      "diffEditor.insertedLineBackground": palette.addLine,
+      "diffEditor.removedTextBackground": palette.delText,
+      "diffEditor.removedLineBackground": palette.delLine,
+      "diffEditorGutter.insertedLineBackground": palette.addGutter,
+      "diffEditorGutter.removedLineBackground": palette.delGutter,
     },
   };
 }

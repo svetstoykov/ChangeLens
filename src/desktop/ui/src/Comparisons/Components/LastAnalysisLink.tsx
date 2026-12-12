@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { shortenTargetRef } from "../../Analysis/Components/shortenTargetRef";
+import { Icon } from "../../Visuals/Components/Icon";
 import type { LastAnalysisResult } from "../Models/LastAnalysisResult";
 
 interface LastAnalysisLinkProps {
@@ -38,17 +39,26 @@ export function LastAnalysisLink({
   }, []);
 
   return (
-    <p className="last-analysis-link">
-      <span>Last analysis</span>
-      <code title={result.target}>{shortenTargetRef(result.target)}</code>
-      <span>{formatTimeSince(result.completedAt, now)}</span>
+    <section className="last-analysis-card" aria-label="Last analysis">
+      <div className="last-analysis-meta">
+        <span className="eyebrow">Last analysis</span>
+        <div className="last-analysis-summary">
+          <Icon name="branch" />
+          <code title={result.target}>{shortenTargetRef(result.target)}</code>
+          <span className="last-analysis-time">
+            · {formatTimeSince(result.completedAt, now)}
+          </span>
+        </div>
+      </div>
       <button
+        className="secondary-button last-analysis-open"
         type="button"
         disabled={disabled}
         onClick={() => onOpen(result.runId)}
       >
         Open results
+        <Icon name="arrowRight" />
       </button>
-    </p>
+    </section>
   );
 }

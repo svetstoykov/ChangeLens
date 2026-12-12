@@ -19,13 +19,13 @@ interface LinkTag {
   readonly label: string;
 }
 
-const staticOnlyNote = "Static links only; tests were not run";
+const staticOnlyNote = "static links only; tests were not run";
 const emptyTestsText =
   "No directly linked tests found (static analysis only; indirect or runtime tests may exist, and tests were not run).";
 const truncatedEmptyTestsText =
-  "No linked tests in the published list (the run's linked-test list is truncated, so linked tests may be missing; static analysis only, and tests were not run).";
-const unsupportedText = "Language not supported for symbol or test extraction";
-const notAnalyzedText = "Structural evidence: Unknown — not analyzed";
+  "No linked tests in the published list (the linked-test list is truncated, so linked tests may be omitted; static analysis only; tests were not run).";
+const unsupportedText = "Language not supported for symbol or test extraction.";
+const notAnalyzedText = "Structural evidence: Unknown — not analyzed.";
 
 function relatedTestsForScope(
   structural: ReadingStructure,
@@ -104,18 +104,19 @@ export function TestsTab({ structural, scope, onOpenTest }: TestsTabProps) {
             languages not supported for symbol or test extraction.
           </p>
         ) : null}
-        <p className="tests-tab-note">{staticOnlyNote}</p>
       </div>
     );
   }
 
   return (
     <div className="tests-tab">
-      <p className="tests-caption">
-        {files.length} linked test {pluralize(files.length, "file", "files")} ·{" "}
-        {caseCount} test {pluralize(caseCount, "case", "cases")} (static)
+      <p className="tests-caption tabular-nums">
+        {files.length} linked test {pluralize(files.length, "file", "files")}
+        {caseCount > 0
+          ? ` · ${caseCount} test ${pluralize(caseCount, "case", "cases")}`
+          : ""}{" "}
+        · {staticOnlyNote}
       </p>
-      <p className="tests-tab-note">{staticOnlyNote}</p>
       {structural.status === "partialLanguages" ? (
         <p className="tests-tab-note">
           {structural.unsupportedChangedFileCount} changed{" "}
@@ -128,9 +129,9 @@ export function TestsTab({ structural, scope, onOpenTest }: TestsTabProps) {
         </p>
       ) : null}
       {structural.relatedTests.truncated ? (
-        <p className="unknown-label">
-          The run&apos;s linked-test list is truncated; some linked test files
-          may be missing.
+        <p className="tests-tab-note">
+          The linked-test list is truncated; some linked test files may be
+          omitted.
         </p>
       ) : null}
       <ul className="test-file-list">
@@ -166,7 +167,7 @@ export function TestsTab({ structural, scope, onOpenTest }: TestsTabProps) {
                   <li key={`${testCase.line}:${testCase.name}`}>
                     <button
                       type="button"
-                      className="test-case"
+                      className="test-case tabular-nums"
                       title={`Open ${file.path}:${testCase.line}`}
                       onClick={() => onOpenTest(file.path, testCase.line)}
                     >

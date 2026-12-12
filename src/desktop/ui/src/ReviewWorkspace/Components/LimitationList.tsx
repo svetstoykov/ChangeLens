@@ -1,6 +1,7 @@
 import type { ReadingLimitation } from "../../Analysis/Models/ReadingLimitation";
 import type { ReadingLimitationKind } from "../../Analysis/Models/ReadingLimitationKind";
 import type { KeyedItem } from "../Models/KeyedItem";
+import { describeLimitationReason } from "../Services/describeLimitationReason";
 
 export interface LimitationListProps {
   readonly limitations: readonly KeyedItem<ReadingLimitation>[];
@@ -17,7 +18,9 @@ export function LimitationList({ limitations }: LimitationListProps) {
           {value.path === null ? null : (
             <code className="check-detail-path">{value.path}</code>
           )}
-          <p className="check-detail-text">{value.detail}</p>
+          <p className="check-detail-text">
+            {describeLimitationReason(value.detail)}
+          </p>
         </li>
       ))}
     </ul>

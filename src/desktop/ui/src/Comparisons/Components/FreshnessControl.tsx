@@ -18,32 +18,27 @@ export function FreshnessControl({
   const label =
     freshness === "current"
       ? "Current"
-      : freshness === "checking"
+      : freshness === "checking" || isBusy
         ? "Checking"
         : freshness === "stale"
           ? "Stale"
           : "Unknown";
-  const statusIcon = freshness === "current" ? "check" : "warning";
   const isUnavailable = freshness === "checking" || isBusy;
+
   return (
-    <section
-      className="freshness-control"
+    <div
+      className="freshness-inline"
       aria-label="Comparison freshness"
-      data-freshness={freshness}
+      data-freshness={isBusy ? "checking" : freshness}
     >
-      <div className="freshness-copy">
-        <span className="freshness-icon">
-          <Icon name={freshness === "checking" ? "refresh" : statusIcon} />
-        </span>
-        <span>
-          <small>Comparison data</small>
-          <strong>{label}</strong>
-        </span>
-      </div>
+      <span className="freshness-dot" aria-hidden="true" />
+      <span className="freshness-label">{label}</span>
       <button
-        className="icon-button"
+        className="ghost-button freshness-refresh-button"
         type="button"
         aria-label="Refresh comparison"
+        title="Refresh comparison"
+        data-checking={isUnavailable ? "true" : undefined}
         onClick={() => {
           if (!isUnavailable) onRefresh();
         }}
@@ -51,6 +46,6 @@ export function FreshnessControl({
       >
         <Icon name="refresh" />
       </button>
-    </section>
+    </div>
   );
 }

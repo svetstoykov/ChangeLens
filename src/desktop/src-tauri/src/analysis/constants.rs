@@ -2,6 +2,7 @@ use std::time::Duration;
 
 pub(crate) const ANALYSIS_START_ACTION: &str = "analysis.start";
 pub(crate) const ANALYSIS_GET_ACTIVE_ACTION: &str = "analysis.getActive";
+pub(crate) const ANALYSIS_GET_LAST_ACTION: &str = "analysis.getLast";
 pub(crate) const ANALYSIS_POLL_RUN_ACTION: &str = "analysis.pollRun";
 pub(crate) const ANALYSIS_CANCEL_ACTION: &str = "analysis.cancel";
 pub(crate) const ANALYSIS_LIST_CHANGED_FILES_ACTION: &str = "analysis.listChangedFiles";

@@ -25,6 +25,11 @@ internal sealed class StubAnalysisRunStore(
             ? throw new NotSupportedException("The active-run operation was not configured.")
             : Task.FromResult(getActive(canonicalRepositoryPathKey));
 
+    public Task<Result<AnalysisRunReference?>> GetLastCompletedByRepositoryAsync(
+        string canonicalRepositoryPathKey,
+        CancellationToken cancellationToken) =>
+        throw new NotSupportedException("The last-completed-run operation was not configured.");
+
     public Task<Result<Guid?>> TakeNextPendingAsync(CancellationToken cancellationToken) =>
         throw new NotSupportedException("The take operation was not configured.");
 

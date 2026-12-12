@@ -14,8 +14,11 @@ body {
   min-height: 100vh;
   min-height: 100dvh;
   background: var(--canvas);
-  font-size: 14px;
-  line-height: 1.43;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
 }
 
 button,
@@ -33,47 +36,50 @@ textarea {
 
 button {
   display: inline-flex;
-  min-height: 40px;
+  min-height: 32px;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 8px 14px;
+  gap: 6px;
+  padding: 6px 12px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--text);
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1.2;
   cursor: pointer;
   transition:
-    background-color 140ms ease,
-    border-color 140ms ease,
-    box-shadow 140ms ease,
-    color 140ms ease,
-    transform 140ms ease;
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard),
+    opacity var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
 }
 
 button:hover:not(:disabled, [aria-disabled="true"]) {
-  border-color: var(--accent);
-  background: var(--surface-hover);
-  color: var(--accent-strong);
+  border-color: var(--border-strong);
+  background: var(--surface-raised);
+  color: var(--text);
 }
 
 button:active:not(:disabled, [aria-disabled="true"]) {
-  transform: translateY(1px);
+  transform: translateY(0.5px);
 }
 
 button:disabled,
 button[aria-disabled="true"] {
   cursor: not-allowed;
-  opacity: 0.52;
+  opacity: 0.48;
 }
 
 button:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
 summary:focus-visible,
-[role="option"]:focus-visible {
-  outline: 3px solid var(--focus);
+[role="option"]:focus-visible,
+[tabindex="-1"]:focus-visible {
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -81,6 +87,7 @@ summary:focus-visible,
   border-color: var(--accent-fill);
   background: var(--accent-fill);
   color: #ffffff;
+  font-weight: 600;
 }
 
 .primary-button:hover:not(:disabled, [aria-disabled="true"]) {
@@ -90,7 +97,27 @@ summary:focus-visible,
 }
 
 .secondary-button {
+  border-color: var(--border-strong);
   background: transparent;
+  color: var(--text);
+}
+
+.secondary-button:hover:not(:disabled, [aria-disabled="true"]) {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.ghost-button {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.ghost-button:hover:not(:disabled, [aria-disabled="true"]) {
+  border-color: var(--border);
+  background: var(--surface-hover);
+  color: var(--text);
 }
 
 input,
@@ -98,12 +125,22 @@ textarea {
   width: 100%;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-control);
-  background: var(--surface);
+  background: var(--surface-subtle);
+  font-size: var(--text-sm);
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
 }
 
 input:hover,
 textarea:hover {
+  border-color: var(--accent-border);
+}
+
+input:focus,
+textarea:focus {
   border-color: var(--accent);
+  background: var(--surface);
 }
 
 input::placeholder,
@@ -112,15 +149,16 @@ textarea::placeholder {
 }
 
 textarea {
-  min-height: 180px;
-  padding: 14px 16px;
+  min-height: 112px;
+  padding: 10px 12px;
   line-height: 1.55;
   resize: vertical;
 }
 
 code {
-  font-family: "IBM Plex Mono", monospace;
-  font-size: 0.9em;
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  font-variant-numeric: tabular-nums;
 }
 
 h1,
@@ -138,207 +176,77 @@ h1,
 h2,
 h3 {
   color: var(--text);
-  line-height: 1.2;
+  line-height: 1.25;
 }
 
 h1 {
-  font-size: 20px;
-  font-weight: 600;
-}
-
-h2 {
-  font-size: clamp(28px, 3vw, 32px);
+  font-size: var(--text-lg);
   font-weight: 600;
   letter-spacing: -0.02em;
 }
 
+h2 {
+  font-size: var(--text-xl);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
 h3 {
-  font-size: 20px;
+  font-size: var(--text-md);
   font-weight: 600;
   letter-spacing: -0.01em;
 }
 
 .icon {
   display: block;
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
   flex: 0 0 auto;
   overflow: visible;
 }
 
 .eyebrow {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 7px;
-  color: var(--accent);
-  font-family: "IBM Plex Mono", monospace;
-  font-size: 11px;
+  gap: 6px;
+  color: var(--text-tertiary);
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
   font-weight: 600;
-  letter-spacing: 0.075em;
+  letter-spacing: 0.08em;
   line-height: 1.4;
   text-transform: uppercase;
 }
 
 .eyebrow .icon {
-  width: 16px;
-  height: 16px;
-}
-
-.workspace-hero {
-  display: grid;
-  min-width: 0;
-  grid-template-columns: minmax(280px, 1fr) minmax(320px, 0.9fr);
-  align-items: end;
-  gap: 24px;
-  padding-bottom: 24px;
-  border-bottom: 1px solid var(--border);
-}
-
-.workspace-heading {
-  display: grid;
-  min-width: 0;
-  gap: 10px;
-}
-
-.workspace-description {
-  max-width: 620px;
-  color: var(--text-secondary);
-  font-size: 15px;
-  line-height: 1.55;
-}
-
-.workspace-repository {
-  display: grid;
-  min-width: 0;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 8px 12px;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-panel);
-  background: var(--surface-subtle);
-}
-
-.workspace-repository-icon {
-  display: grid;
-  width: 38px;
-  height: 38px;
-  grid-row: 1 / 3;
-  place-items: center;
-  border-radius: var(--radius-control);
-  background: var(--accent-soft);
+  width: 13px;
+  height: 13px;
   color: var(--accent);
-}
-
-.workspace-repository-icon .icon {
-  width: 19px;
-  height: 19px;
-}
-
-.workspace-repository-copy {
-  display: grid;
-  min-width: 0;
-  gap: 2px;
-}
-
-.workspace-repository-copy strong {
-  overflow: hidden;
-  font-size: 14px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.workspace-repository-copy code {
-  overflow: hidden;
-  color: var(--text-tertiary);
-  font-size: 11px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.workspace-head {
-  display: inline-flex;
-  width: fit-content;
-  max-width: 100%;
-  align-items: center;
-  gap: 6px;
-  color: var(--text-secondary);
-}
-
-.workspace-head .icon {
-  width: 14px;
-  height: 14px;
-  color: var(--accent);
-}
-
-.workspace-head code {
-  overflow: hidden;
-  font-size: 11px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.target-combobox,
-.change-context,
-.comparison-summary,
-.freshness-control {
-  min-width: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-panel);
-  background: var(--surface);
-}
-
-.target-combobox,
-.change-context,
-.comparison-summary {
-  display: grid;
-  gap: 16px;
-  padding: 24px;
-}
-
-.setup-card-heading {
-  display: grid;
-  min-width: 0;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  gap: 12px;
-}
-
-.setup-card-heading > div {
-  display: grid;
-  min-width: 0;
-  gap: 6px;
-}
-
-.setup-card-heading .section-description,
-.setup-card-heading > div > p:last-child {
-  color: var(--text-secondary);
-  font-size: 13px;
-  line-height: 1.55;
-}
-
-.step-number {
-  display: grid;
-  width: 30px;
-  height: 30px;
-  place-items: center;
-  border-radius: var(--radius-control);
-  background: var(--accent-fill);
-  color: #ffffff;
-  font-family: "IBM Plex Mono", monospace;
-  font-size: 12px;
-  font-weight: 600;
 }
 
 .field-label {
   color: var(--text);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 600;
+}
+
+.fact-note {
+  color: var(--text-tertiary);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 .inline-progress .icon,
 .workspace-progress .icon,
 .picker-progress > .icon,
 .repository-picker-actions .primary-button:disabled .icon,
+.topbar-freshness-button[data-checking="true"] .icon,
+.freshness-refresh-button[data-checking="true"] .icon,
+.setup-start-button[data-starting="true"] .icon,
 .analysis-start-actions .primary-button[data-starting="true"] .icon {
   animation: icon-spin 1s linear infinite;
 }
@@ -347,52 +255,18 @@ h3 {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 12px;
+  padding: 8px 12px;
   border: 1px solid var(--accent-border);
-  border-radius: var(--radius-panel);
+  border-radius: var(--radius-control);
   background: var(--accent-soft);
   color: var(--accent-strong);
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--text-xs);
+  font-weight: 500;
 }
 
 .workspace-progress .icon {
-  width: 16px;
-  height: 16px;
-}
-
-.summary-heading {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 11px;
-}
-
-.summary-heading-icon {
-  display: grid;
-  width: 38px;
-  height: 38px;
-  flex: 0 0 auto;
-  place-items: center;
-  border-radius: var(--radius-control);
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-
-.summary-heading-icon .icon {
-  width: 20px;
-  height: 20px;
-}
-
-.summary-heading > div {
-  display: grid;
-  gap: 3px;
-}
-
-.fact-note {
-  color: var(--text-tertiary);
-  font-size: 11px;
-  line-height: 1.45;
+  width: 14px;
+  height: 14px;
 }
 
 @keyframes icon-spin {
@@ -401,59 +275,14 @@ h3 {
   }
 }
 
-@media (max-width: 1180px) {
-  .workspace-hero {
-    grid-template-columns: minmax(0, 1fr);
-    align-items: start;
-    gap: 16px;
+@keyframes stage-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 var(--accent-ring);
   }
 
-  .workspace-repository {
-    width: 100%;
-  }
-}
-
-@media (max-width: 760px) {
-  .workspace-hero {
-    gap: 16px;
-    padding-bottom: 22px;
-  }
-}
-
-@media (max-width: 620px) {
-  .target-combobox,
-  .change-context,
-  .comparison-summary {
-    padding: 18px;
-    border-radius: var(--radius-panel);
-  }
-
-  .setup-card-heading {
-    gap: 11px;
-  }
-
-  .workspace-description {
-    font-size: 14px;
-  }
-}
-
-@media (max-width: 460px) {
-  .workspace-repository {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-
-  .workspace-head {
-    grid-column: 1 / -1;
-    padding-left: 2px;
-  }
-
-  .setup-card-heading {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .step-number {
-    width: 27px;
-    height: 27px;
+  50% {
+    box-shadow: 0 0 0 5px rgb(91 134 255 / 0%);
   }
 }
 

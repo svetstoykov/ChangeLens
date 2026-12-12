@@ -3,6 +3,7 @@ import { analysisErrorCodes } from "../../Analysis/Constants/analysisErrorCodes"
 import type { AnalysisFact } from "../../Analysis/Models/AnalysisFact";
 import type { AnalysisFileContent } from "../../Analysis/Models/AnalysisFileContent";
 import type { AnalysisGetActiveResult } from "../../Analysis/Models/AnalysisGetActiveResult";
+import type { AnalysisGetLastResult } from "../../Analysis/Models/AnalysisGetLastResult";
 import {
   ANALYSIS_ACTIVE_STAGE_ORDER,
   type AnalysisActiveStage,
@@ -59,6 +60,7 @@ export class FakeEngine {
   private readonly scenario: FakeScenario | null;
   private readonly fakeStage: AnalysisActiveStage | null;
   private readonly fakeRunOutcome: FakeRunOutcome | null;
+  private readonly startupError: string | null;
   private readonly runs = new Map<string, FakeRun>();
   private editorLinkCalls: FakeEditorLinkCall[] = [];
   private colorTheme: ColorTheme | null = null;
@@ -72,12 +74,14 @@ export class FakeEngine {
     scenario: FakeScenario | null,
     fakeStage: AnalysisActiveStage | null = null,
     fakeRunOutcome: FakeRunOutcome | null = null,
+    startupError: string | null = null,
   ) {
     this.failingCommands = failingCommands;
     this.reviewFailureReason = reviewFailureReason;
     this.scenario = scenario;
     this.fakeStage = fakeStage;
     this.fakeRunOutcome = fakeRunOutcome;
+    this.startupError = startupError;
     this.load();
   }
 
@@ -126,6 +130,19 @@ export class FakeEngine {
   }
 
   private dispatch(command: string, args: InvokeArgs | undefined): unknown {
+    if (this.startupError !== null && command === "engine_check_status") {
+      throw {
+        kind: "operation",
+        requestId: "fake-request-invalid-params",
+        errors: [
+          {
+            type: "Validation",
+            code: "fake.invalidParameter",
+            message: this.startupError,
+          },
+        ],
+      };
+    }
     if (this.failingCommands.has(command)) {
       throw {
         kind: "operation",
@@ -181,6 +198,8 @@ export class FakeEngine {
         );
       case "analysis_get_active":
         return this.getActive(values.path as string);
+      case "analysis_get_last":
+        return this.getLast(values.path as string);
       case "analysis_poll_run":
         return this.summarize(this.findRun(values.runId as string));
       case "analysis_cancel":
@@ -305,6 +324,27 @@ export class FakeEngine {
     return active === undefined
       ? { state: "none" }
       : { state: "active", run: this.summarize(active) };
+  }
+
+  private getLast(path: string): AnalysisGetLastResult {
+    const completed = [...this.runs.values()]
+      .filter(
+        (run) => run.path === path && this.isCompletedState(this.stateOf(run)),
+      )
+      .sort((left, right) => right.requestedAt - left.requestedAt)[0];
+    if (completed === undefined) {
+      return { state: "none" };
+    }
+
+    const summary = this.summarize(completed);
+    return {
+      state: "found",
+      run: {
+        runId: summary.runId,
+        target: summary.comparison.target,
+        completedAt: summary.terminal?.terminalAt ?? completed.requestedAt,
+      },
+    };
   }
 
   private findActiveRun(path: string): FakeRun | undefined {

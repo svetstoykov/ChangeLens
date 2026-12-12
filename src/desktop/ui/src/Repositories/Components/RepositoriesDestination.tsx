@@ -33,32 +33,32 @@ export function RepositoriesDestination({
       className="repositories-destination"
       aria-labelledby="repositories-heading"
     >
-      <header className="workspace-hero">
-        <div className="workspace-heading">
+      <header className="repositories-page-header">
+        <div className="repositories-page-heading">
           <p className="eyebrow">Local repository history</p>
           <h2 id="repositories-heading" ref={headingRef} tabIndex={-1}>
             Repositories
           </h2>
-          <p className="workspace-description">
+          <p className="repositories-page-subtitle">
             Reopen recent worktrees or remove ChangeLens metadata. Repository
-            files are never changed.
+            files are never modified.
           </p>
         </div>
         <button
-          className="primary-button"
+          className="primary-button repositories-choose-button"
           type="button"
           disabled={isBusy}
           onClick={onChooseAnother}
         >
           <Icon name="folder" />
-          Choose another repository
+          Choose repository
         </button>
       </header>
       {error !== null ? (
         <ActionAlert error={error} titlesByCode={repositoryErrorTitles} />
       ) : null}
       {repositories.length === 0 ? (
-        <section className="application-state">
+        <section className="repositories-empty-state">
           <Icon name="folder" />
           <h3>No recent repositories</h3>
           <p>Choose a local Git worktree to add it to ChangeLens history.</p>
@@ -68,26 +68,33 @@ export function RepositoriesDestination({
           {repositories.map((repository) => {
             const isCurrent = repository.repositoryId === currentRepositoryId;
             return (
-              <li key={repository.repositoryId}>
-                <div>
-                  <strong>{repository.name}</strong>
-                  {isCurrent ? (
-                    <span className="verified-badge">Currently open</span>
-                  ) : null}
+              <li
+                key={repository.repositoryId}
+                data-current={isCurrent ? "true" : undefined}
+              >
+                <div className="repository-history-info">
+                  <div className="repository-history-title-row">
+                    <strong>{repository.name}</strong>
+                    {isCurrent ? (
+                      <span className="verified-badge">Current</span>
+                    ) : null}
+                  </div>
                   <code title={repository.canonicalPath}>
                     {repository.canonicalPath}
                   </code>
-                  <small>
-                    Last opened{" "}
-                    {new Date(
-                      repository.lastOpenedAtUnixMilliseconds,
-                    ).toLocaleString()}
-                  </small>
-                  {repository.preferredTarget ? (
-                    <small>
-                      Preferred target <code>{repository.preferredTarget}</code>
-                    </small>
-                  ) : null}
+                  <div className="repository-history-meta">
+                    <span>
+                      Opened{" "}
+                      {new Date(
+                        repository.lastOpenedAtUnixMilliseconds,
+                      ).toLocaleString()}
+                    </span>
+                    {repository.preferredTarget ? (
+                      <span>
+                        · Baseline <code>{repository.preferredTarget}</code>
+                      </span>
+                    ) : null}
+                  </div>
                 </div>
                 <div className="repository-history-actions">
                   <button
@@ -100,7 +107,7 @@ export function RepositoriesDestination({
                     Open
                   </button>
                   <button
-                    className="secondary-button"
+                    className="ghost-button repository-remove-button"
                     type="button"
                     aria-label={`Remove ${repository.name} from history`}
                     disabled={isBusy}

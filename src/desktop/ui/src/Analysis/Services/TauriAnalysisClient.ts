@@ -3,6 +3,7 @@ import type { AnalysisClient } from "../Interfaces/AnalysisClient";
 import type { AnalysisFileContent } from "../Models/AnalysisFileContent";
 import type { ReadingSide } from "../Models/ReadingSide";
 import type { AnalysisGetActiveResult } from "../Models/AnalysisGetActiveResult";
+import type { AnalysisGetLastResult } from "../Models/AnalysisGetLastResult";
 import type { AnalysisListChangedFilesResult } from "../Models/AnalysisListChangedFilesResult";
 import type { AnalysisRunSummary } from "../Models/AnalysisRunSummary";
 import type { AnalysisStartResult } from "../Models/AnalysisStartResult";
@@ -26,6 +27,10 @@ export class TauriAnalysisClient implements AnalysisClient {
     return invokeAction<AnalysisGetActiveResult>("analysis_get_active", {
       path,
     });
+  }
+
+  getLast(path: string): Promise<AnalysisGetLastResult> {
+    return invokeAction<AnalysisGetLastResult>("analysis_get_last", { path });
   }
 
   pollRun(runId: string): Promise<AnalysisRunSummary> {

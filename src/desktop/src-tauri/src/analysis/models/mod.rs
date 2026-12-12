@@ -10,6 +10,9 @@ mod analysis_file_state;
 mod analysis_get_active_parameters;
 mod analysis_get_active_result;
 mod analysis_get_file_content_parameters;
+mod analysis_get_last_parameters;
+mod analysis_get_last_result;
+mod analysis_last_run;
 mod analysis_line_range;
 mod analysis_list_changed_files_parameters;
 mod analysis_list_changed_files_result;
@@ -71,6 +74,9 @@ pub use analysis_file_state::AnalysisFileState;
 pub(crate) use analysis_get_active_parameters::AnalysisGetActiveParameters;
 pub use analysis_get_active_result::AnalysisGetActiveResult;
 pub(crate) use analysis_get_file_content_parameters::AnalysisGetFileContentParameters;
+pub(crate) use analysis_get_last_parameters::AnalysisGetLastParameters;
+pub use analysis_get_last_result::AnalysisGetLastResult;
+pub use analysis_last_run::AnalysisLastRun;
 pub use analysis_line_range::AnalysisLineRange;
 pub(crate) use analysis_list_changed_files_parameters::AnalysisListChangedFilesParameters;
 pub use analysis_list_changed_files_result::AnalysisListChangedFilesResult;
@@ -125,11 +131,12 @@ mod file_access_tests;
 #[cfg(test)]
 mod tests {
     use super::{
-        AnalysisGetActiveResult, AnalysisRunState, AnalysisRunSummary, AnalysisStartResult,
-        ReadingAssuranceKind, ReadingFindingSeverity, ReadingLimitationKind, ReadingModel,
-        ReadingRelatedTestFile, ReadingRelatedTestLanguage, ReadingRelatedTestLinkKind,
-        ReadingReviewFailureReason, ReadingReviewRecommendation, ReadingReviewStatus,
-        ReadingStructureStatus, ReadingSymbolKind, ReadingTestFramework, ValidationRemovalScope,
+        AnalysisGetActiveResult, AnalysisGetLastResult, AnalysisRunState, AnalysisRunSummary,
+        AnalysisStartResult, ReadingAssuranceKind, ReadingFindingSeverity, ReadingLimitationKind,
+        ReadingModel, ReadingRelatedTestFile, ReadingRelatedTestLanguage,
+        ReadingRelatedTestLinkKind, ReadingReviewFailureReason, ReadingReviewRecommendation,
+        ReadingReviewStatus, ReadingStructureStatus, ReadingSymbolKind, ReadingTestFramework,
+        ValidationRemovalScope,
     };
 
     const ACCEPTED_FIXTURE: &str = include_str!(concat!(
@@ -228,6 +235,14 @@ mod tests {
         env!("CARGO_MANIFEST_DIR"),
         "/../../../contracts/engine-protocol/v1/fixtures/analysis-get-active.active.result.json"
     ));
+    const GET_LAST_NONE_FIXTURE: &str = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../contracts/engine-protocol/v1/fixtures/analysis-get-last.none.result.json"
+    ));
+    const GET_LAST_FOUND_FIXTURE: &str = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../contracts/engine-protocol/v1/fixtures/analysis-get-last.found.result.json"
+    ));
     const CAPTURED_FIXTURE: &str = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../../contracts/engine-protocol/v1/fixtures/analysis-poll-run.captured.result.json"
@@ -274,6 +289,8 @@ mod tests {
         let get_active_none: AnalysisGetActiveResult = result_from_fixture(GET_ACTIVE_NONE_FIXTURE);
         let get_active_active: AnalysisGetActiveResult =
             result_from_fixture(GET_ACTIVE_ACTIVE_FIXTURE);
+        let get_last_none: AnalysisGetLastResult = result_from_fixture(GET_LAST_NONE_FIXTURE);
+        let get_last_found: AnalysisGetLastResult = result_from_fixture(GET_LAST_FOUND_FIXTURE);
         let captured: AnalysisRunSummary = result_from_fixture(CAPTURED_FIXTURE);
 
         assert!(matches!(accepted, AnalysisStartResult::Accepted { .. }));
@@ -322,6 +339,13 @@ mod tests {
         if let AnalysisGetActiveResult::Active { run } = &get_active_active {
             assert!(run.reading_model.is_none());
             assert!(run.validation_removals.is_none());
+        }
+        assert!(matches!(get_last_none, AnalysisGetLastResult::None));
+        if let AnalysisGetLastResult::Found { run } = &get_last_found {
+            assert_eq!(run.target, "refs/remotes/origin/dev");
+            assert_eq!(run.completed_at, 1_720_000_000_000);
+        } else {
+            panic!("expected a found last analysis run");
         }
         assert_eq!(
             captured.snapshot_id.as_deref(),

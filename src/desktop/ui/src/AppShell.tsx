@@ -4,14 +4,34 @@ import { ActionAlert } from "./Actions/Components/ActionAlert";
 import { Icon } from "./Visuals/Components/Icon";
 import type { ColorTheme } from "./Visuals/Models/ColorTheme";
 
+export interface TopbarRepository {
+  readonly name: string;
+  readonly canonicalPath: string;
+  readonly headLabel: string;
+  readonly isDetached: boolean;
+}
+
+export type TopbarFreshness = "current" | "stale" | "unknown" | "checking";
+
+export interface TopbarComparison {
+  readonly targetLabel: string;
+  readonly fullTargetRef: string;
+  readonly freshness?: TopbarFreshness;
+  readonly onRefresh?: () => void;
+}
+
 interface AppShellProps {
   readonly hasRepository?: boolean;
+  readonly repository?: TopbarRepository | null;
+  readonly comparison?: TopbarComparison | null;
+  readonly topbarBack?: ReactNode;
+  readonly topbarActions?: ReactNode;
   readonly onOpenAnotherRepository?: () => void;
   readonly onShowRepositories?: () => void;
   readonly onShowCurrentChange?: () => void;
   readonly currentDestination?: "change" | "repositories";
   readonly showRepositoryNavigation?: boolean;
-  readonly reviewWorkspaceActive?: boolean;
+  readonly fullBleedMain?: boolean;
   readonly colorTheme: ColorTheme;
   readonly onToggleColorTheme: () => void;
   readonly themeError?: ActionError | null;
@@ -19,14 +39,34 @@ interface AppShellProps {
   readonly children?: ReactNode;
 }
 
+const localFirstTooltip =
+  "Local-first: only filtered evidence and optional context are sent to your configured AI provider";
+
+function freshnessTooltip(freshness: TopbarFreshness): string {
+  switch (freshness) {
+    case "current":
+      return "Comparison is up to date — click to refresh";
+    case "stale":
+      return "Repository changed since preparation — click to refresh";
+    case "checking":
+      return "Refreshing comparison…";
+    case "unknown":
+      return "Freshness not checked yet — click to refresh";
+  }
+}
+
 export function AppShell({
   hasRepository = false,
+  repository = null,
+  comparison = null,
+  topbarBack = null,
+  topbarActions = null,
   onOpenAnotherRepository,
   onShowRepositories,
   onShowCurrentChange,
   currentDestination = "change",
   showRepositoryNavigation = hasRepository,
-  reviewWorkspaceActive = false,
+  fullBleedMain = false,
   colorTheme,
   onToggleColorTheme,
   themeError = null,
@@ -34,116 +74,159 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const nextTheme = colorTheme === "light" ? "dark" : "light";
+  const themeLabel = `Switch to ${nextTheme} theme`;
 
   return (
     <div
       className="app-shell"
       data-has-repository={hasRepository}
-      data-review-workspace={reviewWorkspaceActive ? "true" : undefined}
+      data-full-bleed={fullBleedMain ? "true" : undefined}
     >
-      <aside className="app-sidebar">
-        <div className="brand">
-          <span className="brand-mark" aria-hidden="true">
-            <Icon name="logo" />
-          </span>
-          <div className="brand-copy">
-            <h1>ChangeLens</h1>
-            <span>Local change intelligence</span>
-          </div>
-        </div>
+      <aside className="app-rail" aria-label="Primary navigation">
         {showRepositoryNavigation ? (
-          <WorkspaceNavigation
-            hasRepository={hasRepository}
-            currentDestination={currentDestination}
-            onShowCurrentChange={onShowCurrentChange}
-            onShowRepositories={onShowRepositories}
-          />
-        ) : (
-          <p className="sidebar-introduction">
-            Understand a repository change with local, evidence-backed analysis.
-          </p>
-        )}
-        <footer className="sidebar-footer">
-          <p className="local-assurance">
-            <Icon name="shield" />
-            <span>
-              <strong>Local by design</strong>
-              <small>Local-first; only filtered context is sent to AI</small>
-            </span>
-          </p>
-          {onOpenAnotherRepository ? (
+          <nav className="rail-nav" aria-label="ChangeLens workspace">
+            {hasRepository ? (
+              <button
+                className="rail-button"
+                type="button"
+                aria-label="Current change"
+                title="Current change"
+                aria-current={
+                  currentDestination === "change" ? "page" : undefined
+                }
+                onClick={onShowCurrentChange}
+              >
+                <Icon name="currentChange" />
+                <span className="rail-caption">Change</span>
+              </button>
+            ) : null}
             <button
-              className="open-repository-button"
+              className="rail-button"
               type="button"
-              onClick={onOpenAnotherRepository}
+              aria-label="Repositories"
+              title="Repositories"
+              aria-current={
+                currentDestination === "repositories" ? "page" : undefined
+              }
+              onClick={onShowRepositories}
             >
               <Icon name="folder" />
-              Switch repository
+              <span className="rail-caption">Repos</span>
             </button>
-          ) : null}
-        </footer>
-      </aside>
-      <header className="technical-bar">
-        <div className="mobile-brand">
-          <span className="mobile-brand-mark" aria-hidden="true">
-            <Icon name="logo" />
-          </span>
-          <h1>ChangeLens</h1>
-        </div>
-        <div className="workspace-location">
-          <Icon
-            name={
-              currentDestination === "repositories"
-                ? "folder"
-                : hasRepository
-                  ? "currentChange"
-                  : "shield"
-            }
-          />
-          <span>
-            {currentDestination === "repositories"
-              ? "Repositories"
-              : hasRepository
-                ? "Current change"
-                : "Local workspace"}
-          </span>
-        </div>
-        <div className="technical-actions">
+          </nav>
+        ) : null}
+        <div className="rail-footer">
           <button
-            className="theme-toggle"
+            className="rail-button"
             type="button"
-            aria-label={`Switch to ${nextTheme} theme`}
-            title={`Switch to ${nextTheme} theme`}
+            aria-label={themeLabel}
+            title={themeLabel}
             onClick={onToggleColorTheme}
           >
             <Icon name={colorTheme === "light" ? "moon" : "sun"} />
-            <span>{nextTheme} theme</span>
+            <span className="rail-caption">Theme</span>
           </button>
-          <span className="privacy-indicator">
-            <span aria-hidden="true" />
-            Local-first
+          <span
+            className="rail-privacy"
+            role="img"
+            aria-label={localFirstTooltip}
+            title={localFirstTooltip}
+          >
+            <Icon name="shield" />
+            <span className="rail-caption" aria-hidden="true">
+              Local
+            </span>
           </span>
-          {onOpenAnotherRepository ? (
-            <button
-              className="mobile-repository-button"
-              type="button"
-              onClick={onOpenAnotherRepository}
-            >
-              <Icon name="folder" />
-              <span>Switch repository</span>
-            </button>
+        </div>
+      </aside>
+
+      <header className="command-topbar">
+        <div className="topbar-left">
+          {showRepositoryNavigation ? (
+            <div className="topbar-compact-nav">
+              <nav
+                className="compact-nav-links"
+                aria-label="Compact workspace navigation"
+              >
+                {hasRepository ? (
+                  <button
+                    className="topbar-icon-button"
+                    type="button"
+                    aria-label="Current change"
+                    title="Current change"
+                    aria-current={
+                      currentDestination === "change" ? "page" : undefined
+                    }
+                    onClick={onShowCurrentChange}
+                  >
+                    <Icon name="currentChange" />
+                  </button>
+                ) : null}
+                <button
+                  className="topbar-icon-button"
+                  type="button"
+                  aria-label="Repositories"
+                  title="Repositories"
+                  aria-current={
+                    currentDestination === "repositories" ? "page" : undefined
+                  }
+                  onClick={onShowRepositories}
+                >
+                  <Icon name="folder" />
+                </button>
+              </nav>
+            </div>
           ) : null}
+
+          {topbarBack}
+
+          {repository !== null ? (
+            <>
+              <button
+                className="topbar-repo-pill"
+                type="button"
+                title={`Switch repository (${repository.canonicalPath})`}
+                aria-label={`Switch repository: ${repository.name}`}
+                onClick={onOpenAnotherRepository}
+                disabled={onOpenAnotherRepository === undefined}
+              >
+                <Icon name="folder" />
+                <span className="topbar-repo-name">{repository.name}</span>
+                <Icon name="chevronDown" className="topbar-pill-chevron" />
+              </button>
+
+              {currentDestination === "repositories" ? (
+                <span className="topbar-breadcrumb">Repositories</span>
+              ) : (
+                <TopbarComparisonPill
+                  repository={repository}
+                  comparison={comparison}
+                />
+              )}
+            </>
+          ) : (
+            <span className="topbar-app-title">
+              {currentDestination === "repositories"
+                ? "Repositories"
+                : "ChangeLens"}
+            </span>
+          )}
+        </div>
+
+        <div className="topbar-right">
+          {topbarActions}
+          <button
+            className="topbar-icon-button topbar-compact-theme"
+            type="button"
+            aria-label={themeLabel}
+            title={themeLabel}
+            onClick={onToggleColorTheme}
+          >
+            <Icon name={colorTheme === "light" ? "moon" : "sun"} />
+          </button>
         </div>
       </header>
-      {showRepositoryNavigation ? (
-        <WorkspaceNavigation
-          className="mobile-navigation"
-          hasRepository={hasRepository}
-          currentDestination={currentDestination}
-          onShowCurrentChange={onShowCurrentChange}
-          onShowRepositories={onShowRepositories}
-        />
-      ) : null}
+
       <main className="app-main">
         {themeError !== null ? (
           <ActionAlert error={themeError} className="action-alert theme-alert">
@@ -160,53 +243,59 @@ export function AppShell({
   );
 }
 
-function WorkspaceNavigation({
-  className,
-  hasRepository,
-  currentDestination,
-  onShowCurrentChange,
-  onShowRepositories,
+function TopbarComparisonPill({
+  repository,
+  comparison,
 }: {
-  readonly className?: string;
-  readonly hasRepository: boolean;
-  readonly currentDestination: "change" | "repositories";
-  readonly onShowCurrentChange?: () => void;
-  readonly onShowRepositories?: () => void;
+  readonly repository: TopbarRepository;
+  readonly comparison: TopbarComparison | null;
 }) {
+  const headIcon = repository.isDetached ? "detached" : "branch";
+  const comparisonSummary =
+    comparison !== null
+      ? `${repository.headLabel} → ${comparison.targetLabel}`
+      : repository.headLabel;
+  const fullTitle =
+    comparison !== null
+      ? `${repository.headLabel} → ${comparison.fullTargetRef}`
+      : repository.headLabel;
+
+  const freshness = comparison?.freshness;
+  const canRefresh = comparison?.onRefresh !== undefined;
+
   return (
-    <nav className={className} aria-label="ChangeLens workspace">
-      {hasRepository ? (
-        <button
-          className="current-navigation-item"
-          aria-current={currentDestination === "change" ? "page" : undefined}
-          type="button"
-          onClick={onShowCurrentChange}
-        >
-          <span className="navigation-icon">
-            <Icon name="currentChange" />
+    <div className="topbar-branch-pill" title={fullTitle}>
+      <Icon name={headIcon} className="topbar-branch-icon" />
+      <code className="topbar-branch-ref">{comparisonSummary}</code>
+      {freshness !== undefined ? (
+        canRefresh ? (
+          <button
+            className="topbar-freshness-button"
+            type="button"
+            data-freshness={freshness}
+            data-checking={freshness === "checking" ? "true" : undefined}
+            aria-label={freshnessTooltip(freshness)}
+            title={freshnessTooltip(freshness)}
+            disabled={freshness === "checking"}
+            onClick={comparison.onRefresh}
+          >
+            {freshness === "checking" ? (
+              <Icon name="refresh" />
+            ) : (
+              <span className="topbar-freshness-dot" aria-hidden="true" />
+            )}
+          </button>
+        ) : (
+          <span
+            className="topbar-freshness-indicator"
+            data-freshness={freshness}
+            title={freshnessTooltip(freshness)}
+            aria-hidden="true"
+          >
+            <span className="topbar-freshness-dot" />
           </span>
-          <span>
-            <strong>Current change</strong>
-            <small>Prepare comparison</small>
-          </span>
-        </button>
+        )
       ) : null}
-      <button
-        className="current-navigation-item"
-        aria-current={
-          currentDestination === "repositories" ? "page" : undefined
-        }
-        type="button"
-        onClick={onShowRepositories}
-      >
-        <span className="navigation-icon">
-          <Icon name="folder" />
-        </span>
-        <span>
-          <strong>Repositories</strong>
-          <small>Recent local worktrees</small>
-        </span>
-      </button>
-    </nav>
+    </div>
   );
 }

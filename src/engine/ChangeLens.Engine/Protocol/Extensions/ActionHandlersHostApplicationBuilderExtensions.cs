@@ -35,6 +35,7 @@ internal static class ActionHandlersHostApplicationBuilderExtensions
         AddActionHandler<EngineCheckStatusHandler>(builder);
         AddActionHandler<AnalysisStartHandler>(builder);
         AddActionHandler<AnalysisGetActiveHandler>(builder);
+        AddActionHandler<AnalysisGetLastHandler>(builder);
         AddActionHandler<AnalysisPollRunHandler>(builder);
         AddActionHandler<AnalysisCancelHandler>(builder);
         AddActionHandler<AnalysisListChangedFilesHandler>(builder);

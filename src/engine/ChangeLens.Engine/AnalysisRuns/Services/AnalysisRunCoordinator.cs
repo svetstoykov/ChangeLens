@@ -34,10 +34,10 @@ internal sealed class AnalysisRunCoordinator(
     ILogger<AnalysisRunCoordinator> logger) : IAnalysisRunCoordinator
 {
     /// <inheritdoc />
-    public async Task<Result<AnalysisStartOutcome>> StartAsync(string? path, string? target, string? freshnessToken, string? changeContext,
-        CancellationToken cancellationToken)
+    public async Task<Result<AnalysisStartOutcome>> StartAsync(string? path, string? target, string? source, string? freshnessToken,
+        string? changeContext, CancellationToken cancellationToken)
     {
-        var freshnessResult = await freshnessChecker.CheckAsync(path, target, freshnessToken, cancellationToken);
+        var freshnessResult = await freshnessChecker.CheckAsync(path, target, source, freshnessToken, cancellationToken);
         if (freshnessResult.IsFailure)
         {
             return Result.ErrorFromResult<AnalysisStartOutcome>(freshnessResult);
@@ -51,12 +51,14 @@ internal sealed class AnalysisRunCoordinator(
         }
 
         var repository = freshnessCheck.Repository!;
-        var headRevision = repository.Head switch
-        {
-            BranchRepositoryHead branch => branch.Revision,
-            DetachedRepositoryHead detached => detached.Revision,
-            _ => throw new ArgumentOutOfRangeException(nameof(repository), "Unapproved repository head shape."),
-        };
+        var headRevision = source is null
+            ? repository.Head switch
+            {
+                BranchRepositoryHead branch => branch.Revision,
+                DetachedRepositoryHead detached => detached.Revision,
+                _ => throw new ArgumentOutOfRangeException(nameof(repository), "Unapproved repository head shape."),
+            }
+            : freshnessCheck.SourceRevision!;
         var canonicalPathKey = pathKeyProvider.CreateKey(repository.CanonicalPath);
         var requestedAt = timeProvider.GetUtcNow().ToUnixTimeMilliseconds();
         var acceptance = new AnalysisRunAcceptance(
@@ -68,7 +70,8 @@ internal sealed class AnalysisRunCoordinator(
             freshnessCheck.TargetRevision!,
             freshnessToken!,
             changeContext,
-            requestedAt);
+            requestedAt,
+            source);
 
         var outcome = await store.CreateOrReturnActiveAsync(acceptance, cancellationToken);
         if (outcome is { IsSuccess: true, Data.Kind: AnalysisStartOutcomeKind.Accepted })

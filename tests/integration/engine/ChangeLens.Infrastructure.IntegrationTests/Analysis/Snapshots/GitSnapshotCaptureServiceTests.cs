@@ -210,6 +210,89 @@ public sealed class GitSnapshotCaptureServiceTests
             && entry.Message.Contains(FailingComparisonFileSummaryComposer.ErrorCode, StringComparison.Ordinal));
     }
 
+    /// <summary>
+    ///     Asynchronously captures a non-checked-out source commit while ignoring the unrelated working tree.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task CaptureAsyncSourceUsesSourceCommitAndSkipsWorkingTreeFacts()
+    {
+        using var repository = new TemporaryGitRepository();
+        var baseRevision = repository.Revision;
+        repository.CreateLocalBranch("topic");
+        repository.CreateLocalBranch("feature");
+        repository.CheckoutBranch("feature");
+        repository.CommitFile("feature.txt", "feature\n", "feature work");
+        var featureRevision = repository.Revision;
+        repository.CheckoutBranch("main");
+        repository.WriteFile("fixture.txt", "dirty working tree\n");
+        repository.WriteFile("untracked.txt", "untracked\n");
+
+        var result = await CaptureAsync(
+            repository,
+            "refs/heads/topic",
+            acceptedHeadRevision: featureRevision,
+            sourceReference: "refs/heads/feature");
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(featureRevision, result.Data!.Manifest.HeadRevision);
+        Assert.Equal(baseRevision, result.Data.Manifest.MergeBaseRevision);
+        Assert.Equal("refs/heads/feature", result.Data.Manifest.SourceReference);
+        Assert.Contains(result.Data.Manifest.Entries, entry => entry.Path == "feature.txt");
+        Assert.Equal(0, result.Data.ExcludedUncommittedCounts.Total);
+        Assert.Equal(0, result.Data.ExcludedUncommittedCounts.Staged);
+        Assert.Equal(0, result.Data.ExcludedUncommittedCounts.Unstaged);
+        Assert.Equal(0, result.Data.ExcludedUncommittedCounts.Untracked);
+    }
+
+    /// <summary>
+    ///     Asynchronously fails the run as stale when the accepted source revision no longer matches.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task CaptureAsyncStaleSourceRevisionFailsWithStaleAtCapture()
+    {
+        using var repository = new TemporaryGitRepository();
+        var baseRevision = repository.Revision;
+        repository.CreateLocalBranch("topic");
+        repository.CreateLocalBranch("feature");
+        repository.CheckoutBranch("feature");
+        repository.CommitFile("feature.txt", "feature\n", "feature work");
+        repository.CheckoutBranch("main");
+
+        var result = await CaptureAsync(
+            repository,
+            "refs/heads/topic",
+            acceptedHeadRevision: baseRevision,
+            sourceReference: "refs/heads/feature");
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(AnalysisFailureCode.StaleAtCapture, result.Errors[0].Code);
+    }
+
+    /// <summary>
+    ///     Asynchronously proves the analyzed source reference is part of the manifest hash.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task CaptureAsyncSourceReferenceChangesTheManifestHash()
+    {
+        using var repository = new TemporaryGitRepository();
+        repository.CreateLocalBranch("topic");
+        repository.CreateLocalBranch("feature");
+
+        var headCapture = await CaptureAsync(repository, "refs/heads/topic");
+        var sourceCapture = await CaptureAsync(
+            repository,
+            "refs/heads/topic",
+            sourceReference: "refs/heads/feature");
+
+        Assert.True(headCapture.IsSuccess);
+        Assert.True(sourceCapture.IsSuccess);
+        Assert.Equal(headCapture.Data!.Manifest.Entries, sourceCapture.Data!.Manifest.Entries);
+        Assert.NotEqual(headCapture.Data.Manifest.ManifestHash, sourceCapture.Data.Manifest.ManifestHash);
+    }
+
     private static bool Selects(GitCommand gitCommand, string command) => command switch
     {
         "target" => gitCommand.Arguments.Contains("rev-parse")
@@ -226,7 +309,8 @@ public sealed class GitSnapshotCaptureServiceTests
         string? acceptedHeadRevision = null,
         IGitCommandRunner? runner = null,
         IComparisonFileSummaryComposer? composer = null,
-        ILogger<GitSnapshotCaptureService>? logger = null)
+        ILogger<GitSnapshotCaptureService>? logger = null,
+        string? sourceReference = null)
     {
         var before = RepositoryStateSnapshot.Capture(repository.RootPath);
         var service = new GitSnapshotCaptureService(
@@ -235,13 +319,19 @@ public sealed class GitSnapshotCaptureServiceTests
             logger ?? NullLogger<GitSnapshotCaptureService>.Instance);
         var targetRevision = TemporaryGitRepository
             .RunGit(["-C", repository.RootPath, "rev-parse", "--verify", target + "^{commit}"]).StandardOutput.Trim();
+        var analyzedRevision = acceptedHeadRevision ??
+            (sourceReference is null
+                ? repository.Revision
+                : TemporaryGitRepository.RunGit(
+                    ["-C", repository.RootPath, "rev-parse", "--verify", sourceReference + "^{commit}"]).StandardOutput.Trim());
         var request = new SnapshotCaptureRequest(
             Guid.NewGuid(),
             repository.RootPath,
             repository.RootPath,
             target,
             targetRevision,
-            acceptedHeadRevision ?? repository.Revision);
+            analyzedRevision,
+            sourceReference);
 
         var result = await service.CaptureAsync(request, TestContext.Current.CancellationToken);
 

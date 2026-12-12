@@ -17,6 +17,13 @@ internal sealed class AnalysisStartParameters
     [JsonRequired]
     public string Target { get; init; } = null!;
 
+    /// <summary>Gets the exact analyzed source reference, when one was supplied.</summary>
+    /// <value>
+    ///     The analyzed local or cached remote-tracking source reference, or <see langword="null" /> to analyze the
+    ///     checked-out HEAD.
+    /// </value>
+    public string? Source { get; init; }
+
     /// <summary>Gets the lowercase SHA-256 freshness token from comparison preparation.</summary>
     /// <value>The freshness token. It cannot be <see langword="null" />.</value>
     [JsonRequired]

@@ -11,7 +11,7 @@ namespace ChangeLens.Core.AnalysisRuns.Models;
 /// <param name="CanonicalRepositoryPathKey">
 ///     The normalized repository key the one-active-run index is keyed on. Cannot be <see langword="null" />.
 /// </param>
-/// <param name="HeadRevision">The accepted HEAD revision. Cannot be <see langword="null" />.</param>
+/// <param name="HeadRevision">The accepted analyzed revision. Cannot be <see langword="null" />.</param>
 public sealed record AnalysisRepositoryIdentity(
     Guid RepositoryId,
     string DisplayName,

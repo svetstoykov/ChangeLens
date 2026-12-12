@@ -77,4 +77,24 @@ public sealed class SnapshotManifestReadBackTests
         Assert.Equal(["a.txt", "b.txt", "sub", "z.txt"], manifest.Entries.Select(entry => entry.Path));
         Assert.Equal(entries.OrderBy(entry => entry.Path, StringComparer.Ordinal), manifest.Entries);
     }
+
+    /// <summary>
+    ///     Asynchronously preserves the analyzed source reference through a committed manifest read-back.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task GetSnapshotManifestAsyncReturnsCommittedSourceReference()
+    {
+        await using var fixture = await AnalysisRunStoreTestFixture.CreateAsync();
+        var runId = await fixture.CreateCapturingRunAsync("refs/heads/feature");
+        var capture = fixture.Capture(runId, entryCount: 1, excludedTotal: 0, sourceReference: "refs/heads/feature");
+        var committed = await fixture.Store.CommitCaptureAsync(runId, capture, 2_000, TestContext.Current.CancellationToken);
+        Assert.True(committed.Data);
+
+        var result = await fixture.Store.GetSnapshotManifestAsync(runId, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal("refs/heads/feature", result.Data!.SourceReference);
+        Assert.Equal(capture.Manifest.HeadRevision, result.Data.HeadRevision);
+    }
 }

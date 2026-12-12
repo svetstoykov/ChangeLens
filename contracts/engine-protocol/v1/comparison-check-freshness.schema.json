@@ -29,6 +29,7 @@
               "pattern": "^(?=.*\\S)[^\\u0000]+$"
             },
             "target": { "$ref": "#/$defs/refName" },
+            "source": { "$ref": "#/$defs/refName" },
             "freshnessToken": { "$ref": "#/$defs/token" }
           }
         }

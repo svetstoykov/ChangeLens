@@ -16,6 +16,10 @@ public interface IGitComparisonPreparer
     /// </summary>
     /// <param name="path">The selected repository directory path.</param>
     /// <param name="target">The exact full local or cached remote-tracking reference.</param>
+    /// <param name="source">
+    ///     The exact full local or cached remote-tracking source reference, or <see langword="null" /> to analyze the
+    ///     checked-out HEAD.
+    /// </param>
     /// <param name="cancellationToken">
     ///     A <see cref="CancellationToken" /> to observe while waiting for the task to complete.
     /// </param>
@@ -25,5 +29,5 @@ public interface IGitComparisonPreparer
     /// <exception cref="OperationCanceledException">
     ///     The <paramref name="cancellationToken" /> is canceled.
     /// </exception>
-    Task<Result<PreparedComparison>> PrepareAsync(string? path, string? target, CancellationToken cancellationToken);
+    Task<Result<PreparedComparison>> PrepareAsync(string? path, string? target, string? source, CancellationToken cancellationToken);
 }

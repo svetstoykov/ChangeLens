@@ -83,10 +83,12 @@ internal sealed class AnalysisRunStoreTestFixture : IAsyncDisposable
     ///     The canonical path of the seeded repository, or <see langword="null" /> to use the default repository.
     /// </param>
     /// <param name="requestedAtUnixMilliseconds">The acceptance timestamp.</param>
+    /// <param name="sourceReference">The optional analyzed source reference.</param>
     /// <returns>A valid acceptance request.</returns>
     public AnalysisRunAcceptance Acceptance(
         string? canonicalPath = null,
-        long requestedAtUnixMilliseconds = 1_000) =>
+        long requestedAtUnixMilliseconds = 1_000,
+        string? sourceReference = null) =>
         new(
             canonicalPath ?? DefaultCanonicalPath,
             "change_lens",
@@ -96,7 +98,8 @@ internal sealed class AnalysisRunStoreTestFixture : IAsyncDisposable
             "target-revision",
             "freshness-token",
             null,
-            requestedAtUnixMilliseconds);
+            requestedAtUnixMilliseconds,
+            sourceReference);
 
     /// <summary>
     ///     Asynchronously reads one persisted run entity directly, for row-level assertions.
@@ -120,18 +123,22 @@ internal sealed class AnalysisRunStoreTestFixture : IAsyncDisposable
     /// <summary>
     ///     Asynchronously accepts a run for the seeded default repository and returns its identifier.
     /// </summary>
+    /// <param name="sourceReference">The optional analyzed source reference.</param>
     /// <returns>A task whose result contains the accepted run identifier.</returns>
-    public async Task<Guid> CreateAcceptedRunAsync()
+    public async Task<Guid> CreateAcceptedRunAsync(string? sourceReference = null)
     {
-        var outcome = await this.Store.CreateOrReturnActiveAsync(this.Acceptance(), CancellationToken.None);
+        var outcome = await this.Store.CreateOrReturnActiveAsync(
+            this.Acceptance(sourceReference: sourceReference),
+            CancellationToken.None);
         return outcome.Data!.RunId!.Value;
     }
 
     /// <summary>Asynchronously accepts a run and advances it to <see cref="AnalysisRunState.Capturing" />.</summary>
+    /// <param name="sourceReference">The optional analyzed source reference.</param>
     /// <returns>A task whose result contains the taken run identifier.</returns>
-    public async Task<Guid> CreateCapturingRunAsync()
+    public async Task<Guid> CreateCapturingRunAsync(string? sourceReference = null)
     {
-        await this.CreateAcceptedRunAsync();
+        await this.CreateAcceptedRunAsync(sourceReference);
         var taken = await this.Store.TakeNextPendingAsync(CancellationToken.None);
         return taken.Data!.Value;
     }
@@ -140,15 +147,20 @@ internal sealed class AnalysisRunStoreTestFixture : IAsyncDisposable
     /// <param name="runId">The run the capture belongs to.</param>
     /// <param name="entryCount">The number of synthetic manifest entries.</param>
     /// <param name="excludedTotal">The excluded distinct uncommitted lineage total.</param>
+    /// <param name="sourceReference">The optional analyzed source reference.</param>
     /// <returns>A capture ready to commit.</returns>
-    public SnapshotCapture Capture(Guid runId, int entryCount, int excludedTotal)
+    public SnapshotCapture Capture(
+        Guid runId,
+        int entryCount,
+        int excludedTotal,
+        string? sourceReference = null)
     {
         var entries = Enumerable.Range(0, entryCount)
             .Select(index => new SnapshotManifestEntry($"file-{index}.txt", null, SnapshotChangeCategory.Modified, "100644",
                 "100644", new string('a', 40), new string('c', 40)))
             .ToArray();
         var manifest = new SnapshotManifest(Guid.NewGuid(), new string('d', 64), DefaultCanonicalPath, "main",
-            "target-revision", "head-revision", new string('e', 40), entries);
+            "target-revision", "head-revision", new string('e', 40), entries, sourceReference);
         return new SnapshotCapture(manifest, new ExcludedUncommittedCounts(excludedTotal, excludedTotal, 0, 0, 0));
     }
 

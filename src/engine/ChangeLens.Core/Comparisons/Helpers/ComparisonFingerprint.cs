@@ -113,6 +113,42 @@ internal static class ComparisonFingerprint
     }
 
     /// <summary>
+    ///     Creates a source freshness token from repository, source, target, and target-set facts without working-tree facts.
+    /// </summary>
+    /// <param name="repository">The inspected repository. Cannot be <see langword="null" />.</param>
+    /// <param name="source">The selected source. Cannot be <see langword="null" />.</param>
+    /// <param name="target">The selected target. Cannot be <see langword="null" />.</param>
+    /// <param name="targetSetToken">The complete target-set token. Cannot be <see langword="null" />.</param>
+    /// <returns>A deterministic 64-character lowercase SHA-256 token.</returns>
+    /// <exception cref="ArgumentNullException">A reference argument is <see langword="null" />.</exception>
+    internal static string CreateSourceFreshnessToken(
+        RepositoryDescriptor repository,
+        ComparisonTargetDescriptor source,
+        ComparisonTargetDescriptor target,
+        string targetSetToken)
+    {
+        ArgumentNullException.ThrowIfNull(repository);
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(targetSetToken);
+
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        CanonicalFieldHasher.AppendField(hash, "comparison.freshness.source.v1");
+        CanonicalFieldHasher.AppendField(hash, "repository.canonical-path");
+        CanonicalFieldHasher.AppendField(hash, repository.CanonicalPath);
+        CanonicalFieldHasher.AppendField(hash, "source");
+        CanonicalFieldHasher.AppendField(hash, source.FullName);
+        CanonicalFieldHasher.AppendField(hash, source.Revision);
+        CanonicalFieldHasher.AppendField(hash, "target");
+        CanonicalFieldHasher.AppendField(hash, target.FullName);
+        CanonicalFieldHasher.AppendField(hash, target.Revision);
+        CanonicalFieldHasher.AppendField(hash, "target-set-token");
+        CanonicalFieldHasher.AppendField(hash, targetSetToken);
+
+        return CanonicalFieldHasher.Complete(hash);
+    }
+
+    /// <summary>
     ///     Orders working-tree facts in the canonical freshness order.
     /// </summary>
     /// <param name="records">The parsed working-tree facts. Cannot be <see langword="null" />.</param>

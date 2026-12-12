@@ -22,12 +22,14 @@ impl AnalysisService for EngineClient {
         &self,
         path: &str,
         target: &str,
+        source: Option<&str>,
         freshness_token: &str,
         change_context: Option<&str>,
     ) -> Result<AnalysisStartResult, EngineActionError> {
         self.start_with_timeout_internal(
             path,
             target,
+            source,
             freshness_token,
             change_context,
             ANALYSIS_START_RESPONSE_TIMEOUT,
@@ -96,6 +98,7 @@ impl EngineClient {
         &self,
         path: &str,
         target: &str,
+        source: Option<&str>,
         freshness_token: &str,
         change_context: Option<&str>,
         response_timeout: Duration,
@@ -105,6 +108,7 @@ impl EngineClient {
             Some(AnalysisStartParameters {
                 path,
                 target,
+                source,
                 freshness_token,
                 change_context,
             }),
@@ -118,6 +122,7 @@ impl EngineClient {
         &self,
         path: &str,
         target: &str,
+        source: Option<&str>,
         freshness_token: &str,
         change_context: Option<&str>,
         response_timeout: Duration,
@@ -125,6 +130,7 @@ impl EngineClient {
         self.start_with_timeout_internal(
             path,
             target,
+            source,
             freshness_token,
             change_context,
             response_timeout,
@@ -139,6 +145,14 @@ mod tests {
         let start = crate::analysis::models::AnalysisStartParameters {
             path: "/projects/change_lens",
             target: "refs/remotes/origin/main",
+            source: None,
+            freshness_token: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            change_context: None,
+        };
+        let source_start = crate::analysis::models::AnalysisStartParameters {
+            path: "/projects/change_lens",
+            target: "refs/remotes/origin/main",
+            source: Some("refs/heads/feature"),
             freshness_token: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
             change_context: None,
         };
@@ -166,6 +180,10 @@ mod tests {
         assert_eq!(
             serde_json::to_string(&start).unwrap(),
             r#"{"path":"/projects/change_lens","target":"refs/remotes/origin/main","freshnessToken":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}"#
+        );
+        assert_eq!(
+            serde_json::to_string(&source_start).unwrap(),
+            r#"{"path":"/projects/change_lens","target":"refs/remotes/origin/main","source":"refs/heads/feature","freshnessToken":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}"#
         );
         assert_eq!(
             serde_json::to_string(&get_active).unwrap(),
@@ -220,6 +238,25 @@ mod request_fixture_tests {
             Some(AnalysisStartParameters {
                 path: "/projects/change_lens",
                 target: "refs/heads/feature/comparison",
+                source: None,
+                freshness_token: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                change_context: None,
+            }),
+        );
+    }
+
+    #[test]
+    fn source_start_request_matches_shared_fixture() {
+        assert_matches_request_fixture(
+            include_str!(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../../contracts/engine-protocol/v1/fixtures/analysis-start.source.request.json"
+            )),
+            ANALYSIS_START_ACTION,
+            Some(AnalysisStartParameters {
+                path: "/projects/change_lens",
+                target: "refs/remotes/origin/main",
+                source: Some("refs/heads/feature"),
                 freshness_token: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
                 change_context: None,
             }),

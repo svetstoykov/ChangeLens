@@ -57,6 +57,12 @@ public sealed class EngineProtocolContractTests
     [InlineData("comparison-prepare.schema.json", "comparisons-prepare.request.json")]
     [InlineData(
         "comparison-prepare.schema.json",
+        "comparisons-prepare.source.request.json")]
+    [InlineData(
+        "comparison-prepare.schema.json",
+        "comparisons-prepare.source-ready.result.json")]
+    [InlineData(
+        "comparison-prepare.schema.json",
         "comparisons-prepare.ready.result.json")]
     [InlineData(
         "comparison-prepare.schema.json",
@@ -67,6 +73,9 @@ public sealed class EngineProtocolContractTests
     [InlineData(
         "comparison-check-freshness.schema.json",
         "comparisons-check-freshness.request.json")]
+    [InlineData(
+        "comparison-check-freshness.schema.json",
+        "comparisons-check-freshness.source.request.json")]
     [InlineData(
         "comparison-check-freshness.schema.json",
         "comparisons-check-freshness.current.result.json")]
@@ -206,6 +215,8 @@ public sealed class EngineProtocolContractTests
         "error-response.schema.json",
         "comparisons-error-no-remote-configured.response.json")]
     [InlineData("analysis-start.schema.json", "analysis-start.accepted.result.json")]
+    [InlineData("analysis-start.schema.json", "analysis-start.source.request.json")]
+    [InlineData("analysis-poll-run.schema.json", "analysis-poll-run.source.result.json")]
     [InlineData("analysis-poll-run.schema.json", "analysis-poll-run.completed.result.json")]
     [InlineData("analysis-poll-run.schema.json", "analysis-poll-run.polyglot-tests.result.json")]
     [InlineData("analysis-poll-run.schema.json", "analysis-poll-run.captured.result.json")]
@@ -623,6 +634,24 @@ public sealed class EngineProtocolContractTests
     }
 
     /// <summary>
+    ///     Verifies preparation rejects a malformed, null, duplicate, or unapproved source reference.
+    /// </summary>
+    /// <param name="json">The malformed comparison-preparation exchange.</param>
+    [Theory]
+    [InlineData(
+        """{"protocolVersion":1,"requestId":"id","action":"comparisons.prepare","parameters":{"path":"/repo","target":"refs/heads/main","source":"topic"}}""")]
+    [InlineData(
+        """{"protocolVersion":1,"requestId":"id","action":"comparisons.prepare","parameters":{"path":"/repo","target":"refs/heads/main","source":null}}""")]
+    [InlineData(
+        """{"protocolVersion":1,"requestId":"id","action":"comparisons.prepare","parameters":{"path":"/repo","target":"refs/heads/main","source":"refs/heads/one","source":"refs/heads/two"}}""")]
+    [InlineData(
+        """{"protocolVersion":1,"type":"result","requestId":"id","result":{"repository":{"name":"repo","canonicalPath":"/repo","head":{"kind":"branch","name":"main","revision":"0123456789abcdef0123456789abcdef01234567"}},"target":{"kind":"local","name":"topic","fullName":"refs/heads/topic","revision":"0123456789abcdef0123456789abcdef01234567"},"source":{"kind":"local","name":"feature","fullName":"refs/tags/feature","revision":"0123456789abcdef0123456789abcdef01234567"},"mergeBaseRevision":"0123456789abcdef0123456789abcdef01234567","currentWorkCommitCount":1,"targetOnlyCommitCount":0,"changedFileTotal":1,"uncommittedFileTotal":0,"stagedFileCount":0,"unstagedFileCount":0,"untrackedFileCount":0,"readiness":{"state":"ready"},"freshnessToken":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}}""")]
+    public void ComparisonPrepareSchemaRejectsMalformedSource(string json)
+    {
+        Assert.False(IsContractValid("comparison-prepare.schema.json", json));
+    }
+
+    /// <summary>
     ///     Verifies the freshness contract rejects malformed requests, tokens, tags, and union fields.
     /// </summary>
     /// <param name="json">The malformed freshness exchange.</param>
@@ -640,6 +669,22 @@ public sealed class EngineProtocolContractTests
     [InlineData(
         """{"protocolVersion":1,"type":"result","requestId":"id","result":{"state":"current","extra":true}}""")]
     public void ComparisonCheckFreshnessSchemaRejectsMalformedMessages(string json)
+    {
+        Assert.False(IsContractValid("comparison-check-freshness.schema.json", json));
+    }
+
+    /// <summary>
+    ///     Verifies the freshness contract rejects a malformed, null, or duplicate source reference.
+    /// </summary>
+    /// <param name="json">The malformed freshness exchange.</param>
+    [Theory]
+    [InlineData(
+        """{"protocolVersion":1,"requestId":"id","action":"comparisons.checkFreshness","parameters":{"path":"/repo","target":"refs/heads/main","source":"main","freshnessToken":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}}""")]
+    [InlineData(
+        """{"protocolVersion":1,"requestId":"id","action":"comparisons.checkFreshness","parameters":{"path":"/repo","target":"refs/heads/main","source":null,"freshnessToken":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}}""")]
+    [InlineData(
+        """{"protocolVersion":1,"requestId":"id","action":"comparisons.checkFreshness","parameters":{"path":"/repo","target":"refs/heads/main","source":"refs/heads/one","source":"refs/remotes/origin/one","freshnessToken":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}}""")]
+    public void ComparisonCheckFreshnessSchemaRejectsMalformedSource(string json)
     {
         Assert.False(IsContractValid("comparison-check-freshness.schema.json", json));
     }
@@ -692,11 +737,30 @@ public sealed class EngineProtocolContractTests
         Assert.False(IsContractValid("analysis-start.schema.json", json));
     }
 
+    /// <summary>Verifies analysis-start rejects malformed, null, and duplicate source references.</summary>
+    [Theory]
+    [InlineData("""{"protocolVersion":1,"requestId":"id","action":"analysis.start","parameters":{"path":"/repo","target":"refs/heads/main","source":"feature","freshnessToken":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}}""")]
+    [InlineData("""{"protocolVersion":1,"requestId":"id","action":"analysis.start","parameters":{"path":"/repo","target":"refs/heads/main","source":null,"freshnessToken":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}}""")]
+    [InlineData("""{"protocolVersion":1,"requestId":"id","action":"analysis.start","parameters":{"path":"/repo","target":"refs/heads/main","source":"refs/heads/one","source":"refs/remotes/origin/one","freshnessToken":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}}""")]
+    public void AnalysisStartSchemaRejectsMalformedSource(string json)
+    {
+        Assert.False(IsContractValid("analysis-start.schema.json", json));
+    }
+
     /// <summary>Verifies analysis-poll-run rejects invalid terminal counts and run identifiers.</summary>
     [Theory]
     [InlineData("""{"protocolVersion":1,"requestId":"id","action":"analysis.pollRun","parameters":{"runId":"not-a-guid"}}""")]
     [InlineData("""{"protocolVersion":1,"type":"result","requestId":"id","result":{"runId":"0198a1b2-3c4d-4e5f-8a9b-0123456789ab","state":"completedWithLimitations","repository":{"repositoryId":"5298a1b2-3c4d-4e5f-8a9b-0123456789ab","displayName":"repo","canonicalPath":"/repo","head":"0123456789abcdef0123456789abcdef01234567"},"comparison":{"target":"refs/heads/main","targetRevision":"89abcdef0123456789abcdef0123456789abcdef","freshnessToken":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"},"requestedAt":1,"captureStartedAt":null,"capturedAt":null,"snapshotId":null,"cancellationRequested":false,"changeContextProvided":false,"facts":[],"terminal":{"kind":"completedWithLimitations","terminalAt":2,"limitationCount":-1},"interruptedAt":null,"interruptionReason":null}}""")]
     public void AnalysisPollRunSchemaRejectsMalformedMessages(string json)
+    {
+        Assert.False(IsContractValid("analysis-poll-run.schema.json", json));
+    }
+
+    /// <summary>Verifies analysis-poll-run rejects a malformed or duplicate comparison source.</summary>
+    [Theory]
+    [InlineData("""{"protocolVersion":1,"type":"result","requestId":"id","result":{"runId":"0198a1b2-3c4d-4e5f-8a9b-0123456789ab","state":"completed","repository":{"repositoryId":"5298a1b2-3c4d-4e5f-8a9b-0123456789ab","displayName":"repo","canonicalPath":"/repo","head":"0123456789abcdef0123456789abcdef01234567"},"comparison":{"target":"refs/heads/main","targetRevision":"89abcdef0123456789abcdef0123456789abcdef","freshnessToken":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","source":"feature"},"requestedAt":1,"captureStartedAt":null,"capturedAt":null,"snapshotId":null,"cancellationRequested":false,"changeContextProvided":false,"facts":[],"terminal":{"kind":"completed","terminalAt":2},"interruptedAt":null,"interruptionReason":null}}""")]
+    [InlineData("""{"protocolVersion":1,"type":"result","requestId":"id","result":{"runId":"0198a1b2-3c4d-4e5f-8a9b-0123456789ab","state":"completed","repository":{"repositoryId":"5298a1b2-3c4d-4e5f-8a9b-0123456789ab","displayName":"repo","canonicalPath":"/repo","head":"0123456789abcdef0123456789abcdef01234567"},"comparison":{"target":"refs/heads/main","targetRevision":"89abcdef0123456789abcdef0123456789abcdef","freshnessToken":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","source":"refs/heads/one","source":"refs/remotes/origin/one"},"requestedAt":1,"captureStartedAt":null,"capturedAt":null,"snapshotId":null,"cancellationRequested":false,"changeContextProvided":false,"facts":[],"terminal":{"kind":"completed","terminalAt":2},"interruptedAt":null,"interruptionReason":null}}""")]
+    public void AnalysisPollRunSchemaRejectsMalformedSource(string json)
     {
         Assert.False(IsContractValid("analysis-poll-run.schema.json", json));
     }

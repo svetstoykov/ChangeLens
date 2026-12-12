@@ -38,9 +38,12 @@ pub(crate) async fn comparison_prepare(
     state: State<'_, ComparisonState>,
     path: String,
     target: String,
+    source: Option<String>,
 ) -> Result<PreparedComparison, EngineActionError> {
     let comparison_service = state.service();
-    let result = await_action_task(move || comparison_service.prepare(&path, &target)).await;
+    let result =
+        await_action_task(move || comparison_service.prepare(&path, &target, source.as_deref()))
+            .await;
 
     report_rust_originated_failure(&result);
 
@@ -53,11 +56,12 @@ pub(crate) async fn comparison_check_freshness(
     state: State<'_, ComparisonState>,
     path: String,
     target: String,
+    source: Option<String>,
     freshness_token: String,
 ) -> Result<ComparisonFreshness, EngineActionError> {
     let comparison_service = state.service();
     let result = await_action_task(move || {
-        comparison_service.check_freshness(&path, &target, &freshness_token)
+        comparison_service.check_freshness(&path, &target, source.as_deref(), &freshness_token)
     })
     .await;
 

@@ -50,8 +50,8 @@ internal sealed class ComparisonCheckFreshnessHandler(
         }
 
         var parameters = parametersResult.Data!;
-        var freshnessResult = await comparisonFreshnessChecker.CheckAsync(parameters.Path, parameters.Target, parameters.FreshnessToken,
-            cancellationToken);
+        var freshnessResult = await comparisonFreshnessChecker.CheckAsync(parameters.Path, parameters.Target, parameters.Source,
+            parameters.FreshnessToken, cancellationToken);
         if (freshnessResult.IsFailure)
         {
             return ProtocolResponseFactory.FromResult(request.RequestId, Result.ErrorFromResult<ComparisonFreshnessResult>(freshnessResult));

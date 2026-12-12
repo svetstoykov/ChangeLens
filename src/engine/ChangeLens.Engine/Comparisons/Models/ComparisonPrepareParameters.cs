@@ -18,4 +18,9 @@ internal sealed class ComparisonPrepareParameters
     /// </summary>
     [JsonRequired]
     public string Target { get; init; } = null!;
+
+    /// <summary>
+    ///     Gets the exact analyzed source reference, when one was supplied.
+    /// </summary>
+    public string? Source { get; init; }
 }

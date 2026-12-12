@@ -4,9 +4,9 @@ use serde::Deserialize;
 use serde::de::Error;
 
 pub(super) use crate::engine_protocol::validation::{
-    deserialize_count, deserialize_line, deserialize_non_blank, deserialize_ref_name,
-    deserialize_repository_id, deserialize_required_optional, deserialize_revision,
-    deserialize_token,
+    deserialize_count, deserialize_line, deserialize_non_blank, deserialize_optional_ref_name,
+    deserialize_ref_name, deserialize_repository_id, deserialize_required_optional,
+    deserialize_revision, deserialize_token,
 };
 
 const MAX_AREAS: usize = 20;

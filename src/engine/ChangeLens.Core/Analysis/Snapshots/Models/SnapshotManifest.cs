@@ -8,9 +8,12 @@ namespace ChangeLens.Core.Analysis.Snapshots.Models;
 /// <param name="CanonicalRepositoryPathKey">The normalized repository key. Cannot be <see langword="null" />.</param>
 /// <param name="TargetReference">The exact comparison target reference. Cannot be <see langword="null" />.</param>
 /// <param name="TargetRevision">The resolved target revision. Cannot be <see langword="null" />.</param>
-/// <param name="HeadRevision">The resolved HEAD revision. Cannot be <see langword="null" />.</param>
+/// <param name="HeadRevision">The resolved analyzed revision. Cannot be <see langword="null" />.</param>
 /// <param name="MergeBaseRevision">The unique merge-base revision. Cannot be <see langword="null" />.</param>
 /// <param name="Entries">The captured manifest entries. Cannot be <see langword="null" />.</param>
+/// <param name="SourceReference">
+///     The exact analyzed source reference, or <see langword="null" /> when the manifest analyzed the checked-out HEAD.
+/// </param>
 public sealed record SnapshotManifest(
     Guid SnapshotId,
     string ManifestHash,
@@ -19,4 +22,5 @@ public sealed record SnapshotManifest(
     string TargetRevision,
     string HeadRevision,
     string MergeBaseRevision,
-    IReadOnlyList<SnapshotManifestEntry> Entries);
+    IReadOnlyList<SnapshotManifestEntry> Entries,
+    string? SourceReference = null);

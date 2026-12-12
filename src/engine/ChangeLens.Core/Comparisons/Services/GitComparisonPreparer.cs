@@ -85,11 +85,21 @@ public sealed class GitComparisonPreparer(
         logger ?? throw new ArgumentNullException(nameof(logger));
 
     /// <inheritdoc />
-    public async Task<Result<PreparedComparison>> PrepareAsync(string? path, string? target, CancellationToken cancellationToken)
+    public async Task<Result<PreparedComparison>> PrepareAsync(
+        string? path,
+        string? target,
+        string? source,
+        CancellationToken cancellationToken)
     {
         if (!ComparisonInputValidator.IsApprovedTargetShape(target))
         {
             this._logger.LogDebug("Rejected comparison preparation for target {Target}: target shape is not approved.", target);
+            return TargetInvalidError;
+        }
+
+        if (source is not null && !ComparisonInputValidator.IsApprovedTargetShape(source))
+        {
+            this._logger.LogDebug("Rejected comparison preparation for source {Source}: source shape is not approved.", source);
             return TargetInvalidError;
         }
 
@@ -181,23 +191,80 @@ public sealed class GitComparisonPreparer(
                 Revision = parsedTargetRevision.Data!,
             };
 
-            var beginningStatusResult = await this.RunAsync(
-                beginningRepository.CanonicalPath,
-                startedAt,
-                GitComparisonCommandArguments.Status(),
-                actionCancellation.Token);
-            if (beginningStatusResult.IsFailure)
+            ComparisonTargetDescriptor? beginningSource = null;
+            if (source is not null)
             {
-                return Result.ErrorFromResult<PreparedComparison>(beginningStatusResult);
+                var sourceCheckResult = await this.RunAsync(
+                    beginningRepository.CanonicalPath,
+                    startedAt,
+                    ["check-ref-format", source],
+                    actionCancellation.Token);
+                if (sourceCheckResult.IsFailure)
+                {
+                    return Result.ErrorFromResult<PreparedComparison>(sourceCheckResult);
+                }
+
+                if (sourceCheckResult.Data!.ExitCode != 0)
+                {
+                    this._logger.LogDebug("Rejected comparison preparation for source {Source}: source ref format is invalid.", source);
+                    return TargetInvalidError;
+                }
+
+                if (!GitOutputText.IsQuiet(sourceCheckResult.Data, 0))
+                {
+                    return ComparisonInspectionErrors.InspectionFailed;
+                }
+
+                var sourceRevisionResult = await this.RunAsync(
+                    beginningRepository.CanonicalPath,
+                    startedAt,
+                    ["rev-parse", "--verify", source + "^{commit}"],
+                    actionCancellation.Token);
+                if (sourceRevisionResult.IsFailure)
+                {
+                    return Result.ErrorFromResult<PreparedComparison>(sourceRevisionResult);
+                }
+
+                if (sourceRevisionResult.Data!.ExitCode != 0)
+                {
+                    this._logger.LogWarning("Comparison preparation for source {Source} could not resolve to a commit; the " +
+                        "source may have been removed or moved during preparation.", source);
+                    return TargetUnavailableError;
+                }
+
+                var parsedSourceRevision = GitComparisonOutputParser.ParseSingleRevision(sourceRevisionResult.Data);
+                if (parsedSourceRevision.IsFailure)
+                {
+                    return Result.ErrorFromResult<PreparedComparison>(parsedSourceRevision);
+                }
+
+                beginningSource = ComparisonSourceDescriptorFactory.Create(source, parsedSourceRevision.Data!);
             }
 
-            var parsedBeginningStatus =
-                GitComparisonOutputParser.ParseWorkingTree(beginningStatusResult.Data!);
-            if (parsedBeginningStatus.IsFailure)
+            GitWorkingTreeRecord[] beginningWorkingTree = [];
+            if (source is null)
             {
-                return Result.ErrorFromResult<PreparedComparison>(parsedBeginningStatus);
+                var beginningStatusResult = await this.RunAsync(
+                    beginningRepository.CanonicalPath,
+                    startedAt,
+                    GitComparisonCommandArguments.Status(),
+                    actionCancellation.Token);
+                if (beginningStatusResult.IsFailure)
+                {
+                    return Result.ErrorFromResult<PreparedComparison>(beginningStatusResult);
+                }
+
+                var parsedBeginningStatus =
+                    GitComparisonOutputParser.ParseWorkingTree(beginningStatusResult.Data!);
+                if (parsedBeginningStatus.IsFailure)
+                {
+                    return Result.ErrorFromResult<PreparedComparison>(parsedBeginningStatus);
+                }
+
+                beginningWorkingTree = parsedBeginningStatus.Data!.ToArray();
             }
 
+            var currentRevision = beginningSource?.Revision ?? beginningRepository.Head.Revision;
             var mergeBaseResult = await this.RunAsync(
                 beginningRepository.CanonicalPath,
                 startedAt,
@@ -205,7 +272,7 @@ public sealed class GitComparisonPreparer(
                     "merge-base",
                     "--all",
                     resolvedBeginningTarget.Revision,
-                    beginningRepository.Head.Revision,
+                    currentRevision,
                 ],
                 actionCancellation.Token);
             if (mergeBaseResult.IsFailure)
@@ -248,7 +315,7 @@ public sealed class GitComparisonPreparer(
                     "--count",
                     resolvedBeginningTarget.Revision +
                     "..." +
-                    beginningRepository.Head.Revision,
+                    currentRevision,
                     "--",
                 ],
                 actionCancellation.Token);
@@ -267,7 +334,7 @@ public sealed class GitComparisonPreparer(
             var committedFilesResult = await this.RunAsync(
                 beginningRepository.CanonicalPath,
                 startedAt,
-                GitComparisonCommandArguments.RawDiff(mergeBaseRevision, beginningRepository.Head.Revision),
+                GitComparisonCommandArguments.RawDiff(mergeBaseRevision, currentRevision),
                 actionCancellation.Token);
             if (committedFilesResult.IsFailure)
             {
@@ -284,27 +351,33 @@ public sealed class GitComparisonPreparer(
             var summaryResult = this._fileSummaryComposer.Compose(
                 ComparisonFileRecordComposer.Compose(
                     parsedCommittedFiles.Data!,
-                    parsedBeginningStatus.Data!));
+                    beginningWorkingTree));
             if (summaryResult.IsFailure)
             {
                 return Result.ErrorFromResult<PreparedComparison>(summaryResult);
             }
 
-            var endingStatusResult = await this.RunAsync(
-                beginningRepository.CanonicalPath,
-                startedAt,
-                GitComparisonCommandArguments.Status(),
-                actionCancellation.Token);
-            if (endingStatusResult.IsFailure)
+            GitWorkingTreeRecord[] endingWorkingTree = [];
+            if (source is null)
             {
-                return Result.ErrorFromResult<PreparedComparison>(endingStatusResult);
-            }
+                var endingStatusResult = await this.RunAsync(
+                    beginningRepository.CanonicalPath,
+                    startedAt,
+                    GitComparisonCommandArguments.Status(),
+                    actionCancellation.Token);
+                if (endingStatusResult.IsFailure)
+                {
+                    return Result.ErrorFromResult<PreparedComparison>(endingStatusResult);
+                }
 
-            var parsedEndingStatus =
-                GitComparisonOutputParser.ParseWorkingTree(endingStatusResult.Data!);
-            if (parsedEndingStatus.IsFailure)
-            {
-                return Result.ErrorFromResult<PreparedComparison>(parsedEndingStatus);
+                var parsedEndingStatus =
+                    GitComparisonOutputParser.ParseWorkingTree(endingStatusResult.Data!);
+                if (parsedEndingStatus.IsFailure)
+                {
+                    return Result.ErrorFromResult<PreparedComparison>(parsedEndingStatus);
+                }
+
+                endingWorkingTree = parsedEndingStatus.Data!.ToArray();
             }
 
             var endingRevisionResult = await this.RunAsync(
@@ -379,6 +452,37 @@ public sealed class GitComparisonPreparer(
                 endingTargetRevision = parsedEndingTargetRevision.Data!;
             }
 
+            ComparisonTargetDescriptor? endingSource = beginningSource;
+            string? endingSourceRevision = beginningSource?.Revision;
+            if (source is not null)
+            {
+                var endingSourceRevisionResult = await this.RunAsync(
+                    beginningRepository.CanonicalPath,
+                    startedAt,
+                    ["rev-parse", "--verify", source + "^{commit}"],
+                    actionCancellation.Token);
+                if (endingSourceRevisionResult.IsFailure)
+                {
+                    return Result.ErrorFromResult<PreparedComparison>(endingSourceRevisionResult);
+                }
+
+                if (endingSourceRevisionResult.Data!.ExitCode != 0)
+                {
+                    this._logger.LogWarning("Comparison preparation for source {Source} could not resolve it again after " +
+                        "preparation.", source);
+                    return TargetUnavailableError;
+                }
+
+                var parsedEndingSourceRevision = GitComparisonOutputParser.ParseSingleRevision(endingSourceRevisionResult.Data);
+                if (parsedEndingSourceRevision.IsFailure)
+                {
+                    return Result.ErrorFromResult<PreparedComparison>(parsedEndingSourceRevision);
+                }
+
+                endingSourceRevision = parsedEndingSourceRevision.Data!;
+                endingSource = beginningSource! with { Revision = endingSourceRevision };
+            }
+
             var endingTargetsResult = await this._targetDiscovery.ListForRepositoryAsync(
                 endingRepository,
                 null,
@@ -392,16 +496,19 @@ public sealed class GitComparisonPreparer(
                 return Result.ErrorFromResult<PreparedComparison>(endingTargetsResult);
             }
 
-            if (!Equals(beginningRepository.Head, endingRepository.Head) ||
-                !StringComparer.Ordinal.Equals(
-                    resolvedBeginningTarget.Revision,
-                    endingTargetRevision) ||
-                !StringComparer.Ordinal.Equals(
-                    beginningTargetsResult.Data.TargetSetToken,
-                    endingTargetsResult.Data!.TargetSetToken) ||
-                !WorkingTreeFactsEqual(
-                    parsedBeginningStatus.Data!,
-                    parsedEndingStatus.Data!))
+            var factsChanged = source is null
+                ? !Equals(beginningRepository.Head, endingRepository.Head) ||
+                    !StringComparer.Ordinal.Equals(resolvedBeginningTarget.Revision, endingTargetRevision) ||
+                    !StringComparer.Ordinal.Equals(
+                        beginningTargetsResult.Data.TargetSetToken,
+                        endingTargetsResult.Data!.TargetSetToken) ||
+                    !WorkingTreeFactsEqual(beginningWorkingTree, endingWorkingTree)
+                : !StringComparer.Ordinal.Equals(endingSourceRevision, beginningSource!.Revision) ||
+                    !StringComparer.Ordinal.Equals(resolvedBeginningTarget.Revision, endingTargetRevision) ||
+                    !StringComparer.Ordinal.Equals(
+                        beginningTargetsResult.Data.TargetSetToken,
+                        endingTargetsResult.Data!.TargetSetToken);
+            if (factsChanged)
             {
                 this._logger.LogWarning("Comparison preparation for target {Target} was aborted because repository facts changed " +
                     "while preparing in {ElapsedMilliseconds:0.000} ms.", target, Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds);
@@ -418,11 +525,17 @@ public sealed class GitComparisonPreparer(
                 : parsedCommitCounts.Data.CurrentWork == 0 && files.ChangedFileTotal == 0
                     ? ComparisonReadiness.Empty
                     : ComparisonReadiness.Ready;
-            var freshnessToken = ComparisonFingerprint.CreateFreshnessToken(
-                endingRepository,
-                endingTarget,
-                endingTargetsResult.Data.TargetSetToken,
-                parsedEndingStatus.Data!);
+            var freshnessToken = source is null
+                ? ComparisonFingerprint.CreateFreshnessToken(
+                    endingRepository,
+                    endingTarget,
+                    endingTargetsResult.Data!.TargetSetToken,
+                    endingWorkingTree)
+                : ComparisonFingerprint.CreateSourceFreshnessToken(
+                    endingRepository,
+                    endingSource!,
+                    endingTarget,
+                    endingTargetsResult.Data!.TargetSetToken);
 
             this._logger.LogInformation("Prepared comparison for target {Target} with readiness {Readiness}, {ChangedFileTotal} changed " +
                 "files, and {CurrentWorkCommitCount} commits ahead in {ElapsedMilliseconds:0.000} ms.", target, readiness,
@@ -437,7 +550,8 @@ public sealed class GitComparisonPreparer(
                     parsedCommitCounts.Data.TargetOnly,
                     files,
                     readiness,
-                    freshnessToken));
+                    freshnessToken,
+                    endingSource));
         }
         catch (OperationCanceledException) when (
             !cancellationToken.IsCancellationRequested && deadline.IsCancellationRequested)

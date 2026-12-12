@@ -71,10 +71,16 @@ impl ComparisonService for BlockingRuntimeProbeComparisonService {
         Ok(target_page())
     }
 
-    fn prepare(&self, path: &str, target: &str) -> Result<PreparedComparison, EngineActionError> {
+    fn prepare(
+        &self,
+        path: &str,
+        target: &str,
+        source: Option<&str>,
+    ) -> Result<PreparedComparison, EngineActionError> {
         self.record(ComparisonCall::Prepare {
             path: path.to_owned(),
             target: target.to_owned(),
+            source: source.map(str::to_owned),
             thread_id: std::thread::current().id(),
         });
         self.verify_blocking_worker();
@@ -86,11 +92,13 @@ impl ComparisonService for BlockingRuntimeProbeComparisonService {
         &self,
         path: &str,
         target: &str,
+        source: Option<&str>,
         freshness_token: &str,
     ) -> Result<ComparisonFreshness, EngineActionError> {
         self.record(ComparisonCall::CheckFreshness {
             path: path.to_owned(),
             target: target.to_owned(),
+            source: source.map(str::to_owned),
             freshness_token: freshness_token.to_owned(),
             thread_id: std::thread::current().id(),
         });
@@ -166,10 +174,16 @@ impl ComparisonService for FixedComparisonService {
         self.list_result.clone()
     }
 
-    fn prepare(&self, path: &str, target: &str) -> Result<PreparedComparison, EngineActionError> {
+    fn prepare(
+        &self,
+        path: &str,
+        target: &str,
+        source: Option<&str>,
+    ) -> Result<PreparedComparison, EngineActionError> {
         self.record(ComparisonCall::Prepare {
             path: path.to_owned(),
             target: target.to_owned(),
+            source: source.map(str::to_owned),
             thread_id: std::thread::current().id(),
         });
         self.panic_if_requested();
@@ -180,11 +194,13 @@ impl ComparisonService for FixedComparisonService {
         &self,
         path: &str,
         target: &str,
+        source: Option<&str>,
         freshness_token: &str,
     ) -> Result<ComparisonFreshness, EngineActionError> {
         self.record(ComparisonCall::CheckFreshness {
             path: path.to_owned(),
             target: target.to_owned(),
+            source: source.map(str::to_owned),
             freshness_token: freshness_token.to_owned(),
             thread_id: std::thread::current().id(),
         });
@@ -245,11 +261,13 @@ enum ComparisonCall {
     Prepare {
         path: String,
         target: String,
+        source: Option<String>,
         thread_id: ThreadId,
     },
     CheckFreshness {
         path: String,
         target: String,
+        source: Option<String>,
         freshness_token: String,
         thread_id: ThreadId,
     },
@@ -364,6 +382,32 @@ fn comparison_prepare_forwards_exact_camel_case_arguments_and_success_shape() {
 }
 
 #[test]
+fn comparison_prepare_forwards_the_optional_source_reference() {
+    let calls = Arc::new(Mutex::new(Vec::new()));
+    invoke_command(
+        "comparison_prepare",
+        tauri::ipc::InvokeBody::Json(serde_json::json!({
+            "path": REPOSITORY_PATH,
+            "target": TARGET,
+            "source": "refs/heads/feature",
+        })),
+        comparison_service(Arc::clone(&calls), false),
+    )
+    .expect("the prepared comparison should be returned");
+
+    let calls = calls
+        .lock()
+        .expect("the recorded comparison calls should be available");
+    assert!(matches!(
+        calls.as_slice(),
+        [ComparisonCall::Prepare {
+            source: Some(source),
+            ..
+        }] if source == "refs/heads/feature"
+    ));
+}
+
+#[test]
 fn comparison_check_freshness_forwards_exact_camel_case_arguments_and_success_shape() {
     let calls = Arc::new(Mutex::new(Vec::new()));
     let response = invoke_command(
@@ -390,6 +434,33 @@ fn comparison_check_freshness_forwards_exact_camel_case_arguments_and_success_sh
             freshness_token,
             ..
         }] if path == REPOSITORY_PATH && target == TARGET && freshness_token == FRESHNESS_TOKEN
+    ));
+}
+
+#[test]
+fn comparison_check_freshness_forwards_the_optional_source_reference() {
+    let calls = Arc::new(Mutex::new(Vec::new()));
+    invoke_command(
+        "comparison_check_freshness",
+        tauri::ipc::InvokeBody::Json(serde_json::json!({
+            "path": REPOSITORY_PATH,
+            "target": TARGET,
+            "source": "refs/heads/feature",
+            "freshnessToken": FRESHNESS_TOKEN,
+        })),
+        comparison_service(Arc::clone(&calls), false),
+    )
+    .expect("the comparison freshness should be returned");
+
+    let calls = calls
+        .lock()
+        .expect("the recorded comparison calls should be available");
+    assert!(matches!(
+        calls.as_slice(),
+        [ComparisonCall::CheckFreshness {
+            source: Some(source),
+            ..
+        }] if source == "refs/heads/feature"
     ));
 }
 
@@ -904,6 +975,7 @@ fn prepared_comparison() -> PreparedComparison {
             },
         },
         target: target(),
+        source: None,
         merge_base_revision: "abcdef0123456789abcdef0123456789abcdef0123".into(),
         current_work_commit_count: 3,
         target_only_commit_count: 2,

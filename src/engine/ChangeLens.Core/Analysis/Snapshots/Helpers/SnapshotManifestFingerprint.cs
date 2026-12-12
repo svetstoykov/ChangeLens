@@ -18,6 +18,9 @@ internal static class SnapshotManifestFingerprint
     /// <param name="headRevision">The resolved HEAD revision. Cannot be <see langword="null" />.</param>
     /// <param name="mergeBaseRevision">The unique merge-base revision. Cannot be <see langword="null" />.</param>
     /// <param name="entries">The manifest entries in any order. Cannot be <see langword="null" />.</param>
+    /// <param name="sourceReference">
+    ///     The exact analyzed source reference, or <see langword="null" /> when the manifest analyzes the checked-out HEAD.
+    /// </param>
     /// <returns>A deterministic 64-character lowercase SHA-256 hash.</returns>
     internal static string Create(
         string canonicalRepositoryPathKey,
@@ -25,7 +28,8 @@ internal static class SnapshotManifestFingerprint
         string targetRevision,
         string headRevision,
         string mergeBaseRevision,
-        IReadOnlyList<SnapshotManifestEntry> entries)
+        IReadOnlyList<SnapshotManifestEntry> entries,
+        string? sourceReference = null)
     {
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         CanonicalFieldHasher.AppendField(hash, SnapshotManifestConstants.ManifestVersionMarker);
@@ -34,6 +38,13 @@ internal static class SnapshotManifestFingerprint
         CanonicalFieldHasher.AppendField(hash, "target");
         CanonicalFieldHasher.AppendField(hash, targetReference);
         CanonicalFieldHasher.AppendField(hash, targetRevision);
+
+        if (sourceReference is not null)
+        {
+            CanonicalFieldHasher.AppendField(hash, "source");
+            CanonicalFieldHasher.AppendField(hash, sourceReference);
+        }
+
         CanonicalFieldHasher.AppendField(hash, "head-revision");
         CanonicalFieldHasher.AppendField(hash, headRevision);
         CanonicalFieldHasher.AppendField(hash, "merge-base-revision");

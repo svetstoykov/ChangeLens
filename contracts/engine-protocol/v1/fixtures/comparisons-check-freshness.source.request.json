@@ -1,0 +1,11 @@
+{
+  "protocolVersion": 1,
+  "requestId": "comparison-freshness-source-1",
+  "action": "comparisons.checkFreshness",
+  "parameters": {
+    "path": "/projects/change_lens",
+    "target": "refs/remotes/origin/main",
+    "source": "refs/heads/feature",
+    "freshnessToken": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  }
+}

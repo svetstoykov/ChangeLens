@@ -53,7 +53,8 @@ internal static class AnalysisRunSummaryMapper
             new Models.AnalysisComparisonResult(
                 detail.Comparison.Target,
                 detail.Comparison.TargetRevision,
-                detail.Comparison.FreshnessToken),
+                detail.Comparison.FreshnessToken,
+                detail.Comparison.Source),
             detail.RequestedAtUnixMilliseconds,
             detail.CaptureStartedAtUnixMilliseconds,
             detail.CapturedAtUnixMilliseconds,

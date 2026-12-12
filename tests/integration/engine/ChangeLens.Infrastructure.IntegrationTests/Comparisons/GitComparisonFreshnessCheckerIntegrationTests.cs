@@ -149,12 +149,133 @@ public sealed class GitComparisonFreshnessCheckerIntegrationTests
         Assert.Equal(ComparisonFreshnessState.Stale, result.Data!.State);
     }
 
-    private static async Task<PreparedComparison> PrepareAsync(TemporaryGitRepository repository)
+    /// <summary>
+    ///     Keeps a prepared source comparison current when only the unrelated working tree changes.
+    /// </summary>
+    /// <param name="change">The working-tree change applied after preparation.</param>
+    [Theory]
+    [InlineData("edit")]
+    [InlineData("stage")]
+    [InlineData("untracked")]
+    public async Task CheckAsyncSourceWorkingTreeChangesRemainCurrentWithoutMutation(string change)
+    {
+        using var repository = new TemporaryGitRepository();
+        repository.CreateLocalBranch("topic");
+        repository.CreateLocalBranch("feature");
+        var prepared = await PrepareAsync(repository, "refs/heads/feature");
+        switch (change)
+        {
+            case "edit":
+                repository.WriteFile("fixture.txt", "external edit\n");
+                break;
+            case "stage":
+                repository.WriteFile("fixture.txt", "staged edit\n");
+                repository.Stage("fixture.txt");
+                break;
+            case "untracked":
+                repository.WriteFile("untracked.txt", "untracked\n");
+                break;
+        }
+
+        var result = await CheckWithoutMutationAsync(repository, prepared);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(ComparisonFreshnessState.Current, result.Data!.State);
+        Assert.Equal(prepared.Source!.Revision, result.Data.SourceRevision);
+    }
+
+    /// <summary>
+    ///     Returns stale when the source ref gains a commit.
+    /// </summary>
+    [Fact]
+    public async Task CheckAsyncSourceNewCommitReturnsStaleWithoutMutation()
+    {
+        using var repository = new TemporaryGitRepository();
+        repository.CreateLocalBranch("topic");
+        repository.CreateLocalBranch("feature");
+        var prepared = await PrepareAsync(repository, "refs/heads/feature");
+        repository.CheckoutBranch("feature");
+        repository.CommitFile("feature.txt", "feature\n", "feature work");
+        repository.CheckoutBranch("main");
+
+        var result = await CheckWithoutMutationAsync(repository, prepared);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(ComparisonFreshnessState.Stale, result.Data!.State);
+    }
+
+    /// <summary>
+    ///     Returns stale when the source ref is deleted.
+    /// </summary>
+    [Fact]
+    public async Task CheckAsyncSourceDeletionReturnsStaleWithoutMutation()
+    {
+        using var repository = new TemporaryGitRepository();
+        repository.CreateLocalBranch("topic");
+        repository.CreateLocalBranch("feature");
+        var prepared = await PrepareAsync(repository, "refs/heads/feature");
+        var deletion = TemporaryGitRepository.RunGit(
+            ["-C", repository.RootPath, "update-ref", "-d", "refs/heads/feature"]);
+        Assert.Equal(0, deletion.ExitCode);
+
+        var result = await CheckWithoutMutationAsync(repository, prepared);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(ComparisonFreshnessState.Stale, result.Data!.State);
+    }
+
+    /// <summary>
+    ///     Returns stale for an unresolvable source, matching the unresolvable-target behavior.
+    /// </summary>
+    [Fact]
+    public async Task CheckAsyncUnresolvableSourceReturnsStaleWithoutMutation()
+    {
+        using var repository = new TemporaryGitRepository();
+        repository.CreateLocalBranch("topic");
+        var prepared = await PrepareAsync(repository);
+        var checker = CreateChecker(new GitCliCommandRunner());
+
+        var result = await checker.CheckAsync(
+            repository.RootPath,
+            prepared.Target.FullName,
+            "refs/heads/missing-source",
+            prepared.FreshnessToken,
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(ComparisonFreshnessState.Stale, result.Data!.State);
+    }
+
+    /// <summary>
+    ///     Rejects a malformed source reference with the stable target-invalid error.
+    /// </summary>
+    [Fact]
+    public async Task CheckAsyncMalformedSourceReturnsTargetInvalidWithoutMutation()
+    {
+        using var repository = new TemporaryGitRepository();
+        repository.CreateLocalBranch("topic");
+        var checker = CreateChecker(new GitCliCommandRunner());
+
+        var result = await checker.CheckAsync(
+            repository.RootPath,
+            "refs/heads/topic",
+            "topic",
+            new string('0', 64),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal("comparison.targetInvalid", Assert.Single(result.Errors).Code);
+    }
+
+    private static async Task<PreparedComparison> PrepareAsync(
+        TemporaryGitRepository repository,
+        string? source = null)
     {
         var preparer = CreatePreparer(new GitCliCommandRunner());
         var result = await preparer.PrepareAsync(
             repository.RootPath,
             "refs/heads/topic",
+            source,
             TestContext.Current.CancellationToken);
         Assert.True(result.IsSuccess);
         return result.Data!;
@@ -172,6 +293,7 @@ public sealed class GitComparisonFreshnessCheckerIntegrationTests
         var result = await checker.CheckAsync(
             repository.RootPath,
             prepared.Target.FullName,
+            prepared.Source?.FullName,
             prepared.FreshnessToken,
             TestContext.Current.CancellationToken);
 

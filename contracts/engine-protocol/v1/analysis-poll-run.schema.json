@@ -161,6 +161,9 @@
             },
             "freshnessToken": {
               "$ref": "#/$defs/token"
+            },
+            "source": {
+              "$ref": "#/$defs/refName"
             }
           }
         },

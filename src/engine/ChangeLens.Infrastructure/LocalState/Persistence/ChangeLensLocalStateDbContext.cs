@@ -156,6 +156,7 @@ public sealed class ChangeLensLocalStateDbContext(
             entity.Property(run => run.CanonicalRepositoryPath).HasColumnName("canonical_repository_path").IsRequired();
             entity.Property(run => run.CanonicalRepositoryPathKey).HasColumnName("canonical_repository_path_key").IsRequired();
             entity.Property(run => run.HeadRevision).HasColumnName("head_revision").IsRequired();
+            entity.Property(run => run.SourceRef).HasColumnName("source_ref");
             entity.Property(run => run.Target).HasColumnName("target").IsRequired();
             entity.Property(run => run.TargetRevision).HasColumnName("target_revision").IsRequired();
             entity.Property(run => run.FreshnessToken).HasColumnName("freshness_token").IsRequired();

@@ -85,14 +85,15 @@ public sealed class GitSnapshotCaptureService(
                 return Result.ErrorFromResult<SnapshotCapture>(parsedTargetRevision);
             }
 
+            var analyzedReference = request.SourceReference ?? "HEAD";
             var headRevisionResult = await this.RunAsync(canonicalPath, startedAt,
-                ["rev-parse", "--verify", "HEAD^{commit}"], actionCancellation.Token);
+                ["rev-parse", "--verify", analyzedReference + "^{commit}"], actionCancellation.Token);
             if (headRevisionResult.IsFailure)
             {
                 return Result.ErrorFromResult<SnapshotCapture>(headRevisionResult);
             }
 
-            var parsedHeadRevision = this.ParseSingleRevision(request.RunId, "HEAD", headRevisionResult.Data!);
+            var parsedHeadRevision = this.ParseSingleRevision(request.RunId, analyzedReference, headRevisionResult.Data!);
             if (parsedHeadRevision.IsFailure)
             {
                 return Result.ErrorFromResult<SnapshotCapture>(parsedHeadRevision);
@@ -156,23 +157,29 @@ public sealed class GitSnapshotCaptureService(
                 return TooLargeError;
             }
 
-            var statusResult = await this.RunAsync(canonicalPath, startedAt, GitComparisonCommandArguments.Status(), actionCancellation.Token);
-            if (statusResult.IsFailure)
+            GitWorkingTreeRecord[] workingTree = [];
+            if (request.SourceReference is null)
             {
-                return Result.ErrorFromResult<SnapshotCapture>(statusResult);
-            }
+                var statusResult = await this.RunAsync(canonicalPath, startedAt, GitComparisonCommandArguments.Status(), actionCancellation.Token);
+                if (statusResult.IsFailure)
+                {
+                    return Result.ErrorFromResult<SnapshotCapture>(statusResult);
+                }
 
-            var parsedWorkingTree = GitComparisonOutputParser.ParseWorkingTree(statusResult.Data!);
-            if (parsedWorkingTree.IsFailure)
-            {
-                this._logger.LogWarning(
-                    "Snapshot capture for run {RunId} could not parse working-tree status output with errors {ErrorCodes}.",
-                    request.RunId, parsedWorkingTree.Errors.Select(error => error.Code));
-                return CaptureFailedError;
+                var parsedWorkingTree = GitComparisonOutputParser.ParseWorkingTree(statusResult.Data!);
+                if (parsedWorkingTree.IsFailure)
+                {
+                    this._logger.LogWarning(
+                        "Snapshot capture for run {RunId} could not parse working-tree status output with errors {ErrorCodes}.",
+                        request.RunId, parsedWorkingTree.Errors.Select(error => error.Code));
+                    return CaptureFailedError;
+                }
+
+                workingTree = parsedWorkingTree.Data!.ToArray();
             }
 
             var summaryResult = this._fileSummaryComposer.Compose(
-                ComparisonFileRecordComposer.Compose(parsedCommittedFiles.Data!, parsedWorkingTree.Data!));
+                ComparisonFileRecordComposer.Compose(parsedCommittedFiles.Data!, workingTree));
             if (summaryResult.IsFailure)
             {
                 this._logger.LogWarning(
@@ -187,7 +194,8 @@ public sealed class GitSnapshotCaptureService(
 
             var entries = parsedCommittedFiles.Data!.Select(ToEntry).ToArray();
             var manifestHash = SnapshotManifestFingerprint.Create(
-                request.CanonicalRepositoryPathKey, request.Target, targetRevision, headRevision, mergeBaseRevision, entries);
+                request.CanonicalRepositoryPathKey, request.Target, targetRevision, headRevision, mergeBaseRevision, entries,
+                request.SourceReference);
 
             var manifest = new SnapshotManifest(
                 Guid.NewGuid(),
@@ -197,7 +205,8 @@ public sealed class GitSnapshotCaptureService(
                 targetRevision,
                 headRevision,
                 mergeBaseRevision,
-                entries);
+                entries,
+                request.SourceReference);
 
             this._logger.LogInformation("Captured snapshot for run {RunId} with {EntryCount} entries and " +
                 "{ExcludedUncommittedTotal} excluded uncommitted lineages in {ElapsedMilliseconds:0.000} ms.", request.RunId,

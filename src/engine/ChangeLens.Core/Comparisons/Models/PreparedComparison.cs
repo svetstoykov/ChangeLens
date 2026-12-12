@@ -13,6 +13,9 @@ namespace ChangeLens.Core.Comparisons.Models;
 /// <param name="Files">The distinct file summary. Cannot be <see langword="null" />.</param>
 /// <param name="Readiness">The comparison presentation readiness.</param>
 /// <param name="FreshnessToken">The deterministic freshness token. Cannot be <see langword="null" />.</param>
+/// <param name="Source">
+///     The exact analyzed source, or <see langword="null" /> when the comparison analyzed the checked-out HEAD.
+/// </param>
 public sealed record PreparedComparison(
     RepositoryDescriptor Repository,
     ComparisonTargetDescriptor Target,
@@ -21,4 +24,5 @@ public sealed record PreparedComparison(
     int TargetOnlyCommitCount,
     ComparisonFileSummary Files,
     ComparisonReadiness Readiness,
-    string FreshnessToken);
+    string FreshnessToken,
+    ComparisonTargetDescriptor? Source = null);

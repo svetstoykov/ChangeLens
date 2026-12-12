@@ -16,6 +16,10 @@ public interface IGitComparisonFreshnessChecker
     /// </summary>
     /// <param name="path">The selected repository directory path.</param>
     /// <param name="target">The exact full local or cached remote-tracking reference.</param>
+    /// <param name="source">
+    ///     The exact full local or cached remote-tracking source reference, or <see langword="null" /> to check the
+    ///     checked-out HEAD.
+    /// </param>
     /// <param name="freshnessToken">The lowercase SHA-256 token from comparison preparation.</param>
     /// <param name="cancellationToken">
     ///     A <see cref="CancellationToken" /> to observe while waiting for the task to complete.
@@ -29,6 +33,7 @@ public interface IGitComparisonFreshnessChecker
     Task<Result<ComparisonFreshnessCheck>> CheckAsync(
         string? path,
         string? target,
+        string? source,
         string? freshnessToken,
         CancellationToken cancellationToken);
 }

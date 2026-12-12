@@ -57,7 +57,8 @@ internal sealed class ComparisonPrepareHandler(
         }
 
         var parameters = parametersResult.Data!;
-        var preparationResult = await comparisonPreparer.PrepareAsync(parameters.Path, parameters.Target, cancellationToken);
+        var preparationResult = await comparisonPreparer.PrepareAsync(parameters.Path, parameters.Target, parameters.Source,
+            cancellationToken);
         if (preparationResult.IsFailure)
         {
             return ProtocolResponseFactory.FromResult(request.RequestId, Result.ErrorFromResult<ComparisonPrepareResult>(preparationResult));

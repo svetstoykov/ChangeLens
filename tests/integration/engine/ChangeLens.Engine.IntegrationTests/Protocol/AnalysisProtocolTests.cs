@@ -58,6 +58,60 @@ public sealed class AnalysisProtocolTests
         Assert.DoesNotContain(repository.RootPath, EngineLogEntries.InformationAndAbove(log), StringComparison.Ordinal);
     }
 
+    /// <summary>
+    ///     Asynchronously analyzes a non-checked-out source without changing the checkout, branch, or working tree.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task SourceAnalysisDoesNotTouchCheckoutOrWorkingTree()
+    {
+        const string source = "refs/heads/feature";
+        const string target = "refs/remotes/origin/main";
+        using var repository = new TemporaryGitRepository();
+        repository.CreateLocalBranch("feature");
+        repository.CheckoutBranch("feature");
+        repository.CommitFile("feature.txt", "feature\n", "feature work");
+        var featureRevision = repository.Revision;
+        repository.CheckoutBranch("main");
+        repository.CreateRemoteTrackingBranch("origin", "main");
+        repository.WriteFile("fixture.txt", "dirty working tree\n");
+        repository.WriteFile("untracked.txt", "untracked\n");
+        var before = CaptureCheckoutState(repository.RootPath);
+        using var logDirectory = new TemporaryDirectory();
+        await using var engine = await ProtocolTestEngine.StartAsync(logDirectory.DirectoryPath);
+        await engine.OpenRepositoryAsync(repository.RootPath);
+        var freshnessToken = await engine.PrepareFreshnessTokenAsync(repository.RootPath, target, source);
+
+        using var startResponse = await engine.SendAsync(
+            "analysis.start",
+            "analysis-start-source",
+            JsonSerializer.Serialize(new
+            {
+                path = repository.RootPath,
+                target,
+                source,
+                freshnessToken,
+            }));
+        var startResult = ProtocolResponseAssertions.AssertResultEnvelope(startResponse, "analysis-start-source");
+        Assert.Equal("accepted", startResult.GetProperty("state").GetString());
+        var runId = startResult.GetProperty("runId").GetString()!;
+
+        using var terminal = await engine.PollUntilTerminalAsync(runId, TimeSpan.FromSeconds(10));
+        var terminalResult = terminal.RootElement.GetProperty("result");
+        var comparison = terminalResult.GetProperty("comparison");
+        Assert.Equal(source, comparison.GetProperty("source").GetString());
+        Assert.Equal(
+            featureRevision,
+            terminalResult.GetProperty("repository").GetProperty("head").GetString());
+        Assert.NotEqual(JsonValueKind.Null, terminalResult.GetProperty("capturedAt").ValueKind);
+        Assert.NotEqual(JsonValueKind.Null, terminalResult.GetProperty("snapshotId").ValueKind);
+
+        var after = CaptureCheckoutState(repository.RootPath);
+        Assert.Equal(before.HeadRevision, after.HeadRevision);
+        Assert.Equal(before.Branch, after.Branch);
+        Assert.Equal(before.PorcelainStatus, after.PorcelainStatus);
+    }
+
     /// <summary>Asynchronously verifies stale comparison facts are rejected without allocating a run.</summary>
     /// <returns>A task that represents the asynchronous operation.</returns>
     [Fact]
@@ -147,5 +201,17 @@ public sealed class AnalysisProtocolTests
 
         var errors = ProtocolResponseAssertions.AssertErrorEnvelope(response, "analysis-list-failed");
         Assert.Equal("analysis.runNotCompleted", Assert.Single(errors.EnumerateArray()).GetProperty("code").GetString());
+    }
+
+    private static (string HeadRevision, string Branch, string PorcelainStatus) CaptureCheckoutState(string repositoryPath)
+    {
+        var head = TemporaryGitRepository.RunGit(["-C", repositoryPath, "rev-parse", "--verify", "HEAD"]);
+        var branch = TemporaryGitRepository.RunGit(["-C", repositoryPath, "symbolic-ref", "--quiet", "--short", "HEAD"]);
+        var status = TemporaryGitRepository.RunGit(
+            ["-C", repositoryPath, "status", "--porcelain=v1", "--untracked-files=all"]);
+        Assert.Equal(0, head.ExitCode);
+        Assert.Equal(0, branch.ExitCode);
+        Assert.Equal(0, status.ExitCode);
+        return (head.StandardOutput.Trim(), branch.StandardOutput.Trim(), status.StandardOutput);
     }
 }

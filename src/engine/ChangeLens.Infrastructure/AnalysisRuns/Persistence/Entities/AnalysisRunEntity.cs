@@ -33,9 +33,15 @@ internal sealed class AnalysisRunEntity
     public required string CanonicalRepositoryPathKey { get; set; }
 
     /// <summary>
-    ///     Gets or sets the repository HEAD revision captured at acceptance.
+    ///     Gets or sets the analyzed revision captured at acceptance, which is the checked-out HEAD or the source revision.
     /// </summary>
     public required string HeadRevision { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the optional analyzed source reference, or <see langword="null" /> when the run analyzed the
+    ///     checked-out HEAD.
+    /// </summary>
+    public string? SourceRef { get; set; }
 
     /// <summary>
     ///     Gets or sets the accepted comparison target reference.

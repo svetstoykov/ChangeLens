@@ -510,6 +510,7 @@ fn engine_backed_states_share_one_process_and_exit_request_runs_graceful_shutdow
         .check_freshness(
             REPOSITORY_PATH,
             COMPARISON_TARGET,
+            None,
             COMPARISON_FRESHNESS_TOKEN,
         )
         .expect("the comparison action should reuse the shared Engine process");

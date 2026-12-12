@@ -31,7 +31,8 @@ pub use prepared_comparison::PreparedComparison;
 mod tests {
     use super::{
         ComparisonFreshness, ComparisonReadiness, ComparisonRefreshRemoteBaselineResult,
-        ComparisonRemoteBaseline, ComparisonTargetKind, ComparisonTargetPage, PreparedComparison,
+        ComparisonRemoteBaseline, ComparisonTarget, ComparisonTargetKind, ComparisonTargetPage,
+        PreparedComparison,
     };
 
     const FIRST_PAGE_FIXTURE: &str = include_str!(concat!(
@@ -45,6 +46,10 @@ mod tests {
     const READY_FIXTURE: &str = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../../contracts/engine-protocol/v1/fixtures/comparisons-prepare.ready.result.json"
+    ));
+    const SOURCE_READY_FIXTURE: &str = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../contracts/engine-protocol/v1/fixtures/comparisons-prepare.source-ready.result.json"
     ));
     const EMPTY_FIXTURE: &str = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -84,6 +89,7 @@ mod tests {
         let first_page: ComparisonTargetPage = result_from_fixture(FIRST_PAGE_FIXTURE);
         let empty_page: ComparisonTargetPage = result_from_fixture(EMPTY_PAGE_FIXTURE);
         let ready: PreparedComparison = result_from_fixture(READY_FIXTURE);
+        let source_ready: PreparedComparison = result_from_fixture(SOURCE_READY_FIXTURE);
         let empty: PreparedComparison = result_from_fixture(EMPTY_FIXTURE);
         let conflicts: PreparedComparison = result_from_fixture(CONFLICTS_FIXTURE);
         let current: ComparisonFreshness = result_from_fixture(CURRENT_FIXTURE);
@@ -115,7 +121,22 @@ mod tests {
         assert!(empty_page.suggested_target.is_none());
         assert!(empty_page.next_cursor.is_none());
         assert_eq!(ready.current_work_commit_count, 3);
+        assert!(ready.source.is_none());
         assert!(matches!(ready.readiness, ComparisonReadiness::Ready));
+        assert_eq!(source_ready.current_work_commit_count, 2);
+        assert_eq!(
+            source_ready.source,
+            Some(ComparisonTarget {
+                kind: ComparisonTargetKind::Local,
+                name: "feature".to_owned(),
+                full_name: "refs/heads/feature".to_owned(),
+                revision: "11223344556677889900aabbccddeeff00112233".to_owned(),
+            })
+        );
+        assert_eq!(source_ready.uncommitted_file_total, 0);
+        assert_eq!(source_ready.staged_file_count, 0);
+        assert_eq!(source_ready.unstaged_file_count, 0);
+        assert_eq!(source_ready.untracked_file_count, 0);
         assert!(matches!(empty.readiness, ComparisonReadiness::Empty));
         assert_eq!(
             conflicts.readiness,

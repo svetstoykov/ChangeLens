@@ -46,12 +46,14 @@ impl AnalysisService for FixedAnalysisService {
         &self,
         path: &str,
         target: &str,
+        source: Option<&str>,
         freshness_token: &str,
         change_context: Option<&str>,
     ) -> Result<AnalysisStartResult, EngineActionError> {
         self.record(AnalysisCall::Start {
             path: path.to_owned(),
             target: target.to_owned(),
+            source: source.map(str::to_owned),
             freshness_token: freshness_token.to_owned(),
             change_context: change_context.map(str::to_owned),
             thread_id: std::thread::current().id(),
@@ -131,6 +133,7 @@ enum AnalysisCall {
     Start {
         path: String,
         target: String,
+        source: Option<String>,
         freshness_token: String,
         change_context: Option<String>,
         thread_id: ThreadId,
@@ -198,6 +201,34 @@ fn analysis_start_forwards_exact_camel_case_arguments_and_success_shape() {
             change_context: None,
             ..
         }] if path == REPOSITORY_PATH && target == TARGET && freshness_token == FRESHNESS_TOKEN
+    ));
+}
+
+#[test]
+fn analysis_start_forwards_the_optional_source_reference() {
+    let calls = Arc::new(Mutex::new(Vec::new()));
+    invoke_command(
+        "analysis_start",
+        tauri::ipc::InvokeBody::Json(serde_json::json!({
+            "path": REPOSITORY_PATH,
+            "target": TARGET,
+            "source": "refs/heads/feature",
+            "freshnessToken": FRESHNESS_TOKEN,
+            "changeContext": null,
+        })),
+        analysis_service(Arc::clone(&calls), Ok(())),
+    )
+    .expect("the accepted analysis result should be returned");
+
+    let calls = calls
+        .lock()
+        .expect("the recorded analysis calls should be available");
+    assert!(matches!(
+        calls.as_slice(),
+        [AnalysisCall::Start {
+            source: Some(source),
+            ..
+        }] if source == "refs/heads/feature"
     ));
 }
 
@@ -596,6 +627,7 @@ fn summary() -> AnalysisRunSummary {
         },
         comparison: AnalysisComparison {
             target: TARGET.into(),
+            source: None,
             target_revision: "89abcdef0123456789abcdef0123456789abcdef".into(),
             freshness_token: FRESHNESS_TOKEN.into(),
         },

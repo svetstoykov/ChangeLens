@@ -14,6 +14,7 @@ internal sealed class FixtureGitComparisonFreshnessChecker : IGitComparisonFresh
     public Task<Result<ComparisonFreshnessCheck>> CheckAsync(
         string? path,
         string? target,
+        string? source,
         string? freshnessToken,
         CancellationToken cancellationToken)
     {

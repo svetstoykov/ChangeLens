@@ -183,6 +183,10 @@ mod tests {
         env!("CARGO_MANIFEST_DIR"),
         "/../../../contracts/engine-protocol/v1/fixtures/analysis-poll-run.completed.result.json"
     ));
+    const SOURCE_FIXTURE: &str = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../contracts/engine-protocol/v1/fixtures/analysis-poll-run.source.result.json"
+    ));
     const COMPLETED_WITH_LIMITATIONS_FIXTURE: &str = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../../contracts/engine-protocol/v1/fixtures/analysis-poll-run.completed-with-limitations.result.json"
@@ -281,6 +285,7 @@ mod tests {
         let validating_and_publishing: AnalysisRunSummary =
             result_from_fixture(VALIDATING_AND_PUBLISHING_FIXTURE);
         let completed: AnalysisRunSummary = result_from_fixture(COMPLETED_FIXTURE);
+        let source: AnalysisRunSummary = result_from_fixture(SOURCE_FIXTURE);
         let completed_with_limitations: AnalysisRunSummary =
             result_from_fixture(COMPLETED_WITH_LIMITATIONS_FIXTURE);
         let cancelled: AnalysisRunSummary = result_from_fixture(CANCELLED_FIXTURE);
@@ -319,6 +324,16 @@ mod tests {
             AnalysisRunState::ValidatingAndPublishing
         );
         assert_eq!(completed.state, AnalysisRunState::Completed);
+        assert!(completed.comparison.source.is_none());
+        assert_eq!(source.state, AnalysisRunState::Completed);
+        assert_eq!(
+            source.comparison.source.as_deref(),
+            Some("refs/heads/feature")
+        );
+        assert_eq!(
+            source.repository.head,
+            "11223344556677889900aabbccddeeff00112233"
+        );
         assert_eq!(
             completed_with_limitations.state,
             AnalysisRunState::CompletedWithLimitations
@@ -878,6 +893,17 @@ mod tests {
             .replace("\"limitationCount\":2", "\"limitationCount\":-1");
         serde_json::from_value::<AnalysisRunSummary>(fixture_result(&negative_limitation))
             .expect_err("a negative limitation count must be rejected");
+    }
+
+    #[test]
+    fn rejects_a_malformed_comparison_source_reference() {
+        let malformed = SOURCE_FIXTURE.replace(
+            "\"source\":\"refs/heads/feature\"",
+            "\"source\":\"feature\"",
+        );
+
+        serde_json::from_value::<AnalysisRunSummary>(fixture_result(&malformed))
+            .expect_err("a malformed comparison source must be rejected");
     }
 
     #[test]

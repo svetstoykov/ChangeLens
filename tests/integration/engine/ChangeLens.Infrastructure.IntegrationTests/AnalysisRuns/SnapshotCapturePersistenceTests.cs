@@ -36,6 +36,46 @@ public sealed class SnapshotCapturePersistenceTests
     }
 
     /// <summary>
+    ///     Asynchronously commits a source capture header and surfaces the source through the run detail.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task CommitCaptureAsyncSourceHeaderPersistsAndReadsBack()
+    {
+        await using var fixture = await AnalysisRunStoreTestFixture.CreateAsync();
+        var runId = await fixture.CreateCapturingRunAsync("refs/heads/feature");
+        var capture = fixture.Capture(runId, entryCount: 2, excludedTotal: 0, sourceReference: "refs/heads/feature");
+
+        var committed = await fixture.Store.CommitCaptureAsync(runId, capture, 2_000, TestContext.Current.CancellationToken);
+        var detail = await fixture.Store.GetDetailAsync(runId, TestContext.Current.CancellationToken);
+
+        Assert.True(committed.IsSuccess);
+        Assert.True(committed.Data);
+        Assert.Equal("refs/heads/feature", (await fixture.GetRunAsync(runId)).SourceRef);
+        Assert.True(detail.IsSuccess);
+        Assert.Equal("refs/heads/feature", detail.Data!.Comparison.Source);
+        Assert.Equal(capture.Manifest.HeadRevision, detail.Data.Repository.HeadRevision);
+    }
+
+    /// <summary>
+    ///     Asynchronously rejects a source capture whose manifest does not match the accepted source.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task CommitCaptureAsyncSourceMismatchIsRejectedWithoutWriting()
+    {
+        await using var fixture = await AnalysisRunStoreTestFixture.CreateAsync();
+        var runId = await fixture.CreateCapturingRunAsync("refs/heads/feature");
+        var capture = fixture.Capture(runId, entryCount: 1, excludedTotal: 0, sourceReference: "refs/heads/other");
+
+        var committed = await fixture.Store.CommitCaptureAsync(runId, capture, 2_000, TestContext.Current.CancellationToken);
+
+        Assert.True(committed.IsFailure);
+        Assert.Null((await fixture.GetRunAsync(runId)).CapturedAtUnixMilliseconds);
+        Assert.Empty(await fixture.GetManifestEntriesAsync(runId));
+    }
+
+    /// <summary>
     ///     Asynchronously refuses to commit and writes no entries once cancellation is durably recorded.
     /// </summary>
     /// <returns>A task that represents the asynchronous operation.</returns>

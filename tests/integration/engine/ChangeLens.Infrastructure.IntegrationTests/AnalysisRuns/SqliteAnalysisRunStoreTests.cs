@@ -59,6 +59,46 @@ public sealed class SqliteAnalysisRunStoreTests
     }
 
     /// <summary>
+    ///     Verifies that an acceptance with a source persists the analyzed reference and analyzed revision.
+    /// </summary>
+    [Fact]
+    public async Task AcceptanceWithSourcePersistsSourceReferenceAndAnalyzedRevision()
+    {
+        await using var fixture = await AnalysisRunStoreTestFixture.CreateAsync();
+        var outcome = await fixture.Store.CreateOrReturnActiveAsync(
+            fixture.Acceptance(sourceReference: "refs/heads/feature"),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(AnalysisStartOutcomeKind.Accepted, outcome.Data!.Kind);
+        var run = await fixture.GetRunAsync(outcome.Data.RunId!.Value);
+        Assert.Equal("refs/heads/feature", run.SourceRef);
+        Assert.Equal("head-revision", run.HeadRevision);
+        var detail = await fixture.Store.GetDetailAsync(run.RunId, TestContext.Current.CancellationToken);
+        Assert.True(detail.IsSuccess);
+        Assert.Equal("refs/heads/feature", detail.Data!.Comparison.Source);
+        Assert.Equal("head-revision", detail.Data.Repository.HeadRevision);
+    }
+
+    /// <summary>
+    ///     Verifies that a run accepted without a source reads back with no source reference.
+    /// </summary>
+    [Fact]
+    public async Task AcceptanceWithoutSourcePersistsNoSourceReference()
+    {
+        await using var fixture = await AnalysisRunStoreTestFixture.CreateAsync();
+        var outcome = await fixture.Store.CreateOrReturnActiveAsync(
+            fixture.Acceptance(),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(AnalysisStartOutcomeKind.Accepted, outcome.Data!.Kind);
+        var run = await fixture.GetRunAsync(outcome.Data.RunId!.Value);
+        Assert.Null(run.SourceRef);
+        var detail = await fixture.Store.GetDetailAsync(run.RunId, TestContext.Current.CancellationToken);
+        Assert.True(detail.IsSuccess);
+        Assert.Null(detail.Data!.Comparison.Source);
+    }
+
+    /// <summary>
     ///     Verifies that taking the next pending run selects deterministically by requested-at timestamp then
     ///     run identifier.
     /// </summary>

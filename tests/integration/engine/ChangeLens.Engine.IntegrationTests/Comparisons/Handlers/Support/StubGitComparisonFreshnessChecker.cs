@@ -8,13 +8,20 @@ namespace ChangeLens.Engine.IntegrationTests.Comparisons.Handlers.Support;
 ///     Provides one caller-selected comparison freshness check.
 /// </summary>
 /// <param name="check">The freshness check returned by every check.</param>
-internal sealed class StubGitComparisonFreshnessChecker(ComparisonFreshnessCheck check) : IGitComparisonFreshnessChecker
+/// <param name="onCheck">An optional observer for the forwarded source reference.</param>
+internal sealed class StubGitComparisonFreshnessChecker(
+    ComparisonFreshnessCheck check,
+    Action<string?>? onCheck = null) : IGitComparisonFreshnessChecker
 {
     /// <inheritdoc />
     public Task<Result<ComparisonFreshnessCheck>> CheckAsync(
         string? path,
         string? target,
+        string? source,
         string? freshnessToken,
-        CancellationToken cancellationToken) =>
-        Task.FromResult(Result.Success(check));
+        CancellationToken cancellationToken)
+    {
+        onCheck?.Invoke(source);
+        return Task.FromResult(Result.Success(check));
+    }
 }

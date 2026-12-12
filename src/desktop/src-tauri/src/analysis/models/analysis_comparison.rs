@@ -1,5 +1,5 @@
 use crate::analysis::models::validation::{
-    deserialize_ref_name, deserialize_revision, deserialize_token,
+    deserialize_optional_ref_name, deserialize_ref_name, deserialize_revision, deserialize_token,
 };
 use serde::{Deserialize, Serialize};
 
@@ -16,4 +16,11 @@ pub struct AnalysisComparison {
     /// The opaque token that proves the comparison is still current.
     #[serde(deserialize_with = "deserialize_token")]
     pub freshness_token: String,
+    /// The analyzed source reference, when the run did not analyze the checked-out HEAD.
+    #[serde(
+        default,
+        deserialize_with = "deserialize_optional_ref_name",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub source: Option<String>,
 }

@@ -1294,7 +1294,17 @@
             "javascript",
             "python",
             "go",
-            "rust"
+            "rust",
+            "java",
+            "kotlin",
+            "c",
+            "cpp",
+            "php",
+            "ruby",
+            "scala",
+            "bash",
+            "powershell",
+            "fsharp"
           ]
         },
         "testFramework": {
@@ -1310,6 +1320,22 @@
             "unittest",
             "go test",
             "built-in",
+            "JUnit",
+            "TestNG",
+            "Kotest",
+            "GoogleTest",
+            "Catch2",
+            "Unity",
+            "Check",
+            "PHPUnit",
+            "Pest",
+            "RSpec",
+            "Minitest",
+            "ScalaTest",
+            "MUnit",
+            "Bats",
+            "Pester",
+            "Expecto",
             null
           ]
         },

@@ -174,7 +174,7 @@ internal sealed class AnalysisPublicationStep(
                 file.Path,
                 file.ObjectId,
                 file.Language,
-                ToTestFramework(file.TestFramework),
+                ReadingTestFrameworkNames.For(file.TestFramework),
                 [.. file.LinkKinds.Select(ToLinkKind)],
                 file.LinkedChangedPaths,
                 [.. file.LinkedSymbols.Select(symbolName => Limit(symbolName, ReadingModelProtocolConstants.MaximumSymbolNameLength))],
@@ -289,23 +289,6 @@ internal sealed class AnalysisPublicationStep(
         RelatedTestLinkKind.SymbolReference => ReadingModelProtocolConstants.LinkKindSymbolReference,
         RelatedTestLinkKind.FilenameMatch => ReadingModelProtocolConstants.LinkKindFilenameMatch,
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unapproved related-test link kind."),
-    };
-
-    private static string? ToTestFramework(TestFramework? framework) => framework switch
-    {
-        null => null,
-        TestFramework.Xunit => "xUnit",
-        TestFramework.Nunit => "NUnit",
-        TestFramework.Mstest => "MSTest",
-        TestFramework.Vitest => "Vitest",
-        TestFramework.Jest => "Jest",
-        TestFramework.Playwright => "Playwright",
-        TestFramework.Mocha => "Mocha",
-        TestFramework.Pytest => "pytest",
-        TestFramework.Unittest => "unittest",
-        TestFramework.GoTest => "go test",
-        TestFramework.RustTest => "built-in",
-        _ => throw new ArgumentOutOfRangeException(nameof(framework), framework, "Unapproved test framework."),
     };
 
     private Result<AnalysisReadingProjection> Project(

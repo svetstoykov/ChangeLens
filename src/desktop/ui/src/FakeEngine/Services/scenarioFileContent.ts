@@ -34,6 +34,26 @@ function testCaseLine(
       return `func ${name}(t *testing.T) {`;
     case "rust":
       return `fn ${name}() {`;
+    case "java":
+      return `    @Test void ${name}() {`;
+    case "kotlin":
+      return `    test("${name}") {`;
+    case "cpp":
+      return `TEST(NameTest, ${name}) {`;
+    case "ruby":
+      return `  it "${name}" do`;
+    case "powershell":
+      return `It "${name}" {`;
+    case "c":
+      return `void ${name}(void) {`;
+    case "php":
+      return `public function test${name}(): void`;
+    case "scala":
+      return `  test("${name}") {`;
+    case "bash":
+      return `${name}() {`;
+    case "fsharp":
+      return `testCase "${name}" <| fun _ ->`;
   }
 }
 

@@ -6,7 +6,22 @@ export interface ReadingRelatedTestFile {
   readonly path: string;
   readonly objectId: string;
   readonly language:
-    "csharp" | "typescript" | "javascript" | "python" | "go" | "rust";
+    | "csharp"
+    | "typescript"
+    | "javascript"
+    | "python"
+    | "go"
+    | "rust"
+    | "java"
+    | "kotlin"
+    | "c"
+    | "cpp"
+    | "php"
+    | "ruby"
+    | "scala"
+    | "bash"
+    | "powershell"
+    | "fsharp";
   readonly testFramework: ReadingTestFramework | null;
   readonly linkKinds: readonly ReadingRelatedTestLinkKind[];
   readonly linkedChangedPaths: readonly string[];

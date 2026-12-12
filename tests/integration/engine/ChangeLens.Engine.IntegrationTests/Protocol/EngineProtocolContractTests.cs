@@ -207,6 +207,7 @@ public sealed class EngineProtocolContractTests
         "comparisons-error-no-remote-configured.response.json")]
     [InlineData("analysis-start.schema.json", "analysis-start.accepted.result.json")]
     [InlineData("analysis-poll-run.schema.json", "analysis-poll-run.completed.result.json")]
+    [InlineData("analysis-poll-run.schema.json", "analysis-poll-run.polyglot-tests.result.json")]
     [InlineData("analysis-poll-run.schema.json", "analysis-poll-run.captured.result.json")]
     [InlineData("analysis-poll-run.schema.json", "analysis-poll-run.capturing.result.json")]
     [InlineData("analysis-poll-run.schema.json", "analysis-poll-run.understanding-repository.result.json")]

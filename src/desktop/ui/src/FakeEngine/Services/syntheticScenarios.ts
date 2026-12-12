@@ -1019,6 +1019,36 @@ const cleanRelatedTests = [
   ),
 ];
 
+function polyglotRelatedTestFile(
+  path: string,
+  language: ReadingRelatedTestFile["language"],
+  testFramework: ReadingRelatedTestFile["testFramework"],
+): ReadingRelatedTestFile {
+  return {
+    path,
+    objectId: syntheticObjectId,
+    language,
+    testFramework,
+    linkKinds: ["symbolReference"],
+    linkedChangedPaths: [syntheticPath(0)],
+    linkedSymbols: ["Component1.Run"],
+    areaIds: ["area-1"],
+    testCases: [{ name: "rejectsEmptyName", line: 12 }],
+  };
+}
+
+const polyglotRelatedTests: readonly ReadingRelatedTestFile[] = [
+  polyglotRelatedTestFile("tests/java/NameTest.java", "java", "JUnit"),
+  polyglotRelatedTestFile("tests/kotlin/NameTest.kt", "kotlin", "Kotest"),
+  polyglotRelatedTestFile("tests/cpp/NameTest.cpp", "cpp", "GoogleTest"),
+  polyglotRelatedTestFile("tests/ruby/name_test.rb", "ruby", "RSpec"),
+  polyglotRelatedTestFile(
+    "tests/powershell/Name.Tests.ps1",
+    "powershell",
+    "Pester",
+  ),
+];
+
 const cleanWithTests: FakeScenario = withStructural(
   buildSyntheticScenario({
     areaTitles: threeAreaTitles,
@@ -1340,6 +1370,15 @@ const f9CitedUnavailableScenario: FakeScenario = {
 
 export const syntheticScenarios: Readonly<Record<string, FakeScenario>> = {
   clean: cleanWithTests,
+  "polyglot-tests": withStructural(
+    buildSyntheticScenario({
+      areaTitles: ["Name validation"],
+      changedFileCount: 1,
+      coveredFileCount: 1,
+      review: cleanReview,
+    }),
+    codeStructural(polyglotRelatedTests),
+  ),
   "clean-confirmed": buildSyntheticScenario({
     areaTitles: threeAreaTitles,
     changedFileCount: 7,

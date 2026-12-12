@@ -1,9 +1,11 @@
+using ChangeLens.Core.Analysis.Manifests.Constants;
+using ChangeLens.Core.Analysis.Manifests.Helpers;
 using ChangeLens.Core.Analysis.Symbols.Constants;
 
 namespace ChangeLens.Core.Analysis.Symbols.Helpers;
 
 /// <summary>
-///     Provides the file-extension table that maps repository paths to supported languages.
+///     Maps repository paths to supported symbol languages.
 /// </summary>
 public static class SymbolLanguageRules
 {
@@ -79,9 +81,22 @@ public static class SymbolLanguageRules
             return language;
         }
 
-        return fileName.Equals(Gemfile, StringComparison.OrdinalIgnoreCase)
-            ? SymbolLanguageIds.Ruby
-            : null;
+        switch (ManifestPathRules.KnownEcosystem(path))
+        {
+            case ManifestEcosystems.Make:
+                return SymbolLanguageIds.Make;
+            case ManifestEcosystems.Just:
+                return SymbolLanguageIds.Just;
+        }
+
+        if (ManifestPathRules.IsCloudFormationCandidate(path))
+        {
+            return extension.Equals(ManifestDocumentConstants.JsonExtension, StringComparison.OrdinalIgnoreCase)
+                ? SymbolLanguageIds.Json
+                : SymbolLanguageIds.Yaml;
+        }
+
+        return fileName.Equals(Gemfile, StringComparison.OrdinalIgnoreCase) ? SymbolLanguageIds.Ruby : null;
     }
 
     /// <summary>Returns whether the file name identifies a Dockerfile or Containerfile.</summary>
@@ -92,6 +107,10 @@ public static class SymbolLanguageRules
         || fileName.Equals(Containerfile, StringComparison.OrdinalIgnoreCase)
         || fileName.StartsWith(Dockerfile + ".", StringComparison.OrdinalIgnoreCase)
         || fileName.EndsWith("." + Dockerfile, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Returns whether the language uses the manifest symbol reader.</summary>
+    public static bool IsManifest(string language) =>
+        language is SymbolLanguageIds.Yaml or SymbolLanguageIds.Json or SymbolLanguageIds.Make or SymbolLanguageIds.Just;
 
     /// <summary>Returns whether the grammar selector identifies a single-file component.</summary>
     /// <param name="language">The language identifier to check.</param>

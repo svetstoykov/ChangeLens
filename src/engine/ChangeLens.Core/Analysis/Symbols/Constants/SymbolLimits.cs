@@ -17,6 +17,8 @@ public static class SymbolLimits
     /// <summary>Defines the maximum number of test declarations retained for one file.</summary>
     public const int MaximumTestDeclarationsPerFile = 1_000;
 
+    internal const int ParseTimeoutMilliseconds = 500;
+
     /// <summary>Defines the time allowed for one file parse.</summary>
-    public static readonly TimeSpan ParseTimeout = TimeSpan.FromMilliseconds(500);
+    public static readonly TimeSpan ParseTimeout = TimeSpan.FromMilliseconds(ParseTimeoutMilliseconds);
 }

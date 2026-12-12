@@ -1,6 +1,8 @@
+using ChangeLens.Core.Analysis.RepositoryProfile.Services;
 using ChangeLens.Core.Analysis.RepositoryProfile.Constants;
 using ChangeLens.Core.Analysis.RepositoryProfile.Models;
 using ChangeLens.Infrastructure.IntegrationTests.Analysis.StructuralSupport;
+using ChangeLens.IntegrationTests.Support;
 using Xunit;
 
 namespace ChangeLens.Infrastructure.IntegrationTests.Analysis.RepositoryProfile;
@@ -10,12 +12,54 @@ namespace ChangeLens.Infrastructure.IntegrationTests.Analysis.RepositoryProfile;
 /// </summary>
 public sealed class RepositoryProfileServiceIntegrationTests
 {
+    /// <summary>Defines one frozen manifest fixture and its exact structured ecosystem facts per case.</summary>
+    public static TheoryData<string, string, string, string[], string[]> StructuredManifestRows => new()
+    {
+        {
+            "OpenAPI", "openapi/service.openapi.yaml",
+            "openapi: 3.1.0\ninfo:\n  title: Billing API\n  version: 2.4.0\n",
+            ["3.1.0"], ["2.4.0", "Billing API"]
+        },
+        {
+            "OpenAPI", "api/swagger.json",
+            "{\n  \"swagger\": \"2.0\",\n  \"info\": {\n    \"title\": \"Pet API\",\n    \"version\": \"1.1.0\"\n  }\n}\n",
+            ["2.0"], ["1.1.0", "Pet API"]
+        },
+        {
+            "AWS CloudFormation", "infra/stack.template",
+            "AWSTemplateFormatVersion: '2010-09-09'\nResources:\n  Bucket:\n    Type: AWS::S3::Bucket\n  Queue:\n    Type: AWS::SQS::Queue\n",
+            [], ["AWS::S3::Bucket", "AWS::SQS::Queue"]
+        },
+        {
+            "Docker Compose", "compose.yaml", "services:\n  api:\n    image: example/api:1\n",
+            [], ["example/api:1"]
+        },
+        {
+            "Helm", "chart/Chart.yaml", "apiVersion: v2\nappVersion: '1.2'\ndependencies:\n  - name: redis\n",
+            ["1.2", "v2"], ["redis"]
+        },
+        {
+            "GitHub Actions", ".github/workflows/ci.yml",
+            "jobs:\n  build:\n    uses: org/build@v2\n    steps:\n      - uses: actions/checkout@v4\n      - uses: org/lint\n",
+            [], ["actions/checkout", "org/build", "org/lint"]
+        },
+        {
+            "GitLab CI", ".gitlab-ci.yml",
+            "include:\n  - project: shared/pipeline\n    file: /ci.yml\nimage: alpine:3.20\nbuild:\n  image: example/build:2\n",
+            [], ["/ci.yml", "alpine:3.20", "example/build:2", "shared/pipeline"]
+        },
+        {
+            "Azure Pipelines", "azure-pipelines.yml", "steps:\n  - task: UseDotNet@2\n  - task: NodeTool@0\n",
+            [], ["NodeTool@0", "UseDotNet@2"]
+        },
+    };
+
     /// <summary>
-    ///     Asynchronously detects the declared facts of six ecosystems.
+    ///     Asynchronously detects the declared facts of seven ecosystems.
     /// </summary>
     /// <returns>A task that represents the asynchronous operation.</returns>
     [Fact]
-    public async Task AnalyzeAsync_DetectsSixEcosystemsAndDeclaredFacts()
+    public async Task AnalyzeAsync_DetectsSevenEcosystemsAndDeclaredFacts()
     {
         using var repository = new TemporaryGitRepository();
         var files = new List<(string Path, string Content)>
@@ -77,7 +121,7 @@ tokio = "1"
 
         Assert.True(result.IsSuccess);
         var profile = Assert.IsType<RepositoryStackProfile>(result.Data);
-        Assert.Equal(6, profile.EcosystemCount);
+        Assert.Equal(7, profile.EcosystemCount);
         var dotnet = Assert.Single(profile.Ecosystems, ecosystem => ecosystem.Name == RepositoryProfileConstants.DotnetEcosystemName);
         Assert.Contains("net10.0", dotnet.Runtimes);
         Assert.Contains("ASP.NET Core", dotnet.Frameworks);
@@ -106,7 +150,9 @@ tokio = "1"
         Assert.Contains("Tokio", rust.Frameworks);
         Assert.Contains("built-in", rust.TestFrameworks);
         Assert.Contains("Dockerfile", profile.Markers);
-        Assert.Contains(".github/workflows/ci.yml", profile.Markers);
+        var workflows = Assert.Single(profile.Ecosystems, ecosystem => ecosystem.Name == "GitHub Actions");
+        Assert.Contains(".github/workflows/ci.yml", workflows.ManifestPaths);
+        Assert.DoesNotContain(".github/workflows/ci.yml", profile.Markers);
         Assert.Contains(".NET 10", profile.StackSummary);
         Assert.Contains("xUnit", profile.StackSummary);
         Assert.Contains("TypeScript", profile.StackSummary);
@@ -749,6 +795,70 @@ libraryDependencies ++= Seq(
         Assert.Equal(dotnet.NotablePackages, repeat.Ecosystems[0].NotablePackages);
     }
 
+    /// <summary>Asynchronously probes changed CloudFormation candidates and the twenty nearest unchanged candidates.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task AnalyzeAsync_ProbesCloudFormationCandidatesByDistanceThenPath()
+    {
+        const string changedPath = "zz/changed.json";
+        const string nearbyPath = "infra/api/19-template.yaml";
+        const string beyondLimitPath = "infra/api/20-template.yaml";
+        const string distantPath = "aaa/template.yaml";
+        const string template = "Resources:\n  Bucket:\n    Type: AWS::S3::Bucket\n";
+        using var repository = new TemporaryGitRepository();
+        var files = Enumerable.Range(0, 19)
+            .Select(index => ($"infra/api/{index:D2}-settings.yaml", "settings: unrelated\n"))
+            .ToList();
+        files.AddRange([(nearbyPath, template), (beyondLimitPath, template), (distantPath, template)]);
+        var mergeBase = StructuralSnapshotFixture.CommitFiles(repository, "add infrastructure candidates", files);
+        var head = StructuralSnapshotFixture.CommitFiles(repository, "add source and remote template", [
+            ("infra/api/Source.cs", "public class Source {}\n"),
+            (changedPath, """{"Resources":{"Queue":{"Type":"AWS::SQS::Queue"}}}"""),
+        ]);
+        var snapshot = StructuralSnapshotFixture.CreateManifest(repository, mergeBase, head, [
+            StructuralSnapshotFixture.Added(repository, head, "infra/api/Source.cs"),
+            StructuralSnapshotFixture.Added(repository, head, changedPath),
+        ]);
+        var service = StructuralServiceFactory.CreateProfileService(StructuralServiceFactory.CreateReaderFactory());
+
+        var result = await service.AnalyzeAsync(repository.RootPath, snapshot, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var profile = Assert.IsType<RepositoryStackProfile>(result.Data);
+        var cloudFormation = Assert.Single(profile.Ecosystems, ecosystem => ecosystem.Name == "AWS CloudFormation");
+        Assert.Equal([nearbyPath, changedPath], cloudFormation.ManifestPaths.Order(StringComparer.Ordinal));
+        Assert.Equal(["AWS::S3::Bucket", "AWS::SQS::Queue"], cloudFormation.NotablePackages.Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>Asynchronously caps CloudFormation manifests and distinct resource types.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task AnalyzeAsync_CapsCloudFormationManifestsAndDistinctResourceTypes()
+    {
+        using var repository = new TemporaryGitRepository();
+        var files = Enumerable.Range(0, 25).Select(index => (Path: $"infra/{index:D2}.template", Content: $"""
+            Resources:
+              Bucket:
+                Type: AWS::S3::Bucket
+              Extension:
+                Type: AWS::Example::Resource{index:D2}
+            """)).ToArray();
+        var mergeBase = repository.Revision;
+        var head = StructuralSnapshotFixture.CommitFiles(repository, "add many CloudFormation templates", files);
+        var entries = files.Select(file => StructuralSnapshotFixture.Added(repository, head, file.Path)).ToArray();
+        var snapshot = StructuralSnapshotFixture.CreateManifest(repository, mergeBase, head, entries);
+        var service = StructuralServiceFactory.CreateProfileService(StructuralServiceFactory.CreateReaderFactory());
+
+        var result = await service.AnalyzeAsync(repository.RootPath, snapshot, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var profile = Assert.IsType<RepositoryStackProfile>(result.Data);
+        var cloudFormation = Assert.Single(profile.Ecosystems, ecosystem => ecosystem.Name == "AWS CloudFormation");
+        Assert.Equal(20, cloudFormation.ManifestPaths.Count);
+        Assert.Equal(12, cloudFormation.NotablePackages.Count);
+        Assert.Equal(12, cloudFormation.NotablePackages.Distinct(StringComparer.Ordinal).Count());
+    }
+
     /// <summary>
     ///     Asynchronously reads the captured manifest rather than the live working-tree copy.
     /// </summary>
@@ -857,5 +967,175 @@ libraryDependencies ++= Seq(
         Assert.DoesNotContain("net8.0", dotnet.Runtimes);
         Assert.DoesNotContain("net6.0", dotnet.Runtimes);
         Assert.Contains("net10.0", dotnet.Runtimes);
+    }
+
+    [Fact]
+    /// <summary>Skips malformed and over-limit YAML/JSON manifests while parsing supported CloudFormation tags.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task AnalyzeAsync_SkipsMalformedStructuredDocumentsAndReadsCloudFormationTags()
+    {
+        using var repository = new TemporaryGitRepository();
+        var head = StructuralSnapshotFixture.CommitFiles(repository, "seed safe manifest parsing", [
+            ("openapi/broken.openapi.yaml", "openapi: [\n"),
+            ("openapi/broken.openapi.json", "{\"openapi\": [}"),
+            ("openapi/wrong.openapi.yaml", "info:\n  title: Missing version\n"),
+            ("infra/stack.yaml", "Resources:\n  Bucket:\n    Type: AWS::S3::Bucket\n    Properties:\n      Name: !Sub '${Prefix}-bucket'\n      Ref: !Ref BucketName\n      Arn: !GetAtt Bucket.Arn\n"),
+            ("openapi/alias.openapi.yaml", "openapi: 3.1.0\ninfo: &details\n  title: Alias API\n  version: 1.0\ncopy: *details\n"),
+            ("openapi/large.openapi.yaml", "openapi: 3.1.0\ninfo:\n  title: Large API\n  version: 1.0\nitems:\n" +
+                string.Concat(Enumerable.Repeat("  - x\n", 10_010))),
+            ("openapi/amplified.openapi.yaml", BuildAmplifiedYaml()),
+        ]);
+        var snapshot = StructuralSnapshotFixture.CreateManifest(repository, head, head, []);
+        var logger = new RecordingLogger<RepositoryProfileService>();
+        var service = StructuralServiceFactory.CreateProfileService(StructuralServiceFactory.CreateReaderFactory(), logger);
+
+        var result = await service.AnalyzeAsync(Path.GetFullPath(repository.RootPath), snapshot, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var profile = Assert.IsType<RepositoryStackProfile>(result.Data);
+        var openApi = Assert.Single(profile.Ecosystems, item => item.Name == "OpenAPI");
+        Assert.Equal(["openapi/alias.openapi.yaml"], openApi.ManifestPaths);
+        Assert.Contains(logger.Entries, entry => entry.Message.Contains("openapi/large.openapi.yaml", StringComparison.Ordinal)
+            && entry.Message.Contains("manifests.node_limit_exceeded", StringComparison.Ordinal));
+        Assert.Contains(logger.Entries, entry => entry.Message.Contains("openapi/amplified.openapi.yaml", StringComparison.Ordinal)
+            && entry.Message.Contains("manifests.node_limit_exceeded", StringComparison.Ordinal));
+        Assert.Contains(logger.Entries, entry => entry.Message.Contains("openapi/broken.openapi.yaml", StringComparison.Ordinal)
+            && entry.Message.Contains("manifests.invalid_document", StringComparison.Ordinal));
+        Assert.Contains(logger.Entries, entry => entry.Message.Contains("openapi/broken.openapi.json", StringComparison.Ordinal)
+            && entry.Message.Contains("manifests.invalid_document", StringComparison.Ordinal));
+        var cloudFormation = Assert.Single(profile.Ecosystems, item => item.Name == "AWS CloudFormation");
+        Assert.Contains("AWS::S3::Bucket", cloudFormation.NotablePackages);
+        Assert.Contains("infra/stack.yaml", cloudFormation.ManifestPaths);
+    }
+
+    /// <summary>Detects the declared facts for each structured ecosystem manifest.</summary>
+    /// <param name="ecosystemName">The ecosystem under test.</param>
+    /// <param name="manifestPath">The repository-relative manifest path.</param>
+    /// <param name="content">The exact manifest contents.</param>
+    /// <param name="expectedRuntimes">The exact runtime facts.</param>
+    /// <param name="expectedPackages">The exact notable package facts.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Theory]
+    [MemberData(nameof(StructuredManifestRows))]
+    public async Task AnalyzeAsync_CollectsStructuredEcosystemFacts(
+        string ecosystemName, string manifestPath, string content, string[] expectedRuntimes, string[] expectedPackages)
+    {
+        using var repository = new TemporaryGitRepository();
+        var mergeBase = repository.Revision;
+        var head = StructuralSnapshotFixture.CommitFiles(repository, "seed structured manifest", [(manifestPath, content)]);
+        var snapshot = StructuralSnapshotFixture.CreateManifest(repository, mergeBase, head, []);
+        var service = StructuralServiceFactory.CreateProfileService(StructuralServiceFactory.CreateReaderFactory());
+
+        var result = await service.AnalyzeAsync(Path.GetFullPath(repository.RootPath), snapshot, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var profile = Assert.IsType<RepositoryStackProfile>(result.Data);
+        var ecosystem = Assert.Single(profile.Ecosystems);
+        Assert.Equal(ecosystemName, ecosystem.Name);
+        Assert.Equal(expectedRuntimes.Order(StringComparer.Ordinal), ecosystem.Runtimes.Order(StringComparer.Ordinal));
+        Assert.Equal([manifestPath], ecosystem.ManifestPaths);
+        Assert.Empty(ecosystem.Frameworks);
+        Assert.Empty(ecosystem.TestFrameworks);
+        Assert.Equal(expectedPackages.Order(StringComparer.Ordinal), ecosystem.NotablePackages.Order(StringComparer.Ordinal));
+        Assert.Empty(profile.Markers);
+    }
+
+    [Fact]
+    /// <summary>Detects Node workspace tools and Bazel workspace roots.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task AnalyzeAsync_DetectsWorkspaceToolsAndBazelRoots()
+    {
+        using var repository = new TemporaryGitRepository();
+        var head = StructuralSnapshotFixture.CommitFiles(repository, "seed workspace manifests", [
+            ("pnpm-workspace.yaml", "packages:\n  - 'apps/*'\n"),
+            ("package.json", "{\"packageManager\":\"pnpm@9.0.0\",\"workspaces\":{\"packages\":[\"apps/*\"]}}"),
+            ("lerna.json", "{\"packages\":[\"packages/*\"]}"),
+            ("nx.json", "{}"),
+            ("turbo.json", "{}"),
+            ("MODULE.bazel", "module(name = \"sample_root\", version = \"1.0\")\n"),
+            ("apps/npm/package.json", "{\"workspaces\":[\"packages/*\"]}"),
+            ("apps/yarn/package.json", "{\"workspaces\":{\"packages\":[\"packages/*\"]}}"),
+            ("apps/yarn/yarn.lock", "# frozen lockfile\n"),
+            ("apps/web/package.json", "{\"name\":\"web\",\"dependencies\":{\"react\":\"18\"}}"),
+            ("apps/web/src/app.ts", "export const app = true;\n"),
+            ("packages/core/BUILD.bazel", "# package marker\n"),
+        ]);
+        var snapshot = StructuralSnapshotFixture.CreateManifest(repository, head, head, []);
+        var service = StructuralServiceFactory.CreateProfileService(StructuralServiceFactory.CreateReaderFactory());
+
+        var result = await service.AnalyzeAsync(Path.GetFullPath(repository.RootPath), snapshot, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var profile = Assert.IsType<RepositoryStackProfile>(result.Data);
+        var node = Assert.Single(profile.Ecosystems, item => item.Name == "TypeScript / JavaScript");
+        Assert.Contains("pnpm workspaces", node.Frameworks);
+        Assert.Contains("npm workspaces", node.Frameworks);
+        Assert.Contains("Yarn workspaces", node.Frameworks);
+        Assert.Contains("Lerna", node.Frameworks);
+        Assert.Contains("Nx", node.Frameworks);
+        Assert.Contains("Turborepo", node.Frameworks);
+        Assert.Contains("pnpm-workspace.yaml", node.ManifestPaths);
+        Assert.Contains("package.json", node.ManifestPaths);
+        var bazel = Assert.Single(profile.Ecosystems, item => item.Name == "Bazel");
+        Assert.Contains("sample_root", bazel.NotablePackages);
+        Assert.Contains("MODULE.bazel", bazel.ManifestPaths);
+        Assert.Contains("packages/core/BUILD.bazel", bazel.ManifestPaths);
+    }
+
+    [Fact]
+    /// <summary>Reports Make as a standalone ecosystem when no C/C++ manifests are present.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task AnalyzeAsync_ReportsMakeAsStandaloneEcosystemWithoutCppManifests()
+    {
+        using var repository = new TemporaryGitRepository();
+        var head = StructuralSnapshotFixture.CommitFiles(repository, "seed standalone Make", [
+            ("Makefile", "build:\n\techo build\n"),
+        ]);
+        var snapshot = StructuralSnapshotFixture.CreateManifest(repository, head, head, []);
+        var service = StructuralServiceFactory.CreateProfileService(StructuralServiceFactory.CreateReaderFactory());
+
+        var result = await service.AnalyzeAsync(Path.GetFullPath(repository.RootPath), snapshot, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var make = Assert.Single(Assert.IsType<RepositoryStackProfile>(result.Data).Ecosystems);
+        Assert.Equal("Make", make.Name);
+        Assert.Contains("Makefile", make.ManifestPaths);
+    }
+
+    [Fact]
+    /// <summary>Reports Just recipes from a Justfile.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public async Task AnalyzeAsync_ReportsJustRecipes()
+    {
+        using var repository = new TemporaryGitRepository();
+        var head = StructuralSnapshotFixture.CommitFiles(repository, "seed Just", [
+            ("Justfile", "build:\n    echo build\n"),
+        ]);
+        var snapshot = StructuralSnapshotFixture.CreateManifest(repository, head, head, []);
+        var service = StructuralServiceFactory.CreateProfileService(StructuralServiceFactory.CreateReaderFactory());
+
+        var result = await service.AnalyzeAsync(Path.GetFullPath(repository.RootPath), snapshot, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var just = Assert.Single(Assert.IsType<RepositoryStackProfile>(result.Data).Ecosystems);
+        Assert.Equal("Just", just.Name);
+        Assert.Contains("Justfile", just.ManifestPaths);
+    }
+
+    private static string BuildAmplifiedYaml()
+    {
+        var builder = new System.Text.StringBuilder("openapi: 3.1.0\ninfo:\n  title: Amplified API\n  version: 1.0\nbase: &base\n");
+        for (var index = 0; index < 120; index++)
+        {
+            builder.Append("  - value").Append(index).Append('\n');
+        }
+
+        builder.Append("copies:\n");
+        for (var index = 0; index < 100; index++)
+        {
+            builder.Append("  - *base\n");
+        }
+
+        return builder.ToString();
     }
 }

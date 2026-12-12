@@ -70,4 +70,16 @@ public static class SymbolLanguageIds
 
     /// <summary>Defines the GraphQL language identifier.</summary>
     public const string GraphQL = "graphql";
+
+    /// <summary>Defines the YAML and CloudFormation template language identifier.</summary>
+    public const string Yaml = "yaml";
+
+    /// <summary>Defines the JSON manifest language identifier.</summary>
+    public const string Json = "json";
+
+    /// <summary>Defines the Make language identifier.</summary>
+    public const string Make = "make";
+
+    /// <summary>Defines the Just language identifier.</summary>
+    public const string Just = "just";
 }

@@ -1,3 +1,5 @@
+using ChangeLens.Core.Analysis.Manifests.Constants;
+using ChangeLens.Core.Analysis.Manifests.Helpers;
 using System.Text.Json;
 using ChangeLens.Core.Analysis.RepositoryProfile.Constants;
 
@@ -19,7 +21,7 @@ internal static class CppManifestReader
     {
         facts.AddManifest(path);
         var fileName = RepositoryManifestPathRules.FileName(path);
-        if (fileName.Equals(RepositoryProfileConstants.MakefileName, StringComparison.OrdinalIgnoreCase))
+        if (ManifestPathRules.KnownEcosystem(path) == ManifestEcosystems.Make)
         {
             return null;
         }

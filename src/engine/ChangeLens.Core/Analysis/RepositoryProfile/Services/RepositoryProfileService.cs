@@ -1,10 +1,14 @@
 using System.Diagnostics;
 using ChangeLens.Core.Analysis.ChangeAnatomy.Helpers;
+using ChangeLens.Core.Analysis.Manifests.Constants;
+using ChangeLens.Core.Analysis.Manifests.Helpers;
+using ChangeLens.Core.Analysis.Manifests.Models;
 using ChangeLens.Core.Analysis.RepositoryProfile.Constants;
 using ChangeLens.Core.Analysis.RelatedTests.Helpers;
 using ChangeLens.Core.Analysis.RepositoryProfile.Helpers;
 using ChangeLens.Core.Analysis.RepositoryProfile.Interfaces;
 using ChangeLens.Core.Analysis.RepositoryProfile.Models;
+using ChangeLens.Core.Analysis.Snapshots.Helpers;
 using ChangeLens.Core.Analysis.Snapshots.Interfaces;
 using ChangeLens.Core.Analysis.Snapshots.Models;
 using ChangeLens.Core.Results.Models;
@@ -50,6 +54,7 @@ public sealed class RepositoryProfileService(
         ("shell", RepositoryProfileConstants.ShellEcosystemName),
         (RepositoryProfileConstants.PowerShellEcosystemKey, RepositoryProfileConstants.PowerShellEcosystemName),
         (RepositoryProfileConstants.DockerEcosystemKey, RepositoryProfileConstants.DockerEcosystemName),
+        .. ManifestEcosystems.Order,
     ];
 
     private readonly IFrozenGitTreeReaderFactory _readerFactory = readerFactory ?? throw new ArgumentNullException(nameof(readerFactory));
@@ -81,6 +86,7 @@ public sealed class RepositoryProfileService(
         var listing = listingResult.Data!;
         var candidates = new Dictionary<string, List<FrozenGitTreeFile>>(StringComparer.Ordinal);
         var markers = new SortedSet<string>(StringComparer.Ordinal);
+        var cloudFormationCandidates = new List<FrozenGitTreeFile>();
         var hasCSharpProject = false;
         var hasFSharpProject = false;
         foreach (var file in listing.Files)
@@ -103,6 +109,11 @@ public sealed class RepositoryProfileService(
                 hasFSharpProject |= file.Path.EndsWith(RepositoryProfileConstants.FSharpProjectExtension, StringComparison.OrdinalIgnoreCase);
             }
 
+            if (ManifestPathRules.IsCloudFormationCandidate(file.Path))
+            {
+                cloudFormationCandidates.Add(file);
+            }
+
             if (ecosystem is null || file.SizeInBytes > RepositoryProfileConstants.MaximumManifestBytes)
             {
                 continue;
@@ -118,12 +129,84 @@ public sealed class RepositoryProfileService(
         }
 
         var selected = SelectManifests(candidates);
-        var texts = new Dictionary<string, string>(StringComparer.Ordinal);
-        var blobsResult = await reader.ReadBlobsAsync(selected, (file, blob) =>
+        var cloudFormation = CloudFormationCandidateSelector.Select(cloudFormationCandidates, snapshot.Entries);
+        var cloudFormationPaths = cloudFormation.Select(file => file.Path).ToHashSet(StringComparer.Ordinal);
+        var builders = new Dictionary<string, EcosystemFactsBuilder>(StringComparer.Ordinal);
+        var gradleManifests = new List<(string Path, EcosystemFactsBuilder Facts)>();
+        var hasTypeScriptConfig = candidates.GetValueOrDefault("node")?.Any(file => RepositoryManifestPathRules.FileName(file.Path).Equals(
+            RepositoryProfileConstants.NodeTypeScriptConfigFileName, StringComparison.OrdinalIgnoreCase)) == true;
+        var yarnDirectories = listing.Files
+            .Where(file => WorkspaceManifestReader.IsYarnLockFile(RepositoryManifestPathRules.FileName(file.Path)))
+            .Select(file => RepositoryManifestPathRules.DirectoryName(file.Path))
+            .ToHashSet(StringComparer.Ordinal);
+        var cloudFormationCount = 0;
+        if (listing.WasTruncated)
         {
-            if (blob.HasText)
+            var unlisted = await this.ReadUnlistedCloudFormationAsync(
+                reader, snapshot.Entries, cloudFormationCandidates, builders, cancellationToken);
+            if (unlisted.IsFailure)
             {
-                texts[file.Path] = string.Join('\n', blob.Lines);
+                return Result.ErrorFromResult<RepositoryStackProfile>(unlisted);
+            }
+
+            cloudFormationCount = unlisted.Data;
+        }
+
+        var allSelected = cloudFormation.Concat(selected.Keys).DistinctBy(file => file.Path, StringComparer.Ordinal).ToArray();
+        var blobsResult = await reader.ReadBlobsAsync(allSelected, (file, blob) =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var key = selected.GetValueOrDefault(file);
+            var probeCloudFormation = cloudFormationCount < RepositoryProfileConstants.MaximumManifestsPerEcosystem
+                && cloudFormationPaths.Contains(file.Path);
+            if (key is null && !probeCloudFormation)
+            {
+                return;
+            }
+
+            if (!blob.HasText)
+            {
+                this.LogSkip(file.Path, FrozenGitBlobSkipDescriptions.Describe(blob.SkipReason));
+                return;
+            }
+
+            var text = string.Join('\n', blob.Lines);
+            var structured = key is ManifestEcosystems.OpenApi or ManifestEcosystems.Compose or ManifestEcosystems.Helm
+                or ManifestEcosystems.GitHubActions or ManifestEcosystems.GitLabCi or ManifestEcosystems.AzurePipelines;
+            if (structured || probeCloudFormation)
+            {
+                var parsed = ManifestDocumentParser.Parse(file.Path, text, cancellationToken);
+                if (parsed.IsSuccess)
+                {
+                    if (probeCloudFormation)
+                    {
+                        cloudFormationCount += ReadCloudFormation(file.Path, parsed.Data!, builders);
+                    }
+
+                    if (structured)
+                    {
+                        var facts = new EcosystemFactsBuilder();
+                        var reason = StructuredManifestReader.Read(key!, file.Path, parsed.Data!, facts);
+                        if (reason is null)
+                        {
+                            GetBuilder(builders, key!).Merge(facts);
+                        }
+                        else
+                        {
+                            this.LogSkip(file.Path, reason);
+                        }
+                    }
+                }
+                else if (structured || key is null)
+                {
+                    this.LogSkip(file.Path, parsed.Errors[0].Code!);
+                }
+            }
+
+            if (!structured && key is not null)
+            {
+                var hasYarnLock = yarnDirectories.Contains(RepositoryManifestPathRules.DirectoryName(file.Path));
+                this.ReadExistingManifest(file.Path, text, key, hasTypeScriptConfig, hasYarnLock, builders, gradleManifests);
             }
         }, cancellationToken);
         if (blobsResult.IsFailure)
@@ -131,7 +214,8 @@ public sealed class RepositoryProfileService(
             return Result.ErrorFromResult<RepositoryStackProfile>(blobsResult);
         }
 
-        var builders = this.BuildFacts(selected, texts, candidates, listing.Files);
+        MergeGradleFacts(gradleManifests, candidates.GetValueOrDefault("java") ?? [], builders);
+        AddTreeFacts(builders, listing.Files);
         var profiles = new List<RepositoryEcosystemProfile>(builders.Count);
         foreach (var (key, name) in EcosystemOrder)
         {
@@ -163,80 +247,151 @@ public sealed class RepositoryProfileService(
         return profile;
     }
 
-    private static List<FrozenGitTreeFile> SelectManifests(IReadOnlyDictionary<string, List<FrozenGitTreeFile>> candidates)
+    private static Dictionary<FrozenGitTreeFile, string> SelectManifests(IReadOnlyDictionary<string, List<FrozenGitTreeFile>> candidates)
     {
-        var selected = new List<FrozenGitTreeFile>();
+        var selected = new Dictionary<FrozenGitTreeFile, string>();
         foreach (var (key, _) in EcosystemOrder)
         {
-            if (!candidates.TryGetValue(key, out var files))
+            if (key == ManifestEcosystems.Make && candidates.ContainsKey("cpp"))
             {
                 continue;
             }
 
-            selected.AddRange(files
-                .OrderBy(file => file.Path, StringComparer.Ordinal)
-                .Take(RepositoryProfileConstants.MaximumManifestsPerEcosystem));
+            var files = candidates.GetValueOrDefault(key) ?? [];
+            if (key == "cpp" && files.Count > 0)
+            {
+                files = [.. files, .. candidates.GetValueOrDefault(ManifestEcosystems.Make) ?? []];
+            }
+
+            foreach (var file in files.OrderBy(file => file.Path, StringComparer.Ordinal)
+                .Take(RepositoryProfileConstants.MaximumManifestsPerEcosystem))
+            {
+                selected.Add(file, key);
+            }
         }
 
         return selected;
     }
 
-    private Dictionary<string, EcosystemFactsBuilder> BuildFacts(
-        IReadOnlyList<FrozenGitTreeFile> selected,
-        IReadOnlyDictionary<string, string> texts,
-        IReadOnlyDictionary<string, List<FrozenGitTreeFile>> candidates,
-        IReadOnlyList<FrozenGitTreeFile> treeFiles)
+    private async Task<Result<int>> ReadUnlistedCloudFormationAsync(
+        IFrozenGitTreeReader reader, IReadOnlyList<SnapshotManifestEntry> entries, IReadOnlyList<FrozenGitTreeFile> listedFiles,
+        Dictionary<string, EcosystemFactsBuilder> builders, CancellationToken cancellationToken)
     {
-        var builders = new Dictionary<string, EcosystemFactsBuilder>(StringComparer.Ordinal);
-        var gradleManifests = new List<(string Path, EcosystemFactsBuilder Facts)>();
-        var nodeFiles = candidates.GetValueOrDefault("node") ?? [];
-        var hasTypeScriptConfig = nodeFiles.Any(file =>
-            RepositoryManifestPathRules.FileName(file.Path).Equals(
-                RepositoryProfileConstants.NodeTypeScriptConfigFileName, StringComparison.OrdinalIgnoreCase));
-        foreach (var file in selected)
+        var listedPaths = listedFiles.Select(file => file.Path).ToHashSet(StringComparer.Ordinal);
+        var count = 0;
+        foreach (var entry in entries)
         {
-            if (!texts.TryGetValue(file.Path, out var text))
+            cancellationToken.ThrowIfCancellationRequested();
+            if (count >= RepositoryProfileConstants.MaximumManifestsPerEcosystem)
             {
-                this._logger.LogDebug(
-                    "Repository profile skipped unreadable manifest {ManifestPath} with reason {SkipReason}.",
-                    file.Path, "content was not returned as text");
+                break;
+            }
+
+            if (!CloudFormationCandidateSelector.IsUnlistedCandidate(entry, listedPaths))
+            {
                 continue;
             }
 
-            var key = RepositoryManifestPathRules.EcosystemFor(file.Path)!;
-            var isGradle = key == "java" && !RepositoryManifestPathRules.FileName(file.Path)
-                .Equals(RepositoryProfileConstants.JavaMavenManifestFileName, StringComparison.OrdinalIgnoreCase);
-            var builder = isGradle ? new EcosystemFactsBuilder() : GetBuilder(builders, key);
-
-            var skipReason = key switch
+            var blobResult = await reader.ReadBlobAsync(entry.HeadObjectId, cancellationToken);
+            if (blobResult.IsFailure)
             {
-                "dotnet" => DotnetManifestReader.Read(file.Path, text, builder),
-                "node" => NodeManifestReader.Read(file.Path, text, builder, hasTypeScriptConfig),
-                "python" => PythonManifestReader.Read(file.Path, text, builder),
-                "go" => GoManifestReader.Read(file.Path, text, builder),
-                "rust" => RustManifestReader.Read(file.Path, text, builder),
-                "java" => JavaManifestReader.Read(file.Path, text, builder),
-                "cpp" => CppManifestReader.Read(file.Path, text, builder),
-                "php" => PhpManifestReader.Read(file.Path, text, builder),
-                "ruby" => RubyManifestReader.Read(file.Path, text, builder),
-                RepositoryProfileConstants.PowerShellEcosystemKey => PowerShellManifestReader.Read(file.Path, text, builder),
-                RepositoryProfileConstants.DockerEcosystemKey => DockerManifestReader.Read(file.Path, text, builder),
-                _ => ScalaManifestReader.Read(file.Path, text, builder),
-            };
-            if (isGradle)
-            {
-                gradleManifests.Add((file.Path, builder));
+                return Result.ErrorFromResult<int>(blobResult);
             }
 
-            if (skipReason is not null)
+            var blob = blobResult.Data!;
+            if (!blob.HasText)
             {
-                this._logger.LogDebug(
-                    "Repository profile skipped manifest {ManifestPath} with reason {SkipReason}.", file.Path, skipReason);
+                this.LogSkip(entry.Path, FrozenGitBlobSkipDescriptions.Describe(blob.SkipReason));
+                continue;
+            }
+
+            var parsed = ManifestDocumentParser.Parse(entry.Path, string.Join('\n', blob.Lines), cancellationToken);
+            if (parsed.IsSuccess)
+            {
+                count += ReadCloudFormation(entry.Path, parsed.Data!, builders);
+            }
+            else
+            {
+                this.LogSkip(entry.Path, parsed.Errors[0].Code!);
             }
         }
 
-        MergeGradleFacts(gradleManifests, candidates.GetValueOrDefault("java") ?? [], builders);
+        return count;
+    }
 
+    private void ReadExistingManifest(
+        string path, string text, string key, bool hasTypeScriptConfig, bool hasYarnLock,
+        Dictionary<string, EcosystemFactsBuilder> builders, List<(string Path, EcosystemFactsBuilder Facts)> gradleManifests)
+    {
+        var fileName = RepositoryManifestPathRules.FileName(path);
+        var isGradle = key == "java" && !fileName.Equals(RepositoryProfileConstants.JavaMavenManifestFileName, StringComparison.OrdinalIgnoreCase);
+        var workspaceFile = key == "node" && WorkspaceManifestReader.IsNodeWorkspaceManifest(fileName);
+        var workspaceTool = workspaceFile || key == ManifestEcosystems.Bazel;
+        var builder = isGradle || workspaceTool ? new EcosystemFactsBuilder() : GetBuilder(builders, key);
+        var skipReason = key switch
+        {
+            "dotnet" => DotnetManifestReader.Read(path, text, builder),
+            "node" when workspaceFile => WorkspaceManifestReader.Read(path, text, builder),
+            "node" => ReadNode(path, text, builder, hasTypeScriptConfig, hasYarnLock),
+            "python" => PythonManifestReader.Read(path, text, builder),
+            "go" => GoManifestReader.Read(path, text, builder),
+            "rust" => RustManifestReader.Read(path, text, builder),
+            "java" => JavaManifestReader.Read(path, text, builder),
+            "cpp" => CppManifestReader.Read(path, text, builder),
+            "php" => PhpManifestReader.Read(path, text, builder),
+            "ruby" => RubyManifestReader.Read(path, text, builder),
+            RepositoryProfileConstants.PowerShellEcosystemKey => PowerShellManifestReader.Read(path, text, builder),
+            RepositoryProfileConstants.DockerEcosystemKey => DockerManifestReader.Read(path, text, builder),
+            ManifestEcosystems.Bazel => WorkspaceManifestReader.Read(path, text, builder),
+            ManifestEcosystems.Make or ManifestEcosystems.Just => RecordPresence(path, builder),
+            _ => ScalaManifestReader.Read(path, text, builder),
+        };
+        if (isGradle)
+        {
+            gradleManifests.Add((path, builder));
+        }
+        else if (workspaceTool && skipReason is null)
+        {
+            GetBuilder(builders, key).Merge(builder);
+        }
+
+        if (skipReason is not null)
+        {
+            this.LogSkip(path, skipReason);
+        }
+    }
+
+    private void LogSkip(string path, string reason) =>
+        this._logger.LogDebug("Repository profile skipped manifest {ManifestPath} with reason {SkipReason}.", path, reason);
+
+    private static int ReadCloudFormation(string path, ManifestNode root, Dictionary<string, EcosystemFactsBuilder> builders)
+    {
+        if (!ManifestStructureRules.IsCloudFormation(root))
+        {
+            return 0;
+        }
+
+        StructuredManifestReader.Read(ManifestEcosystems.CloudFormation, path, root, GetBuilder(builders, ManifestEcosystems.CloudFormation));
+        return 1;
+    }
+
+    private static string? ReadNode(string path, string text, EcosystemFactsBuilder facts, bool hasTypeScriptConfig, bool hasYarnLock)
+    {
+        var reason = NodeManifestReader.Read(path, text, facts, hasTypeScriptConfig);
+        return reason is null && RepositoryManifestPathRules.FileName(path)
+            .Equals(RepositoryProfileConstants.NodePackageFileName, StringComparison.OrdinalIgnoreCase)
+            ? WorkspaceManifestReader.Read(path, text, facts, hasYarnLock)
+            : reason;
+    }
+
+    private static string? RecordPresence(string path, EcosystemFactsBuilder facts)
+    {
+        facts.AddManifest(path);
+        return null;
+    }
+
+    private static void AddTreeFacts(Dictionary<string, EcosystemFactsBuilder> builders, IReadOnlyList<FrozenGitTreeFile> treeFiles)
+    {
         if (builders.TryGetValue("python", out var python)
             && HasPythonTestFiles(treeFiles)
             && !python.HasTestFramework("pytest"))
@@ -268,7 +423,6 @@ public sealed class RepositoryProfileService(
                 .AddTestFramework(RepositoryProfileConstants.PesterFrameworkName);
         }
 
-        return builders;
     }
 
     private static void MergeGradleFacts(

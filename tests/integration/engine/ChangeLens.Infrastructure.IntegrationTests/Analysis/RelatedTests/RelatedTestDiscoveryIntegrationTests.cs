@@ -11,6 +11,63 @@ namespace ChangeLens.Infrastructure.IntegrationTests.Analysis.RelatedTests;
 /// </summary>
 public sealed class RelatedTestDiscoveryIntegrationTests
 {
+    /// <summary>Ranks same-tier tests by workspace locality, then by path when no workspace root is declared.</summary>
+    /// <param name="hasWorkspace">Whether the frozen repository declares the pnpm workspace.</param>
+    /// <param name="hasLocalPackage">Whether the changed package has its own package manifest.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task DiscoverAsync_RanksSameTierTestsByWorkspaceAndPath(bool hasWorkspace, bool hasLocalPackage)
+    {
+        using var repository = new TemporaryGitRepository();
+        var files = new List<(string Path, string Content)>();
+        if (hasWorkspace)
+        {
+            files.Add(("pnpm-workspace.yaml", "packages:\n  - 'packages/*'\n"));
+        }
+
+        files.AddRange([
+            ("packages/app-a/package.json", "{\"name\":\"app-a\"}"),
+            ("packages/app-b/src/Widget.ts", "export class Widget { render() { return 1; } }\n"),
+            ("packages/app-a/tests/Widget.test.ts", "import { test } from 'vitest';\ntest('renders', () => {});\n"),
+            ("packages/app-b/tests/Widget.test.ts", "import { test } from 'vitest';\ntest('renders here', () => {});\n"),
+            ("packages/app-b/tests/Unrelated.test.ts", "import { test } from 'vitest';\ntest('unrelated', () => {});\n"),
+        ]);
+        if (hasLocalPackage)
+        {
+            files.Add(("packages/app-b/package.json", "{\"name\":\"app-b\"}"));
+        }
+
+        var before = StructuralSnapshotFixture.CommitFiles(repository, "seed same-tier workspace tests", files);
+        var after = StructuralSnapshotFixture.CommitFiles(repository, "change workspace source", [
+            ("packages/app-b/src/Widget.ts", "export class Widget { render() { return 2; } }\n"),
+        ]);
+        if (hasWorkspace)
+        {
+            repository.WriteFile("pnpm-workspace.yaml", "packages:\n  - 'packages/app-a'\n");
+        }
+
+        var entry = StructuralSnapshotFixture.Modified(repository, before, after, "packages/app-b/src/Widget.ts");
+        var snapshot = StructuralSnapshotFixture.CreateManifest(repository, before, after, [entry]);
+        var service = StructuralServiceFactory.CreateDiscoveryService(
+            StructuralServiceFactory.CreateReaderFactory(), StructuralServiceFactory.CreateExtractor());
+
+        var result = await service.DiscoverAsync(Path.GetFullPath(repository.RootPath), snapshot, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var discovery = Assert.IsType<RelatedTestDiscovery>(result.Data);
+        string[] expectedPaths = hasWorkspace && hasLocalPackage
+            ? ["packages/app-b/tests/Widget.test.ts", "packages/app-a/tests/Widget.test.ts"]
+            : ["packages/app-a/tests/Widget.test.ts", "packages/app-b/tests/Widget.test.ts"];
+        Assert.Equal(expectedPaths, discovery.Files.Select(file => file.Path));
+        Assert.All(discovery.Files, file => Assert.Equal([RelatedTestLinkKind.FilenameMatch], file.LinkKinds));
+        Assert.DoesNotContain(discovery.Files, file => file.Path == "packages/app-b/tests/Unrelated.test.ts");
+        Assert.DoesNotContain(discovery.Files, file => file.Path.EndsWith("package.json", StringComparison.Ordinal));
+        Assert.DoesNotContain(discovery.Files, file => file.Path == "pnpm-workspace.yaml");
+    }
+
     /// <summary>
     ///     Asynchronously links unchanged test files across all five languages by references and filename stems.
     /// </summary>
@@ -395,6 +452,39 @@ public class OtherTests
         Assert.Contains(RelatedTestLinkKind.Changed, discovery.Files[0].LinkKinds);
         Assert.Equal(2, discovery.Files[1].LinkedSymbols.Count);
         Assert.Equal([RelatedTestLinkKind.FilenameMatch], discovery.Files[2].LinkKinds);
+    }
+
+    /// <summary>Ranks an outside-workspace symbol reference before an in-workspace filename match.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task DiscoverAsync_RanksOutsideWorkspaceSymbolReferenceBeforeLocalFilenameMatch()
+    {
+        using var repository = new TemporaryGitRepository();
+        var before = StructuralSnapshotFixture.CommitFiles(repository, "seed workspace link tiers", [
+            ("pnpm-workspace.yaml", "packages:\n  - 'packages/app-a'\n"),
+            ("packages/app-a/package.json", "{\"name\":\"app-a\"}"),
+            ("packages/app-a/src/Widget.ts", "export class Widget { render() { return 1; } }\n"),
+            ("packages/app-a/tests/Widget.test.ts", "import { it } from 'vitest';\nit('renders', () => {});\n"),
+            ("other/Other.test.ts", "import { it } from 'vitest';\nimport { Widget } from '../packages/app-a/src/Widget';\nit('renders', () => new Widget().render());\n"),
+        ]);
+        var after = StructuralSnapshotFixture.CommitFiles(repository, "change workspace target", [
+            ("packages/app-a/src/Widget.ts", "export class Widget { render() { return 2; } }\n"),
+        ]);
+        var snapshot = StructuralSnapshotFixture.CreateManifest(repository, before, after, [
+            StructuralSnapshotFixture.Modified(repository, before, after, "packages/app-a/src/Widget.ts"),
+        ]);
+        var service = StructuralServiceFactory.CreateDiscoveryService(
+            StructuralServiceFactory.CreateReaderFactory(), StructuralServiceFactory.CreateExtractor());
+
+        var result = await service.DiscoverAsync(Path.GetFullPath(repository.RootPath), snapshot, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var discovery = Assert.IsType<RelatedTestDiscovery>(result.Data);
+        Assert.Equal(["other/Other.test.ts", "packages/app-a/tests/Widget.test.ts"], discovery.Files.Select(file => file.Path));
+        Assert.Equal([RelatedTestLinkKind.SymbolReference], discovery.Files[0].LinkKinds);
+        Assert.Contains("Widget", discovery.Files[0].LinkedSymbols);
+        Assert.Equal([RelatedTestLinkKind.FilenameMatch], discovery.Files[1].LinkKinds);
+        Assert.Equal(["packages/app-a/src/Widget.ts"], discovery.Files[0].LinkedChangedPaths);
     }
 
     /// <summary>

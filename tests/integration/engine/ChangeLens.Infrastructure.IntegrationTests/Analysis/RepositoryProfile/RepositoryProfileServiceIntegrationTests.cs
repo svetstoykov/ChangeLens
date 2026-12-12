@@ -931,6 +931,58 @@ libraryDependencies ++= Seq(
     }
 
     /// <summary>
+    ///     Asynchronously skips an unresolved MSBuild property in a target framework list while keeping the literal values.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task AnalyzeAsync_SkipsUnresolvedMsBuildPropertyInTargetFrameworks()
+    {
+        using var repository = new TemporaryGitRepository();
+        var head = StructuralSnapshotFixture.CommitFiles(repository, "seed unresolved target frameworks", [
+            ("app/App.csproj", """
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFrameworks>$(TargetFrameworks);net10.0-ios</TargetFrameworks></PropertyGroup>
+</Project>
+"""),
+        ]);
+        var snapshot = StructuralSnapshotFixture.CreateManifest(repository, head, head, []);
+        var service = StructuralServiceFactory.CreateProfileService(StructuralServiceFactory.CreateReaderFactory());
+
+        var result = await service.AnalyzeAsync(Path.GetFullPath(repository.RootPath), snapshot, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var dotnet = Assert.Single(Assert.IsType<RepositoryStackProfile>(result.Data).Ecosystems);
+        Assert.Equal(["net10.0-ios"], dotnet.Runtimes);
+        Assert.Contains("app/App.csproj", dotnet.ManifestPaths);
+    }
+
+    /// <summary>
+    ///     Asynchronously reports no runtime when a single target framework is an unresolved MSBuild property.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task AnalyzeAsync_SkipsUnresolvedMsBuildPropertyInTargetFramework()
+    {
+        using var repository = new TemporaryGitRepository();
+        var head = StructuralSnapshotFixture.CommitFiles(repository, "seed unresolved target framework", [
+            ("app/App.csproj", """
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>$(DefaultTargetFramework)</TargetFramework></PropertyGroup>
+</Project>
+"""),
+        ]);
+        var snapshot = StructuralSnapshotFixture.CreateManifest(repository, head, head, []);
+        var service = StructuralServiceFactory.CreateProfileService(StructuralServiceFactory.CreateReaderFactory());
+
+        var result = await service.AnalyzeAsync(Path.GetFullPath(repository.RootPath), snapshot, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var dotnet = Assert.Single(Assert.IsType<RepositoryStackProfile>(result.Data).Ecosystems);
+        Assert.Empty(dotnet.Runtimes);
+        Assert.Contains("app/App.csproj", dotnet.ManifestPaths);
+    }
+
+    /// <summary>
     ///     Asynchronously skips oversize manifests and paths excluded by the shared path rules.
     /// </summary>
     /// <returns>A task that represents the asynchronous operation.</returns>

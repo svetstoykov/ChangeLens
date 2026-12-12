@@ -173,7 +173,7 @@ public sealed class StructuralPipelineTests
             Assert.True(diagnostics.VerifiedDeclarationCount > 0, $"No verified symbols for {file.Path}. Skip: {diagnostics.SkipReason}");
         });
         Assert.Equal(0, symbolDiagnostics[oversizePath].DeclarationsParsed);
-        Assert.Equal("larger than the configured blob bound", symbolDiagnostics[oversizePath].SkipReason);
+        Assert.Equal("Skipped because the file exceeds the analysis size limit", symbolDiagnostics[oversizePath].SkipReason);
 
         await host.StopAsync(TestContext.Current.CancellationToken);
     }

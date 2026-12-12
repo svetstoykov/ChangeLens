@@ -1,0 +1,53 @@
+{
+  "ziglangVersion": "0.17.1",
+  "grammars": [
+    {
+      "name": "kotlin",
+      "repository": "https://github.com/fwcd/tree-sitter-kotlin.git",
+      "commit": "e1a2d5ad1f61f5740677183cd4125bb071cd2f30",
+      "subdirectory": ".",
+      "license": "MIT",
+      "abi": 14
+    },
+    {
+      "name": "fsharp",
+      "repository": "https://github.com/ionide/tree-sitter-fsharp.git",
+      "commit": "12ed86cfef3ed8c7106a6e599dafe5de911d01b3",
+      "subdirectory": "fsharp",
+      "license": "MIT",
+      "abi": 15
+    },
+    {
+      "name": "powershell",
+      "repository": "https://github.com/airbus-cert/tree-sitter-powershell.git",
+      "commit": "65ea6919e816a7ac142acec7ee72757f89db8439",
+      "subdirectory": ".",
+      "license": "MIT",
+      "abi": 15
+    },
+    {
+      "name": "dockerfile",
+      "repository": "https://github.com/camdencheek/tree-sitter-dockerfile.git",
+      "commit": "868e44ce378deb68aac902a9db68ff82d2299dd0",
+      "subdirectory": ".",
+      "license": "MIT",
+      "abi": 14
+    },
+    {
+      "name": "proto",
+      "repository": "https://github.com/coder3101/tree-sitter-proto.git",
+      "commit": "68a898a1715f1b0fce0d21ae6d1f4e24c60fcb2c",
+      "subdirectory": ".",
+      "license": "MIT",
+      "abi": 15
+    },
+    {
+      "name": "graphql",
+      "repository": "https://github.com/bkegley/tree-sitter-graphql.git",
+      "commit": "5e66e961eee421786bdda8495ed1db045e06b5fe",
+      "subdirectory": ".",
+      "license": "MIT",
+      "abi": 13
+    }
+  ]
+}

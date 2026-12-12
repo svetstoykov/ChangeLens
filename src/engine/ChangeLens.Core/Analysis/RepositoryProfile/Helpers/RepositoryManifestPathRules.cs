@@ -1,4 +1,5 @@
 using ChangeLens.Core.Analysis.RepositoryProfile.Constants;
+using ChangeLens.Core.Analysis.Symbols.Helpers;
 using ChangeLens.Core.Git.Helpers;
 
 namespace ChangeLens.Core.Analysis.RepositoryProfile.Helpers;
@@ -10,7 +11,7 @@ internal static class RepositoryManifestPathRules
 {
     private static readonly HashSet<string> DotnetExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
-        ".csproj", ".sln", ".slnx",
+        RepositoryProfileConstants.CSharpProjectExtension, RepositoryProfileConstants.FSharpProjectExtension, ".sln", ".slnx",
     };
 
     /// <summary>
@@ -22,6 +23,16 @@ internal static class RepositoryManifestPathRules
     {
         ArgumentNullException.ThrowIfNull(path);
         var fileName = FileName(path);
+        if (SymbolLanguageRules.IsDockerfile(fileName))
+        {
+            return RepositoryProfileConstants.DockerEcosystemKey;
+        }
+
+        if (fileName.EndsWith(RepositoryProfileConstants.PowerShellManifestExtension, StringComparison.OrdinalIgnoreCase))
+        {
+            return RepositoryProfileConstants.PowerShellEcosystemKey;
+        }
+
         if (DotnetExtensions.Contains(Path.GetExtension(fileName))
             || fileName.Equals(RepositoryProfileConstants.DotnetCentralPackagesFileName, StringComparison.OrdinalIgnoreCase)
             || fileName.Equals(RepositoryProfileConstants.DotnetGlobalJsonFileName, StringComparison.OrdinalIgnoreCase))
@@ -93,8 +104,7 @@ internal static class RepositoryManifestPathRules
     {
         ArgumentNullException.ThrowIfNull(path);
         var fileName = FileName(path);
-        if (fileName.Equals("Dockerfile", StringComparison.OrdinalIgnoreCase)
-            || fileName.Equals("Containerfile", StringComparison.OrdinalIgnoreCase))
+        if (SymbolLanguageRules.IsDockerfile(fileName))
         {
             return true;
         }
@@ -128,6 +138,46 @@ internal static class RepositoryManifestPathRules
     internal static bool IsPythonRequirementsFile(string fileName) =>
         fileName.StartsWith(RepositoryProfileConstants.PythonRequirementsPrefix, StringComparison.OrdinalIgnoreCase)
         && fileName.EndsWith(RepositoryProfileConstants.PythonRequirementsExtension, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Finds the Gradle project directory identified by its settings or default version catalog.</summary>
+    /// <param name="path">The repository-relative manifest path. Cannot be <see langword="null" />.</param>
+    /// <returns>The directory, an empty string for the repository root, or <see langword="null" /> for other manifests.</returns>
+    internal static string? GradleProjectMarkerDirectory(string path)
+    {
+        if (IsJavaGradleSettingsFile(FileName(path)))
+        {
+            return DirectoryName(path);
+        }
+
+        return IsJavaGradleVersionCatalog(path) ? DirectoryName(DirectoryName(path)) : null;
+    }
+
+    /// <summary>Finds the closest Gradle project directory for a manifest.</summary>
+    /// <param name="path">The repository-relative Gradle manifest path. Cannot be <see langword="null" />.</param>
+    /// <param name="projectDirectories">Directories identified by settings or version catalogs. Cannot be <see langword="null" />.</param>
+    /// <returns>The project directory, or the manifest's own directory when no project marker is found.</returns>
+    internal static string GradleProjectDirectory(string path, IReadOnlySet<string> projectDirectories)
+    {
+        var manifestDirectory = GradleProjectMarkerDirectory(path) ?? DirectoryName(path);
+        var directory = manifestDirectory;
+        while (!projectDirectories.Contains(directory))
+        {
+            if (directory.Length == 0)
+            {
+                return manifestDirectory;
+            }
+
+            directory = DirectoryName(directory);
+        }
+
+        return directory;
+    }
+
+    private static string DirectoryName(string path)
+    {
+        var separator = RepositoryRelativePath.LastSeparatorIndex(path);
+        return separator < 0 ? string.Empty : path[..separator];
+    }
 
     private static bool IsJavaGradleBuildFile(string fileName) =>
         fileName.Equals(RepositoryProfileConstants.JavaGradleBuildFileName, StringComparison.OrdinalIgnoreCase)

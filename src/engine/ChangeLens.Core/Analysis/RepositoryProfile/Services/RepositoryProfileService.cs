@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using ChangeLens.Core.Analysis.ChangeAnatomy.Helpers;
 using ChangeLens.Core.Analysis.RepositoryProfile.Constants;
+using ChangeLens.Core.Analysis.RelatedTests.Helpers;
 using ChangeLens.Core.Analysis.RepositoryProfile.Helpers;
 using ChangeLens.Core.Analysis.RepositoryProfile.Interfaces;
 using ChangeLens.Core.Analysis.RepositoryProfile.Models;
@@ -41,11 +42,14 @@ public sealed class RepositoryProfileService(
         ("go", RepositoryProfileConstants.GoEcosystemName),
         ("rust", RepositoryProfileConstants.RustEcosystemName),
         ("java", RepositoryProfileConstants.JavaEcosystemName),
+        (RepositoryProfileConstants.KotlinEcosystemKey, RepositoryProfileConstants.KotlinEcosystemName),
         ("cpp", RepositoryProfileConstants.CppEcosystemName),
         ("php", RepositoryProfileConstants.PhpEcosystemName),
         ("ruby", RepositoryProfileConstants.RubyEcosystemName),
         ("scala", RepositoryProfileConstants.ScalaEcosystemName),
         ("shell", RepositoryProfileConstants.ShellEcosystemName),
+        (RepositoryProfileConstants.PowerShellEcosystemKey, RepositoryProfileConstants.PowerShellEcosystemName),
+        (RepositoryProfileConstants.DockerEcosystemKey, RepositoryProfileConstants.DockerEcosystemName),
     ];
 
     private readonly IFrozenGitTreeReaderFactory _readerFactory = readerFactory ?? throw new ArgumentNullException(nameof(readerFactory));
@@ -77,6 +81,8 @@ public sealed class RepositoryProfileService(
         var listing = listingResult.Data!;
         var candidates = new Dictionary<string, List<FrozenGitTreeFile>>(StringComparer.Ordinal);
         var markers = new SortedSet<string>(StringComparer.Ordinal);
+        var hasCSharpProject = false;
+        var hasFSharpProject = false;
         foreach (var file in listing.Files)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -91,6 +97,12 @@ public sealed class RepositoryProfileService(
             }
 
             var ecosystem = RepositoryManifestPathRules.EcosystemFor(file.Path);
+            if (ecosystem == "dotnet")
+            {
+                hasCSharpProject |= file.Path.EndsWith(RepositoryProfileConstants.CSharpProjectExtension, StringComparison.OrdinalIgnoreCase);
+                hasFSharpProject |= file.Path.EndsWith(RepositoryProfileConstants.FSharpProjectExtension, StringComparison.OrdinalIgnoreCase);
+            }
+
             if (ecosystem is null || file.SizeInBytes > RepositoryProfileConstants.MaximumManifestBytes)
             {
                 continue;
@@ -125,7 +137,13 @@ public sealed class RepositoryProfileService(
         {
             if (builders.TryGetValue(key, out var builder))
             {
-                profiles.Add(builder.Build(name));
+                var displayName = key == "dotnet" && hasFSharpProject
+                    ? (hasCSharpProject ? RepositoryProfileConstants.MixedDotnetEcosystemName : RepositoryProfileConstants.FSharpEcosystemName)
+                    : name;
+                var profileForEcosystem = key == RepositoryProfileConstants.DockerEcosystemKey
+                    ? builder.Build(displayName, RepositoryProfileConstants.MaximumDockerBaseImages)
+                    : builder.Build(displayName);
+                profiles.Add(profileForEcosystem);
             }
         }
 
@@ -170,6 +188,7 @@ public sealed class RepositoryProfileService(
         IReadOnlyList<FrozenGitTreeFile> treeFiles)
     {
         var builders = new Dictionary<string, EcosystemFactsBuilder>(StringComparer.Ordinal);
+        var gradleManifests = new List<(string Path, EcosystemFactsBuilder Facts)>();
         var nodeFiles = candidates.GetValueOrDefault("node") ?? [];
         var hasTypeScriptConfig = nodeFiles.Any(file =>
             RepositoryManifestPathRules.FileName(file.Path).Equals(
@@ -185,11 +204,9 @@ public sealed class RepositoryProfileService(
             }
 
             var key = RepositoryManifestPathRules.EcosystemFor(file.Path)!;
-            if (!builders.TryGetValue(key, out var builder))
-            {
-                builder = new EcosystemFactsBuilder();
-                builders.Add(key, builder);
-            }
+            var isGradle = key == "java" && !RepositoryManifestPathRules.FileName(file.Path)
+                .Equals(RepositoryProfileConstants.JavaMavenManifestFileName, StringComparison.OrdinalIgnoreCase);
+            var builder = isGradle ? new EcosystemFactsBuilder() : GetBuilder(builders, key);
 
             var skipReason = key switch
             {
@@ -202,14 +219,23 @@ public sealed class RepositoryProfileService(
                 "cpp" => CppManifestReader.Read(file.Path, text, builder),
                 "php" => PhpManifestReader.Read(file.Path, text, builder),
                 "ruby" => RubyManifestReader.Read(file.Path, text, builder),
+                RepositoryProfileConstants.PowerShellEcosystemKey => PowerShellManifestReader.Read(file.Path, text, builder),
+                RepositoryProfileConstants.DockerEcosystemKey => DockerManifestReader.Read(file.Path, text, builder),
                 _ => ScalaManifestReader.Read(file.Path, text, builder),
             };
+            if (isGradle)
+            {
+                gradleManifests.Add((file.Path, builder));
+            }
+
             if (skipReason is not null)
             {
                 this._logger.LogDebug(
                     "Repository profile skipped manifest {ManifestPath} with reason {SkipReason}.", file.Path, skipReason);
             }
         }
+
+        MergeGradleFacts(gradleManifests, candidates.GetValueOrDefault("java") ?? [], builders);
 
         if (builders.TryGetValue("python", out var python)
             && HasPythonTestFiles(treeFiles)
@@ -235,7 +261,47 @@ public sealed class RepositoryProfileService(
             builders.Add("shell", shell);
         }
 
+        if (treeFiles.Any(file => RelatedTestPathRules.IsPesterTestFile(file.Path)
+            && ChangeAnatomyPathRules.ExclusionReason(file.Path) is null))
+        {
+            GetBuilder(builders, RepositoryProfileConstants.PowerShellEcosystemKey)
+                .AddTestFramework(RepositoryProfileConstants.PesterFrameworkName);
+        }
+
         return builders;
+    }
+
+    private static void MergeGradleFacts(
+        IReadOnlyList<(string Path, EcosystemFactsBuilder Facts)> manifests,
+        IReadOnlyList<FrozenGitTreeFile> javaCandidates,
+        Dictionary<string, EcosystemFactsBuilder> builders)
+    {
+        var projectDirectories = javaCandidates
+            .Select(file => RepositoryManifestPathRules.GradleProjectMarkerDirectory(file.Path))
+            .OfType<string>()
+            .ToHashSet(StringComparer.Ordinal);
+
+        foreach (var project in manifests.GroupBy(manifest =>
+            RepositoryManifestPathRules.GradleProjectDirectory(manifest.Path, projectDirectories), StringComparer.Ordinal))
+        {
+            var key = project.Any(manifest => manifest.Facts.DeclaresKotlin) ? RepositoryProfileConstants.KotlinEcosystemKey : "java";
+            var builder = GetBuilder(builders, key);
+            foreach (var manifest in project)
+            {
+                builder.Merge(manifest.Facts);
+            }
+        }
+    }
+
+    private static EcosystemFactsBuilder GetBuilder(Dictionary<string, EcosystemFactsBuilder> builders, string key)
+    {
+        if (!builders.TryGetValue(key, out var builder))
+        {
+            builder = new EcosystemFactsBuilder();
+            builders.Add(key, builder);
+        }
+
+        return builder;
     }
 
     private static bool HasPythonTestFiles(IReadOnlyList<FrozenGitTreeFile> files) => files.Any(file =>

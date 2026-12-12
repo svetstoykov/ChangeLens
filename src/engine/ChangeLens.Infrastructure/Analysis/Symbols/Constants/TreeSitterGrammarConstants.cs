@@ -5,6 +5,17 @@ namespace ChangeLens.Infrastructure.Analysis.Symbols.Constants;
 /// </summary>
 internal static class TreeSitterGrammarConstants
 {
+    internal const string KotlinGrammar = "kotlin";
+    internal const string FSharpGrammar = "fsharp";
+    internal const string PowerShellGrammar = "powershell";
+    internal const string DockerfileGrammar = "dockerfile";
+    internal const string ProtobufGrammar = "proto";
+    internal const string GraphQLGrammar = "graphql";
+
+    internal const string MacArmRuntime = "osx-arm64";
+    internal const string WindowsX64Runtime = "win-x64";
+    internal const string PowerShellImportCommand = "Import-Module";
+    internal const string PowerShellNameParameter = "-Name";
     /// <summary>Defines the Tree-sitter grammar name for C#.</summary>
     internal const string CSharpGrammar = "C-Sharp";
 

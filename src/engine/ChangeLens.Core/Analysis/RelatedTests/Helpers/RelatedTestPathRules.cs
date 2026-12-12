@@ -1,3 +1,4 @@
+using ChangeLens.Core.Analysis.RelatedTests.Constants;
 using ChangeLens.Core.Analysis.Symbols.Constants;
 using ChangeLens.Core.Analysis.Symbols.Helpers;
 using ChangeLens.Core.Git.Helpers;
@@ -23,7 +24,8 @@ internal static class RelatedTestPathRules
     {
         ArgumentNullException.ThrowIfNull(path);
         var language = SymbolLanguageRules.LanguageForPath(path);
-        if (language is null || SymbolLanguageRules.IsComponent(language))
+        if (language is null or SymbolLanguageIds.Dockerfile or SymbolLanguageIds.Protobuf or SymbolLanguageIds.GraphQL
+            || SymbolLanguageRules.IsComponent(language))
         {
             return false;
         }
@@ -34,10 +36,18 @@ internal static class RelatedTestPathRules
             return false;
         }
 
+        if (language == SymbolLanguageIds.PowerShell)
+        {
+            return IsPesterTestFile(segments[^1]);
+        }
+
         for (var index = 0; index < segments.Length - 1; index++)
         {
             if (TestDirectoryNames.Contains(segments[index])
                 || segments[index].EndsWith(".Tests", StringComparison.OrdinalIgnoreCase)
+                || (language == SymbolLanguageIds.Kotlin && index > 0
+                    && segments[index - 1].Equals("src", StringComparison.OrdinalIgnoreCase)
+                    && segments[index].Equals("androidTest", StringComparison.OrdinalIgnoreCase))
                 || (language == SymbolLanguageIds.Ruby && segments[index].Equals("spec", StringComparison.OrdinalIgnoreCase)))
             {
                 return true;
@@ -69,6 +79,8 @@ internal static class RelatedTestPathRules
                     && fileName.StartsWith("test_", StringComparison.OrdinalIgnoreCase)),
             SymbolLanguageIds.Scala => EndsWithAny(fileName, "Spec.scala", "Suite.scala", "Test.scala", "Tests.scala"),
             SymbolLanguageIds.Bash => fileName.EndsWith(".bats", StringComparison.OrdinalIgnoreCase),
+            SymbolLanguageIds.Kotlin => EndsWithAny(fileName, "Test.kt", "Tests.kt", "Spec.kt"),
+            SymbolLanguageIds.FSharp => EndsWithAny(fileName, "Tests.fs", "Test.fs"),
             _ => false,
         };
     }
@@ -103,9 +115,18 @@ internal static class RelatedTestPathRules
             SymbolLanguageIds.Php => StripSuffix(stem, "test"),
             SymbolLanguageIds.Ruby => StripTestAffix(stem, "test_", "_spec", "_test"),
             SymbolLanguageIds.Scala => StripTestAffix(stem, string.Empty, "spec", "suite", "tests", "test"),
+            SymbolLanguageIds.Kotlin => StripTestAffix(stem, string.Empty, "tests", "test", "spec"),
+            SymbolLanguageIds.FSharp => StripTestAffix(stem, string.Empty, "tests", "test"),
+            SymbolLanguageIds.PowerShell => StripSuffix(stem, ".tests"),
             _ => stem,
         };
     }
+
+    /// <summary>Returns whether the name follows Pester's test file naming convention.</summary>
+    /// <param name="path">The path or file name to check.</param>
+    /// <returns>Whether the path ends in the Pester test suffix.</returns>
+    internal static bool IsPesterTestFile(string path) =>
+        path.EndsWith(RelatedTestConstants.PesterTestSuffix, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     ///     Returns the directory distance between a path and the nearest changed directory.

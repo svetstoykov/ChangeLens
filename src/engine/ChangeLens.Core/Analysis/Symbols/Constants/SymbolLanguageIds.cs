@@ -61,4 +61,13 @@ public static class SymbolLanguageIds
 
     /// <summary>Defines the F# language identifier.</summary>
     public const string FSharp = "fsharp";
+
+    /// <summary>Defines the Dockerfile language identifier.</summary>
+    public const string Dockerfile = "dockerfile";
+
+    /// <summary>Defines the Protobuf language identifier.</summary>
+    public const string Protobuf = "protobuf";
+
+    /// <summary>Defines the GraphQL language identifier.</summary>
+    public const string GraphQL = "graphql";
 }

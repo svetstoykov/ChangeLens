@@ -135,12 +135,29 @@ internal static class JavaManifestReader
                     .Select(next => next.Value)), facts);
             }
 
-            if (pluginBlocks.Contains(braceDepth) && token.Value == "id")
+            if (pluginBlocks.Contains(braceDepth) && token.Value is "id" or "kotlin")
             {
-                var plugin = NextString(tokens, index + 1, 5);
-                if (plugin is not null)
+                var nameIndex = index + 1;
+                if (nameIndex < tokens.Count && tokens[nameIndex].Value == "(")
                 {
-                    AddPlugin(plugin, facts);
+                    nameIndex++;
+                }
+
+                if (nameIndex < tokens.Count && tokens[nameIndex].IsString)
+                {
+                    var plugin = token.Value == "kotlin"
+                        ? RepositoryProfileConstants.KotlinGradlePluginPrefix + tokens[nameIndex].Value
+                        : tokens[nameIndex].Value;
+                    var versionIndex = nameIndex + 1;
+                    if (versionIndex < tokens.Count && tokens[versionIndex].Value == ")")
+                    {
+                        versionIndex++;
+                    }
+
+                    var version = versionIndex < tokens.Count && tokens[versionIndex].Value == "version"
+                        ? NextString(tokens, versionIndex + 1, 2)
+                        : null;
+                    AddGradlePlugin(plugin, version, facts);
                 }
             }
 
@@ -149,14 +166,20 @@ internal static class JavaManifestReader
                 var plugin = NextString(tokens, index + 1, 8);
                 if (plugin is not null)
                 {
-                    AddPlugin(plugin, facts);
+                    AddGradlePlugin(plugin, null, facts);
                 }
             }
 
             if (IsDependencyConfiguration(token.Value))
             {
                 var coordinate = NextString(tokens, index + 1, 5);
-                if (coordinate is not null)
+                if (coordinate == "stdlib"
+                    && tokens.Skip(index + 1).Take(2).Any(next => next is ("kotlin", false)))
+                {
+                    AddGradleDependency(
+                        RepositoryProfileConstants.KotlinPackageGroup, RepositoryProfileConstants.KotlinStandardLibraryPackage, null, facts);
+                }
+                else if (coordinate is not null)
                 {
                     AddGradleCoordinate(coordinate, facts);
                 }
@@ -198,7 +221,9 @@ internal static class JavaManifestReader
                 var pluginId = TomlProperty(line, "id");
                 if (pluginId is not null)
                 {
-                    AddPlugin(pluginId, facts);
+                    var reference = TomlProperty(line, "version.ref");
+                    var version = reference is null ? TomlProperty(line, "version") : versions.GetValueOrDefault(reference);
+                    AddGradlePlugin(pluginId, version, facts);
                 }
             }
 
@@ -228,10 +253,9 @@ internal static class JavaManifestReader
                 var coordinate = QuotedValues(line[(separator + 1)..]).FirstOrDefault();
                 if (coordinate is not null)
                 {
-                    var fields = coordinate.Split(':');
-                    if (fields.Length >= 2)
+                    if (coordinate.Contains(':'))
                     {
-                        AddCoordinate(fields[0], fields[1], fields.Length > 2 ? fields[2] : null, facts);
+                        AddGradleCoordinate(coordinate, facts);
                         continue;
                     }
                 }
@@ -309,7 +333,7 @@ internal static class JavaManifestReader
     {
         if (group is not null && artifact is not null)
         {
-            AddCoordinate(group, artifact, version, facts);
+            AddGradleDependency(group, artifact, version, facts);
         }
     }
 
@@ -363,9 +387,46 @@ internal static class JavaManifestReader
         {
             facts.AddFramework(RepositoryProfileConstants.MicronautFrameworkName);
         }
-        else if (plugin is "com.android.application" or "com.android.library")
+        else if (plugin.StartsWith(RepositoryProfileConstants.AndroidGradlePluginPrefix, StringComparison.Ordinal))
         {
             facts.AddFramework(RepositoryProfileConstants.AndroidFrameworkName);
+        }
+    }
+
+    private static void AddGradlePlugin(string plugin, string? version, EcosystemFactsBuilder facts)
+    {
+        if (plugin.StartsWith(RepositoryProfileConstants.KotlinGradlePluginPrefix, StringComparison.Ordinal))
+        {
+            AddKotlin(version, facts);
+        }
+
+        AddPlugin(plugin, facts);
+    }
+
+    private static void AddGradleDependency(string group, string artifact, string? version, EcosystemFactsBuilder facts)
+    {
+        if (group == RepositoryProfileConstants.KotlinPackageGroup
+            && (artifact == RepositoryProfileConstants.KotlinStandardLibraryPackage
+                || artifact.StartsWith(RepositoryProfileConstants.KotlinStandardLibraryPackage + "-", StringComparison.Ordinal)))
+        {
+            AddKotlin(version, facts);
+        }
+
+        if (group == RepositoryProfileConstants.KotestPackageGroup)
+        {
+            facts.AddTestFramework(RepositoryProfileConstants.KotestFrameworkName);
+        }
+
+        AddCoordinate(group, artifact, version, facts);
+    }
+
+    private static void AddKotlin(string? version, EcosystemFactsBuilder facts)
+    {
+        facts.DeclaresKotlin = true;
+        if (version is { Length: > 0 } && char.IsAsciiDigit(version[0])
+            && version.All(character => char.IsAsciiLetterOrDigit(character) || character is '.' or '-' or '+'))
+        {
+            facts.AddRuntime($"{RepositoryProfileConstants.KotlinEcosystemName} {version}");
         }
     }
 
@@ -406,7 +467,7 @@ internal static class JavaManifestReader
         var fields = coordinate.Split(':');
         if (fields.Length >= 2)
         {
-            AddCoordinate(fields[0], fields[1], fields.Length > 2 ? fields[2] : null, facts);
+            AddGradleDependency(fields[0], fields[1], fields.Length > 2 ? fields[2] : null, facts);
         }
     }
 

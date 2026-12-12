@@ -1,4 +1,5 @@
 using ChangeLens.Core.Analysis.RelatedTests.Models;
+using ChangeLens.Core.Analysis.Symbols.Constants;
 using ChangeLens.Core.Analysis.Symbols.Models;
 using ChangeLens.Infrastructure.IntegrationTests.Analysis.StructuralSupport;
 using Xunit;
@@ -149,6 +150,87 @@ public sealed class RelatedTestDiscoveryIntegrationTests
         Assert.Equal("javascript", javaScriptTest.Language);
         Assert.Equal(TestFramework.Vitest, javaScriptTest.TestFramework);
         Assert.DoesNotContain(discovery.Files, file => file.Path == "src/test/java/PaymentServiceTests.java");
+    }
+
+    /// <summary>Links Kotlin, F#, and PowerShell tests to changed declarations in a frozen repository.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task DiscoverAsync_LinksKotlinFSharpAndPowerShellTests()
+    {
+        const string kotlin = "src/main/kotlin/billing/PaymentService.kt";
+        const string junit = "src/test/kotlin/billing/PaymentServiceTest.kt";
+        const string kotest = "src/androidTest/kotlin/billing/PaymentSpec.kt";
+        const string fsharp = "Payment/Payment.fs";
+        const string expecto = "Payment.Tests/PaymentTests.fs";
+        const string powershell = "Deploy.psm1";
+        const string pester = "Deploy.Tests.ps1";
+        using var repository = new TemporaryGitRepository();
+        var before = StructuralSnapshotFixture.CommitFiles(repository, "seed payment and deploy sources and tests", [
+            (kotlin, "class PaymentService { fun chargePayment() = 1 }"),
+            (junit, "import org.junit.jupiter.api.Test\nclass PaymentServiceTest { @Test fun charges() { PaymentService().chargePayment() } }"),
+            (kotest, """
+                import io.kotest.core.spec.style.FunSpec
+                class PaymentSpec : FunSpec({
+                    test("charges") { PaymentService().chargePayment() }
+                })
+                """),
+            (fsharp, "module Payment\nlet chargeInvoice amount = amount + 1"),
+            (expecto, """
+                module PaymentTests
+                open Expecto
+                let cases = testCase "charges" (fun _ -> Payment.chargeInvoice 10 |> ignore)
+                """),
+            (powershell, "function Invoke-Deploy { 'before' }"),
+            (pester, """
+                Describe "deploy" {
+                    It "starts deployment" { invoke-deploy }
+                }
+                """),
+        ]);
+        var after = StructuralSnapshotFixture.CommitFiles(repository, "change payment and deploy behavior", [
+            (kotlin, "class PaymentService { fun chargePayment() = 2 }"),
+            (junit, "import org.junit.jupiter.api.Test\nclass PaymentServiceTest { @Test fun chargesPayment() { PaymentService().chargePayment() } }"),
+            (fsharp, "module Payment\nlet chargeInvoice amount = amount + 2"),
+            (powershell, "function Invoke-Deploy { 'after' }"),
+        ]);
+        var entries = new[] { kotlin, junit, fsharp, powershell }
+            .Select(path => StructuralSnapshotFixture.Modified(repository, before, after, path))
+            .ToArray();
+        var snapshot = StructuralSnapshotFixture.CreateManifest(repository, before, after, entries);
+        var service = StructuralServiceFactory.CreateDiscoveryService(
+            StructuralServiceFactory.CreateReaderFactory(), StructuralServiceFactory.CreateExtractor());
+
+        var result = await service.DiscoverAsync(Path.GetFullPath(repository.RootPath), snapshot, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var discovery = Assert.IsType<RelatedTestDiscovery>(result.Data);
+        Assert.Equal(4, discovery.Files.Count);
+        var junitFile = AssertAdditionalLinked(discovery, junit, kotlin, SymbolLanguageIds.Kotlin, TestFramework.Junit);
+        Assert.Equal([kotlin], junitFile.LinkedChangedPaths);
+        Assert.Equal(3, junitFile.LinkKinds.Count);
+        Assert.Contains(RelatedTestLinkKind.Changed, junitFile.LinkKinds);
+        Assert.Contains("chargePayment", junitFile.LinkedSymbols);
+        Assert.Equal("chargesPayment", Assert.Single(junitFile.TestCases).Name);
+
+        var kotestFile = Assert.Single(discovery.Files, file => file.Path == kotest);
+        Assert.Equal(SymbolLanguageIds.Kotlin, kotestFile.Language);
+        Assert.Equal(TestFramework.Kotest, kotestFile.TestFramework);
+        Assert.Equal([kotlin], kotestFile.LinkedChangedPaths);
+        Assert.Equal([RelatedTestLinkKind.SymbolReference], kotestFile.LinkKinds);
+        Assert.Contains("chargePayment", kotestFile.LinkedSymbols);
+        Assert.Equal("charges", Assert.Single(kotestFile.TestCases).Name);
+
+        var expectoFile = AssertAdditionalLinked(discovery, expecto, fsharp, SymbolLanguageIds.FSharp, TestFramework.Expecto);
+        Assert.Equal([fsharp], expectoFile.LinkedChangedPaths);
+        Assert.Equal(2, expectoFile.LinkKinds.Count);
+        Assert.Contains("chargeInvoice", expectoFile.LinkedSymbols);
+        Assert.Equal("charges", Assert.Single(expectoFile.TestCases).Name);
+
+        var pesterFile = AssertAdditionalLinked(discovery, pester, powershell, SymbolLanguageIds.PowerShell, TestFramework.Pester);
+        Assert.Equal([powershell], pesterFile.LinkedChangedPaths);
+        Assert.Equal(2, pesterFile.LinkKinds.Count);
+        Assert.Contains("Invoke-Deploy", pesterFile.LinkedSymbols);
+        Assert.Equal("starts deployment", Assert.Single(pesterFile.TestCases).Name);
     }
 
     /// <summary>

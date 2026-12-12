@@ -43,6 +43,16 @@ export const fakeTargets: readonly ComparisonTarget[] = [
   },
 ];
 
+export function fakeFreshnessToken(
+  repository: RepositoryDescriptor,
+  target: ComparisonTarget,
+  source?: ComparisonTarget,
+): string {
+  return source === undefined
+    ? `fake-freshness-head-${repository.head.revision}-${target.fullName}@${target.revision}`
+    : `fake-freshness-${source.fullName}@${source.revision}-${target.fullName}@${target.revision}`;
+}
+
 export function prepareFakeComparison(
   target: ComparisonTarget,
   source?: ComparisonTarget,
@@ -79,10 +89,7 @@ export function prepareFakeComparison(
       : hasConflicts
         ? { state: "conflicts", conflictedFileCount: 2 }
         : { state: "ready" },
-    freshnessToken:
-      source === undefined
-        ? `fake-freshness-${target.name}`
-        : `fake-freshness-${source.name}-${target.name}`,
+    freshnessToken: fakeFreshnessToken(repository, target, source),
   };
 }
 

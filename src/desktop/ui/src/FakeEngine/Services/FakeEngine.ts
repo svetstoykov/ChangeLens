@@ -31,6 +31,7 @@ import type { FakeRun } from "../Models/FakeRun";
 import type { FakeScenario } from "../Models/FakeScenario";
 import { fakeFiles } from "./fakeFileData";
 import {
+  fakeFreshnessToken,
   fakeReadingModel,
   fakeRepository,
   fakeRepositoryId,
@@ -189,7 +190,11 @@ export class FakeEngine {
           this.repository(),
         );
       case "comparison_check_freshness":
-        return { state: "current" };
+        return this.checkFreshness(
+          values.target as string,
+          values.source as string | undefined,
+          values.freshnessToken as string,
+        );
       case "comparison_check_remote_baseline":
         return this.checkRemoteBaseline(values.target as string);
       case "comparison_refresh_remote_baseline":
@@ -307,6 +312,33 @@ export class FakeEngine {
       return this.findTarget(value);
     }
     return this.scenario?.source;
+  }
+
+  private checkFreshness(
+    fullName: string,
+    sourceName: string | undefined,
+    freshnessToken: string,
+  ): { readonly state: "current" | "stale" } {
+    const target = this.findTarget(fullName);
+    const source =
+      sourceName === undefined
+        ? undefined
+        : this.freshnessSource(this.findTarget(sourceName));
+    const currentToken = fakeFreshnessToken(this.repository(), target, source);
+    return {
+      state: currentToken === freshnessToken ? "current" : "stale",
+    };
+  }
+
+  private freshnessSource(source: ComparisonTarget): ComparisonTarget {
+    const movedRevision = this.scenario?.movedSourceRevision;
+    if (
+      movedRevision === undefined ||
+      this.scenario?.source?.fullName !== source.fullName
+    ) {
+      return source;
+    }
+    return { ...source, revision: movedRevision };
   }
 
   private checkRemoteBaseline(fullName: string): RemoteBaselineState {

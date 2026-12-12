@@ -154,6 +154,19 @@
   font-weight: 500;
 }
 
+.combobox-field[data-selected-badge="true"] input {
+  padding-right: 108px;
+}
+
+.combobox-selected-badge {
+  position: absolute;
+  right: 28px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
 .combobox-field[data-expanded="true"] input {
   border-color: var(--accent);
   background: var(--surface);
@@ -190,10 +203,12 @@
 
 .target-listbox-options {
   display: grid;
+  min-width: 0;
 }
 
 .target-group {
   display: grid;
+  min-width: 0;
   padding: 4px;
 }
 
@@ -214,6 +229,7 @@
 .target-group [role="option"] {
   display: flex;
   width: 100%;
+  min-width: 0;
   min-height: 32px;
   align-items: center;
   justify-content: flex-start;
@@ -230,12 +246,14 @@
 .target-group [role="option"] .icon {
   width: 14px;
   height: 14px;
+  flex: 0 0 auto;
   color: var(--text-tertiary);
 }
 
 .target-group [role="option"] code {
   overflow: hidden;
-  flex: 1 1 auto;
+  min-width: 0;
+  flex: 1 1 0;
   font-size: var(--text-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -274,6 +292,7 @@
   font-family: var(--font-mono);
   font-size: var(--text-micro);
   font-weight: 500;
+  white-space: nowrap;
 }
 
 .option-checked-out-badge {

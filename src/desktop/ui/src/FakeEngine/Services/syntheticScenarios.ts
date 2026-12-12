@@ -1391,9 +1391,15 @@ const sourceBranchScenario: FakeScenario = {
   source: sourceBranchTarget,
 };
 
+const sourceBranchStaleScenario: FakeScenario = {
+  ...sourceBranchScenario,
+  movedSourceRevision: "0f1e2d3c4b5a69788796a5b4c3d2e1f00a1b2c3d",
+};
+
 export const syntheticScenarios: Readonly<Record<string, FakeScenario>> = {
   clean: cleanWithTests,
   "source-branch": sourceBranchScenario,
+  "source-branch-stale": sourceBranchStaleScenario,
   "polyglot-tests": withStructural(
     buildSyntheticScenario({
       areaTitles: ["Name validation"],

@@ -82,6 +82,12 @@ export function RepositoryWorkspace({
     repository.head.kind === "branch" ? repository.head.name : null;
   const checkedOutSource = describeCheckedOutSource(repository.head);
   const selectedSource = state.selectedSource ?? checkedOutSource;
+  const setupSourceLabel =
+    state.selectedSource === null
+      ? repository.head.kind === "branch"
+        ? repository.head.name
+        : "Detached HEAD"
+      : shortenTargetRef(state.selectedSource.fullName);
   const preparedComparison = state.preparedComparison;
   const selectedTargetName = state.selectedTarget?.name ?? null;
   const selectedTargetFullName = state.selectedTarget?.fullName ?? null;
@@ -120,6 +126,7 @@ export function RepositoryWorkspace({
       return;
     }
     onTopbarComparisonChange({
+      sourceLabel: setupSourceLabel,
       targetLabel: selectedTargetName,
       fullTargetRef: selectedTargetFullName,
       freshness: topbarFreshness,
@@ -129,6 +136,7 @@ export function RepositoryWorkspace({
     onTopbarComparisonChange,
     selectedTargetName,
     selectedTargetFullName,
+    setupSourceLabel,
     topbarFreshness,
     handleTopbarRefresh,
   ]);

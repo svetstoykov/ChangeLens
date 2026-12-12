@@ -124,6 +124,7 @@ export function App({
         if (
           current !== null &&
           next !== null &&
+          current.sourceLabel === next.sourceLabel &&
           current.targetLabel === next.targetLabel &&
           current.fullTargetRef === next.fullTargetRef &&
           current.freshness === next.freshness &&

@@ -14,6 +14,7 @@ export interface TopbarRepository {
 export type TopbarFreshness = "current" | "stale" | "unknown" | "checking";
 
 export interface TopbarComparison {
+  readonly sourceLabel?: string;
   readonly targetLabel: string;
   readonly fullTargetRef: string;
   readonly freshness?: TopbarFreshness;
@@ -251,13 +252,14 @@ function TopbarComparisonPill({
   readonly comparison: TopbarComparison | null;
 }) {
   const headIcon = repository.isDetached ? "detached" : "branch";
+  const sourceLabel = comparison?.sourceLabel ?? repository.headLabel;
   const comparisonSummary =
     comparison !== null
-      ? `${repository.headLabel} → ${comparison.targetLabel}`
+      ? `${sourceLabel} → ${comparison.targetLabel}`
       : repository.headLabel;
   const fullTitle =
     comparison !== null
-      ? `${repository.headLabel} → ${comparison.fullTargetRef}`
+      ? `${sourceLabel} → ${comparison.fullTargetRef}`
       : repository.headLabel;
 
   const freshness = comparison?.freshness;

@@ -87,6 +87,9 @@ export function TargetCombobox({
     (target) => target.kind === "remoteTracking",
   );
   const groupedTargets = [...localTargets, ...remoteTargets];
+  const selectedCheckedOut =
+    selectedTarget !== null &&
+    checkedOutFullNames.includes(selectedTarget.fullName);
   const isDisabledAt = (index: number): boolean => {
     const target = groupedTargets[index];
     return (
@@ -187,7 +190,13 @@ export function TargetCombobox({
         {label}
       </label>
       <div className="combobox">
-        <div className="combobox-field" data-expanded={expanded}>
+        <div
+          className="combobox-field"
+          data-expanded={expanded}
+          data-selected-badge={
+            !expanded && selectedCheckedOut ? "true" : undefined
+          }
+        >
           <Icon name={expanded ? "search" : "branch"} />
           <input
             ref={inputRef}
@@ -252,6 +261,11 @@ export function TargetCombobox({
               }
             }}
           />
+          {!expanded && selectedCheckedOut ? (
+            <span className="option-checked-out-badge combobox-selected-badge">
+              checked out
+            </span>
+          ) : null}
           <Icon name="chevronDown" className="combobox-chevron" />
         </div>
         {expanded ? (

@@ -196,6 +196,18 @@ export function RepositoryWorkspace({
       className="repository-workspace"
       aria-labelledby="repository-workspace-heading"
     >
+      <div className="setup-hero">
+        <span className="brand-mark setup-hero-mark" aria-hidden="true">
+          <Icon name="logo" />
+        </span>
+        <p className="setup-hero-wordmark">
+          Change<span>Lens</span>
+        </p>
+        <p className="setup-hero-tagline">
+          Evidence-backed review of what your branch changes.
+        </p>
+      </div>
+
       <header className="setup-page-header">
         <div className="setup-page-heading">
           <p className="eyebrow">Comparison setup</p>

@@ -4,7 +4,7 @@ using ChangeLens.Core.Results.Models;
 namespace ChangeLens.Engine.AnalysisRuns.Interfaces;
 
 /// <summary>
-///     Defines the four analysis-run use cases exposed to protocol action handlers.
+///     Defines the analysis-run use cases exposed to protocol action handlers.
 /// </summary>
 internal interface IAnalysisRunCoordinator
 {
@@ -27,6 +27,15 @@ internal interface IAnalysisRunCoordinator
     /// <param name="cancellationToken">The token that cancels the operation.</param>
     /// <returns>A task whose result contains the active run, or <see langword="null" /> when none exists.</returns>
     Task<Result<AnalysisRunDetail?>> GetActiveAsync(string? path, CancellationToken cancellationToken);
+
+    /// <summary>Asynchronously looks up the most recently completed analysis run for a repository.</summary>
+    /// <param name="path">The repository path, or <see langword="null" /> when unavailable.</param>
+    /// <param name="cancellationToken">The token that cancels the operation.</param>
+    /// <returns>
+    ///     A task whose result contains the reference to the completed run, or <see langword="null" /> when the
+    ///     repository has no completed run.
+    /// </returns>
+    Task<Result<AnalysisRunReference?>> GetLastCompletedAsync(string? path, CancellationToken cancellationToken);
 
     /// <summary>Asynchronously reads the current detail of one analysis run.</summary>
     /// <param name="runId">The identifier of the run to read.</param>

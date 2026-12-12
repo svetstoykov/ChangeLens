@@ -1,5 +1,5 @@
 use crate::analysis::{
-    AnalysisFileContentResult, AnalysisFileSide, AnalysisGetActiveResult,
+    AnalysisFileContentResult, AnalysisFileSide, AnalysisGetActiveResult, AnalysisGetLastResult,
     AnalysisListChangedFilesResult, AnalysisRunSummary, AnalysisStartResult,
 };
 use crate::engine_protocol::{
@@ -37,6 +37,20 @@ pub(crate) async fn analysis_get_active(
 ) -> Result<AnalysisGetActiveResult, EngineActionError> {
     let analysis_service = state.service();
     let result = await_action_task(move || analysis_service.get_active(&path)).await;
+
+    report_rust_originated_failure(&result);
+
+    result
+}
+
+/// Looks up the most recently completed analysis run for a repository, if one exists.
+#[tauri::command(rename_all = "camelCase")]
+pub(crate) async fn analysis_get_last(
+    state: State<'_, AnalysisState>,
+    path: String,
+) -> Result<AnalysisGetLastResult, EngineActionError> {
+    let analysis_service = state.service();
+    let result = await_action_task(move || analysis_service.get_last(&path)).await;
 
     report_rust_originated_failure(&result);
 

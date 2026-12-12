@@ -96,8 +96,8 @@ const readOnlyEditorOptions = {
   minimap: { enabled: false },
   scrollBeyondLastLine: false,
   fontFamily: '"JetBrains Mono", ui-monospace, monospace',
-  fontSize: 13,
-  lineHeight: 20,
+  fontSize: 15,
+  lineHeight: 23,
   renderLineHighlight: "line",
 } satisfies editor.IStandaloneEditorConstructionOptions;
 

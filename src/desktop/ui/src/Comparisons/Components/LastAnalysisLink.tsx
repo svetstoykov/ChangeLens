@@ -39,12 +39,9 @@ export function LastAnalysisLink({
   }, []);
 
   return (
-    <section
-      className="last-analysis-card"
-      aria-label="Last analysis in this session"
-    >
+    <section className="last-analysis-card" aria-label="Last analysis">
       <div className="last-analysis-meta">
-        <span className="eyebrow">Last analysis in this session</span>
+        <span className="eyebrow">Last analysis</span>
         <div className="last-analysis-summary">
           <Icon name="branch" />
           <code title={result.target}>{shortenTargetRef(result.target)}</code>

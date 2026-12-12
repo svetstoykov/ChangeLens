@@ -3,6 +3,7 @@ import { analysisErrorCodes } from "../../Analysis/Constants/analysisErrorCodes"
 import type { AnalysisFact } from "../../Analysis/Models/AnalysisFact";
 import type { AnalysisFileContent } from "../../Analysis/Models/AnalysisFileContent";
 import type { AnalysisGetActiveResult } from "../../Analysis/Models/AnalysisGetActiveResult";
+import type { AnalysisGetLastResult } from "../../Analysis/Models/AnalysisGetLastResult";
 import {
   ANALYSIS_ACTIVE_STAGE_ORDER,
   type AnalysisActiveStage,
@@ -197,6 +198,8 @@ export class FakeEngine {
         );
       case "analysis_get_active":
         return this.getActive(values.path as string);
+      case "analysis_get_last":
+        return this.getLast(values.path as string);
       case "analysis_poll_run":
         return this.summarize(this.findRun(values.runId as string));
       case "analysis_cancel":
@@ -321,6 +324,27 @@ export class FakeEngine {
     return active === undefined
       ? { state: "none" }
       : { state: "active", run: this.summarize(active) };
+  }
+
+  private getLast(path: string): AnalysisGetLastResult {
+    const completed = [...this.runs.values()]
+      .filter(
+        (run) => run.path === path && this.isCompletedState(this.stateOf(run)),
+      )
+      .sort((left, right) => right.requestedAt - left.requestedAt)[0];
+    if (completed === undefined) {
+      return { state: "none" };
+    }
+
+    const summary = this.summarize(completed);
+    return {
+      state: "found",
+      run: {
+        runId: summary.runId,
+        target: summary.comparison.target,
+        completedAt: summary.terminal?.terminalAt ?? completed.requestedAt,
+      },
+    };
   }
 
   private findActiveRun(path: string): FakeRun | undefined {

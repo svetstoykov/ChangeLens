@@ -3,8 +3,9 @@ mod support;
 
 use changelens_desktop_lib::analysis::{
     AnalysisComparison, AnalysisFileContentResult, AnalysisFileContentStatus, AnalysisFileSide,
-    AnalysisFileState, AnalysisGetActiveResult, AnalysisListChangedFilesResult, AnalysisRepository,
-    AnalysisRunState, AnalysisRunSummary, AnalysisService, AnalysisStartResult, AnalysisState,
+    AnalysisFileState, AnalysisGetActiveResult, AnalysisGetLastResult,
+    AnalysisListChangedFilesResult, AnalysisRepository, AnalysisRunState, AnalysisRunSummary,
+    AnalysisService, AnalysisStartResult, AnalysisState,
 };
 use changelens_desktop_lib::configure_desktop;
 use changelens_desktop_lib::editor_links::EditorLinkOpenerState;
@@ -33,6 +34,7 @@ struct FixedAnalysisService {
     calls: Arc<Mutex<Vec<AnalysisCall>>>,
     start_result: Result<AnalysisStartResult, EngineActionError>,
     get_active_result: Result<AnalysisGetActiveResult, EngineActionError>,
+    get_last_result: Result<AnalysisGetLastResult, EngineActionError>,
     poll_result: Result<AnalysisRunSummary, EngineActionError>,
     list_changed_files_result: Result<AnalysisListChangedFilesResult, EngineActionError>,
     get_file_content_result: Result<AnalysisFileContentResult, EngineActionError>,
@@ -63,6 +65,14 @@ impl AnalysisService for FixedAnalysisService {
             thread_id: std::thread::current().id(),
         });
         self.get_active_result.clone()
+    }
+
+    fn get_last(&self, path: &str) -> Result<AnalysisGetLastResult, EngineActionError> {
+        self.record(AnalysisCall::GetLast {
+            path: path.to_owned(),
+            thread_id: std::thread::current().id(),
+        });
+        self.get_last_result.clone()
     }
 
     fn poll_run(&self, run_id: &str) -> Result<AnalysisRunSummary, EngineActionError> {
@@ -126,6 +136,10 @@ enum AnalysisCall {
         thread_id: ThreadId,
     },
     GetActive {
+        path: String,
+        thread_id: ThreadId,
+    },
+    GetLast {
         path: String,
         thread_id: ThreadId,
     },
@@ -204,6 +218,26 @@ fn analysis_get_active_forwards_path_and_success_shape() {
     assert!(matches!(
         calls.as_slice(),
         [AnalysisCall::GetActive { path, .. }] if path == REPOSITORY_PATH
+    ));
+}
+
+#[test]
+fn analysis_get_last_forwards_path_and_success_shape() {
+    let calls = Arc::new(Mutex::new(Vec::new()));
+    let response = invoke_command(
+        "analysis_get_last",
+        tauri::ipc::InvokeBody::Json(serde_json::json!({ "path": REPOSITORY_PATH })),
+        analysis_service(Arc::clone(&calls), Ok(())),
+    )
+    .expect("the last analysis result should be returned");
+
+    assert_eq!(response, serde_json::json!({ "state": "none" }));
+    let calls = calls
+        .lock()
+        .expect("the recorded analysis calls should be available");
+    assert!(matches!(
+        calls.as_slice(),
+        [AnalysisCall::GetLast { path, .. }] if path == REPOSITORY_PATH
     ));
 }
 
@@ -352,6 +386,12 @@ fn analysis_commands_run_on_blocking_workers() {
     )
     .expect("the active lookup command should be registered");
     invoke_command(
+        "analysis_get_last",
+        tauri::ipc::InvokeBody::Json(serde_json::json!({ "path": REPOSITORY_PATH })),
+        Arc::clone(&service),
+    )
+    .expect("the last analysis command should be registered");
+    invoke_command(
         "analysis_poll_run",
         tauri::ipc::InvokeBody::Json(serde_json::json!({ "runId": RUN_ID })),
         Arc::clone(&service),
@@ -383,7 +423,7 @@ fn analysis_commands_run_on_blocking_workers() {
     let calls = calls
         .lock()
         .expect("the recorded analysis calls should be available");
-    assert_eq!(calls.len(), 6);
+    assert_eq!(calls.len(), 7);
     assert!(calls.iter().all(|call| call.thread_id() != calling_thread));
 }
 
@@ -447,6 +487,7 @@ impl AnalysisCall {
         match self {
             Self::Start { thread_id, .. }
             | Self::GetActive { thread_id, .. }
+            | Self::GetLast { thread_id, .. }
             | Self::Poll { thread_id, .. }
             | Self::ListChangedFiles { thread_id, .. }
             | Self::GetFileContent { thread_id, .. }
@@ -525,6 +566,7 @@ fn analysis_service(
             requested_at: 1_000,
         }),
         get_active_result: Ok(AnalysisGetActiveResult::None),
+        get_last_result: Ok(AnalysisGetLastResult::None),
         poll_result,
         list_changed_files_result: Ok(AnalysisListChangedFilesResult { files: Vec::new() }),
         get_file_content_result: Ok(AnalysisFileContentResult {

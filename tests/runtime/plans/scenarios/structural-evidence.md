@@ -11,8 +11,8 @@ Runs the real engine, scripted only. The contract: six stages report what they r
 - `static-test-links` (`static-test-links`, `curator-valid-mixed-change`): all six stages succeed and emit their facts; the TypeScript stack comes from `package.json`; citations carry their enclosing symbol; one test file links as `changed`, one as `symbolReference`, one as `filenameMatch`, in that order. A helper with no test case, an unlinked test, and a test on a secret-looking path are not listed. Status is `analyzed`.
 - `linked-test-file-access` (`static-test-links`): an unchanged linked test opens as `unchanged` with its secret assignment redacted. The `before` side of that test and any unchanged file that is not a linked test are refused with `analysis.fileNotInRun`.
 - `withheld-changed-test` (inline over `static-test-links`): an added test on a secret-looking path is `withheld` with no text and is not listed as a related test.
-- `partial-languages` (`mixed-committed-change`): the binary file, shell script, and text file are counted as unsupported beside the TypeScript files.
-- `no-supported-languages` (inline Ruby fixture, one untracked file): no stack, symbols, or tests are reported, and the capture stage also reports the excluded uncommitted file.
+- `partial-languages` (`mixed-committed-change`): the binary file and text file are counted as unsupported beside the TypeScript files and Bash script.
+- `no-supported-languages` (inline Lua fixture, one untracked file): no stack, symbols, or tests are reported, and the capture stage also reports the excluded uncommitted file.
 - `tests-not-executed-assurance` (`static-test-links`): a run publishes `testsNotExecuted`, with no `covers` relationship needed.
 - `excluded-path-symbol-count` (inline over `static-test-links`): an added test on a secret-looking path is left out of the changed-symbol fact.
 
@@ -154,7 +154,7 @@ cases:
       - captured_paths: oracle
       - citations: resolve
       - response.readingModel.structural.status: partialLanguages
-      - response.readingModel.structural.unsupportedChangedFileCount: 3
+      - response.readingModel.structural.unsupportedChangedFileCount: 2
       - contains: { in: readingModel.structural.citationSymbols, item: { claimId: thesis, name: parseName, kind: function } }
       - response.readingModel.structural.relatedTests.files: []
       - provider.calls: 1
@@ -166,20 +166,20 @@ cases:
       target: main
       commits:
         - branch: main
-          message: "fixture: base Ruby parser"
+          message: "fixture: base Lua parser"
           date: "2026-01-01T00:00:00+00:00"
           changes:
-            - write: { path: lib/parse_name.rb, text: "def parse_name(value)\n  value.strip\nend\n" }
-            - write: { path: test/parse_name_test.rb, text: "parse_name(' a ')\n" }
+            - write: { path: lib/parse_name.lua, text: "function parse_name(value)\n  return value:match('%S+')\nend\n" }
+            - write: { path: test/parse_name_test.lua, text: "parse_name(' a ')\n" }
         - branch: feature/review
           message: "fixture: accept any value"
           date: "2026-01-02T00:00:00+00:00"
           changes:
-            - write: { path: lib/parse_name.rb, text: "def parse_name(value)\n  value.to_s.strip\nend\n" }
+            - write: { path: lib/parse_name.lua, text: "function parse_name(value)\n  return tostring(value):match('%S+')\nend\n" }
       uncommitted:
-        - write: { path: scratch.txt, text: "ruby-untracked-marker-only\n" }
+        - write: { path: scratch.txt, text: "lua-untracked-marker-only\n" }
       markers:
-        - ruby-untracked-marker-only
+        - lua-untracked-marker-only
     steps:
       - open: { repository: $fixture }
       - prepare: { target: main }

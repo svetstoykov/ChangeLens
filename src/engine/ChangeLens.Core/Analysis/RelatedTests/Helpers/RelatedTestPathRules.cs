@@ -23,7 +23,7 @@ internal static class RelatedTestPathRules
     {
         ArgumentNullException.ThrowIfNull(path);
         var language = SymbolLanguageRules.LanguageForPath(path);
-        if (language is null)
+        if (language is null || SymbolLanguageRules.IsComponent(language))
         {
             return false;
         }
@@ -37,7 +37,8 @@ internal static class RelatedTestPathRules
         for (var index = 0; index < segments.Length - 1; index++)
         {
             if (TestDirectoryNames.Contains(segments[index])
-                || segments[index].EndsWith(".Tests", StringComparison.OrdinalIgnoreCase))
+                || segments[index].EndsWith(".Tests", StringComparison.OrdinalIgnoreCase)
+                || (language == SymbolLanguageIds.Ruby && segments[index].Equals("spec", StringComparison.OrdinalIgnoreCase)))
             {
                 return true;
             }
@@ -55,6 +56,19 @@ internal static class RelatedTestPathRules
             SymbolLanguageIds.Go => fileName.EndsWith("_test.go", StringComparison.OrdinalIgnoreCase),
             SymbolLanguageIds.Rust => fileName.EndsWith(".rs", StringComparison.OrdinalIgnoreCase)
                 && segments[..^1].Contains("tests", StringComparer.OrdinalIgnoreCase),
+            SymbolLanguageIds.Java => EndsWithAny(fileName, "Test.java", "Tests.java", "IT.java")
+                || fileName.StartsWith("Test", StringComparison.OrdinalIgnoreCase),
+            SymbolLanguageIds.C => EndsWithAny(fileName, "_test.c", "_tests.c")
+                || fileName.StartsWith("test_", StringComparison.OrdinalIgnoreCase),
+            SymbolLanguageIds.Cpp => EndsWithAny(fileName, "_test.cc", "_test.cpp", "_unittest.cc", "Test.cpp", "_tests.cpp")
+                || (fileName.EndsWith(".cpp", StringComparison.OrdinalIgnoreCase)
+                    && fileName.StartsWith("test_", StringComparison.OrdinalIgnoreCase)),
+            SymbolLanguageIds.Php => fileName.EndsWith("Test.php", StringComparison.OrdinalIgnoreCase),
+            SymbolLanguageIds.Ruby => EndsWithAny(fileName, "_spec.rb", "_test.rb")
+                || (fileName.EndsWith(".rb", StringComparison.OrdinalIgnoreCase)
+                    && fileName.StartsWith("test_", StringComparison.OrdinalIgnoreCase)),
+            SymbolLanguageIds.Scala => EndsWithAny(fileName, "Spec.scala", "Suite.scala", "Test.scala", "Tests.scala"),
+            SymbolLanguageIds.Bash => fileName.EndsWith(".bats", StringComparison.OrdinalIgnoreCase),
             _ => false,
         };
     }
@@ -83,6 +97,12 @@ internal static class RelatedTestPathRules
             SymbolLanguageIds.TypeScript or SymbolLanguageIds.JavaScript => StripSuffix(StripSuffix(stem, ".test"), ".spec"),
             SymbolLanguageIds.Python => stem.StartsWith("test_", StringComparison.Ordinal) ? stem["test_".Length..] : stem,
             SymbolLanguageIds.Go => StripSuffix(stem, "_test"),
+            SymbolLanguageIds.Java => StripTestAffix(stem, "test", "tests", "test", "it"),
+            SymbolLanguageIds.C => StripTestAffix(stem, "test_", "_tests", "_test"),
+            SymbolLanguageIds.Cpp => StripTestAffix(stem, "test_", "_unittest", "_tests", "_test", "test"),
+            SymbolLanguageIds.Php => StripSuffix(stem, "test"),
+            SymbolLanguageIds.Ruby => StripTestAffix(stem, "test_", "_spec", "_test"),
+            SymbolLanguageIds.Scala => StripTestAffix(stem, string.Empty, "spec", "suite", "tests", "test"),
             _ => stem,
         };
     }
@@ -123,4 +143,22 @@ internal static class RelatedTestPathRules
 
     private static string StripSuffix(string value, string suffix) =>
         value.EndsWith(suffix, StringComparison.Ordinal) && value.Length > suffix.Length ? value[..^suffix.Length] : value;
+
+    private static bool EndsWithAny(string value, params string[] suffixes) =>
+        suffixes.Any(suffix => value.EndsWith(suffix, StringComparison.OrdinalIgnoreCase));
+
+    private static string StripTestAffix(string stem, string prefix, params string[] suffixes)
+    {
+        foreach (var suffix in suffixes)
+        {
+            if (stem.Length > suffix.Length && stem.EndsWith(suffix, StringComparison.Ordinal))
+            {
+                return stem[..^suffix.Length];
+            }
+        }
+
+        return stem.Length > prefix.Length && stem.StartsWith(prefix, StringComparison.Ordinal)
+            ? stem[prefix.Length..]
+            : stem;
+    }
 }

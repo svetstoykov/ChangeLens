@@ -17,7 +17,7 @@ internal static class RepositoryManifestPathRules
     ///     Returns the ecosystem key for a repository-relative manifest path, or <see langword="null" />.
     /// </summary>
     /// <param name="path">The repository-relative path to inspect. Cannot be <see langword="null" />.</param>
-    /// <returns>One of <c>dotnet</c>, <c>node</c>, <c>python</c>, <c>go</c>, or <c>rust</c>, or <see langword="null" />.</returns>
+    /// <returns>The matching ecosystem key, or <see langword="null" /> when the path is not a recognized manifest.</returns>
     internal static string? EcosystemFor(string path)
     {
         ArgumentNullException.ThrowIfNull(path);
@@ -47,7 +47,41 @@ internal static class RepositoryManifestPathRules
             return "go";
         }
 
-        return fileName.Equals(RepositoryProfileConstants.RustManifestFileName, StringComparison.OrdinalIgnoreCase) ? "rust" : null;
+        if (fileName.Equals(RepositoryProfileConstants.RustManifestFileName, StringComparison.OrdinalIgnoreCase))
+        {
+            return "rust";
+        }
+
+        if (fileName.Equals(RepositoryProfileConstants.JavaMavenManifestFileName, StringComparison.OrdinalIgnoreCase)
+            || IsJavaGradleBuildFile(fileName)
+            || IsJavaGradleSettingsFile(fileName)
+            || IsJavaGradleVersionCatalog(path))
+        {
+            return "java";
+        }
+
+        if (fileName.Equals(RepositoryProfileConstants.CMakeBuildFileName, StringComparison.OrdinalIgnoreCase)
+            || fileName.Equals(RepositoryProfileConstants.MesonBuildFileName, StringComparison.OrdinalIgnoreCase)
+            || fileName.Equals(RepositoryProfileConstants.VcpkgManifestFileName, StringComparison.OrdinalIgnoreCase)
+            || fileName.Equals(RepositoryProfileConstants.ConanTextManifestFileName, StringComparison.OrdinalIgnoreCase)
+            || fileName.Equals(RepositoryProfileConstants.ConanPythonManifestFileName, StringComparison.OrdinalIgnoreCase)
+            || fileName.Equals(RepositoryProfileConstants.MakefileName, StringComparison.OrdinalIgnoreCase))
+        {
+            return "cpp";
+        }
+
+        if (fileName.Equals(RepositoryProfileConstants.PhpComposerManifestFileName, StringComparison.OrdinalIgnoreCase))
+        {
+            return "php";
+        }
+
+        if (fileName.Equals(RepositoryProfileConstants.RubyGemfileName, StringComparison.OrdinalIgnoreCase)
+            || fileName.EndsWith(RepositoryProfileConstants.RubyGemSpecificationExtension, StringComparison.OrdinalIgnoreCase))
+        {
+            return "ruby";
+        }
+
+        return fileName.Equals(RepositoryProfileConstants.ScalaBuildFileName, StringComparison.OrdinalIgnoreCase) ? "scala" : null;
     }
 
     /// <summary>
@@ -94,4 +128,16 @@ internal static class RepositoryManifestPathRules
     internal static bool IsPythonRequirementsFile(string fileName) =>
         fileName.StartsWith(RepositoryProfileConstants.PythonRequirementsPrefix, StringComparison.OrdinalIgnoreCase)
         && fileName.EndsWith(RepositoryProfileConstants.PythonRequirementsExtension, StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsJavaGradleBuildFile(string fileName) =>
+        fileName.Equals(RepositoryProfileConstants.JavaGradleBuildFileName, StringComparison.OrdinalIgnoreCase)
+        || fileName.Equals(RepositoryProfileConstants.JavaGradleKotlinBuildFileName, StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsJavaGradleSettingsFile(string fileName) =>
+        fileName.Equals(RepositoryProfileConstants.JavaGradleSettingsFileName, StringComparison.OrdinalIgnoreCase)
+        || fileName.Equals(RepositoryProfileConstants.JavaGradleKotlinSettingsFileName, StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsJavaGradleVersionCatalog(string path) =>
+        path.Equals(RepositoryProfileConstants.JavaGradleVersionCatalogPath, StringComparison.OrdinalIgnoreCase)
+        || path.EndsWith('/' + RepositoryProfileConstants.JavaGradleVersionCatalogPath, StringComparison.OrdinalIgnoreCase);
 }

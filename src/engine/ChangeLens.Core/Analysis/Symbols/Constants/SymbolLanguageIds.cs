@@ -47,6 +47,15 @@ public static class SymbolLanguageIds
     /// <summary>Defines the Bash language identifier.</summary>
     public const string Bash = "bash";
 
+    /// <summary>Defines the internal grammar selector for Vue components.</summary>
+    public const string Vue = "vue";
+
+    /// <summary>Defines the internal grammar selector for Svelte components.</summary>
+    public const string Svelte = "svelte";
+
+    /// <summary>Defines the internal grammar selector for Astro components.</summary>
+    public const string Astro = "astro";
+
     /// <summary>Defines the PowerShell language identifier.</summary>
     public const string PowerShell = "powershell";
 

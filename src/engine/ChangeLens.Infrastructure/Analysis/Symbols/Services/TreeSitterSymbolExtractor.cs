@@ -3,6 +3,7 @@ using ChangeLens.Core.Analysis.Symbols.Constants;
 using ChangeLens.Core.Analysis.Symbols.Interfaces;
 using ChangeLens.Core.Analysis.Symbols.Models;
 using ChangeLens.Core.Results.Models;
+using ChangeLens.Infrastructure.Analysis.Symbols.Helpers;
 using ChangeLens.Infrastructure.Analysis.Symbols.Models;
 using Microsoft.Extensions.Logging;
 using TreeSitter;
@@ -133,11 +134,12 @@ public sealed class TreeSitterSymbolExtractor : ISymbolExtractor
         string path,
         string sourceText)
     {
+        var (text, batsNames) = TreeSitterSourcePreparation.Prepare(grammar.LanguageId, path, sourceText);
         using var parser = new Parser(nativeLanguage);
-        using var tree = parser.Parse(sourceText)
+        using var tree = parser.Parse(text)
             ?? throw new InvalidOperationException("The Tree-sitter parser returned no syntax tree.");
         using var cursor = new QueryCursor();
         cursor.Execute(query, tree.RootNode);
-        return TreeSitterSymbolMapper.Map(tree.RootNode, cursor.Matches, grammar, path);
+        return TreeSitterSymbolMapper.Map(tree.RootNode, cursor.Matches, grammar, path, batsNames);
     }
 }

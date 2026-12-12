@@ -66,6 +66,7 @@ export interface ReviewWorkspaceProps {
   readonly summary: AnalysisRunSummary;
   readonly model: ReadingModel;
   readonly analysisClient: AnalysisClient;
+  readonly analyzedCommitNotCheckedOut: boolean;
   readonly actionError: ActionError | null;
   readonly onDismissActionError: () => void;
 }
@@ -171,6 +172,7 @@ export function ReviewWorkspace({
   summary,
   model,
   analysisClient,
+  analyzedCommitNotCheckedOut,
   actionError,
   onDismissActionError,
 }: ReviewWorkspaceProps) {
@@ -989,6 +991,7 @@ export function ReviewWorkspace({
               activeMarkerId={activeMarkerId}
               jumpRequest={jumpRequest}
               structural={model.structural}
+              analyzedCommitNotCheckedOut={analyzedCommitNotCheckedOut}
               onSelectMarker={handleSelectGutterMarker}
               onCodeModeChange={handleCodeModeChange}
               onOpenTestFile={handleOpenTestFile}

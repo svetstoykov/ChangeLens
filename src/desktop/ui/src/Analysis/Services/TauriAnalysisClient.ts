@@ -12,12 +12,14 @@ export class TauriAnalysisClient implements AnalysisClient {
   start(
     path: string,
     target: string,
+    source: string | undefined,
     freshnessToken: string,
     changeContext: string | null,
   ): Promise<AnalysisStartResult> {
     return invokeAction<AnalysisStartResult>("analysis_start", {
       path,
       target,
+      ...(source === undefined ? {} : { source }),
       freshnessToken,
       changeContext,
     });

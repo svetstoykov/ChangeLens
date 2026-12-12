@@ -14,11 +14,13 @@ export interface ComparisonClient {
   prepare(request: {
     readonly path: string;
     readonly target: string;
+    readonly source?: string;
   }): Promise<PreparedComparison>;
 
   checkFreshness(request: {
     readonly path: string;
     readonly target: string;
+    readonly source?: string;
     readonly freshnessToken: string;
   }): Promise<ComparisonFreshness>;
 

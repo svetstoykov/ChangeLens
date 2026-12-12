@@ -10,9 +10,11 @@ import type { ReadingRelatedTestLinkKind } from "../../Analysis/Models/ReadingRe
 import type { ReadingReview } from "../../Analysis/Models/ReadingReview";
 import type { ReadingReviewFailureReason } from "../../Analysis/Models/ReadingReviewFailureReason";
 import type { ReadingStructure } from "../../Analysis/Models/ReadingStructure";
+import type { ComparisonTarget } from "../../Comparisons/Models/ComparisonTarget";
+import type { RepositoryDescriptor } from "../../Repositories/Models/RepositoryDescriptor";
 import type { FakeScenario } from "../Models/FakeScenario";
 import { fakeFiles } from "./fakeFileData";
-import { emptyStructural } from "./fakeSampleData";
+import { emptyStructural, fakeRepository, fakeTargets } from "./fakeSampleData";
 import {
   buildSyntheticScenario,
   syntheticPath,
@@ -1368,8 +1370,30 @@ const f9CitedUnavailableScenario: FakeScenario = {
   changeContextProvided: false,
 };
 
+const sourceBranchTarget: ComparisonTarget = {
+  kind: "remoteTracking",
+  name: "origin/alice/token-refresh",
+  fullName: "refs/remotes/origin/alice/token-refresh",
+  revision: "9a8b7c6d5e4f30211234567890abcdef12345678",
+};
+
+const sourceBranchRepository: RepositoryDescriptor = fakeRepository;
+
+const sourceBranchScenario: FakeScenario = {
+  ...buildSyntheticScenario({
+    areaTitles: ["Token refresh retries", "Session expiry handling"],
+    changedFileCount: 4,
+    coveredFileCount: 4,
+    review: cleanReview,
+  }),
+  repository: sourceBranchRepository,
+  targets: [...fakeTargets, sourceBranchTarget],
+  source: sourceBranchTarget,
+};
+
 export const syntheticScenarios: Readonly<Record<string, FakeScenario>> = {
   clean: cleanWithTests,
+  "source-branch": sourceBranchScenario,
   "polyglot-tests": withStructural(
     buildSyntheticScenario({
       areaTitles: ["Name validation"],

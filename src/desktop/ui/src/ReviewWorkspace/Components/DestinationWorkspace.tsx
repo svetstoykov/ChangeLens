@@ -52,6 +52,7 @@ export interface DestinationWorkspaceProps {
   readonly activeMarkerId: string | null;
   readonly jumpRequest: CodeJumpRequest | null;
   readonly structural: ReadingStructure;
+  readonly analyzedCommitNotCheckedOut: boolean;
   readonly onSelectMarker: (marker: CodeMarker) => void;
   readonly onCodeModeChange: (mode: CodeViewMode) => void;
   readonly onOpenTestFile: (path: string, line: number) => void;
@@ -100,6 +101,7 @@ export function DestinationWorkspace({
   activeMarkerId,
   jumpRequest,
   structural,
+  analyzedCommitNotCheckedOut,
   onSelectMarker,
   onCodeModeChange,
   onOpenTestFile,
@@ -219,6 +221,7 @@ export function DestinationWorkspace({
                   activeMarkerId={activeMarkerId}
                   jumpRequest={jumpRequest}
                   hasEvidenceQuotes={content.quotes.length > 0}
+                  analyzedCommitNotCheckedOut={analyzedCommitNotCheckedOut}
                   onModeChange={onCodeModeChange}
                   onDiffLayoutChange={onDiffLayoutChange}
                   onSelectMarker={onSelectMarker}

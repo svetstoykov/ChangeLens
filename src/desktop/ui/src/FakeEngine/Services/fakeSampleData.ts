@@ -45,27 +45,44 @@ export const fakeTargets: readonly ComparisonTarget[] = [
 
 export function prepareFakeComparison(
   target: ComparisonTarget,
+  source?: ComparisonTarget,
+  repository: RepositoryDescriptor = fakeRepository,
 ): PreparedComparison {
-  const isSameAsHead = target.revision === fakeRepository.head.revision;
+  const isSameAsHead = target.revision === repository.head.revision;
   const hasConflicts = target.name === "release/1.4";
+  const workingCopyFacts =
+    source === undefined
+      ? {
+          uncommittedFileTotal: 2,
+          stagedFileCount: 1,
+          unstagedFileCount: 1,
+          untrackedFileCount: 0,
+        }
+      : {
+          uncommittedFileTotal: 0,
+          stagedFileCount: 0,
+          unstagedFileCount: 0,
+          untrackedFileCount: 0,
+        };
 
   return {
-    repository: fakeRepository,
+    repository,
     target,
+    ...(source === undefined ? {} : { source }),
     mergeBaseRevision: "d4e5f60718293a4b5c6d7e8f9012345678901234",
     currentWorkCommitCount: isSameAsHead ? 0 : 3,
     targetOnlyCommitCount: isSameAsHead ? 0 : hasConflicts ? 5 : 1,
     changedFileTotal: isSameAsHead ? 0 : 6,
-    uncommittedFileTotal: 2,
-    stagedFileCount: 1,
-    unstagedFileCount: 1,
-    untrackedFileCount: 0,
+    ...workingCopyFacts,
     readiness: isSameAsHead
       ? { state: "empty" }
       : hasConflicts
         ? { state: "conflicts", conflictedFileCount: 2 }
         : { state: "ready" },
-    freshnessToken: `fake-freshness-${target.name}`,
+    freshnessToken:
+      source === undefined
+        ? `fake-freshness-${target.name}`
+        : `fake-freshness-${source.name}-${target.name}`,
   };
 }
 

@@ -15,7 +15,10 @@ export interface TargetComboboxHandle {
 
 interface TargetComboboxProps {
   readonly comboboxRef?: Ref<TargetComboboxHandle>;
+  readonly label: string;
+  readonly inputName?: string;
   readonly currentBranchName: string | null;
+  readonly checkedOutFullNames?: readonly string[];
   readonly targets: readonly ComparisonTarget[];
   readonly selectedTarget: ComparisonTarget | null;
   readonly query: string;
@@ -43,7 +46,10 @@ function isCurrentBranchTarget(
 
 export function TargetCombobox({
   comboboxRef,
+  label,
+  inputName = "comparisonTarget",
   currentBranchName,
+  checkedOutFullNames = [],
   targets,
   selectedTarget,
   query,
@@ -159,7 +165,7 @@ export function TargetCombobox({
     ? selectedTarget
       ? `Search branches (selected: ${selectedTarget.name})`
       : "Search local and cached remote branches"
-    : (selectedTarget?.name ?? "Choose baseline branch…");
+    : (selectedTarget?.name ?? `Choose ${label.toLowerCase()}…`);
 
   return (
     <div
@@ -176,7 +182,7 @@ export function TargetCombobox({
       }}
     >
       <label className="sr-only" htmlFor={`${listId}-input`}>
-        Baseline branch
+        {label}
       </label>
       <div className="combobox">
         <div className="combobox-field" data-expanded={expanded}>
@@ -184,9 +190,9 @@ export function TargetCombobox({
           <input
             ref={inputRef}
             id={`${listId}-input`}
-            name="comparisonTarget"
+            name={inputName}
             role="combobox"
-            aria-label="Baseline branch"
+            aria-label={label}
             aria-autocomplete="list"
             aria-controls={listId}
             aria-expanded={expanded}
@@ -259,6 +265,7 @@ export function TargetCombobox({
                 label="Local branches"
                 targets={localTargets}
                 currentBranchName={currentBranchName}
+                checkedOutFullNames={checkedOutFullNames}
                 startIndex={0}
                 activeIndex={clampedActiveIndex}
                 selectedTarget={selectedTarget}
@@ -269,6 +276,7 @@ export function TargetCombobox({
                 label="Cached remote branches"
                 targets={remoteTargets}
                 currentBranchName={currentBranchName}
+                checkedOutFullNames={checkedOutFullNames}
                 startIndex={localTargets.length}
                 activeIndex={clampedActiveIndex}
                 selectedTarget={selectedTarget}
@@ -321,6 +329,7 @@ interface TargetGroupProps {
   readonly label: string;
   readonly targets: readonly ComparisonTarget[];
   readonly currentBranchName: string | null;
+  readonly checkedOutFullNames: readonly string[];
   readonly startIndex: number;
   readonly activeIndex: number;
   readonly selectedTarget: ComparisonTarget | null;
@@ -332,6 +341,7 @@ function TargetGroup({
   label,
   targets,
   currentBranchName,
+  checkedOutFullNames,
   startIndex,
   activeIndex,
   selectedTarget,
@@ -344,6 +354,7 @@ function TargetGroup({
       {targets.map((target, index) => {
         const targetIndex = startIndex + index;
         const isCurrent = isCurrentBranchTarget(target, currentBranchName);
+        const isCheckedOut = checkedOutFullNames.includes(target.fullName);
         const isSelected = target.fullName === selectedTarget?.fullName;
         return (
           <button
@@ -364,7 +375,11 @@ function TargetGroup({
             <code>{target.name}</code>
             {isCurrent ? (
               <span className="option-current-badge">Current branch</span>
-            ) : isSelected ? (
+            ) : null}
+            {isCheckedOut ? (
+              <span className="option-checked-out-badge">checked out</span>
+            ) : null}
+            {isSelected && !isCurrent ? (
               <Icon name="check" className="option-check" />
             ) : null}
           </button>

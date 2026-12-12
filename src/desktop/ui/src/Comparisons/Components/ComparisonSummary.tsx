@@ -245,21 +245,25 @@ export function SetupTechnicalDetails({
               <code>{comparison.mergeBaseRevision}</code>
             </dd>
           </div>
-          <div>
-            <dt>Working copy</dt>
-            <dd className="tabular-nums">
-              <code>
-                {comparison.stagedFileCount} staged ·{" "}
-                {comparison.unstagedFileCount} unstaged ·{" "}
-                {comparison.untrackedFileCount} untracked
-              </code>
-            </dd>
-          </div>
+          {comparison.source === undefined ? (
+            <div>
+              <dt>Working copy</dt>
+              <dd className="tabular-nums">
+                <code>
+                  {comparison.stagedFileCount} staged ·{" "}
+                  {comparison.unstagedFileCount} unstaged ·{" "}
+                  {comparison.untrackedFileCount} untracked
+                </code>
+              </dd>
+            </div>
+          ) : null}
         </dl>
-        <p className="fact-note">
-          File categories can overlap when the same file has both staged and
-          unstaged changes.
-        </p>
+        {comparison.source === undefined ? (
+          <p className="fact-note">
+            File categories can overlap when the same file has both staged and
+            unstaged changes.
+          </p>
+        ) : null}
       </div>
     </details>
   );

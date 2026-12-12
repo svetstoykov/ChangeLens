@@ -5,3 +5,6 @@ export const openInVsCodeWorkingCopyNote =
 
 export const openInVsCodeDeletedTooltip =
   "Unavailable because this file was deleted in the analyzed change.";
+
+export const openInVsCodeNotCheckedOutTooltip =
+  "Branch not checked out; use Copy path:line.";

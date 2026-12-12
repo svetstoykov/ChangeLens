@@ -2,6 +2,7 @@ import { useId } from "react";
 import { Icon } from "../../Visuals/Components/Icon";
 import {
   openInVsCodeDeletedTooltip,
+  openInVsCodeNotCheckedOutTooltip,
   openInVsCodeWorkingCopyNote,
 } from "../Constants/editorLinkConstants";
 import { monacoSideBySideBreakpointPx } from "../Constants/monacoConstants";
@@ -18,6 +19,7 @@ export interface CodeViewHeaderProps {
   readonly isChangedFile: boolean;
   readonly deletedFile: boolean;
   readonly afterSideAbsent: boolean;
+  readonly analyzedCommitNotCheckedOut: boolean;
   readonly mode: CodeViewMode;
   readonly diffLayout: DiffLayoutMode;
   readonly inlineFallback: boolean;
@@ -38,6 +40,7 @@ export function CodeViewHeader({
   isChangedFile,
   deletedFile,
   afterSideAbsent,
+  analyzedCommitNotCheckedOut,
   mode,
   diffLayout,
   inlineFallback,
@@ -51,9 +54,11 @@ export function CodeViewHeader({
   const isDiffMode = mode === "keyChanges" || mode === "fullDiff";
   const renamed =
     previousPath !== null && previousPath !== "" && previousPath !== path;
-  const vsCodeNote = afterSideAbsent
-    ? openInVsCodeDeletedTooltip
-    : openInVsCodeWorkingCopyNote;
+  const vsCodeNote = analyzedCommitNotCheckedOut
+    ? openInVsCodeNotCheckedOutTooltip
+    : afterSideAbsent
+      ? openInVsCodeDeletedTooltip
+      : openInVsCodeWorkingCopyNote;
   const effectiveDiffLayout: DiffLayoutMode = inlineFallback
     ? "inline"
     : diffLayout;
@@ -141,7 +146,9 @@ export function CodeViewHeader({
           <button
             type="button"
             className="code-view-editor-link"
-            disabled={afterSideAbsent || openingVsCode}
+            disabled={
+              afterSideAbsent || openingVsCode || analyzedCommitNotCheckedOut
+            }
             title={vsCodeNote}
             aria-describedby={vsCodeNoteId}
             onClick={onOpenInVsCode}

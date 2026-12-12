@@ -15,8 +15,10 @@ import type { AnalysisStartResult } from "../../Analysis/Models/AnalysisStartRes
 import type { ReadingModel } from "../../Analysis/Models/ReadingModel";
 import type { ReadingReviewFailureReason } from "../../Analysis/Models/ReadingReviewFailureReason";
 import type { ReadingSide } from "../../Analysis/Models/ReadingSide";
+import type { ComparisonTarget } from "../../Comparisons/Models/ComparisonTarget";
 import type { ComparisonTargetPage } from "../../Comparisons/Models/ComparisonTargetPage";
 import type { RemoteBaselineState } from "../../Comparisons/Models/RemoteBaselineState";
+import type { RepositoryDescriptor } from "../../Repositories/Models/RepositoryDescriptor";
 import type { OpenedRepository } from "../../Repositories/Models/OpenedRepository";
 import type { RepositoryHistory } from "../../Repositories/Models/RepositoryHistory";
 import type { RepositoryRestoreResult } from "../../Repositories/Models/RepositoryRestoreResult";
@@ -181,7 +183,11 @@ export class FakeEngine {
       case "comparison_list_targets":
         return this.listTargets(values.query as string | undefined);
       case "comparison_prepare":
-        return prepareFakeComparison(this.findTarget(values.target as string));
+        return prepareFakeComparison(
+          this.findTarget(values.target as string),
+          this.resolveSource(values.source),
+          this.repository(),
+        );
       case "comparison_check_freshness":
         return { state: "current" };
       case "comparison_check_remote_baseline":
@@ -194,6 +200,7 @@ export class FakeEngine {
         return this.startAnalysis(
           values.path as string,
           values.target as string,
+          this.resolveSource(values.source),
           values.changeContext as string | null,
         );
       case "analysis_get_active":
@@ -226,12 +233,20 @@ export class FakeEngine {
     }
   }
 
+  private repository(): RepositoryDescriptor {
+    return this.scenario?.repository ?? fakeRepository;
+  }
+
+  private targets(): readonly ComparisonTarget[] {
+    return this.scenario?.targets ?? fakeTargets;
+  }
+
   private openRepository(): OpenedRepository {
     this.isInHistory = true;
     this.lastOpenedAt = Date.now();
     return {
       repositoryId: fakeRepositoryId,
-      repository: fakeRepository,
+      repository: this.repository(),
       preferredTarget: null,
     };
   }
@@ -241,7 +256,7 @@ export class FakeEngine {
       ? {
           state: "restored",
           repositoryId: fakeRepositoryId,
-          repository: fakeRepository,
+          repository: this.repository(),
           preferredTarget: null,
         }
       : { state: "none" };
@@ -254,8 +269,8 @@ export class FakeEngine {
           repositories: [
             {
               repositoryId: fakeRepositoryId,
-              name: fakeRepository.name,
-              canonicalPath: fakeRepository.canonicalPath,
+              name: this.repository().name,
+              canonicalPath: this.repository().canonicalPath,
               lastOpenedAtUnixMilliseconds: this.lastOpenedAt,
               preferredTarget: null,
             },
@@ -266,9 +281,10 @@ export class FakeEngine {
 
   private listTargets(query: string | undefined): ComparisonTargetPage {
     const needle = query?.trim().toLowerCase() ?? "";
-    const main = fakeTargets[0] ?? null;
+    const targets = this.targets();
+    const main = targets[0] ?? null;
     return {
-      targets: fakeTargets.filter((target) =>
+      targets: targets.filter((target) =>
         target.name.toLowerCase().includes(needle),
       ),
       suggestedTarget: needle.length === 0 ? main : null,
@@ -279,11 +295,18 @@ export class FakeEngine {
   }
 
   private findTarget(fullName: string) {
-    const target = fakeTargets.find((item) => item.fullName === fullName);
+    const target = this.targets().find((item) => item.fullName === fullName);
     if (target === undefined) {
       throw new Error(`The fake engine has no target ${fullName}.`);
     }
     return target;
+  }
+
+  private resolveSource(value: unknown): ComparisonTarget | undefined {
+    if (typeof value === "string" && value.length > 0) {
+      return this.findTarget(value);
+    }
+    return this.scenario?.source;
   }
 
   private checkRemoteBaseline(fullName: string): RemoteBaselineState {
@@ -296,6 +319,7 @@ export class FakeEngine {
   private startAnalysis(
     path: string,
     fullName: string,
+    source: ComparisonTarget | undefined,
     changeContext: string | null,
   ): AnalysisStartResult {
     const active = this.findActiveRun(path);
@@ -306,7 +330,11 @@ export class FakeEngine {
     const run: FakeRun = {
       runId: `fake-run-${this.nextRunNumber++}`,
       path,
-      prepared: prepareFakeComparison(this.findTarget(fullName)),
+      prepared: prepareFakeComparison(
+        this.findTarget(fullName),
+        source,
+        this.repository(),
+      ),
       requestedAt: Date.now(),
       changeContextProvided: (changeContext ?? "").trim().length > 0,
       cancelledAt: null,
@@ -418,19 +446,23 @@ export class FakeEngine {
         : run.requestedAt +
           stageDurationMs * ANALYSIS_ACTIVE_STAGE_ORDER.length);
 
+    const repository = this.repository();
     return {
       runId: run.runId,
       state,
       repository: {
         repositoryId: fakeRepositoryId,
-        displayName: fakeRepository.name,
+        displayName: repository.name,
         canonicalPath: run.path,
-        head: fakeRepository.head.revision,
+        head: run.prepared.source?.revision ?? repository.head.revision,
       },
       comparison: {
         target: run.prepared.target.fullName,
         targetRevision: run.prepared.target.revision,
         freshnessToken: run.prepared.freshnessToken,
+        ...(run.prepared.source === undefined
+          ? {}
+          : { source: run.prepared.source.fullName }),
       },
       requestedAt: run.requestedAt,
       captureStartedAt,

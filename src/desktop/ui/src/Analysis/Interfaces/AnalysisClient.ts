@@ -10,6 +10,7 @@ export interface AnalysisClient {
   start(
     path: string,
     target: string,
+    source: string | undefined,
     freshnessToken: string,
     changeContext: string | null,
   ): Promise<AnalysisStartResult>;

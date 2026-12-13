@@ -488,7 +488,9 @@ export function useComparisonController({
       current.isPreparing ||
       current.isRefreshing ||
       current.selectedTarget.fullName !==
-        current.preparedComparison.target.fullName
+        current.preparedComparison.target.fullName ||
+      current.selectedSource?.fullName !==
+        current.preparedComparison.source?.fullName
     ) {
       return;
     }
@@ -967,6 +969,8 @@ function matchesPreparedPair(
   return (
     state.selectedTarget?.fullName === target &&
     state.preparedComparison?.target.fullName === target &&
+    state.selectedSource?.fullName ===
+      state.preparedComparison.source?.fullName &&
     state.preparedComparison.freshnessToken === freshnessToken
   );
 }

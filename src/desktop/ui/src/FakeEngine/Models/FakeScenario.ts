@@ -23,7 +23,10 @@ export interface FakeScenario {
   /** Repository and target list the scenario exposes instead of the default sample. */
   readonly repository?: RepositoryDescriptor;
   readonly targets?: readonly ComparisonTarget[];
-  /** Source a request uses when it omits one; completed runs report it. */
+  /**
+   * The non-HEAD source the scenario's completed run reports when the start
+   * request omitted one; `movedSourceRevision` applies to this ref.
+   */
   readonly source?: ComparisonTarget;
   /**
    * Revision the scenario's source ref reports on freshness checks after it

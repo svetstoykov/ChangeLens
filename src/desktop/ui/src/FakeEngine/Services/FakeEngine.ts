@@ -308,10 +308,13 @@ export class FakeEngine {
   }
 
   private resolveSource(value: unknown): ComparisonTarget | undefined {
+    // An omitted source means the checked-out HEAD, matching the protocol.
+    // A scenario's `source` describes its completed run, not the request
+    // default, so it is applied when the run is summarized.
     if (typeof value === "string" && value.length > 0) {
       return this.findTarget(value);
     }
-    return this.scenario?.source;
+    return undefined;
   }
 
   private checkFreshness(
@@ -479,6 +482,7 @@ export class FakeEngine {
           stageDurationMs * ANALYSIS_ACTIVE_STAGE_ORDER.length);
 
     const repository = this.repository();
+    const analyzedSource = run.prepared.source ?? this.scenario?.source;
     return {
       runId: run.runId,
       state,
@@ -486,15 +490,15 @@ export class FakeEngine {
         repositoryId: fakeRepositoryId,
         displayName: repository.name,
         canonicalPath: run.path,
-        head: run.prepared.source?.revision ?? repository.head.revision,
+        head: analyzedSource?.revision ?? repository.head.revision,
       },
       comparison: {
         target: run.prepared.target.fullName,
         targetRevision: run.prepared.target.revision,
         freshnessToken: run.prepared.freshnessToken,
-        ...(run.prepared.source === undefined
+        ...(analyzedSource === undefined
           ? {}
-          : { source: run.prepared.source.fullName }),
+          : { source: analyzedSource.fullName }),
       },
       requestedAt: run.requestedAt,
       captureStartedAt,

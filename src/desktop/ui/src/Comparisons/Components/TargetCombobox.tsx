@@ -170,7 +170,11 @@ export function TargetCombobox({
     ? selectedTarget
       ? `Search branches (selected: ${selectedTarget.name})`
       : "Search local and cached remote branches"
-    : (selectedTarget?.name ?? `Choose ${label.toLowerCase()}…`);
+    : selectedTarget === null
+      ? `Choose ${label.toLowerCase()}…`
+      : "";
+  const collapsedLabel =
+    !expanded && query === "" ? (selectedTarget?.name ?? null) : null;
 
   return (
     <div
@@ -203,7 +207,11 @@ export function TargetCombobox({
             id={`${listId}-input`}
             name={inputName}
             role="combobox"
-            aria-label={label}
+            aria-label={
+              selectedTarget === null
+                ? label
+                : `${label}: ${selectedTarget.name}`
+            }
             aria-autocomplete="list"
             aria-controls={listId}
             aria-expanded={expanded}
@@ -214,6 +222,7 @@ export function TargetCombobox({
             }
             autoComplete="off"
             placeholder={inputPlaceholder}
+            title={collapsedLabel ?? undefined}
             value={query}
             onChange={(event) => {
               onQueryChange(event.target.value);
@@ -261,6 +270,11 @@ export function TargetCombobox({
               }
             }}
           />
+          {collapsedLabel !== null ? (
+            <span className="combobox-collapsed-label" aria-hidden="true">
+              {collapsedLabel}
+            </span>
+          ) : null}
           {!expanded && selectedCheckedOut ? (
             <span className="option-checked-out-badge combobox-selected-badge">
               checked out

@@ -18,11 +18,12 @@ interface UseComparisonControllerOptions {
 interface ComparisonController {
   readonly state: ComparisonWorkspaceState;
   readonly selectTarget: (target: ComparisonTarget) => void;
+  readonly selectSource: (source: ComparisonTarget) => void;
   readonly setQuery: (query: string) => void;
   readonly loadMore: () => void;
   readonly refresh: () => void;
   readonly checkFreshness: () => void;
-  readonly refreshRemoteBaseline: () => void;
+  readonly refreshRemote: () => void;
   readonly cancelRemoteBaselineRefresh: () => void;
   readonly resetSearch: () => void;
   readonly retryDiscovery: () => void;
@@ -32,9 +33,11 @@ interface ComparisonController {
 const initialState: ComparisonWorkspaceState = {
   targets: [],
   selectedTarget: null,
+  selectedSource: null,
   preparedComparison: null,
   freshness: "unknown",
   remoteBaseline: "idle",
+  remoteBaselineRef: null,
   error: null,
   errorSource: null,
   query: "",
@@ -59,6 +62,12 @@ export function useComparisonController({
   const freshnessEpochRef = useRef(0);
   const refreshEpochRef = useRef(0);
   const remoteBaselineEpochRef = useRef(0);
+  const sourceFetchEpochRef = useRef(0);
+  const pendingSourceFetchRef = useRef<{
+    readonly source: ComparisonTarget;
+    readonly epoch: number;
+  } | null>(null);
+  const pendingSourceTargetRef = useRef<ComparisonTarget | null>(null);
   const queryTimerRef = useRef<number | undefined>(undefined);
 
   const updateState = useCallback(
@@ -75,12 +84,40 @@ export function useComparisonController({
   );
 
   const prepare = useCallback(
-    async (target: ComparisonTarget, refreshEpoch?: number) => {
+    async (
+      target: ComparisonTarget,
+      refreshEpoch?: number,
+      sourceOverride?: ComparisonTarget | null,
+    ) => {
+      const pendingSourceFetch = pendingSourceFetchRef.current;
+      if (sourceOverride === undefined && pendingSourceFetch !== null) {
+        // A remote source fetch is still running for the selected source.
+        // Record the new baseline and let the fetch completion prepare the
+        // latest pair, so a baseline change cannot bypass the pending fetch.
+        preparationEpochRef.current += 1;
+        freshnessEpochRef.current += 1;
+        pendingSourceTargetRef.current = target;
+        updateState((current) => ({
+          ...current,
+          selectedTarget: target,
+          freshness: current.preparedComparison ? "stale" : "unknown",
+          error: null,
+          errorSource: null,
+          isPreparing: true,
+        }));
+        return;
+      }
+
       const preparationEpoch = ++preparationEpochRef.current;
       freshnessEpochRef.current += 1;
+      const source =
+        sourceOverride === undefined
+          ? stateRef.current.selectedSource
+          : sourceOverride;
       updateState((current) => ({
         ...current,
         selectedTarget: target,
+        selectedSource: source,
         freshness:
           refreshEpoch !== undefined
             ? current.freshness
@@ -96,6 +133,7 @@ export function useComparisonController({
         const prepared = await comparisonClient.prepare({
           path: repository.canonicalPath,
           target: target.fullName,
+          ...(source === null ? {} : { source: source.fullName }),
         });
         if (
           preparationEpoch !== preparationEpochRef.current ||
@@ -110,6 +148,7 @@ export function useComparisonController({
         updateState((current) => ({
           ...current,
           selectedTarget: prepared.target,
+          selectedSource: prepared.source ?? null,
           preparedComparison: prepared,
           freshness: "current",
           error: null,
@@ -146,17 +185,27 @@ export function useComparisonController({
 
   const checkRemoteBaseline = useCallback(
     async (target: ComparisonTarget) => {
+      if (pendingSourceFetchRef.current !== null) {
+        // Keep the source fetch banner in place; the baseline check runs once
+        // the fetch settles and the latest pair has been prepared.
+        return;
+      }
       if (target.kind !== "remoteTracking") {
         remoteBaselineEpochRef.current += 1;
         updateState((current) => ({
           ...current,
           remoteBaseline: "idle",
+          remoteBaselineRef: null,
         }));
         return;
       }
 
       const remoteBaselineEpoch = ++remoteBaselineEpochRef.current;
-      updateState((current) => ({ ...current, remoteBaseline: "checking" }));
+      updateState((current) => ({
+        ...current,
+        remoteBaseline: "checking",
+        remoteBaselineRef: target.fullName,
+      }));
 
       try {
         const result = await comparisonClient.checkRemoteBaseline({
@@ -164,15 +213,20 @@ export function useComparisonController({
           target: target.fullName,
         });
         if (remoteBaselineEpoch !== remoteBaselineEpochRef.current) return;
+        if (pendingSourceFetchRef.current !== null) return;
         updateState((current) => ({
           ...current,
           remoteBaseline: result.state === "noRemote" ? "idle" : result.state,
+          remoteBaselineRef:
+            result.state === "noRemote" ? null : target.fullName,
         }));
       } catch {
         if (remoteBaselineEpoch !== remoteBaselineEpochRef.current) return;
+        if (pendingSourceFetchRef.current !== null) return;
         updateState((current) => ({
           ...current,
           remoteBaseline: "unreachable",
+          remoteBaselineRef: target.fullName,
         }));
       }
     },
@@ -292,6 +346,9 @@ export function useComparisonController({
     freshnessEpochRef.current += 1;
     refreshEpochRef.current += 1;
     remoteBaselineEpochRef.current += 1;
+    sourceFetchEpochRef.current += 1;
+    pendingSourceFetchRef.current = null;
+    pendingSourceTargetRef.current = null;
     stateRef.current = initialState;
     setState(initialState);
 
@@ -361,6 +418,9 @@ export function useComparisonController({
       freshnessEpochRef.current += 1;
       refreshEpochRef.current += 1;
       remoteBaselineEpochRef.current += 1;
+      sourceFetchEpochRef.current += 1;
+      pendingSourceFetchRef.current = null;
+      pendingSourceTargetRef.current = null;
       if (queryTimerRef.current !== undefined) {
         window.clearTimeout(queryTimerRef.current);
       }
@@ -434,6 +494,7 @@ export function useComparisonController({
     }
 
     const target = current.selectedTarget.fullName;
+    const source = current.preparedComparison.source?.fullName;
     const freshnessToken = current.preparedComparison.freshnessToken;
     const freshnessEpoch = ++freshnessEpochRef.current;
     updateState((value) => ({
@@ -447,6 +508,7 @@ export function useComparisonController({
       const freshness = await comparisonClient.checkFreshness({
         path: repository.canonicalPath,
         target,
+        ...(source === undefined ? {} : { source }),
         freshnessToken,
       });
       if (
@@ -498,6 +560,7 @@ export function useComparisonController({
     async (
       target: ComparisonTarget,
       refreshEpoch: number,
+      sourceOverride?: ComparisonTarget | null,
     ): Promise<boolean> => {
       const exactTarget = await findExactTarget(
         comparisonClient,
@@ -522,10 +585,213 @@ export function useComparisonController({
         return false;
       }
 
-      await prepare(exactTarget, refreshEpoch);
+      await prepare(exactTarget, refreshEpoch, sourceOverride);
       return true;
     },
     [comparisonClient, prepare, repository.canonicalPath, updateState],
+  );
+
+  const refreshSourceRemote = useCallback(
+    async (source: ComparisonTarget) => {
+      const sourceFetchEpoch = ++sourceFetchEpochRef.current;
+      pendingSourceFetchRef.current = { source, epoch: sourceFetchEpoch };
+      const startingTarget =
+        stateRef.current.selectedTarget ??
+        stateRef.current.preparedComparison?.target ??
+        null;
+      pendingSourceTargetRef.current = startingTarget;
+      if (startingTarget !== null) {
+        preparationEpochRef.current += 1;
+        freshnessEpochRef.current += 1;
+      }
+      updateState((current) => ({
+        ...current,
+        selectedSource: source,
+        freshness: current.preparedComparison ? "checking" : "unknown",
+        remoteBaseline: "refreshing",
+        remoteBaselineRef: source.fullName,
+        error: null,
+        errorSource: null,
+        isPreparing: startingTarget !== null,
+        isRefreshing: true,
+      }));
+
+      const settleSourceFetch = (): void => {
+        if (pendingSourceFetchRef.current?.epoch === sourceFetchEpoch) {
+          pendingSourceFetchRef.current = null;
+        }
+      };
+
+      try {
+        await comparisonClient.refreshRemoteBaseline({
+          path: repository.canonicalPath,
+          target: source.fullName,
+        });
+        settleSourceFetch();
+        if (sourceFetchEpoch !== sourceFetchEpochRef.current) return;
+
+        const prepareTarget =
+          pendingSourceTargetRef.current ??
+          stateRef.current.selectedTarget ??
+          stateRef.current.preparedComparison?.target ??
+          null;
+        if (prepareTarget === null) {
+          updateState((current) => ({
+            ...current,
+            remoteBaseline: "current",
+            isPreparing: false,
+            isRefreshing: false,
+          }));
+          return;
+        }
+
+        // Prepare only after the fetch settled, using the latest baseline the
+        // user selected while it was running.
+        const prepareEpoch = ++refreshEpochRef.current;
+        const prepared = await findExactTargetAndPrepare(
+          prepareTarget,
+          prepareEpoch,
+          source,
+        );
+        if (sourceFetchEpoch !== sourceFetchEpochRef.current) return;
+        if (prepareEpoch !== refreshEpochRef.current) return;
+        updateState((current) => ({
+          ...current,
+          remoteBaseline: prepared ? "current" : current.remoteBaseline,
+          isPreparing: false,
+          isRefreshing: false,
+        }));
+        if (prepared) void checkRemoteBaseline(prepareTarget);
+      } catch (reason: unknown) {
+        settleSourceFetch();
+        if (sourceFetchEpoch !== sourceFetchEpochRef.current) return;
+        const fetchError = normalizeActionError(reason);
+        const prepareTarget =
+          pendingSourceTargetRef.current ??
+          stateRef.current.selectedTarget ??
+          stateRef.current.preparedComparison?.target ??
+          null;
+        updateState((current) => ({
+          ...current,
+          selectedSource: source,
+          freshness: current.preparedComparison ? "stale" : "unknown",
+          remoteBaseline: "moved",
+          remoteBaselineRef: source.fullName,
+          isPreparing: prepareTarget !== null,
+          isRefreshing: false,
+        }));
+        if (prepareTarget !== null) {
+          // Fall back to the cached ref only after the fetch failed, and keep
+          // the preparation error if this fallback also fails.
+          const prepareEpoch = ++refreshEpochRef.current;
+          await prepare(prepareTarget, prepareEpoch, source);
+          if (sourceFetchEpoch !== sourceFetchEpochRef.current) return;
+        }
+        updateState((current) =>
+          current.errorSource === null
+            ? {
+                ...current,
+                error: fetchError,
+                errorSource: "remoteBaseline",
+              }
+            : current,
+        );
+      }
+    },
+    [
+      checkRemoteBaseline,
+      comparisonClient,
+      findExactTargetAndPrepare,
+      prepare,
+      repository.canonicalPath,
+      updateState,
+    ],
+  );
+
+  const cancelPendingSourceFetch = useCallback(() => {
+    sourceFetchEpochRef.current += 1;
+    pendingSourceFetchRef.current = null;
+    pendingSourceTargetRef.current = null;
+  }, []);
+
+  const selectSource = useCallback(
+    (source: ComparisonTarget) => {
+      const normalized = isCheckedOutSource(source, repository) ? null : source;
+      const target =
+        stateRef.current.selectedTarget ??
+        stateRef.current.preparedComparison?.target ??
+        null;
+
+      if (target === null) {
+        // The saved baseline is still being restored. Record the choice
+        // instead of invalidating the restore, so that restoration runs
+        // against the selected source.
+        if (normalized === null || normalized.kind !== "remoteTracking") {
+          cancelPendingSourceFetch();
+        }
+        refreshEpochRef.current += 1;
+        updateState((current) => {
+          const clearingRemoteSource =
+            current.selectedSource !== null &&
+            current.remoteBaselineRef === current.selectedSource.fullName;
+          return {
+            ...current,
+            selectedSource: normalized,
+            remoteBaseline: clearingRemoteSource
+              ? "idle"
+              : current.remoteBaseline,
+            remoteBaselineRef: clearingRemoteSource
+              ? null
+              : current.remoteBaselineRef,
+            error: null,
+            errorSource: null,
+            isRefreshing: false,
+          };
+        });
+        if (normalized !== null && normalized.kind === "remoteTracking") {
+          void refreshSourceRemote(normalized);
+        }
+        return;
+      }
+
+      if (normalized !== null && normalized.kind === "remoteTracking") {
+        void refreshSourceRemote(normalized);
+        return;
+      }
+
+      refreshEpochRef.current += 1;
+      preparationEpochRef.current += 1;
+      freshnessEpochRef.current += 1;
+      cancelPendingSourceFetch();
+      updateState((current) => {
+        const clearingRemoteSource =
+          current.selectedSource !== null &&
+          current.remoteBaselineRef === current.selectedSource.fullName;
+        return {
+          ...current,
+          selectedSource: normalized,
+          freshness: current.preparedComparison ? "stale" : "unknown",
+          remoteBaseline: clearingRemoteSource
+            ? "idle"
+            : current.remoteBaseline,
+          remoteBaselineRef: clearingRemoteSource
+            ? null
+            : current.remoteBaselineRef,
+          error: null,
+          errorSource: null,
+          isPreparing: true,
+          isRefreshing: false,
+        };
+      });
+      void prepare(target, undefined, normalized);
+    },
+    [
+      cancelPendingSourceFetch,
+      prepare,
+      refreshSourceRemote,
+      repository,
+      updateState,
+    ],
   );
 
   async function refresh(): Promise<void> {
@@ -569,6 +835,7 @@ export function useComparisonController({
       ...current,
       freshness: current.preparedComparison ? "checking" : "unknown",
       remoteBaseline: "refreshing",
+      remoteBaselineRef: target.fullName,
       error: null,
       errorSource: null,
       isPreparing: false,
@@ -597,6 +864,7 @@ export function useComparisonController({
         ...current,
         freshness: current.preparedComparison ? "stale" : "unknown",
         remoteBaseline: "moved",
+        remoteBaselineRef: target.fullName,
         error: normalizeActionError(reason),
         errorSource: "remoteBaseline",
         isRefreshing: false,
@@ -604,9 +872,24 @@ export function useComparisonController({
     }
   }
 
+  function refreshRemote(): void {
+    const current = stateRef.current;
+    const source = current.selectedSource;
+    if (
+      source !== null &&
+      source.kind === "remoteTracking" &&
+      current.remoteBaselineRef === source.fullName
+    ) {
+      void refreshSourceRemote(source);
+      return;
+    }
+    void refreshRemoteBaseline();
+  }
+
   const cancelRemoteBaselineRefresh = useCallback(() => {
     refreshEpochRef.current += 1;
     preparationEpochRef.current += 1;
+    cancelPendingSourceFetch();
     updateState((current) => ({
       ...current,
       freshness: current.preparedComparison ? "stale" : "unknown",
@@ -614,7 +897,7 @@ export function useComparisonController({
       isPreparing: false,
       isRefreshing: false,
     }));
-  }, [updateState]);
+  }, [cancelPendingSourceFetch, updateState]);
 
   const resetSearch = useCallback(() => {
     if (queryTimerRef.current !== undefined) {
@@ -644,16 +927,27 @@ export function useComparisonController({
   return {
     state,
     selectTarget,
+    selectSource,
     setQuery,
     loadMore,
     refresh: () => void refresh(),
     checkFreshness: () => void checkFreshness(),
-    refreshRemoteBaseline: () => void refreshRemoteBaseline(),
+    refreshRemote,
     cancelRemoteBaselineRefresh,
     resetSearch,
     retryDiscovery,
     retryPreparation,
   };
+}
+
+function isCheckedOutSource(
+  source: ComparisonTarget,
+  repository: RepositoryDescriptor,
+): boolean {
+  const head = repository.head;
+  return head.kind === "branch"
+    ? source.fullName === `refs/heads/${head.name}`
+    : source.fullName === "HEAD";
 }
 
 function mergeTargets(

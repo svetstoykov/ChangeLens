@@ -44,6 +44,7 @@ export interface CodeViewProps {
   readonly activeMarkerId: string | null;
   readonly jumpRequest: CodeJumpRequest | null;
   readonly hasEvidenceQuotes: boolean;
+  readonly analyzedCommitNotCheckedOut: boolean;
   readonly onModeChange: (mode: CodeViewMode) => void;
   readonly onDiffLayoutChange: (layout: DiffLayoutMode) => void;
   readonly onSelectMarker: (marker: CodeMarker) => void;
@@ -501,6 +502,7 @@ export function CodeView({
   activeMarkerId,
   jumpRequest,
   hasEvidenceQuotes,
+  analyzedCommitNotCheckedOut,
   onModeChange,
   onDiffLayoutChange,
   onSelectMarker,
@@ -1112,7 +1114,9 @@ export function CodeView({
   }
 
   async function handleOpenInVsCode(): Promise<void> {
-    if (isAfterSideAbsent || openingVsCode) return;
+    if (isAfterSideAbsent || openingVsCode || analyzedCommitNotCheckedOut) {
+      return;
+    }
     const requestLinkKey = linkKey;
     setOpeningLinkKey(requestLinkKey);
     setEditorErrorState((current) =>
@@ -1157,6 +1161,7 @@ export function CodeView({
         isChangedFile={isChangedFile}
         deletedFile={deletedInFullFile}
         afterSideAbsent={isAfterSideAbsent}
+        analyzedCommitNotCheckedOut={analyzedCommitNotCheckedOut}
         mode={mode}
         diffLayout={diffLayout}
         inlineFallback={inlineFallback}

@@ -11,9 +11,11 @@ export type RemoteBaselineStatus =
 export interface ComparisonWorkspaceState {
   readonly targets: readonly ComparisonTarget[];
   readonly selectedTarget: ComparisonTarget | null;
+  readonly selectedSource: ComparisonTarget | null;
   readonly preparedComparison: PreparedComparison | null;
   readonly freshness: ComparisonFreshnessState;
   readonly remoteBaseline: RemoteBaselineStatus;
+  readonly remoteBaselineRef: string | null;
   readonly error: ActionError | null;
   readonly errorSource:
     | "discovery"

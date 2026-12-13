@@ -124,6 +124,7 @@ export function App({
         if (
           current !== null &&
           next !== null &&
+          current.sourceLabel === next.sourceLabel &&
           current.targetLabel === next.targetLabel &&
           current.fullTargetRef === next.fullTargetRef &&
           current.freshness === next.freshness &&
@@ -452,6 +453,7 @@ export function App({
     const result = await analysisClient.start(
       workspace.repository.canonicalPath,
       request.target,
+      request.source,
       request.freshnessToken,
       request.changeContext,
     );
@@ -560,6 +562,9 @@ export function App({
       const prepared = await comparisonClient.prepare({
         path: workspace.repository.canonicalPath,
         target: summary.comparison.target,
+        ...(summary.comparison.source === undefined
+          ? {}
+          : { source: summary.comparison.source }),
       });
       if (openEpoch !== openEpochRef.current) {
         return;
@@ -590,6 +595,9 @@ export function App({
         workspace,
         {
           target: summary.comparison.target,
+          ...(summary.comparison.source === undefined
+            ? {}
+            : { source: summary.comparison.source }),
           freshnessToken: prepared.freshnessToken,
           changeContext: lastChangeContext,
         },
@@ -777,6 +785,10 @@ export function App({
     analysisRun.summary?.terminal !== null ||
     analysisRun.summary?.state === "interrupted";
 
+  const displayedRunSource =
+    displayedRunId !== null && analysisRun.summary !== null
+      ? (analysisRun.summary.comparison.source ?? null)
+      : null;
   const topbarRepository: TopbarRepository | null =
     workspace === null
       ? null
@@ -784,11 +796,18 @@ export function App({
           name: workspace.repository.name,
           canonicalPath: workspace.repository.canonicalPath,
           headLabel:
-            workspace.repository.head.kind === "branch"
-              ? workspace.repository.head.name
-              : "Detached HEAD",
-          isDetached: workspace.repository.head.kind !== "branch",
+            displayedRunSource !== null
+              ? shortenTargetRef(displayedRunSource)
+              : workspace.repository.head.kind === "branch"
+                ? workspace.repository.head.name
+                : "Detached HEAD",
+          isDetached:
+            displayedRunSource === null &&
+            workspace.repository.head.kind !== "branch",
         };
+  const analyzedCommitNotCheckedOut =
+    analysisRun.summary !== null &&
+    analysisRun.summary.repository.head !== workspace?.repository.head.revision;
 
   let topbarComparison: TopbarComparison | null = null;
   if (workspace !== null) {
@@ -958,6 +977,7 @@ export function App({
               analysisClient={analysisClient}
               summary={reviewSummary}
               model={reviewModel}
+              analyzedCommitNotCheckedOut={analyzedCommitNotCheckedOut}
               actionError={analysisError}
               onDismissActionError={() => setAnalysisError(null)}
             />

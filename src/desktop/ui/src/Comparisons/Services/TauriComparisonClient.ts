@@ -28,19 +28,29 @@ export class TauriComparisonClient implements ComparisonClient {
   async prepare(request: {
     readonly path: string;
     readonly target: string;
+    readonly source?: string;
   }): Promise<PreparedComparison> {
-    return invokeAction<PreparedComparison>("comparison_prepare", request);
+    const { path, target, source } = request;
+    return invokeAction<PreparedComparison>("comparison_prepare", {
+      path,
+      target,
+      ...(source === undefined ? {} : { source }),
+    });
   }
 
   async checkFreshness(request: {
     readonly path: string;
     readonly target: string;
+    readonly source?: string;
     readonly freshnessToken: string;
   }): Promise<ComparisonFreshness> {
-    return invokeAction<ComparisonFreshness>(
-      "comparison_check_freshness",
-      request,
-    );
+    const { path, target, source, freshnessToken } = request;
+    return invokeAction<ComparisonFreshness>("comparison_check_freshness", {
+      path,
+      target,
+      ...(source === undefined ? {} : { source }),
+      freshnessToken,
+    });
   }
 
   async checkRemoteBaseline(request: {

@@ -5,6 +5,7 @@ import type { ComparisonTarget } from "./ComparisonTarget";
 export interface PreparedComparison {
   readonly repository: RepositoryDescriptor;
   readonly target: ComparisonTarget;
+  readonly source?: ComparisonTarget;
   readonly mergeBaseRevision: string;
   readonly currentWorkCommitCount: number;
   readonly targetOnlyCommitCount: number;

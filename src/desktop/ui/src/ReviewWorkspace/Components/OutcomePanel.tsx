@@ -74,11 +74,7 @@ export function OutcomePanel({
       {limitationStepCount !== null && limitationStepCount > 0 ? (
         <p className="outcome-limitation-note tabular-nums">
           {limitationStepCount}{" "}
-          {pluralize(
-            limitationStepCount,
-            "analysis step",
-            "analysis steps",
-          )}{" "}
+          {pluralize(limitationStepCount, "analysis step", "analysis steps")}{" "}
           finished with limitations — see Scope &amp; limitations.
         </p>
       ) : null}

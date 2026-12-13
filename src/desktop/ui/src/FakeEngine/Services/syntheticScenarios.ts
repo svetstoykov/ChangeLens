@@ -1388,9 +1388,6 @@ const sourceBranchScenario: FakeScenario = {
   }),
   repository: sourceBranchRepository,
   targets: [...fakeTargets, sourceBranchTarget],
-  // Prepare and start resolve an omitted source to checked-out
-  // feature/retry-payments; the completed-run summary reports the colleague
-  // branch explicitly.
   source: sourceBranchTarget,
 };
 

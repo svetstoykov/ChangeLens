@@ -143,6 +143,7 @@ export function RepositoryWorkspace({
 
   const startBlockedReason: AnalysisStartBlockedReason | null =
     preparedComparison === null ||
+    state.selectedSource?.fullName !== preparedComparison.source?.fullName ||
     state.freshness !== "current" ||
     state.isPreparing ||
     state.isRefreshing

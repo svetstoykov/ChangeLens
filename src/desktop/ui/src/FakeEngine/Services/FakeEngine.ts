@@ -482,7 +482,7 @@ export class FakeEngine {
           stageDurationMs * ANALYSIS_ACTIVE_STAGE_ORDER.length);
 
     const repository = this.repository();
-    const analyzedSource = run.prepared.source ?? this.scenario?.source;
+    const analyzedSource = run.prepared.source;
     return {
       runId: run.runId,
       state,
@@ -490,7 +490,7 @@ export class FakeEngine {
         repositoryId: fakeRepositoryId,
         displayName: repository.name,
         canonicalPath: run.path,
-        head: analyzedSource?.revision ?? repository.head.revision,
+        head: analyzedSource?.revision ?? run.prepared.repository.head.revision,
       },
       comparison: {
         target: run.prepared.target.fullName,

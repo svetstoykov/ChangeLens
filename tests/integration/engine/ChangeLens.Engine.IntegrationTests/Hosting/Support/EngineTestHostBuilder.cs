@@ -7,6 +7,7 @@ using ChangeLens.Engine.Logging.Constants;
 using ChangeLens.Engine.Logging.Extensions;
 using ChangeLens.Engine.Preferences.Extensions;
 using ChangeLens.Engine.Protocol.Extensions;
+using ChangeLens.Engine.ProviderSettings.Extensions;
 using ChangeLens.Engine.Repositories.Extensions;
 using ChangeLens.Infrastructure.LocalState.Constants;
 using ChangeLens.Infrastructure.ModelCompletion.Constants;
@@ -75,6 +76,7 @@ internal static class EngineTestHostBuilder
         builder.AddEngineLogging();
         builder.AddRuntimeServices();
         builder.AddLocalStateServices();
+        builder.AddProviderSettingsServices();
         builder.AddPreferenceServices();
         builder.AddEngineStatusServices();
         builder.AddRepositoryServices();

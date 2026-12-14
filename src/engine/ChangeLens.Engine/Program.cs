@@ -10,6 +10,7 @@ using ChangeLens.Engine.Hosting.Helpers;
 using ChangeLens.Engine.Logging.Extensions;
 using ChangeLens.Engine.Preferences.Extensions;
 using ChangeLens.Engine.Protocol.Extensions;
+using ChangeLens.Engine.ProviderSettings.Extensions;
 using ChangeLens.Engine.Repositories.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -24,6 +25,7 @@ builder.ConfigureContainer(
 builder.AddEngineLogging();
 builder.AddRuntimeServices();
 builder.AddLocalStateServices();
+builder.AddProviderSettingsServices();
 builder.AddPreferenceServices();
 builder.AddEngineStatusServices();
 builder.AddRepositoryServices();

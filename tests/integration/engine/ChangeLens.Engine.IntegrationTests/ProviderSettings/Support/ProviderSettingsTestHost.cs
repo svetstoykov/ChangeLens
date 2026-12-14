@@ -90,7 +90,7 @@ internal sealed class ProviderSettingsTestHost : IAsyncDisposable
     {
         var logDirectory = Path.Combine(this.LocalStateDirectory, "logs");
         return Directory.Exists(logDirectory)
-            ? string.Join('\n', Directory.GetFiles(logDirectory, "*.log").Select(File.ReadAllText))
+            ? string.Join('\n', Directory.GetFiles(logDirectory, "*.log").Select(ReadSharedText))
             : string.Empty;
     }
 
@@ -101,6 +101,17 @@ internal sealed class ProviderSettingsTestHost : IAsyncDisposable
         this._host = null;
         this._temporaryDirectory.Dispose();
         return ValueTask.CompletedTask;
+    }
+
+    private static string ReadSharedText(string path)
+    {
+        using var stream = new FileStream(
+            path,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.ReadWrite | FileShare.Delete);
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
     }
 
     private static ModelCompletion ProbeAcknowledgement() => new(

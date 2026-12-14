@@ -2,6 +2,7 @@ import type { InvokeArgs } from "@tauri-apps/api/core";
 import { analysisErrorCodes } from "../../Analysis/Constants/analysisErrorCodes";
 import type { AnalysisFact } from "../../Analysis/Models/AnalysisFact";
 import type { AnalysisFileContent } from "../../Analysis/Models/AnalysisFileContent";
+import type { AnalysisFindingCounts } from "../../Analysis/Models/AnalysisFindingCounts";
 import type { AnalysisGetActiveResult } from "../../Analysis/Models/AnalysisGetActiveResult";
 import type { AnalysisGetLastResult } from "../../Analysis/Models/AnalysisGetLastResult";
 import type { AnalysisDeleteRunResult } from "../../Analysis/Models/AnalysisDeleteRunResult";
@@ -447,6 +448,8 @@ export class FakeEngine {
   private historyEntry(run: FakeRun): AnalysisRunHistoryEntry {
     const state = this.stateOf(run) as AnalysisTerminalRunState;
     const summary = this.summarize(run);
+    const findingCounts =
+      run.findingCounts ?? this.publishedFindingCounts(state);
     return {
       runId: run.runId,
       requestedAt: run.requestedAt,
@@ -468,12 +471,30 @@ export class FakeEngine {
                 : (run.failureCode ?? "analysis.providerUnavailable"),
           }
         : {}),
-      ...(run.findingCounts === undefined
-        ? {}
-        : { findingCounts: run.findingCounts }),
+      ...(findingCounts === undefined ? {} : { findingCounts }),
       excludedUncommittedTotal: run.prepared.uncommittedFileTotal,
       freshness: this.listedFreshness(run),
     };
+  }
+
+  /** Mirrors the engine's reading-model reader: counts findings published by a completed run. */
+  private publishedFindingCounts(
+    state: AnalysisTerminalRunState,
+  ): AnalysisFindingCounts | undefined {
+    if (!this.isCompletedState(state)) return undefined;
+    let critical = 0;
+    let warning = 0;
+    let question = 0;
+    for (const finding of this.readingModel().findings) {
+      if (finding.severity === "critical") {
+        critical += 1;
+      } else if (finding.severity === "warning") {
+        warning += 1;
+      } else if (finding.severity === "info") {
+        question += 1;
+      }
+    }
+    return { critical, warning, question };
   }
 
   private listedFreshness(run: FakeRun): AnalysisRunFreshness {

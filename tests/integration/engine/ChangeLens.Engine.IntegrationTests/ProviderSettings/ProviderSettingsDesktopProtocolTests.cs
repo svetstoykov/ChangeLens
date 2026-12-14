@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using ChangeLens.Core.ProviderSettings.Constants;
 using ChangeLens.Core.ProviderSettings.Helpers;
@@ -17,14 +18,16 @@ public sealed class ProviderSettingsDesktopProtocolTests
     private const string Revision = "rev-deepseek-0123456789";
     private const string SentinelKey = "sk-test-SENTINEL-0007";
 
-    /// <summary>Verifies desktop mode ignores configured completion settings and refuses a start without a profile.</summary>
+    /// <summary>
+    ///     Verifies desktop mode ignores configured completion settings and refuses a start without a profile, while never
+    ///     opening the configured key file even when reading it would block the process.
+    /// </summary>
     /// <returns>A task that represents the asynchronous operation.</returns>
     [Fact]
     public async Task DesktopModeWithoutAProfileReturnsAbsentAndRefusesStart()
     {
         using var keyDirectory = new TemporaryDirectory();
-        var keyPath = Path.Combine(keyDirectory.DirectoryPath, "secrets.env");
-        await File.WriteAllTextAsync(keyPath, $"CHANGELENS_API_KEY={SentinelKey}", TestContext.Current.CancellationToken);
+        var keyPath = CreateBlockingKeyFile(keyDirectory);
         await using var engine = ProtocolTestEngine.Start(
             environment: new Dictionary<string, string?>
             {
@@ -34,7 +37,10 @@ public sealed class ProviderSettingsDesktopProtocolTests
             },
             engineArguments: ["--desktop"]);
 
-        using var get = await engine.SendAsync("providerSettings.get", "desktop-get", "{}");
+        await engine.StandardInput.WriteLineAsync(
+            """{"protocolVersion":1,"requestId":"desktop-get","action":"providerSettings.get","parameters":{}}""");
+        using var get = JsonDocument.Parse(
+            await engine.ReadResponseLineAsync(TimeSpan.FromSeconds(10)));
         using var start = await engine.SendAsync(
             "analysis.start",
             "desktop-start",
@@ -50,7 +56,6 @@ public sealed class ProviderSettingsDesktopProtocolTests
         Assert.Equal(
             ProviderSettingsErrorCode.NotConfigured,
             Assert.Single(start.RootElement.GetProperty("errors").EnumerateArray()).GetProperty("code").GetString());
-        Assert.DoesNotContain(SentinelKey, get.RootElement.GetRawText(), StringComparison.Ordinal);
     }
 
     /// <summary>Verifies the standalone host still analyzes without a profile and ignores the optional revision.</summary>
@@ -174,6 +179,26 @@ public sealed class ProviderSettingsDesktopProtocolTests
         Assert.Equal(64, recoveryRevision!.Length);
         Assert.Equal("removed", remove.RootElement.GetProperty("result").GetProperty("state").GetString());
         Assert.Equal("absent", afterRemove.RootElement.GetProperty("result").GetProperty("state").GetString());
+    }
+
+    // A FIFO blocks its reader until a writer appears, so an accidental key-file read hangs the engine and fails this test.
+    private static string CreateBlockingKeyFile(TemporaryDirectory directory)
+    {
+        Assert.SkipUnless(
+            !OperatingSystem.IsWindows(),
+            "A Unix FIFO is required to prove the engine never opens the configured key file.");
+        var path = Path.Combine(directory.DirectoryPath, "blocking-secrets.env");
+        var startInfo = new ProcessStartInfo("mkfifo")
+        {
+            RedirectStandardError = true,
+            UseShellExecute = false,
+        };
+        startInfo.ArgumentList.Add(path);
+        using var mkfifo = Process.Start(startInfo)
+            ?? throw new InvalidOperationException("The mkfifo process did not start.");
+        mkfifo.WaitForExit();
+        Assert.True(mkfifo.ExitCode == 0, $"Creating the blocking key file failed: {mkfifo.StandardError.ReadToEnd()}");
+        return path;
     }
 
     private static async Task WriteProfileAsync(ProtocolTestEngine engine, ProviderProfile profile)

@@ -14,14 +14,16 @@ internal sealed class LoopbackProbeServer : IAsyncDisposable
 
     private readonly TcpListener _listener;
     private readonly string _responseBody;
+    private readonly HttpStatusCode _statusCode;
     private readonly CancellationTokenSource _shutdown = new();
     private readonly List<string> _requestBodies = [];
     private readonly List<IReadOnlyDictionary<string, string>> _requestHeaders = [];
     private readonly Task _acceptLoop;
 
-    private LoopbackProbeServer(string responseBody)
+    private LoopbackProbeServer(string responseBody, HttpStatusCode statusCode)
     {
         this._responseBody = responseBody;
+        this._statusCode = statusCode;
         this._listener = new TcpListener(IPAddress.Loopback, 0);
         this._listener.Start();
         this.Port = ((IPEndPoint)this._listener.LocalEndpoint).Port;
@@ -37,10 +39,12 @@ internal sealed class LoopbackProbeServer : IAsyncDisposable
     /// <summary>Gets the headers received by the server, in arrival order.</summary>
     internal IReadOnlyList<IReadOnlyDictionary<string, string>> RequestHeaders => this._requestHeaders.ToArray();
 
-    /// <summary>Starts a loopback server that answers every completion with the supplied body.</summary>
-    /// <param name="responseBody">The JSON body returned with HTTP 200.</param>
+    /// <summary>Starts a loopback server that answers every completion with the supplied status and body.</summary>
+    /// <param name="responseBody">The JSON body returned with the supplied status code.</param>
+    /// <param name="statusCode">The HTTP status code every completion receives.</param>
     /// <returns>The started server.</returns>
-    internal static LoopbackProbeServer Start(string responseBody) => new(responseBody);
+    internal static LoopbackProbeServer Start(string responseBody, HttpStatusCode statusCode = HttpStatusCode.OK) =>
+        new(responseBody, statusCode);
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
@@ -94,7 +98,7 @@ internal sealed class LoopbackProbeServer : IAsyncDisposable
 
                 var bodyBytes = Encoding.UTF8.GetBytes(this._responseBody);
                 var response = Encoding.ASCII.GetBytes(
-                    "HTTP/1.1 200 OK\r\n"
+                    $"HTTP/1.1 {(int)this._statusCode} {ReasonPhrase(this._statusCode)}\r\n"
                     + "Content-Type: application/json\r\n"
                     + $"Content-Length: {bodyBytes.Length}\r\n"
                     + "Connection: close\r\n\r\n");
@@ -166,6 +170,18 @@ internal sealed class LoopbackProbeServer : IAsyncDisposable
 
         return (headers, Encoding.UTF8.GetString(bodyBytes.ToArray(), 0, contentLength));
     }
+
+    private static string ReasonPhrase(HttpStatusCode statusCode) => statusCode switch
+    {
+        HttpStatusCode.OK => "OK",
+        HttpStatusCode.BadRequest => "Bad Request",
+        HttpStatusCode.Unauthorized => "Unauthorized",
+        HttpStatusCode.NotFound => "Not Found",
+        HttpStatusCode.TooManyRequests => "Too Many Requests",
+        HttpStatusCode.InternalServerError => "Internal Server Error",
+        HttpStatusCode.ServiceUnavailable => "Service Unavailable",
+        _ => statusCode.ToString(),
+    };
 
     private static int FindHeaderEnd(List<byte> buffer)
     {

@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -8,7 +9,9 @@ using ChangeLens.Core.ProviderSettings.Models;
 using ChangeLens.Core.Results.Models;
 using ChangeLens.Engine.IntegrationTests.ProviderSettings.Support;
 using ChangeLens.Engine.ProviderSettings.Models;
+using ChangeLens.Infrastructure.ModelCompletion.Services;
 using ChangeLens.Infrastructure.ProviderSettings.Constants;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 using ModelCompletionModel = ChangeLens.Core.ModelCompletion.Models.ModelCompletion;
 
@@ -20,6 +23,7 @@ namespace ChangeLens.Engine.IntegrationTests.ProviderSettings;
 public sealed class ProviderSettingsServiceTests
 {
     private const string SentinelKey = "sk-test-SENTINEL-0007";
+    private const string EchoedSentinel = "sk-fixture-ECHO-SENTINEL-0042";
     private const string HostedRevision = "rev-deepseek-0123456789";
     private const string ProposedRevision = "rev-deepseek-9876543210";
     private const string LocalRevision = "rev-local-0123456789";
@@ -197,6 +201,100 @@ public sealed class ProviderSettingsServiceTests
         Assert.True(result.IsFailure);
         Assert.Equal(expectedCode, result.Errors[0].Code);
         Assert.Equal(previous, stored);
+    }
+
+    /// <summary>
+    ///     Verifies a real local probe receives an error status and body, maps the stable test code, and exposes neither the
+    ///     provider body nor its echoed sentinel in the error or engine logs.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task TestAndSaveAsync_LocalProbeHttpErrorMapsToStableCodeAndKeepsProviderTextOutOfLogs()
+    {
+        var errorBody = JsonSerializer.Serialize(new
+        {
+            error = new
+            {
+                message = $"upstream rejected {EchoedSentinel}",
+                type = "invalid_request_error",
+                code = "invalid_api_key",
+            },
+        });
+        await using var server = LoopbackProbeServer.Start(errorBody, HttpStatusCode.Unauthorized);
+        var previous = LocalProfile(11434, LocalRevision);
+        await using var host = ProviderSettingsTestHost.Create(useRealProbe: true);
+        await host.UseAsync(async (_, store) =>
+        {
+            var write = await store.WriteAsync(previous, TestContext.Current.CancellationToken);
+            Assert.True(write.IsSuccess);
+            return true;
+        });
+
+        var result = await host.UseAsync((service, _) =>
+            service.TestAndSaveAsync(
+                LocalRequest(server.Port, "rev-local-9876543210", expectedRevision: LocalRevision),
+                TestContext.Current.CancellationToken));
+        var stored = await host.UseAsync(async (_, store) =>
+            (await store.ReadAsync(TestContext.Current.CancellationToken)).Data);
+        var log = host.ReadLogText();
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(ProviderSettingsErrorCode.TestBadCredentials, result.Errors[0].Code);
+        Assert.Equal(previous, stored);
+        Assert.DoesNotContain(EchoedSentinel, result.Errors[0].Message, StringComparison.Ordinal);
+        Assert.Contains(ProviderSettingsErrorCode.TestBadCredentials, log, StringComparison.Ordinal);
+        Assert.DoesNotContain(EchoedSentinel, log, StringComparison.Ordinal);
+        Assert.Single(server.RequestBodies);
+    }
+
+    /// <summary>
+    ///     Verifies a hosted probe travels through the real fixed route with an injected handler and maps the provider error
+    ///     without exposing the echoed sentinel in the error or engine logs.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task TestAndSaveAsync_HostedRouteThroughInjectedHandlerMapsTheProviderErrorSafely()
+    {
+        var errorBody = JsonSerializer.Serialize(new
+        {
+            error = new
+            {
+                type = "rate_limit_exceeded",
+                code = "rate_limit_exceeded",
+                message = $"rate limited {EchoedSentinel}",
+            },
+        });
+        using var handler = new StubHttpMessageHandler(HttpStatusCode.TooManyRequests, errorBody);
+        var previous = HostedProfile(HostedRevision, SentinelKey);
+        await using var host = ProviderSettingsTestHost.Create(
+            useRealProbe: true,
+            configureServices: services => services.AddHttpClient<OpenAiCompatibleModelCompletionClient>()
+                .ConfigurePrimaryHttpMessageHandler(() => handler));
+        await host.UseAsync(async (_, store) =>
+        {
+            var write = await store.WriteAsync(previous, TestContext.Current.CancellationToken);
+            Assert.True(write.IsSuccess);
+            return true;
+        });
+
+        var result = await host.UseAsync((service, _) =>
+            service.TestAndSaveAsync(
+                HostedRequest(HostedRevision, ProposedRevision, "replace", "sk-test-replacement-0007"),
+                TestContext.Current.CancellationToken));
+        var stored = await host.UseAsync(async (_, store) =>
+            (await store.ReadAsync(TestContext.Current.CancellationToken)).Data);
+        var log = host.ReadLogText();
+        var request = Assert.Single(handler.Requests);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(ProviderSettingsErrorCode.TestRateLimited, result.Errors[0].Code);
+        Assert.Equal(previous, stored);
+        Assert.Equal("POST", request.Method);
+        Assert.Equal("https://api.deepseek.com/v1/chat/completions", request.Uri.ToString());
+        Assert.Equal("Bearer sk-test-replacement-0007", request.Headers["Authorization"]);
+        Assert.DoesNotContain(EchoedSentinel, result.Errors[0].Message, StringComparison.Ordinal);
+        Assert.Contains(ProviderSettingsErrorCode.TestRateLimited, log, StringComparison.Ordinal);
+        Assert.DoesNotContain(EchoedSentinel, log, StringComparison.Ordinal);
     }
 
     /// <summary>Verifies an output-limit stop, a non-acknowledging reply, and extra properties are invalid responses.</summary>

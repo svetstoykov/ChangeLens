@@ -84,6 +84,16 @@ internal sealed class ProviderSettingsTestHost : IAsyncDisposable
             scope.ServiceProvider.GetRequiredService<IProviderProfileStore>());
     }
 
+    /// <summary>Reads every engine log file written so far into this host's local-state folder.</summary>
+    /// <returns>The concatenated log text, or an empty string when no log file has been written.</returns>
+    internal string ReadLogText()
+    {
+        var logDirectory = Path.Combine(this.LocalStateDirectory, "logs");
+        return Directory.Exists(logDirectory)
+            ? string.Join('\n', Directory.GetFiles(logDirectory, "*.log").Select(File.ReadAllText))
+            : string.Empty;
+    }
+
     /// <inheritdoc />
     public ValueTask DisposeAsync()
     {

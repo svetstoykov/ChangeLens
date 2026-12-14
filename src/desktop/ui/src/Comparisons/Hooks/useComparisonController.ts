@@ -12,6 +12,7 @@ interface UseComparisonControllerOptions {
   readonly repository: RepositoryDescriptor;
   readonly comparisonClient: ComparisonClient;
   readonly preferredTarget: string | null;
+  readonly preferredSource: string | null;
   readonly onRepositoryRefreshed: (repository: RepositoryDescriptor) => void;
 }
 
@@ -53,6 +54,7 @@ export function useComparisonController({
   repository,
   comparisonClient,
   preferredTarget,
+  preferredSource,
   onRepositoryRefreshed,
 }: UseComparisonControllerOptions): ComparisonController {
   const [state, setState] = useState<ComparisonWorkspaceState>(initialState);
@@ -69,6 +71,10 @@ export function useComparisonController({
   } | null>(null);
   const pendingSourceTargetRef = useRef<ComparisonTarget | null>(null);
   const queryTimerRef = useRef<number | undefined>(undefined);
+  const checkedOutSourceFullName =
+    repository.head.kind === "branch"
+      ? `refs/heads/${repository.head.name}`
+      : "HEAD";
 
   const updateState = useCallback(
     (
@@ -371,6 +377,19 @@ export function useComparisonController({
           );
 
           if (!isRestorationCurrent()) return;
+
+          const exactSource =
+            preferredSource === null
+              ? undefined
+              : await findExactTarget(
+                  comparisonClient,
+                  repository.canonicalPath,
+                  preferredSource.split("/").at(-1) ?? preferredSource,
+                  preferredSource,
+                  isRestorationCurrent,
+                );
+
+          if (!isRestorationCurrent()) return;
           expectedDiscoveryEpoch += 1;
           await discover("");
           if (!isRestorationCurrent()) return;
@@ -383,7 +402,16 @@ export function useComparisonController({
               isDiscovering: false,
             }));
             void checkRemoteBaseline(exactTarget);
-            await prepare(exactTarget);
+            const exactSourceSelection =
+              exactSource !== undefined &&
+              exactSource.fullName !== checkedOutSourceFullName
+                ? exactSource
+                : null;
+            await prepare(
+              exactTarget,
+              undefined,
+              preferredSource === null ? undefined : exactSourceSelection,
+            );
           } else {
             updateState((current) => ({
               ...current,
@@ -428,7 +456,9 @@ export function useComparisonController({
   }, [
     checkRemoteBaseline,
     comparisonClient,
+    checkedOutSourceFullName,
     discover,
+    preferredSource,
     preferredTarget,
     prepare,
     repository.canonicalPath,

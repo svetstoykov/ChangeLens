@@ -17,6 +17,7 @@ export type IconName =
   | "externalLink"
   | "file"
   | "folder"
+  | "history"
   | "info"
   | "layers"
   | "logo"
@@ -158,6 +159,14 @@ function IconGlyph({ name }: { readonly name: IconName }): ReactNode {
         <>
           <circle cx="12" cy="12" r="9" />
           <path d="M12 11v5M12 8h.01" />
+        </>
+      );
+    case "history":
+      return (
+        <>
+          <path d="M3 3v5h5" />
+          <path d="M3.05 13A9 9 0 1 0 6 5.3L3 8" />
+          <path d="M12 7v5l3 2" />
         </>
       );
     case "layers":

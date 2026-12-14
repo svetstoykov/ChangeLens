@@ -38,6 +38,7 @@ import type { RepositoryHistoryClient } from "./Repositories/Interfaces/Reposito
 import type { OpenedRepository } from "./Repositories/Models/OpenedRepository";
 import type { RecentRepository } from "./Repositories/Models/RecentRepository";
 import type { RepositoryDescriptor } from "./Repositories/Models/RepositoryDescriptor";
+import { HistoryDestination } from "./History/Components/HistoryDestination";
 import { StartupFailure } from "./StartupFailure";
 import { StartupProgress } from "./StartupProgress";
 import { Icon } from "./Visuals/Components/Icon";
@@ -55,7 +56,10 @@ interface AppProps {
   readonly comparisonClient: ComparisonClient;
 }
 
-type Workspace = OpenedRepository & { readonly generation: number };
+type Workspace = OpenedRepository & {
+  readonly generation: number;
+  readonly preferredSource: string | null;
+};
 
 interface RetainedAnalysisRun {
   readonly runId: string;
@@ -81,6 +85,11 @@ export type ApplicationState =
   | {
       readonly status: "repositoryHistory";
       readonly workspace: Workspace | null;
+      readonly activeRun: RetainedAnalysisRun | null;
+    }
+  | {
+      readonly status: "analysisHistory";
+      readonly workspace: Workspace;
       readonly activeRun: RetainedAnalysisRun | null;
     }
   | {
@@ -142,7 +151,8 @@ export function App({
     state.status === "analysisRun"
       ? { runId: state.runId, attached: state.attached }
       : state.status === "replacingRepository" ||
-          state.status === "repositoryHistory"
+          state.status === "repositoryHistory" ||
+          state.status === "analysisHistory"
         ? state.activeRun
         : null;
   const displayedRunId = displayedRun?.runId ?? null;
@@ -152,6 +162,7 @@ export function App({
   const openEpochRef = useRef(0);
   const lastChangeContextRef = useRef<Map<string, string | null>>(new Map());
   const repositoriesHeadingRef = useRef<HTMLHeadingElement>(null);
+  const historyHeadingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     activeDisplayedRunIdRef.current = displayedRunId;
@@ -224,6 +235,7 @@ export function App({
             repositoryId: restoration.repositoryId,
             repository: restoration.repository,
             preferredTarget: restoration.preferredTarget,
+            preferredSource: null,
             generation: 1,
           };
           const activeRunId = await readActiveRunId(
@@ -287,12 +299,15 @@ export function App({
     setHistory,
   ]);
 
-  function commitRepository(opened: OpenedRepository) {
+  function commitRepository(
+    opened: OpenedRepository,
+    preferredSource: string | null = null,
+  ) {
     setAnalysisError(null);
     setSetupComparison(null);
     setState((current) => ({
       status: "repositoryOpen",
-      workspace: nextWorkspace(current, opened),
+      workspace: nextWorkspace(current, opened, preferredSource),
     }));
     void refreshHistory();
     void loadLastAnalysis(opened.repositoryId, opened.repository.canonicalPath);
@@ -374,7 +389,8 @@ export function App({
         if (
           current.status !== "repositoryOpen" &&
           current.status !== "replacingRepository" &&
-          current.status !== "repositoryHistory"
+          current.status !== "repositoryHistory" &&
+          current.status !== "analysisHistory"
         ) {
           return current;
         }
@@ -650,7 +666,13 @@ export function App({
     });
   }
 
-  async function returnToSetup(workspace: Workspace): Promise<void> {
+  async function returnToSetup(
+    workspace: Workspace,
+    comparison?: {
+      readonly target: string;
+      readonly source: string | null;
+    },
+  ): Promise<void> {
     openEpochRef.current += 1;
     setAnalysisError(null);
     if (
@@ -676,10 +698,14 @@ export function App({
     });
     setBusyRepositoryId(workspace.repositoryId);
     try {
+      const opened = await repositoryClient.openRepository(
+        workspace.repository.canonicalPath,
+      );
       commitRepository(
-        await repositoryClient.openRepository(
-          workspace.repository.canonicalPath,
-        ),
+        comparison === undefined
+          ? opened
+          : { ...opened, preferredTarget: comparison.target },
+        comparison?.source ?? null,
       );
     } catch (reason: unknown) {
       const error = normalizeActionError(reason);
@@ -691,6 +717,38 @@ export function App({
     } finally {
       setBusyRepositoryId(null);
     }
+  }
+
+  function handleHistoryRunDeleted(runId: string, repository: Workspace): void {
+    setRetainedAnalysisRuns((current) => {
+      const next = new Map(current);
+      for (const [repositoryId, run] of next) {
+        if (run.runId === runId) {
+          next.delete(repositoryId);
+        }
+      }
+      return next;
+    });
+    setState((current) =>
+      current.status === "analysisHistory" && current.activeRun?.runId === runId
+        ? { ...current, activeRun: null }
+        : current,
+    );
+    forgetLastAnalysis(repository.repositoryId);
+    void loadLastAnalysis(
+      repository.repositoryId,
+      repository.repository.canonicalPath,
+    );
+  }
+
+  function runAnalysisAgain(
+    workspace: Workspace,
+    summary: AnalysisRunSummary,
+  ): void {
+    void returnToSetup(workspace, {
+      target: summary.comparison.target,
+      source: summary.comparison.source ?? null,
+    });
   }
 
   const shellThemeProps = {
@@ -769,17 +827,20 @@ export function App({
   const workspace = state.workspace;
   const replacing = state.status === "replacingRepository";
   const showingHistory = state.status === "repositoryHistory";
+  const showingAnalysisHistory = state.status === "analysisHistory";
   const isReviewActive =
     workspace !== null &&
     displayedRunId !== null &&
     reviewModel !== null &&
     reviewSummary !== null &&
-    !showingHistory;
+    !showingHistory &&
+    !showingAnalysisHistory;
   const isProgressActive =
     workspace !== null &&
     displayedRunId !== null &&
     !isReviewActive &&
-    !showingHistory;
+    !showingHistory &&
+    !showingAnalysisHistory;
   const isProgressTerminal =
     analysisRun.error !== null ||
     analysisRun.summary?.terminal !== null ||
@@ -876,7 +937,13 @@ export function App({
       topbarActions={topbarActions}
       fullBleedMain={isReviewActive}
       showRepositoryNavigation
-      currentDestination={showingHistory ? "repositories" : "change"}
+      currentDestination={
+        showingHistory
+          ? "repositories"
+          : showingAnalysisHistory
+            ? "history"
+            : "change"
+      }
       onShowRepositories={() => {
         openEpochRef.current += 1;
         setState({
@@ -885,6 +952,15 @@ export function App({
           activeRun: displayedRun,
         });
         void refreshHistory();
+      }}
+      onShowHistory={() => {
+        openEpochRef.current += 1;
+        if (!workspace) return;
+        setState({
+          status: "analysisHistory",
+          workspace,
+          activeRun: displayedRun,
+        });
       }}
       onShowCurrentChange={() => {
         openEpochRef.current += 1;
@@ -970,16 +1046,36 @@ export function App({
           }}
         />
       ) : null}
+      {showingAnalysisHistory && workspace ? (
+        <HistoryDestination
+          repository={workspace.repository}
+          analysisClient={analysisClient}
+          headingRef={historyHeadingRef}
+          onOpenRun={(runId) => {
+            if (busyRepositoryId !== null) return;
+            attachToAnalysisRun(workspace, { runId, attached: false });
+          }}
+          onRunDeleted={(runId) => handleHistoryRunDeleted(runId, workspace)}
+        />
+      ) : null}
       {workspace && displayedRunId !== null ? (
-        <div className="review-workspace-host" hidden={showingHistory}>
+        <div
+          className="review-workspace-host"
+          hidden={showingHistory || showingAnalysisHistory}
+        >
           {reviewModel !== null && reviewSummary !== null ? (
             <ReviewWorkspace
+              key={reviewSummary.runId}
               analysisClient={analysisClient}
+              comparisonClient={comparisonClient}
               summary={reviewSummary}
               model={reviewModel}
               analyzedCommitNotCheckedOut={analyzedCommitNotCheckedOut}
               actionError={analysisError}
               onDismissActionError={() => setAnalysisError(null)}
+              onRunAnalysisAgain={() =>
+                runAnalysisAgain(workspace, reviewSummary)
+              }
             />
           ) : (
             <AnalysisProgressView
@@ -1001,11 +1097,12 @@ export function App({
         </div>
       ) : null}
       {workspace && displayedRunId === null ? (
-        <div hidden={showingHistory}>
+        <div hidden={showingHistory || showingAnalysisHistory}>
           <RepositoryWorkspace
             key={workspace.generation}
             repository={workspace.repository}
             preferredTarget={workspace.preferredTarget}
+            preferredSource={workspace.preferredSource}
             comparisonClient={comparisonClient}
             startingAnalysis={busyRepositoryId === workspace.repositoryId}
             analysisError={analysisError}
@@ -1028,9 +1125,14 @@ export function App({
 function nextWorkspace(
   current: ApplicationState,
   opened: OpenedRepository,
+  preferredSource: string | null = null,
 ): Workspace {
   const previousWorkspace = "workspace" in current ? current.workspace : null;
-  return { ...opened, generation: (previousWorkspace?.generation ?? 0) + 1 };
+  return {
+    ...opened,
+    preferredSource,
+    generation: (previousWorkspace?.generation ?? 0) + 1,
+  };
 }
 
 function attachmentWorkspace(

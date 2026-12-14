@@ -5,6 +5,7 @@ import type { ValidationRemoval } from "../../Analysis/Models/ValidationRemoval"
 import type { ComparisonTarget } from "../../Comparisons/Models/ComparisonTarget";
 import type { RepositoryDescriptor } from "../../Repositories/Models/RepositoryDescriptor";
 import type { FakeFile } from "./FakeFile";
+import type { FakeHistoryRun } from "./FakeHistoryRun";
 
 /**
  * The completed-run shape a fake run reports. A `changeContextProvided` of
@@ -30,4 +31,6 @@ export interface FakeScenario {
    * moved, so the stale indicator can be exercised.
    */
   readonly movedSourceRevision?: string;
+  /** Terminal runs seeded into the fake engine's history for this scenario. */
+  readonly historyRuns?: readonly FakeHistoryRun[];
 }

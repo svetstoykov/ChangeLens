@@ -1,10 +1,12 @@
 import { invokeAction } from "../../Actions/Services/invokeAction";
 import type { AnalysisClient } from "../Interfaces/AnalysisClient";
+import type { AnalysisDeleteRunResult } from "../Models/AnalysisDeleteRunResult";
 import type { AnalysisFileContent } from "../Models/AnalysisFileContent";
 import type { ReadingSide } from "../Models/ReadingSide";
 import type { AnalysisGetActiveResult } from "../Models/AnalysisGetActiveResult";
 import type { AnalysisGetLastResult } from "../Models/AnalysisGetLastResult";
 import type { AnalysisListChangedFilesResult } from "../Models/AnalysisListChangedFilesResult";
+import type { AnalysisListRunsResult } from "../Models/AnalysisListRunsResult";
 import type { AnalysisRunSummary } from "../Models/AnalysisRunSummary";
 import type { AnalysisStartResult } from "../Models/AnalysisStartResult";
 
@@ -33,6 +35,16 @@ export class TauriAnalysisClient implements AnalysisClient {
 
   getLast(path: string): Promise<AnalysisGetLastResult> {
     return invokeAction<AnalysisGetLastResult>("analysis_get_last", { path });
+  }
+
+  listRuns(path: string): Promise<AnalysisListRunsResult> {
+    return invokeAction<AnalysisListRunsResult>("analysis_list_runs", { path });
+  }
+
+  deleteRun(runId: string): Promise<AnalysisDeleteRunResult> {
+    return invokeAction<AnalysisDeleteRunResult>("analysis_delete_run", {
+      runId,
+    });
   }
 
   pollRun(runId: string): Promise<AnalysisRunSummary> {

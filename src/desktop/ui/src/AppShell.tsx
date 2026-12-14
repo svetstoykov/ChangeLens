@@ -29,8 +29,9 @@ interface AppShellProps {
   readonly topbarActions?: ReactNode;
   readonly onOpenAnotherRepository?: () => void;
   readonly onShowRepositories?: () => void;
+  readonly onShowHistory?: () => void;
   readonly onShowCurrentChange?: () => void;
-  readonly currentDestination?: "change" | "repositories";
+  readonly currentDestination?: "change" | "repositories" | "history";
   readonly showRepositoryNavigation?: boolean;
   readonly fullBleedMain?: boolean;
   readonly colorTheme: ColorTheme;
@@ -64,6 +65,7 @@ export function AppShell({
   topbarActions = null,
   onOpenAnotherRepository,
   onShowRepositories,
+  onShowHistory,
   onShowCurrentChange,
   currentDestination = "change",
   showRepositoryNavigation = hasRepository,
@@ -99,6 +101,21 @@ export function AppShell({
               >
                 <Icon name="currentChange" />
                 <span className="rail-caption">Change</span>
+              </button>
+            ) : null}
+            {hasRepository ? (
+              <button
+                className="rail-button"
+                type="button"
+                aria-label="History"
+                title="History"
+                aria-current={
+                  currentDestination === "history" ? "page" : undefined
+                }
+                onClick={onShowHistory}
+              >
+                <Icon name="history" />
+                <span className="rail-caption">History</span>
               </button>
             ) : null}
             <button
@@ -163,6 +180,20 @@ export function AppShell({
                     <Icon name="currentChange" />
                   </button>
                 ) : null}
+                {hasRepository ? (
+                  <button
+                    className="topbar-icon-button"
+                    type="button"
+                    aria-label="History"
+                    title="History"
+                    aria-current={
+                      currentDestination === "history" ? "page" : undefined
+                    }
+                    onClick={onShowHistory}
+                  >
+                    <Icon name="history" />
+                  </button>
+                ) : null}
                 <button
                   className="topbar-icon-button"
                   type="button"
@@ -198,6 +229,8 @@ export function AppShell({
 
               {currentDestination === "repositories" ? (
                 <span className="topbar-breadcrumb">Repositories</span>
+              ) : currentDestination === "history" ? (
+                <span className="topbar-breadcrumb">History</span>
               ) : (
                 <TopbarComparisonPill
                   repository={repository}
@@ -209,7 +242,9 @@ export function AppShell({
             <span className="topbar-app-title">
               {currentDestination === "repositories"
                 ? "Repositories"
-                : "ChangeLens"}
+                : currentDestination === "history"
+                  ? "History"
+                  : "ChangeLens"}
             </span>
           )}
         </div>

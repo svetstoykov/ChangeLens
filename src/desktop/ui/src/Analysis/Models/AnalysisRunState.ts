@@ -12,6 +12,15 @@ export type AnalysisRunState =
   | "failed"
   | "interrupted";
 
+export type AnalysisTerminalRunState = Extract<
+  AnalysisRunState,
+  | "completed"
+  | "completedWithLimitations"
+  | "cancelled"
+  | "failed"
+  | "interrupted"
+>;
+
 export type AnalysisActiveStage = Extract<
   AnalysisRunState,
   | "capturing"

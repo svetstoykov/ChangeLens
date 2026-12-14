@@ -4,10 +4,15 @@ import type { AnalysisFact } from "../../Analysis/Models/AnalysisFact";
 import type { AnalysisFileContent } from "../../Analysis/Models/AnalysisFileContent";
 import type { AnalysisGetActiveResult } from "../../Analysis/Models/AnalysisGetActiveResult";
 import type { AnalysisGetLastResult } from "../../Analysis/Models/AnalysisGetLastResult";
+import type { AnalysisDeleteRunResult } from "../../Analysis/Models/AnalysisDeleteRunResult";
+import type { AnalysisListRunsResult } from "../../Analysis/Models/AnalysisListRunsResult";
+import type { AnalysisRunFreshness } from "../../Analysis/Models/AnalysisRunFreshness";
+import type { AnalysisRunHistoryEntry } from "../../Analysis/Models/AnalysisRunHistoryEntry";
 import {
   ANALYSIS_ACTIVE_STAGE_ORDER,
   type AnalysisActiveStage,
   type AnalysisRunState,
+  type AnalysisTerminalRunState,
 } from "../../Analysis/Models/AnalysisRunState";
 import type { AnalysisListChangedFilesResult } from "../../Analysis/Models/AnalysisListChangedFilesResult";
 import type { AnalysisRunSummary } from "../../Analysis/Models/AnalysisRunSummary";
@@ -86,6 +91,7 @@ export class FakeEngine {
     this.fakeRunOutcome = fakeRunOutcome;
     this.startupError = startupError;
     this.load();
+    this.seedHistoryRuns();
   }
 
   handle(command: string, args: InvokeArgs | undefined): unknown {
@@ -212,6 +218,10 @@ export class FakeEngine {
         return this.getActive(values.path as string);
       case "analysis_get_last":
         return this.getLast(values.path as string);
+      case "analysis_list_runs":
+        return this.listRuns(values.path as string);
+      case "analysis_delete_run":
+        return this.deleteRun(values.runId as string);
       case "analysis_poll_run":
         return this.summarize(this.findRun(values.runId as string));
       case "analysis_cancel":
@@ -410,6 +420,111 @@ export class FakeEngine {
     };
   }
 
+  private listRuns(path: string): AnalysisListRunsResult {
+    const runs = [...this.runs.values()]
+      .filter((run) => run.path === path && this.isTerminal(run))
+      .sort((left, right) => {
+        if (left.requestedAt !== right.requestedAt) {
+          return right.requestedAt - left.requestedAt;
+        }
+        return right.runId.localeCompare(left.runId);
+      });
+    return { runs: runs.map((run) => this.historyEntry(run)) };
+  }
+
+  private deleteRun(runId: string): AnalysisDeleteRunResult {
+    const run = this.runs.get(runId);
+    if (run === undefined) {
+      throw this.operationError("NotFound", analysisErrorCodes.unknownRun);
+    }
+    if (!this.isTerminal(run)) {
+      throw this.operationError("Conflict", analysisErrorCodes.runNotFinished);
+    }
+    this.runs.delete(runId);
+    return { state: "deleted" };
+  }
+
+  private historyEntry(run: FakeRun): AnalysisRunHistoryEntry {
+    const state = this.stateOf(run) as AnalysisTerminalRunState;
+    const summary = this.summarize(run);
+    return {
+      runId: run.runId,
+      requestedAt: run.requestedAt,
+      terminalAt:
+        run.cancelledAt ??
+        run.terminalAt ??
+        summary.terminal?.terminalAt ??
+        run.requestedAt,
+      state,
+      target: run.prepared.target.fullName,
+      ...(run.prepared.source === undefined
+        ? {}
+        : { source: run.prepared.source.fullName }),
+      ...(state === "failed"
+        ? {
+            failureCode:
+              summary.terminal?.kind === "failed"
+                ? summary.terminal.failureCode
+                : (run.failureCode ?? "analysis.providerUnavailable"),
+          }
+        : {}),
+      ...(run.findingCounts === undefined
+        ? {}
+        : { findingCounts: run.findingCounts }),
+      excludedUncommittedTotal: run.prepared.uncommittedFileTotal,
+      freshness: this.listedFreshness(run),
+    };
+  }
+
+  private listedFreshness(run: FakeRun): AnalysisRunFreshness {
+    if (run.listedFreshness !== undefined) return run.listedFreshness;
+    const source =
+      run.prepared.source === undefined
+        ? undefined
+        : this.freshnessSource(run.prepared.source);
+    const currentToken = fakeFreshnessToken(
+      this.repository(),
+      run.prepared.target,
+      source,
+    );
+    return currentToken === run.prepared.freshnessToken ? "current" : "stale";
+  }
+
+  private seedHistoryRuns(): void {
+    const scenario = this.scenario;
+    if (scenario?.historyRuns === undefined) return;
+    const repository = this.repository();
+    for (const spec of scenario.historyRuns) {
+      if (this.runs.has(spec.runId)) continue;
+      const prepared = prepareFakeComparison(
+        spec.target,
+        spec.source,
+        repository,
+      );
+      this.runs.set(spec.runId, {
+        runId: spec.runId,
+        path: repository.canonicalPath,
+        prepared: {
+          ...prepared,
+          uncommittedFileTotal:
+            spec.excludedUncommittedTotal ?? prepared.uncommittedFileTotal,
+        },
+        requestedAt: spec.requestedAt,
+        changeContextProvided: false,
+        cancelledAt: spec.state === "cancelled" ? spec.terminalAt : null,
+        terminalState: spec.state,
+        terminalAt: spec.terminalAt,
+        ...(spec.failureCode === undefined
+          ? {}
+          : { failureCode: spec.failureCode }),
+        ...(spec.findingCounts === undefined
+          ? {}
+          : { findingCounts: spec.findingCounts }),
+        listedFreshness: spec.freshness,
+      });
+    }
+  }
+
   private findActiveRun(path: string): FakeRun | undefined {
     return [...this.runs.values()].find(
       (run) => run.path === path && !this.isTerminal(run),
@@ -439,6 +554,9 @@ export class FakeEngine {
   }
 
   private stateOf(run: FakeRun): AnalysisRunState {
+    if (run.terminalState !== undefined) {
+      return run.terminalState;
+    }
     if (run.cancelledAt !== null) {
       return "cancelled";
     }
@@ -476,6 +594,7 @@ export class FakeEngine {
     const isCompleted = this.isCompletedState(state);
     const terminalAt =
       run.cancelledAt ??
+      run.terminalAt ??
       (isOutcomeReached
         ? run.requestedAt + outcomeDurationMs
         : run.requestedAt +
@@ -523,7 +642,8 @@ export class FakeEngine {
               : state === "failed"
                 ? {
                     kind: "failed",
-                    failureCode: "analysis.providerUnavailable",
+                    failureCode:
+                      run.failureCode ?? "analysis.providerUnavailable",
                     terminalAt,
                   }
                 : null,

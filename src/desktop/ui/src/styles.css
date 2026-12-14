@@ -2,6 +2,7 @@
 @import "./Visuals/Styles/base.css";
 @import "./AppShell.css";
 @import "./Repositories/Styles/repositories.css";
+@import "./History/Styles/history.css";
 @import "./Comparisons/Styles/comparisons.css";
 @import "./Analysis/Styles/analysis-progress.css";
 @import "./Actions/Styles/actions.css";

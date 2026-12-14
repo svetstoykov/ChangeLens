@@ -5,5 +5,6 @@ export const analysisErrorCodes = {
   comparisonStale: "analysis.comparisonStale",
   unknownRun: "analysis.unknownRun",
   runNotCompleted: "analysis.runNotCompleted",
+  runNotFinished: "analysis.runNotFinished",
   fileNotInRun: "analysis.fileNotInRun",
 } as const;

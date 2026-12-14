@@ -29,6 +29,7 @@ import { comparisonErrorCodes } from "../Constants/comparisonErrorCodes";
 interface RepositoryWorkspaceProps {
   readonly repository: RepositoryDescriptor;
   readonly preferredTarget: string | null;
+  readonly preferredSource: string | null;
   readonly comparisonClient: ComparisonClient;
   readonly startingAnalysis: boolean;
   readonly analysisError: ActionError | null;
@@ -47,6 +48,7 @@ interface RepositoryWorkspaceProps {
 export function RepositoryWorkspace({
   repository,
   preferredTarget,
+  preferredSource,
   comparisonClient,
   startingAnalysis,
   analysisError,
@@ -63,6 +65,7 @@ export function RepositoryWorkspace({
   const controller = useComparisonController({
     repository,
     preferredTarget,
+    preferredSource,
     comparisonClient,
     onRepositoryRefreshed,
   });

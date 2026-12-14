@@ -15,6 +15,7 @@ export interface AnalysisClient {
     source: string | undefined,
     freshnessToken: string,
     changeContext: string | null,
+    providerRevision: string,
   ): Promise<AnalysisStartResult>;
   getActive(path: string): Promise<AnalysisGetActiveResult>;
   getLast(path: string): Promise<AnalysisGetLastResult>;

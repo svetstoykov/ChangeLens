@@ -81,6 +81,25 @@ const failureCopyByCode: Readonly<Record<string, AnalysisFailureCopy>> = {
     summary: "The analysis engine stopped unexpectedly before finishing.",
     nextStep: "Retry the run, or return to Configure to check the comparison.",
   },
+  "providerSettings.notConfigured": {
+    summary: "No AI provider is configured.",
+    nextStep: "Set up a provider in Setup before starting an analysis.",
+  },
+  "providerSettings.unreadable": {
+    summary: "The saved provider settings cannot be read.",
+    nextStep:
+      "Replace or remove the saved settings in Setup, then start the analysis again.",
+  },
+  "providerSettings.storageFailed": {
+    summary: "Provider settings could not be read.",
+    nextStep:
+      "Retry loading the provider settings in Setup, then start the analysis again.",
+  },
+  "providerSettings.staleRevision": {
+    summary: "The saved provider settings changed before the analysis started.",
+    nextStep:
+      "Review the provider shown in Setup and start the analysis again.",
+  },
 };
 
 export function describeAnalysisFailureCode(

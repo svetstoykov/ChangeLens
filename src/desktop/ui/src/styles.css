@@ -4,6 +4,7 @@
 @import "./Repositories/Styles/repositories.css";
 @import "./History/Styles/history.css";
 @import "./Comparisons/Styles/comparisons.css";
+@import "./ProviderSettings/Styles/provider-settings.css";
 @import "./Analysis/Styles/analysis-progress.css";
 @import "./Actions/Styles/actions.css";
 @import "./ReviewWorkspace/Styles/area-details.css";

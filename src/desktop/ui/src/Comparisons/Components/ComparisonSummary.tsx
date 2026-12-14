@@ -25,6 +25,8 @@ export function ComparisonSummary({
   isPreparing,
   isRefreshing,
 }: ComparisonSummaryProps) {
+  const hint = describeBlockedHint(blockedReason);
+
   if (isPreparing) {
     return (
       <div className="setup-stats-inline" role="status">
@@ -50,6 +52,9 @@ export function ComparisonSummary({
             <code>{preparationFailedTarget}</code>
           </span>
         )}
+        {blockedReason === "providerNotConfigured" && hint !== null ? (
+          <span className="setup-blocked-hint">{hint}</span>
+        ) : null}
       </div>
     );
   }
@@ -58,7 +63,6 @@ export function ComparisonSummary({
     preparedComparison.readiness,
     isRefreshing ? "checking" : freshness,
   );
-  const hint = describeBlockedHint(blockedReason);
 
   return (
     <div className="setup-stats-inline">
@@ -277,6 +281,8 @@ function describeBlockedHint(
       return "Resolve conflicts outside ChangeLens, then refresh.";
     case "noCommittedChanges":
       return "No committed branch changes to analyze.";
+    case "providerNotConfigured":
+      return "Set up an AI provider before starting.";
     case "comparisonNotReady":
       return "Refresh to verify the comparison before starting.";
     default:

@@ -1,7 +1,7 @@
 namespace ChangeLens.Infrastructure.ModelCompletion.Constants;
 
 /// <summary>
-///     Defines configuration keys for the OpenAI-compatible model completion adapter.
+///     Defines configuration keys for the model completion adapters.
 /// </summary>
 public static class ModelCompletionConfigurationConstants
 {

@@ -46,7 +46,8 @@ public sealed class ReviewerService : IReviewerService
         var systemMessage = ReviewerSystemMessage.Render(binder.Contract);
         var userMessage = EvidenceBinderJson.SerializePayload(binder);
         var request = new ModelCompletionRequest(
-            systemMessage, userMessage, this._options.MaximumOutputTokens, this._options.ReasoningEffort, this._options.Model);
+            systemMessage, userMessage, this._options.MaximumOutputTokens, this._options.ReasoningEffort, this._options.Model,
+            ModelCompletionResponseKind.Review);
         var callResult = await SingleCallDraftCompletion.CompleteAsync<ReviewerDraft>(
             this._completionClient, request, this._options.MaximumOutputCharacters, ReviewerDraftJson.TryParse, ReviewerDraftJson.EmptyDraft,
             "Reviewer", this._logger, cancellationToken);

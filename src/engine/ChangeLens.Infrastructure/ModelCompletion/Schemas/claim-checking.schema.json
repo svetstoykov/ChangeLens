@@ -1,0 +1,46 @@
+{
+  "type": "object",
+  "properties": {
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "claimId": {
+            "type": "string"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": ["Supported", "Unsupported", "WrongKind"]
+          },
+          "correctedKind": {
+            "type": ["string", "null"]
+          },
+          "focus": {
+            "type": ["array", "null"],
+            "items": {
+              "type": "object",
+              "properties": {
+                "nodeId": {
+                  "type": "string"
+                },
+                "startLine": {
+                  "type": "integer"
+                },
+                "endLine": {
+                  "type": "integer"
+                }
+              },
+              "required": ["nodeId", "startLine", "endLine"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["claimId", "verdict"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["checks"],
+  "additionalProperties": false
+}

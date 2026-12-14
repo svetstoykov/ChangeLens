@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "properties": {
+    "ok": {
+      "type": "boolean",
+      "enum": [true]
+    }
+  },
+  "required": ["ok"],
+  "additionalProperties": false
+}

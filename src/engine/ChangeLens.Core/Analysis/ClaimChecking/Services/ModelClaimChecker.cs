@@ -69,7 +69,9 @@ public sealed class ModelClaimChecker : IClaimChecker
         for (var attempt = 1; attempt <= this._options.Attempts; attempt++)
         {
             var systemMessage = attempt == 1 ? CheckerSystemMessage.Render() : CheckerSystemMessage.RenderRetry();
-            var request = new ModelCompletionRequest(systemMessage, payload, this._options.MaximumOutputTokens, this._options.ReasoningEffort);
+            var request = new ModelCompletionRequest(
+                systemMessage, payload, this._options.MaximumOutputTokens, this._options.ReasoningEffort,
+                ResponseKind: ModelCompletionResponseKind.ClaimChecking);
             var completionResult = await this._completionClient.CompleteJsonAsync(request, cancellationToken);
             if (completionResult.IsFailure)
             {

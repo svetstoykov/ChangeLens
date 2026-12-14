@@ -16,9 +16,9 @@ namespace ChangeLens.Infrastructure.IntegrationTests.Analysis.StructuralSupport;
 internal static class StructuralServiceFactory
 {
     /// <summary>
-    ///     The parse budget structural integration tests allow one file, so a cold-start JIT under parallel test load
-    ///     cannot turn a semantic extraction check into a timeout. Timeout behavior is asserted separately with a zero
-    ///     budget.
+    ///     The parse budget structural integration tests allow one source file or manifest, so a cold-start JIT under
+    ///     parallel test load cannot turn a semantic check into a timeout. Timeout behavior is asserted separately with a
+    ///     zero budget.
     /// </summary>
     private static readonly TimeSpan DefaultParseTimeout = TimeSpan.FromSeconds(5);
 
@@ -54,7 +54,7 @@ internal static class StructuralServiceFactory
     internal static RepositoryProfileService CreateProfileService(
         FrozenGitTreeReaderFactory readerFactory,
         ILogger<RepositoryProfileService>? logger = null) =>
-        new(readerFactory, logger ?? NullLogger<RepositoryProfileService>.Instance);
+        new(readerFactory, logger ?? NullLogger<RepositoryProfileService>.Instance, DefaultParseTimeout);
 
     /// <summary>
     ///     Creates the enclosing-symbol index service.

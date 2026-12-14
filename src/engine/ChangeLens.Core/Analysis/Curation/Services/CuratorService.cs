@@ -48,7 +48,9 @@ public sealed class CuratorService : ICuratorService
 
         var systemMessage = CuratorSystemMessage.Render(binder);
         var userMessage = EvidenceBinderJson.SerializePayload(binder);
-        var request = new ModelCompletionRequest(systemMessage, userMessage, this._options.MaximumOutputTokens, this._options.ReasoningEffort);
+        var request = new ModelCompletionRequest(
+            systemMessage, userMessage, this._options.MaximumOutputTokens, this._options.ReasoningEffort,
+            ResponseKind: ModelCompletionResponseKind.Curation);
         var callResult = await SingleCallDraftCompletion.CompleteAsync<MentalModelDraft>(
             this._completionClient, request, this._options.MaximumOutputCharacters, CuratorDraftJson.TryParse, CuratorDraftJson.EmptyDraft,
             "Curator", this._logger, cancellationToken);

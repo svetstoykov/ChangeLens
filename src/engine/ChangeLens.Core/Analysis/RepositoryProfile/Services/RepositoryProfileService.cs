@@ -11,6 +11,7 @@ using ChangeLens.Core.Analysis.RepositoryProfile.Models;
 using ChangeLens.Core.Analysis.Snapshots.Helpers;
 using ChangeLens.Core.Analysis.Snapshots.Interfaces;
 using ChangeLens.Core.Analysis.Snapshots.Models;
+using ChangeLens.Core.Analysis.Symbols.Constants;
 using ChangeLens.Core.Results.Models;
 using Microsoft.Extensions.Logging;
 
@@ -31,12 +32,17 @@ namespace ChangeLens.Core.Analysis.RepositoryProfile.Services;
 /// </remarks>
 /// <param name="readerFactory">The factory that opens the frozen-tree reader for the snapshot. Cannot be <see langword="null" />.</param>
 /// <param name="logger">The logger for profile outcomes. Cannot be <see langword="null" />.</param>
+/// <param name="manifestParseTimeout">
+///     The time allowed for one structured manifest parse, or <see langword="null" /> for the production bound. Integration
+///     tests pass a cold-start-safe budget so parallel test load cannot turn a semantic check into a parse timeout.
+/// </param>
 /// <exception cref="ArgumentNullException">
 ///     <paramref name="readerFactory" /> or <paramref name="logger" /> is <see langword="null" />.
 /// </exception>
 public sealed class RepositoryProfileService(
     IFrozenGitTreeReaderFactory readerFactory,
-    ILogger<RepositoryProfileService> logger) : IRepositoryProfileService
+    ILogger<RepositoryProfileService> logger,
+    TimeSpan? manifestParseTimeout = null) : IRepositoryProfileService
 {
     private static readonly (string Key, string Name)[] EcosystemOrder =
     [
@@ -59,6 +65,7 @@ public sealed class RepositoryProfileService(
 
     private readonly IFrozenGitTreeReaderFactory _readerFactory = readerFactory ?? throw new ArgumentNullException(nameof(readerFactory));
     private readonly ILogger<RepositoryProfileService> _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+    private readonly TimeSpan _manifestParseTimeout = manifestParseTimeout ?? SymbolLimits.ParseTimeout;
 
     /// <inheritdoc />
     public async Task<Result<RepositoryStackProfile>> AnalyzeAsync(
@@ -175,7 +182,7 @@ public sealed class RepositoryProfileService(
                 or ManifestEcosystems.GitHubActions or ManifestEcosystems.GitLabCi or ManifestEcosystems.AzurePipelines;
             if (structured || probeCloudFormation)
             {
-                var parsed = ManifestDocumentParser.Parse(file.Path, text, cancellationToken);
+                var parsed = ManifestDocumentParser.Parse(file.Path, text, cancellationToken, this._manifestParseTimeout);
                 if (parsed.IsSuccess)
                 {
                     if (probeCloudFormation)
@@ -305,7 +312,8 @@ public sealed class RepositoryProfileService(
                 continue;
             }
 
-            var parsed = ManifestDocumentParser.Parse(entry.Path, string.Join('\n', blob.Lines), cancellationToken);
+            var parsed = ManifestDocumentParser.Parse(
+                entry.Path, string.Join('\n', blob.Lines), cancellationToken, this._manifestParseTimeout);
             if (parsed.IsSuccess)
             {
                 count += ReadCloudFormation(entry.Path, parsed.Data!, builders);

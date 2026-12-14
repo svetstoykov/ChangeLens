@@ -1,0 +1,171 @@
+{
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": ["json_object"]
+    },
+    "thesis": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "evidenceNodeIds": {
+          "type": ["array", "null"],
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": ["text"],
+      "additionalProperties": false
+    },
+    "tracks": {
+      "type": ["array", "null"],
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "evidenceNodeIds": {
+                "type": ["array", "null"],
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": ["text"],
+            "additionalProperties": false
+          },
+          "shape": {
+            "type": "string"
+          },
+          "participants": {
+            "type": ["array", "null"],
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "role": {
+                  "type": "string"
+                },
+                "changed": {
+                  "type": "boolean"
+                },
+                "evidenceNodeIds": {
+                  "type": ["array", "null"],
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": ["id", "name", "role", "changed"],
+              "additionalProperties": false
+            }
+          },
+          "relationships": {
+            "type": ["array", "null"],
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "fromParticipantId": {
+                  "type": "string"
+                },
+                "toParticipantId": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "explanation": {
+                  "type": "string"
+                },
+                "evidenceNodeIds": {
+                  "type": ["array", "null"],
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "matchEdgeIds": {
+                  "type": ["array", "null"],
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": ["id", "fromParticipantId", "toParticipantId", "kind", "explanation"],
+              "additionalProperties": false
+            }
+          },
+          "orderedSteps": {
+            "type": ["array", "null"],
+            "items": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string"
+                },
+                "evidenceNodeIds": {
+                  "type": ["array", "null"],
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": ["text"],
+              "additionalProperties": false
+            }
+          },
+          "purposes": {
+            "type": ["array", "null"],
+            "items": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string"
+                },
+                "evidenceNodeIds": {
+                  "type": ["array", "null"],
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": ["text"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["id", "title", "summary", "shape"],
+        "additionalProperties": false
+      }
+    },
+    "droppedNodeIds": {
+      "type": ["array", "null"],
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": ["thesis"],
+  "additionalProperties": false
+}

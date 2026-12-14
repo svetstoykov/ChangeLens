@@ -40,6 +40,7 @@ public sealed class ReviewerServiceTests
         Assert.NotNull(fake.LastRequest);
         Assert.StartsWith(ReviewerSystemMessage.RoleLine + Environment.NewLine, fake.LastRequest!.SystemMessage, StringComparison.Ordinal);
         Assert.Equal(EvidenceBinderJson.SerializePayload(binder), fake.LastRequest.UserMessage);
+        Assert.Equal(ModelCompletionResponseKind.Review, fake.LastRequest.ResponseKind);
         Assert.Equal(1_000, fake.LastRequest.MaximumOutputTokens);
         Assert.DoesNotContain("matchEdges", fake.LastRequest.UserMessage, StringComparison.Ordinal);
     }

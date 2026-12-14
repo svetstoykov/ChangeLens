@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Analysis/Symbols/Queries/*.scm" />
+    <EmbeddedResource Include="ModelCompletion/Schemas/*.json" />
   </ItemGroup>
 
   <PropertyGroup>

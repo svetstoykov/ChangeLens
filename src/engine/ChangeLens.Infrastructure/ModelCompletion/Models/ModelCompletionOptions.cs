@@ -3,7 +3,7 @@ using ChangeLens.Infrastructure.ModelCompletion.Constants;
 namespace ChangeLens.Infrastructure.ModelCompletion.Models;
 
 /// <summary>
-///     Holds the engine-only settings for one OpenAI-compatible model completion provider.
+///     Holds the engine-only settings for one model completion provider.
 /// </summary>
 public sealed class ModelCompletionOptions
 {

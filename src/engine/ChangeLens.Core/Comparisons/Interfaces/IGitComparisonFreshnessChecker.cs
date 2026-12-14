@@ -36,4 +36,29 @@ public interface IGitComparisonFreshnessChecker
         string? source,
         string? freshnessToken,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    ///     Asynchronously computes the current freshness token for a prepared comparison.
+    /// </summary>
+    /// <param name="path">The selected repository directory path.</param>
+    /// <param name="target">The exact full local or cached remote-tracking reference.</param>
+    /// <param name="source">
+    ///     The exact full local or cached remote-tracking source reference, or <see langword="null" /> to compute the
+    ///     checked-out HEAD token.
+    /// </param>
+    /// <param name="cancellationToken">
+    ///     A <see cref="CancellationToken" /> to observe while waiting for the task to complete.
+    /// </param>
+    /// <returns>
+    ///     A task that represents the asynchronous operation. The task result contains the current freshness token, or a
+    ///     failure when the repository, target, or source facts cannot be resolved.
+    /// </returns>
+    /// <exception cref="OperationCanceledException">
+    ///     The <paramref name="cancellationToken" /> is canceled.
+    /// </exception>
+    Task<Result<string>> GetCurrentTokenAsync(
+        string? path,
+        string? target,
+        string? source,
+        CancellationToken cancellationToken);
 }

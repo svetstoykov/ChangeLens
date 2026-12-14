@@ -47,7 +47,8 @@ while (await Console.In.ReadLineAsync() is { } requestLine)
         ValidateComparisonRequest(requestLine, request.RootElement, requestId, action);
     }
     else if (action is "analysis.start" or "analysis.getActive" or "analysis.getLast" or "analysis.pollRun" or
-             "analysis.cancel" or "analysis.listChangedFiles" or "analysis.getFileContent")
+             "analysis.cancel" or "analysis.listChangedFiles" or "analysis.getFileContent" or
+             "analysis.listRuns" or "analysis.deleteRun")
     {
         ValidateAnalysisRequest(requestLine, request.RootElement, requestId, action);
     }
@@ -495,11 +496,11 @@ static void ValidateAnalysisRequest(
             target = "refs/remotes/origin/main",
             freshnessToken = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
         },
-        "analysis.getActive" or "analysis.getLast" => new
+        "analysis.getActive" or "analysis.getLast" or "analysis.listRuns" => new
         {
             path = "/projects/change_lens",
         },
-        "analysis.pollRun" or "analysis.cancel" or "analysis.listChangedFiles" => new
+        "analysis.pollRun" or "analysis.cancel" or "analysis.listChangedFiles" or "analysis.deleteRun" => new
         {
             runId = "0198a1b2-3c4d-4e5f-8a9b-0123456789ab",
         },
@@ -595,6 +596,55 @@ async Task WriteAnalysisResultAsync(string requestId, string action, string fixt
             result = new
             {
                 state = "none",
+            },
+        });
+        return;
+    }
+
+    if (action == "analysis.listRuns")
+    {
+        await WriteJsonAsync(new
+        {
+            protocolVersion = 1,
+            type = "result",
+            requestId,
+            result = new
+            {
+                runs = new[]
+                {
+                    new
+                    {
+                        runId,
+                        requestedAt = 1720000000000L,
+                        terminalAt = 1720000000500L,
+                        state = "completed",
+                        target = "refs/remotes/origin/main",
+                        source = "refs/heads/feature",
+                        findingCounts = new
+                        {
+                            critical = 1,
+                            warning = 2,
+                            question = 3,
+                        },
+                        excludedUncommittedTotal = 0,
+                        freshness = "current",
+                    },
+                },
+            },
+        });
+        return;
+    }
+
+    if (action == "analysis.deleteRun")
+    {
+        await WriteJsonAsync(new
+        {
+            protocolVersion = 1,
+            type = "result",
+            requestId,
+            result = new
+            {
+                state = "deleted",
             },
         });
         return;

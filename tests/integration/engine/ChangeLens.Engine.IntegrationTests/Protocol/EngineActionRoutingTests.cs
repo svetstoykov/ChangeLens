@@ -43,6 +43,8 @@ public sealed class EngineActionRoutingTests
     [InlineData("analysis.cancel", false)]
     [InlineData("analysis.listChangedFiles", false)]
     [InlineData("analysis.getFileContent", false)]
+    [InlineData("analysis.listRuns", false)]
+    [InlineData("analysis.deleteRun", false)]
     public async Task EngineRoutesEveryApprovedActionToAnImplementation(string action, bool isPayloadFree)
     {
         await using var engine = ProtocolTestEngine.Start();

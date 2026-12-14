@@ -1,18 +1,21 @@
 use crate::analysis::constants::{
-    ANALYSIS_CANCEL_ACTION, ANALYSIS_GET_ACTIVE_ACTION, ANALYSIS_GET_FILE_CONTENT_ACTION,
-    ANALYSIS_GET_FILE_CONTENT_RESPONSE_TIMEOUT, ANALYSIS_GET_LAST_ACTION,
-    ANALYSIS_LIST_CHANGED_FILES_ACTION, ANALYSIS_LIST_CHANGED_FILES_RESPONSE_TIMEOUT,
-    ANALYSIS_OBSERVATION_RESPONSE_TIMEOUT, ANALYSIS_POLL_RUN_ACTION, ANALYSIS_START_ACTION,
-    ANALYSIS_START_RESPONSE_TIMEOUT,
+    ANALYSIS_CANCEL_ACTION, ANALYSIS_DELETE_RUN_ACTION, ANALYSIS_GET_ACTIVE_ACTION,
+    ANALYSIS_GET_FILE_CONTENT_ACTION, ANALYSIS_GET_FILE_CONTENT_RESPONSE_TIMEOUT,
+    ANALYSIS_GET_LAST_ACTION, ANALYSIS_LIST_CHANGED_FILES_ACTION,
+    ANALYSIS_LIST_CHANGED_FILES_RESPONSE_TIMEOUT, ANALYSIS_LIST_RUNS_ACTION,
+    ANALYSIS_LIST_RUNS_RESPONSE_TIMEOUT, ANALYSIS_OBSERVATION_RESPONSE_TIMEOUT,
+    ANALYSIS_POLL_RUN_ACTION, ANALYSIS_START_ACTION, ANALYSIS_START_RESPONSE_TIMEOUT,
 };
 use crate::analysis::models::{
-    AnalysisCancelParameters, AnalysisGetActiveParameters, AnalysisGetFileContentParameters,
-    AnalysisGetLastParameters, AnalysisListChangedFilesParameters, AnalysisPollRunParameters,
+    AnalysisCancelParameters, AnalysisDeleteRunParameters, AnalysisGetActiveParameters,
+    AnalysisGetFileContentParameters, AnalysisGetLastParameters,
+    AnalysisListChangedFilesParameters, AnalysisListRunsParameters, AnalysisPollRunParameters,
     AnalysisStartParameters,
 };
 use crate::analysis::{
-    AnalysisFileContentResult, AnalysisFileSide, AnalysisGetActiveResult, AnalysisGetLastResult,
-    AnalysisListChangedFilesResult, AnalysisRunSummary, AnalysisService, AnalysisStartResult,
+    AnalysisDeleteRunResult, AnalysisFileContentResult, AnalysisFileSide, AnalysisGetActiveResult,
+    AnalysisGetLastResult, AnalysisListChangedFilesResult, AnalysisListRunsResult,
+    AnalysisRunSummary, AnalysisService, AnalysisStartResult,
 };
 use crate::engine_protocol::{EngineActionError, EngineClient};
 use std::time::Duration;
@@ -48,6 +51,22 @@ impl AnalysisService for EngineClient {
         self.execute_action(
             ANALYSIS_GET_LAST_ACTION,
             Some(AnalysisGetLastParameters { path }),
+            ANALYSIS_OBSERVATION_RESPONSE_TIMEOUT,
+        )
+    }
+
+    fn list_runs(&self, path: &str) -> Result<AnalysisListRunsResult, EngineActionError> {
+        self.execute_action(
+            ANALYSIS_LIST_RUNS_ACTION,
+            Some(AnalysisListRunsParameters { path }),
+            ANALYSIS_LIST_RUNS_RESPONSE_TIMEOUT,
+        )
+    }
+
+    fn delete_run(&self, run_id: &str) -> Result<AnalysisDeleteRunResult, EngineActionError> {
+        self.execute_action(
+            ANALYSIS_DELETE_RUN_ACTION,
+            Some(AnalysisDeleteRunParameters { run_id }),
             ANALYSIS_OBSERVATION_RESPONSE_TIMEOUT,
         )
     }
@@ -216,13 +235,15 @@ mod tests {
 mod request_fixture_tests {
     use crate::analysis::AnalysisFileSide;
     use crate::analysis::constants::{
-        ANALYSIS_CANCEL_ACTION, ANALYSIS_GET_ACTIVE_ACTION, ANALYSIS_GET_FILE_CONTENT_ACTION,
-        ANALYSIS_GET_LAST_ACTION, ANALYSIS_LIST_CHANGED_FILES_ACTION, ANALYSIS_POLL_RUN_ACTION,
+        ANALYSIS_CANCEL_ACTION, ANALYSIS_DELETE_RUN_ACTION, ANALYSIS_GET_ACTIVE_ACTION,
+        ANALYSIS_GET_FILE_CONTENT_ACTION, ANALYSIS_GET_LAST_ACTION,
+        ANALYSIS_LIST_CHANGED_FILES_ACTION, ANALYSIS_LIST_RUNS_ACTION, ANALYSIS_POLL_RUN_ACTION,
         ANALYSIS_START_ACTION,
     };
     use crate::analysis::models::{
-        AnalysisCancelParameters, AnalysisGetActiveParameters, AnalysisGetFileContentParameters,
-        AnalysisGetLastParameters, AnalysisListChangedFilesParameters, AnalysisPollRunParameters,
+        AnalysisCancelParameters, AnalysisDeleteRunParameters, AnalysisGetActiveParameters,
+        AnalysisGetFileContentParameters, AnalysisGetLastParameters,
+        AnalysisListChangedFilesParameters, AnalysisListRunsParameters, AnalysisPollRunParameters,
         AnalysisStartParameters,
     };
     use crate::engine_protocol::assert_matches_request_fixture;
@@ -344,6 +365,34 @@ mod request_fixture_tests {
             )),
             ANALYSIS_CANCEL_ACTION,
             Some(AnalysisCancelParameters {
+                run_id: "0198a1b2-3c4d-4e5f-8a9b-0123456789ab",
+            }),
+        );
+    }
+
+    #[test]
+    fn list_runs_request_matches_shared_fixture() {
+        assert_matches_request_fixture(
+            include_str!(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../../contracts/engine-protocol/v1/fixtures/analysis-list-runs.request.json"
+            )),
+            ANALYSIS_LIST_RUNS_ACTION,
+            Some(AnalysisListRunsParameters {
+                path: "/projects/change_lens",
+            }),
+        );
+    }
+
+    #[test]
+    fn delete_run_request_matches_shared_fixture() {
+        assert_matches_request_fixture(
+            include_str!(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../../contracts/engine-protocol/v1/fixtures/analysis-delete-run.request.json"
+            )),
+            ANALYSIS_DELETE_RUN_ACTION,
+            Some(AnalysisDeleteRunParameters {
                 run_id: "0198a1b2-3c4d-4e5f-8a9b-0123456789ab",
             }),
         );

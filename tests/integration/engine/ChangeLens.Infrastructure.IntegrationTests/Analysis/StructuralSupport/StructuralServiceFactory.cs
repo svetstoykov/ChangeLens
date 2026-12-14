@@ -16,6 +16,13 @@ namespace ChangeLens.Infrastructure.IntegrationTests.Analysis.StructuralSupport;
 internal static class StructuralServiceFactory
 {
     /// <summary>
+    ///     The parse budget structural integration tests allow one file, so a cold-start JIT under parallel test load
+    ///     cannot turn a semantic extraction check into a timeout. Timeout behavior is asserted separately with a zero
+    ///     budget.
+    /// </summary>
+    private static readonly TimeSpan DefaultParseTimeout = TimeSpan.FromSeconds(5);
+
+    /// <summary>
     ///     Creates a frozen-tree reader factory over the installed Git executable.
     /// </summary>
     /// <param name="options">The reader bounds, or <see langword="null" /> for defaults.</param>
@@ -27,7 +34,7 @@ internal static class StructuralServiceFactory
     ///     Creates the real Tree-sitter symbol extractor.
     /// </summary>
     /// <param name="logger">The extractor logger, or <see langword="null" /> for a null logger.</param>
-    /// <param name="parseTimeout">The parse timeout, or <see langword="null" /> for the production bound.</param>
+    /// <param name="parseTimeout">The parse timeout, or <see langword="null" /> for the integration-test bound.</param>
     /// <returns>The symbol extractor.</returns>
     internal static TreeSitterSymbolExtractor CreateExtractor(
         ILogger<TreeSitterSymbolExtractor>? logger = null,
@@ -36,7 +43,7 @@ internal static class StructuralServiceFactory
             new TreeSitterLanguageCatalog(),
             new TreeSitterQueryPackProvider(),
             logger ?? NullLogger<TreeSitterSymbolExtractor>.Instance,
-            parseTimeout ?? ChangeLens.Core.Analysis.Symbols.Constants.SymbolLimits.ParseTimeout);
+            parseTimeout ?? DefaultParseTimeout);
 
     /// <summary>
     ///     Creates the repository profile service.

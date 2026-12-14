@@ -172,14 +172,113 @@ public sealed class AnalysisRunCoordinatorTests
         Assert.False(runToken.IsCancellationRequested);
     }
 
+    [Fact]
+    public async Task HistoryComputesOneCurrentTokenPerComparisonPairAndMarksEachEntry()
+    {
+        var records = new List<AnalysisRunHistoryRecord>
+        {
+            CreateHistoryRecord(4_000, "refs/heads/main", null, "current-token"),
+            CreateHistoryRecord(3_000, "refs/heads/main", null, "older-token"),
+            CreateHistoryRecord(2_000, "refs/heads/main", "refs/heads/feature", "feature-token"),
+            CreateHistoryRecord(1_000, "refs/heads/deleted", null, "deleted-token"),
+        };
+        var calls = new List<(string Target, string? Source)>();
+        var coordinator = CreateCoordinator(
+            new StubAnalysisRunStore(getHistory: (_, _) => Task.FromResult(
+                Result.Success<IReadOnlyList<AnalysisRunHistoryRecord>>(records))),
+            new AnalysisProcessorControl(),
+            CreateCurrentFreshness(),
+            (_, target, source, _) =>
+            {
+                calls.Add((target!, source));
+                return (target, source) switch
+                {
+                    ("refs/heads/main", null) => Task.FromResult(Result.Success<string>("current-token")),
+                    ("refs/heads/main", "refs/heads/feature") => Task.FromResult(Result.Success<string>("feature-token")),
+                    _ => Task.FromResult(Result.ErrorFromResult<string>(Result.Fail(
+                        OperationError.NotFound("The comparison target is no longer available.",
+                            "comparison.targetUnavailable")))),
+                };
+            });
+
+        var result = await coordinator.GetHistoryAsync(Directory.GetCurrentDirectory(), TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        Assert.Collection(
+            result.Data!,
+            entry => Assert.Equal(AnalysisRunFreshness.Current, entry.Freshness),
+            entry => Assert.Equal(AnalysisRunFreshness.Stale, entry.Freshness),
+            entry => Assert.Equal(AnalysisRunFreshness.Current, entry.Freshness),
+            entry => Assert.Equal(AnalysisRunFreshness.Unknown, entry.Freshness));
+        Assert.Equal(
+            new[] { ("refs/heads/main", (string?)null), ("refs/heads/main", "refs/heads/feature"), ("refs/heads/deleted", (string?)null) },
+            calls);
+    }
+
+    [Fact]
+    public async Task HistoryStoreFailurePreservesItsErrorCode()
+    {
+        var coordinator = CreateCoordinator(
+            new StubAnalysisRunStore(getHistory: (_, _) => Task.FromResult(
+                Result.ErrorFromResult<IReadOnlyList<AnalysisRunHistoryRecord>>(Result.Fail(
+                    OperationError.NotFound("Repository unavailable.", "analysis.repositoryUnavailable"))))),
+            new AnalysisProcessorControl(),
+            CreateCurrentFreshness());
+
+        var result = await coordinator.GetHistoryAsync(Directory.GetCurrentDirectory(), TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal("analysis.repositoryUnavailable", result.Errors[0].Code);
+    }
+
+    [Fact]
+    public async Task DeleteRunForwardsTheIdentifierAndPreservesNotFinishedError()
+    {
+        var runId = Guid.NewGuid();
+        Guid? deletedRunId = null;
+        var coordinator = CreateCoordinator(
+            new StubAnalysisRunStore(deleteRun: (id, _) =>
+            {
+                deletedRunId = id;
+                return Task.FromResult(Result.Fail(OperationError.Conflict(
+                    "The analysis run has not finished.", "analysis.runNotFinished")));
+            }),
+            new AnalysisProcessorControl(),
+            CreateCurrentFreshness());
+
+        var result = await coordinator.DeleteRunAsync(runId, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(runId, deletedRunId);
+        Assert.Equal("analysis.runNotFinished", result.Errors[0].Code);
+    }
+
+    private static AnalysisRunHistoryRecord CreateHistoryRecord(
+        long requestedAtUnixMilliseconds,
+        string target,
+        string? source,
+        string freshnessToken) =>
+        new(
+            Guid.NewGuid(),
+            requestedAtUnixMilliseconds,
+            requestedAtUnixMilliseconds + 500,
+            AnalysisRunState.Completed,
+            target,
+            source,
+            null,
+            null,
+            0,
+            freshnessToken);
+
     private static AnalysisRunCoordinator CreateCoordinator(
         StubAnalysisRunStore store,
         AnalysisProcessorControl processor,
-        ComparisonFreshnessCheck freshness)
+        ComparisonFreshnessCheck freshness,
+        Func<string?, string?, string?, CancellationToken, Task<Result<string>>>? getCurrentToken = null)
     {
         return new AnalysisRunCoordinator(
             store,
-            new StubGitComparisonFreshnessChecker(freshness),
+            new StubGitComparisonFreshnessChecker(freshness, getCurrentToken: getCurrentToken),
             new PhysicalRepositoryPathResolver(),
             new CanonicalRepositoryPathKeyProvider(),
             processor,

@@ -13,7 +13,7 @@ Version 1 implements these actions:
 | Repositories | `repositories.open`, `repositories.restoreLast`, `repositories.listRecent`, `repositories.removeRecent` |
 | Preferences | `preferences.getColorTheme`, `preferences.setColorTheme` |
 | Comparisons | `comparisons.listTargets`, `comparisons.prepare`, `comparisons.checkFreshness`, `comparisons.checkRemoteBaseline`, `comparisons.refreshRemoteBaseline` |
-| Analysis | `analysis.start`, `analysis.getActive`, `analysis.getLast`, `analysis.pollRun`, `analysis.cancel`, `analysis.listChangedFiles`, `analysis.getFileContent` |
+| Analysis | `analysis.start`, `analysis.getActive`, `analysis.getLast`, `analysis.pollRun`, `analysis.cancel`, `analysis.listChangedFiles`, `analysis.getFileContent`, `analysis.listRuns`, `analysis.deleteRun` |
 
 Actions without input ignore an optional `parameters` value.
 Actions with input require a strict capability-specific `parameters` object.
@@ -38,6 +38,12 @@ strict `current` or `stale` state union.
 
 `analysis.getLast` returns the lightweight identity of the most recently completed run for the repository, or `none`
 when the repository has no completed run.
+
+`analysis.listRuns` returns every terminal run of the repository in descending request order. Each entry carries its
+run identifier, requested and terminal timestamps, terminal state, target, optional source reference, optional stored
+failure code, optional finding counts, excluded uncommitted total, and a `current`, `stale`, or `unknown` freshness.
+`analysis.deleteRun` deletes one terminal run and its dependent rows, returning `state: "deleted"`; it fails with
+`analysis.unknownRun` for an unknown identifier and `analysis.runNotFinished` while the run is still active.
 
 The analysis run summary returned by `analysis.pollRun` and `analysis.getActive` carries `changeContextProvided`, a boolean
 that is true when the run was started with non-blank change context. Its `comparison` object carries an optional

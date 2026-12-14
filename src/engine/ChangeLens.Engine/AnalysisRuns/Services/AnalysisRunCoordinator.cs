@@ -107,6 +107,66 @@ internal sealed class AnalysisRunCoordinator(
     }
 
     /// <inheritdoc />
+    public async Task<Result<IReadOnlyList<AnalysisRunHistoryEntry>>> GetHistoryAsync(
+        string? path,
+        CancellationToken cancellationToken)
+    {
+        var canonicalPathResult = await this.ResolveCanonicalPathAsync(path, cancellationToken);
+        if (canonicalPathResult.IsFailure)
+        {
+            return Result.ErrorFromResult<IReadOnlyList<AnalysisRunHistoryEntry>>(canonicalPathResult);
+        }
+
+        var canonicalPath = canonicalPathResult.Data!;
+        var canonicalPathKey = pathKeyProvider.CreateKey(canonicalPath);
+        var recordsResult = await store.GetHistoryByRepositoryAsync(canonicalPathKey, cancellationToken);
+        if (recordsResult.IsFailure)
+        {
+            return Result.ErrorFromResult<IReadOnlyList<AnalysisRunHistoryEntry>>(recordsResult);
+        }
+
+        var currentTokens = new Dictionary<(string Target, string? Source), string?>();
+        var entries = new List<AnalysisRunHistoryEntry>(recordsResult.Data!.Count);
+        foreach (var record in recordsResult.Data!)
+        {
+            var comparisonKey = (record.Target, record.Source);
+            if (!currentTokens.TryGetValue(comparisonKey, out var currentToken))
+            {
+                var tokenResult = await freshnessChecker.GetCurrentTokenAsync(
+                    canonicalPath, record.Target, record.Source, cancellationToken);
+                currentToken = tokenResult.IsSuccess ? tokenResult.Data : null;
+                currentTokens.Add(comparisonKey, currentToken);
+            }
+
+            var freshness = currentToken is null
+                ? AnalysisRunFreshness.Unknown
+                : StringComparer.Ordinal.Equals(currentToken, record.FreshnessToken)
+                    ? AnalysisRunFreshness.Current
+                    : AnalysisRunFreshness.Stale;
+            entries.Add(new AnalysisRunHistoryEntry(
+                record.RunId,
+                record.RequestedAtUnixMilliseconds,
+                record.TerminalAtUnixMilliseconds,
+                record.State,
+                record.Target,
+                record.Source,
+                record.FailureCode,
+                record.FindingCounts,
+                record.ExcludedUncommittedTotal,
+                freshness));
+        }
+
+        logger.LogInformation(
+            "Read {RunCount} analysis run history entr(ies) across {ComparisonCount} comparison pair(s).",
+            entries.Count, currentTokens.Count);
+        return entries;
+    }
+
+    /// <inheritdoc />
+    public Task<Result> DeleteRunAsync(Guid runId, CancellationToken cancellationToken) =>
+        store.DeleteRunAsync(runId, cancellationToken);
+
+    /// <inheritdoc />
     public Task<Result<AnalysisRunDetail>> PollRunAsync(Guid runId, CancellationToken cancellationToken) =>
         store.GetDetailAsync(runId, cancellationToken);
 
@@ -129,7 +189,7 @@ internal sealed class AnalysisRunCoordinator(
         return Result.Success();
     }
 
-    private async Task<Result<string>> ResolveCanonicalPathKeyAsync(string? path, CancellationToken cancellationToken)
+    private async Task<Result<string>> ResolveCanonicalPathAsync(string? path, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(path))
         {
@@ -144,6 +204,17 @@ internal sealed class AnalysisRunCoordinator(
                 AnalysisErrorCode.RepositoryUnavailable);
         }
 
-        return pathKeyProvider.CreateKey(resolution.Data!);
+        return Result.Success<string>(resolution.Data!);
+    }
+
+    private async Task<Result<string>> ResolveCanonicalPathKeyAsync(string? path, CancellationToken cancellationToken)
+    {
+        var canonicalPathResult = await this.ResolveCanonicalPathAsync(path, cancellationToken);
+        if (canonicalPathResult.IsFailure)
+        {
+            return Result.ErrorFromResult<string>(canonicalPathResult);
+        }
+
+        return Result.Success<string>(pathKeyProvider.CreateKey(canonicalPathResult.Data!));
     }
 }

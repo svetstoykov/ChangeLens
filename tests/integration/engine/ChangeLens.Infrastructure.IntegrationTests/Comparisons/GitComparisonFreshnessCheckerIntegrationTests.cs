@@ -267,6 +267,121 @@ public sealed class GitComparisonFreshnessCheckerIntegrationTests
         Assert.Equal("comparison.targetInvalid", Assert.Single(result.Errors).Code);
     }
 
+    /// <summary>
+    ///     Returns the current token equal to the prepared token while leaving the repository unchanged.
+    /// </summary>
+    [Fact]
+    public async Task GetCurrentTokenAsyncUnchangedRepositoryReturnsThePreparedTokenWithoutMutation()
+    {
+        using var repository = new TemporaryGitRepository();
+        repository.CreateLocalBranch("topic");
+        var prepared = await PrepareAsync(repository);
+        var checker = CreateChecker(new GitCliCommandRunner());
+        var before = RepositoryStateSnapshot.Capture(repository.RootPath);
+
+        var result = await checker.GetCurrentTokenAsync(
+            repository.RootPath,
+            prepared.Target.FullName,
+            null,
+            TestContext.Current.CancellationToken);
+
+        var after = RepositoryStateSnapshot.Capture(repository.RootPath);
+        Assert.True(result.IsSuccess);
+        Assert.Equal(prepared.FreshnessToken, result.Data);
+        Assert.Equal(before.PorcelainStatus, after.PorcelainStatus);
+        Assert.Equal(before.FileHashes, after.FileHashes);
+    }
+
+    /// <summary>
+    ///     Returns a different current token after a working-tree edit, matching the stale freshness semantics.
+    /// </summary>
+    [Fact]
+    public async Task GetCurrentTokenAsyncWorkingTreeEditReturnsADifferentToken()
+    {
+        using var repository = new TemporaryGitRepository();
+        repository.CreateLocalBranch("topic");
+        var prepared = await PrepareAsync(repository);
+        repository.WriteFile("fixture.txt", "external edit\n");
+        var checker = CreateChecker(new GitCliCommandRunner());
+
+        var result = await checker.GetCurrentTokenAsync(
+            repository.RootPath,
+            prepared.Target.FullName,
+            null,
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        Assert.NotEqual(prepared.FreshnessToken, result.Data);
+    }
+
+    /// <summary>
+    ///     Returns the target-unavailable failure when the target reference no longer exists.
+    /// </summary>
+    [Fact]
+    public async Task GetCurrentTokenAsyncDeletedTargetReturnsTargetUnavailable()
+    {
+        using var repository = new TemporaryGitRepository();
+        repository.CreateLocalBranch("topic");
+        var prepared = await PrepareAsync(repository);
+        var deletion = TemporaryGitRepository.RunGit(
+            ["-C", repository.RootPath, "update-ref", "-d", "refs/heads/topic"]);
+        Assert.Equal(0, deletion.ExitCode);
+        var checker = CreateChecker(new GitCliCommandRunner());
+
+        var result = await checker.GetCurrentTokenAsync(
+            repository.RootPath,
+            prepared.Target.FullName,
+            null,
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal("comparison.targetUnavailable", Assert.Single(result.Errors).Code);
+    }
+
+    /// <summary>
+    ///     Returns the target-unavailable failure when the source reference no longer exists.
+    /// </summary>
+    [Fact]
+    public async Task GetCurrentTokenAsyncDeletedSourceReturnsTargetUnavailable()
+    {
+        using var repository = new TemporaryGitRepository();
+        repository.CreateLocalBranch("topic");
+        repository.CreateLocalBranch("feature");
+        var prepared = await PrepareAsync(repository, "refs/heads/feature");
+        var deletion = TemporaryGitRepository.RunGit(
+            ["-C", repository.RootPath, "update-ref", "-d", "refs/heads/feature"]);
+        Assert.Equal(0, deletion.ExitCode);
+        var checker = CreateChecker(new GitCliCommandRunner());
+
+        var result = await checker.GetCurrentTokenAsync(
+            repository.RootPath,
+            prepared.Target.FullName,
+            prepared.Source!.FullName,
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal("comparison.targetUnavailable", Assert.Single(result.Errors).Code);
+    }
+
+    /// <summary>
+    ///     Rejects a malformed target reference with the stable target-invalid error.
+    /// </summary>
+    [Fact]
+    public async Task GetCurrentTokenAsyncMalformedTargetReturnsTargetInvalid()
+    {
+        using var repository = new TemporaryGitRepository();
+        var checker = CreateChecker(new GitCliCommandRunner());
+
+        var result = await checker.GetCurrentTokenAsync(
+            repository.RootPath,
+            "topic",
+            null,
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal("comparison.targetInvalid", Assert.Single(result.Errors).Code);
+    }
+
     private static async Task<PreparedComparison> PrepareAsync(
         TemporaryGitRepository repository,
         string? source = null)

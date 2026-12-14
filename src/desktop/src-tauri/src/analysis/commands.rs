@@ -1,6 +1,7 @@
 use crate::analysis::{
-    AnalysisFileContentResult, AnalysisFileSide, AnalysisGetActiveResult, AnalysisGetLastResult,
-    AnalysisListChangedFilesResult, AnalysisRunSummary, AnalysisStartResult,
+    AnalysisDeleteRunResult, AnalysisFileContentResult, AnalysisFileSide, AnalysisGetActiveResult,
+    AnalysisGetLastResult, AnalysisListChangedFilesResult, AnalysisListRunsResult,
+    AnalysisRunSummary, AnalysisStartResult,
 };
 use crate::engine_protocol::{
     EngineActionError, await_action_task, report_rust_originated_failure,
@@ -72,6 +73,34 @@ pub(crate) async fn analysis_poll_run(
 ) -> Result<AnalysisRunSummary, EngineActionError> {
     let analysis_service = state.service();
     let result = await_action_task(move || analysis_service.poll_run(&run_id)).await;
+
+    report_rust_originated_failure(&result);
+
+    result
+}
+
+/// Lists every terminal analysis run of a repository with its freshness.
+#[tauri::command(rename_all = "camelCase")]
+pub(crate) async fn analysis_list_runs(
+    state: State<'_, AnalysisState>,
+    path: String,
+) -> Result<AnalysisListRunsResult, EngineActionError> {
+    let analysis_service = state.service();
+    let result = await_action_task(move || analysis_service.list_runs(&path)).await;
+
+    report_rust_originated_failure(&result);
+
+    result
+}
+
+/// Deletes one terminal analysis run.
+#[tauri::command(rename_all = "camelCase")]
+pub(crate) async fn analysis_delete_run(
+    state: State<'_, AnalysisState>,
+    run_id: String,
+) -> Result<AnalysisDeleteRunResult, EngineActionError> {
+    let analysis_service = state.service();
+    let result = await_action_task(move || analysis_service.delete_run(&run_id)).await;
 
     report_rust_originated_failure(&result);
 

@@ -80,7 +80,8 @@ public sealed class AddStructuralAnalysisEvidenceMigrationTests
             TestContext.Current.CancellationToken);
 
         await context.Database.MigrateAsync(TestContext.Current.CancellationToken);
-        var store = new SqliteAnalysisRunStore(context, TimeProvider.System, NullLogger<SqliteAnalysisRunStore>.Instance);
+        var store = new SqliteAnalysisRunStore(
+            context, TimeProvider.System, new StubExcludedUncommittedCounter(), NullLogger<SqliteAnalysisRunStore>.Instance);
         var detail = await store.GetDetailAsync(RunId, TestContext.Current.CancellationToken);
         var interrupted = await store.InterruptActiveRunsAsync(2_000, TestContext.Current.CancellationToken);
         var row = await context.AnalysisRuns.AsNoTracking().SingleAsync(

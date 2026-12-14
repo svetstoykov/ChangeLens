@@ -1,4 +1,5 @@
 using ChangeLens.Infrastructure.AnalysisRuns.Services;
+using ChangeLens.Infrastructure.IntegrationTests.AnalysisRuns.Support;
 using ChangeLens.Infrastructure.LocalState.Models;
 using ChangeLens.Infrastructure.LocalState.Persistence;
 using Microsoft.Data.Sqlite;
@@ -54,7 +55,8 @@ public sealed class AddAnalysisSourceRefMigrationTests
             TestContext.Current.CancellationToken);
 
         await context.Database.MigrateAsync(TestContext.Current.CancellationToken);
-        var store = new SqliteAnalysisRunStore(context, TimeProvider.System, NullLogger<SqliteAnalysisRunStore>.Instance);
+        var store = new SqliteAnalysisRunStore(
+            context, TimeProvider.System, new StubExcludedUncommittedCounter(), NullLogger<SqliteAnalysisRunStore>.Instance);
         var detail = await store.GetDetailAsync(RunId, TestContext.Current.CancellationToken);
         var sourceRefColumn = await ReadSourceRefColumnAsync(connectionString);
 

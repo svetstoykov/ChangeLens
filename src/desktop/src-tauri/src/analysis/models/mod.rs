@@ -2,11 +2,14 @@ mod analysis_cancel_parameters;
 mod analysis_changed_file;
 mod analysis_changed_file_status;
 mod analysis_comparison;
+mod analysis_delete_run_parameters;
+mod analysis_delete_run_result;
 mod analysis_fact;
 mod analysis_file_content_result;
 mod analysis_file_content_status;
 mod analysis_file_side;
 mod analysis_file_state;
+mod analysis_finding_counts;
 mod analysis_get_active_parameters;
 mod analysis_get_active_result;
 mod analysis_get_file_content_parameters;
@@ -16,8 +19,13 @@ mod analysis_last_run;
 mod analysis_line_range;
 mod analysis_list_changed_files_parameters;
 mod analysis_list_changed_files_result;
+mod analysis_list_runs_parameters;
+mod analysis_list_runs_result;
 mod analysis_poll_run_parameters;
 mod analysis_repository;
+mod analysis_run_deletion_state;
+mod analysis_run_freshness;
+mod analysis_run_history_entry;
 mod analysis_run_state;
 mod analysis_run_summary;
 mod analysis_start_parameters;
@@ -66,11 +74,14 @@ pub(crate) use analysis_cancel_parameters::AnalysisCancelParameters;
 pub use analysis_changed_file::AnalysisChangedFile;
 pub use analysis_changed_file_status::AnalysisChangedFileStatus;
 pub use analysis_comparison::AnalysisComparison;
+pub(crate) use analysis_delete_run_parameters::AnalysisDeleteRunParameters;
+pub use analysis_delete_run_result::AnalysisDeleteRunResult;
 pub use analysis_fact::AnalysisFact;
 pub use analysis_file_content_result::AnalysisFileContentResult;
 pub use analysis_file_content_status::AnalysisFileContentStatus;
 pub use analysis_file_side::AnalysisFileSide;
 pub use analysis_file_state::AnalysisFileState;
+pub use analysis_finding_counts::AnalysisFindingCounts;
 pub(crate) use analysis_get_active_parameters::AnalysisGetActiveParameters;
 pub use analysis_get_active_result::AnalysisGetActiveResult;
 pub(crate) use analysis_get_file_content_parameters::AnalysisGetFileContentParameters;
@@ -80,8 +91,13 @@ pub use analysis_last_run::AnalysisLastRun;
 pub use analysis_line_range::AnalysisLineRange;
 pub(crate) use analysis_list_changed_files_parameters::AnalysisListChangedFilesParameters;
 pub use analysis_list_changed_files_result::AnalysisListChangedFilesResult;
+pub(crate) use analysis_list_runs_parameters::AnalysisListRunsParameters;
+pub use analysis_list_runs_result::AnalysisListRunsResult;
 pub(crate) use analysis_poll_run_parameters::AnalysisPollRunParameters;
 pub use analysis_repository::AnalysisRepository;
+pub use analysis_run_deletion_state::AnalysisRunDeletionState;
+pub use analysis_run_freshness::AnalysisRunFreshness;
+pub use analysis_run_history_entry::AnalysisRunHistoryEntry;
 pub use analysis_run_state::AnalysisRunState;
 pub use analysis_run_summary::AnalysisRunSummary;
 pub(crate) use analysis_start_parameters::AnalysisStartParameters;
@@ -131,12 +147,13 @@ mod file_access_tests;
 #[cfg(test)]
 mod tests {
     use super::{
-        AnalysisGetActiveResult, AnalysisGetLastResult, AnalysisRunState, AnalysisRunSummary,
-        AnalysisStartResult, ReadingAssuranceKind, ReadingFindingSeverity, ReadingLimitationKind,
-        ReadingModel, ReadingRelatedTestFile, ReadingRelatedTestLanguage,
-        ReadingRelatedTestLinkKind, ReadingReviewFailureReason, ReadingReviewRecommendation,
-        ReadingReviewStatus, ReadingStructureStatus, ReadingSymbolKind, ReadingTestFramework,
-        ValidationRemovalScope,
+        AnalysisDeleteRunResult, AnalysisGetActiveResult, AnalysisGetLastResult,
+        AnalysisListRunsResult, AnalysisRunDeletionState, AnalysisRunFreshness,
+        AnalysisRunHistoryEntry, AnalysisRunState, AnalysisRunSummary, AnalysisStartResult,
+        ReadingAssuranceKind, ReadingFindingSeverity, ReadingLimitationKind, ReadingModel,
+        ReadingRelatedTestFile, ReadingRelatedTestLanguage, ReadingRelatedTestLinkKind,
+        ReadingReviewFailureReason, ReadingReviewRecommendation, ReadingReviewStatus,
+        ReadingStructureStatus, ReadingSymbolKind, ReadingTestFramework, ValidationRemovalScope,
     };
 
     const ACCEPTED_FIXTURE: &str = include_str!(concat!(
@@ -247,6 +264,18 @@ mod tests {
         env!("CARGO_MANIFEST_DIR"),
         "/../../../contracts/engine-protocol/v1/fixtures/analysis-get-last.found.result.json"
     ));
+    const LIST_RUNS_RESULT_FIXTURE: &str = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../contracts/engine-protocol/v1/fixtures/analysis-list-runs.result.json"
+    ));
+    const LIST_RUNS_EMPTY_FIXTURE: &str = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../contracts/engine-protocol/v1/fixtures/analysis-list-runs.empty.result.json"
+    ));
+    const DELETE_RUN_RESULT_FIXTURE: &str = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../contracts/engine-protocol/v1/fixtures/analysis-delete-run.result.json"
+    ));
     const CAPTURED_FIXTURE: &str = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../../contracts/engine-protocol/v1/fixtures/analysis-poll-run.captured.result.json"
@@ -296,6 +325,9 @@ mod tests {
             result_from_fixture(GET_ACTIVE_ACTIVE_FIXTURE);
         let get_last_none: AnalysisGetLastResult = result_from_fixture(GET_LAST_NONE_FIXTURE);
         let get_last_found: AnalysisGetLastResult = result_from_fixture(GET_LAST_FOUND_FIXTURE);
+        let list_runs: AnalysisListRunsResult = result_from_fixture(LIST_RUNS_RESULT_FIXTURE);
+        let list_runs_empty: AnalysisListRunsResult = result_from_fixture(LIST_RUNS_EMPTY_FIXTURE);
+        let delete_run: AnalysisDeleteRunResult = result_from_fixture(DELETE_RUN_RESULT_FIXTURE);
         let captured: AnalysisRunSummary = result_from_fixture(CAPTURED_FIXTURE);
 
         assert!(matches!(accepted, AnalysisStartResult::Accepted { .. }));
@@ -362,6 +394,26 @@ mod tests {
         } else {
             panic!("expected a found last analysis run");
         }
+        assert_eq!(list_runs.runs.len(), 4);
+        assert_eq!(list_runs.runs[0].state, AnalysisRunState::Completed);
+        assert_eq!(
+            list_runs.runs[0].source.as_deref(),
+            Some("refs/heads/feature")
+        );
+        assert!(list_runs.runs[0].failure_code.is_none());
+        let counts = list_runs.runs[0]
+            .finding_counts
+            .expect("the completed run must carry finding counts");
+        assert_eq!(
+            (counts.critical, counts.warning, counts.question),
+            (1, 2, 3)
+        );
+        assert_eq!(list_runs.runs[0].freshness, AnalysisRunFreshness::Current);
+        assert_eq!(list_runs.runs[1].state, AnalysisRunState::Failed);
+        assert!(list_runs.runs[1].finding_counts.is_none());
+        assert_eq!(list_runs.runs[2].freshness, AnalysisRunFreshness::Unknown);
+        assert!(list_runs_empty.runs.is_empty());
+        assert_eq!(delete_run.state, AnalysisRunDeletionState::Deleted);
         assert_eq!(
             captured.snapshot_id.as_deref(),
             Some("7198a1b2-3c4d-4e5f-8a9b-0123456789ab")
@@ -915,6 +967,58 @@ mod tests {
 
         serde_json::from_value::<AnalysisRunSummary>(fixture_result(&malformed))
             .expect_err("a malformed snapshot id must be rejected");
+    }
+
+    #[test]
+    fn serializes_history_entry_without_absent_optional_fields() {
+        let entry = AnalysisRunHistoryEntry {
+            run_id: "0198a1b2-3c4d-4e5f-8a9b-0123456789ab".into(),
+            requested_at: 1,
+            terminal_at: 2,
+            state: AnalysisRunState::Completed,
+            target: "refs/heads/main".into(),
+            source: None,
+            failure_code: None,
+            finding_counts: None,
+            excluded_uncommitted_total: 0,
+            freshness: AnalysisRunFreshness::Stale,
+        };
+
+        let serialized = serde_json::to_value(entry).expect("the history entry must serialize");
+
+        assert!(serialized.get("source").is_none());
+        assert!(serialized.get("failureCode").is_none());
+        assert!(serialized.get("findingCounts").is_none());
+        assert_eq!(serialized["freshness"], "stale");
+        assert_eq!(serialized["excludedUncommittedTotal"], 0);
+    }
+
+    #[test]
+    fn rejects_malformed_history_entry_facts() {
+        let mut unknown_field = fixture_result(LIST_RUNS_RESULT_FIXTURE);
+        unknown_field["runs"][0]
+            .as_object_mut()
+            .expect("the fixture run must be an object")
+            .insert("extra".into(), true.into());
+        let mut malformed_target = fixture_result(LIST_RUNS_RESULT_FIXTURE);
+        malformed_target["runs"][0]["target"] = "main".into();
+        let mut malformed_freshness = fixture_result(LIST_RUNS_RESULT_FIXTURE);
+        malformed_freshness["runs"][0]["freshness"] = "expired".into();
+        let mut missing_excluded_total = fixture_result(LIST_RUNS_RESULT_FIXTURE);
+        missing_excluded_total["runs"][0]
+            .as_object_mut()
+            .expect("the fixture run must be an object")
+            .remove("excludedUncommittedTotal");
+
+        for document in [
+            unknown_field,
+            malformed_target,
+            malformed_freshness,
+            missing_excluded_total,
+        ] {
+            serde_json::from_value::<AnalysisListRunsResult>(document)
+                .expect_err("a malformed history entry must be rejected");
+        }
     }
 
     fn reading_model_from_fixture(fixture: &str) -> ReadingModel {

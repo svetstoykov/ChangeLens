@@ -25,4 +25,10 @@ internal static class AnalysisActionConstants
 
     /// <summary>Defines the action that reads one side of one file from a completed analysis run.</summary>
     internal const string GetFileContentAction = "analysis.getFileContent";
+
+    /// <summary>Defines the action that lists the terminal runs of a repository.</summary>
+    internal const string ListRunsAction = "analysis.listRuns";
+
+    /// <summary>Defines the action that deletes one terminal analysis run.</summary>
+    internal const string DeleteRunAction = "analysis.deleteRun";
 }

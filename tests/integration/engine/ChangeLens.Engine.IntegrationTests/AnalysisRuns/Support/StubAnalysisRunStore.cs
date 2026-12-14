@@ -11,7 +11,9 @@ namespace ChangeLens.Engine.IntegrationTests.AnalysisRuns.Support;
 internal sealed class StubAnalysisRunStore(
     Func<AnalysisRunAcceptance, CancellationToken, Task<Result<AnalysisStartOutcome>>>? create = null,
     Func<Guid, long, CancellationToken, Task<Result<AnalysisRunDetail>>>? requestCancellation = null,
-    Func<string, Result<AnalysisRunDetail?>>? getActive = null) : IAnalysisRunStore
+    Func<string, Result<AnalysisRunDetail?>>? getActive = null,
+    Func<string, CancellationToken, Task<Result<IReadOnlyList<AnalysisRunHistoryRecord>>>>? getHistory = null,
+    Func<Guid, CancellationToken, Task<Result>>? deleteRun = null) : IAnalysisRunStore
 {
     public Task<Result<AnalysisStartOutcome>> CreateOrReturnActiveAsync(AnalysisRunAcceptance acceptance, CancellationToken cancellationToken) =>
         create?.Invoke(acceptance, cancellationToken)
@@ -29,6 +31,18 @@ internal sealed class StubAnalysisRunStore(
         string canonicalRepositoryPathKey,
         CancellationToken cancellationToken) =>
         throw new NotSupportedException("The last-completed-run operation was not configured.");
+
+    /// <inheritdoc />
+    public Task<Result<IReadOnlyList<AnalysisRunHistoryRecord>>> GetHistoryByRepositoryAsync(
+        string canonicalRepositoryPathKey,
+        CancellationToken cancellationToken) =>
+        getHistory?.Invoke(canonicalRepositoryPathKey, cancellationToken)
+        ?? throw new NotSupportedException("The history operation was not configured.");
+
+    /// <inheritdoc />
+    public Task<Result> DeleteRunAsync(Guid runId, CancellationToken cancellationToken) =>
+        deleteRun?.Invoke(runId, cancellationToken)
+        ?? throw new NotSupportedException("The delete operation was not configured.");
 
     public Task<Result<Guid?>> TakeNextPendingAsync(CancellationToken cancellationToken) =>
         throw new NotSupportedException("The take operation was not configured.");

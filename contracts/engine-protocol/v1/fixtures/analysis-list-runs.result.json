@@ -1,0 +1,6 @@
+{"protocolVersion":1,"type":"result","requestId":"analysis-history-1","result":{"runs":[
+{"runId":"0198a1b2-3c4d-4e5f-8a9b-0123456789ab","requestedAt":1720000004000,"terminalAt":1720000004500,"state":"completed","target":"refs/remotes/origin/dev","source":"refs/heads/feature","findingCounts":{"critical":1,"warning":2,"question":3},"excludedUncommittedTotal":0,"freshness":"current"},
+{"runId":"0298a1b2-3c4d-4e5f-9a9b-0123456789ac","requestedAt":1720000003000,"terminalAt":1720000003400,"state":"failed","target":"refs/remotes/origin/dev","failureCode":"analysis.captureFailed","excludedUncommittedTotal":0,"freshness":"stale"},
+{"runId":"0398a1b2-3c4d-4e5f-aabb-0123456789ad","requestedAt":1720000002000,"terminalAt":1720000002300,"state":"cancelled","target":"refs/heads/main","excludedUncommittedTotal":1,"freshness":"unknown"},
+{"runId":"0498a1b2-3c4d-4e5f-bbcc-0123456789ae","requestedAt":1720000001000,"terminalAt":1720000001300,"state":"interrupted","target":"refs/heads/main","excludedUncommittedTotal":0,"freshness":"stale"}
+]}}

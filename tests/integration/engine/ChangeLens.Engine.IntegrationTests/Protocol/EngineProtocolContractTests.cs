@@ -263,6 +263,14 @@ public sealed class EngineProtocolContractTests
     [InlineData("analysis-get-last.schema.json", "analysis-get-last.request.json")]
     [InlineData("analysis-get-last.schema.json", "analysis-get-last.none.result.json")]
     [InlineData("analysis-get-last.schema.json", "analysis-get-last.found.result.json")]
+    [InlineData("analysis-list-runs.schema.json", "analysis-list-runs.request.json")]
+    [InlineData("analysis-list-runs.schema.json", "analysis-list-runs.result.json")]
+    [InlineData("analysis-list-runs.schema.json", "analysis-list-runs.empty.result.json")]
+    [InlineData("analysis-list-runs.schema.json", "analysis-error-repository-unavailable.response.json")]
+    [InlineData("analysis-delete-run.schema.json", "analysis-delete-run.request.json")]
+    [InlineData("analysis-delete-run.schema.json", "analysis-delete-run.result.json")]
+    [InlineData("analysis-delete-run.schema.json", "analysis-error-unknown-run.response.json")]
+    [InlineData("analysis-delete-run.schema.json", "analysis-error-run-not-finished.response.json")]
     [InlineData("analysis-cancel.schema.json", "analysis-cancel.result.json")]
     [InlineData("analysis-list-changed-files.schema.json", "analysis-list-changed-files.request.json")]
     [InlineData("analysis-list-changed-files.schema.json", "analysis-list-changed-files.result.json")]
@@ -765,6 +773,29 @@ public sealed class EngineProtocolContractTests
         Assert.False(IsContractValid("analysis-poll-run.schema.json", json));
     }
 
+    /// <summary>Verifies the analysis-history schemas reject malformed requests and results.</summary>
+    /// <param name="schemaFileName">The schema used to validate the document.</param>
+    /// <param name="json">The malformed analysis-history message.</param>
+    [Theory]
+    [InlineData("analysis-list-runs.schema.json", """{"protocolVersion":1,"requestId":"id","action":"analysis.listRuns"}""")]
+    [InlineData("analysis-list-runs.schema.json", """{"protocolVersion":1,"requestId":"id","action":"analysis.listRuns","parameters":{"path":""}}""")]
+    [InlineData("analysis-list-runs.schema.json", """{"protocolVersion":1,"requestId":"id","action":"analysis.listRuns","parameters":{"path":"/repo","extra":true}}""")]
+    [InlineData("analysis-list-runs.schema.json", """{"protocolVersion":1,"requestId":"id","action":"analysis.listRuns","parameters":{"path":"/one","path":"/two"}}""")]
+    [InlineData("analysis-list-runs.schema.json", """{"protocolVersion":1,"type":"result","requestId":"id","result":{"runs":[{"runId":"0198a1b2-3c4d-4e5f-8a9b-0123456789ab","requestedAt":1,"terminalAt":2,"state":"completed","target":"refs/heads/main","freshness":"current"}]}}""")]
+    [InlineData("analysis-list-runs.schema.json", """{"protocolVersion":1,"type":"result","requestId":"id","result":{"runs":[{"runId":"0198a1b2-3c4d-4e5f-8a9b-0123456789ab","requestedAt":1,"terminalAt":2,"state":"completed","target":"refs/heads/main","findingCounts":{"critical":-1,"warning":0,"question":0},"excludedUncommittedTotal":0,"freshness":"current"}]}}""")]
+    [InlineData("analysis-list-runs.schema.json", """{"protocolVersion":1,"type":"result","requestId":"id","result":{"runs":[{"runId":"0198a1b2-3c4d-4e5f-8a9b-0123456789ab","requestedAt":1,"terminalAt":2,"state":"pendingCapture","target":"refs/heads/main","excludedUncommittedTotal":0,"freshness":"current"}]}}""")]
+    [InlineData("analysis-list-runs.schema.json", """{"protocolVersion":1,"type":"result","requestId":"id","result":{"runs":[{"runId":"0198a1b2-3c4d-4e5f-8a9b-0123456789ab","requestedAt":1,"terminalAt":2,"state":"completed","target":"refs/heads/main","excludedUncommittedTotal":0,"freshness":"expired"}]}}""")]
+    [InlineData("analysis-list-runs.schema.json", """{"protocolVersion":1,"type":"result","requestId":"id","result":{"runs":[{"runId":"0198a1b2-3c4d-4e5f-8a9b-0123456789ab","requestedAt":1,"terminalAt":2,"state":"completed","target":"refs/heads/main","excludedUncommittedTotal":-1,"freshness":"current"}]}}""")]
+    [InlineData("analysis-delete-run.schema.json", """{"protocolVersion":1,"requestId":"id","action":"analysis.deleteRun"}""")]
+    [InlineData("analysis-delete-run.schema.json", """{"protocolVersion":1,"requestId":"id","action":"analysis.deleteRun","parameters":{}}""")]
+    [InlineData("analysis-delete-run.schema.json", """{"protocolVersion":1,"requestId":"id","action":"analysis.deleteRun","parameters":{"runId":"not-a-guid"}}""")]
+    [InlineData("analysis-delete-run.schema.json", """{"protocolVersion":1,"requestId":"id","action":"analysis.deleteRun","parameters":{"runId":"0198a1b2-3c4d-4e5f-8a9b-0123456789ab","extra":true}}""")]
+    [InlineData("analysis-delete-run.schema.json", """{"protocolVersion":1,"type":"result","requestId":"id","result":{"state":"unknown"}}""")]
+    public void AnalysisHistorySchemasRejectMalformedMessages(string schemaFileName, string json)
+    {
+        Assert.False(IsContractValid(schemaFileName, json));
+    }
+
     /// <summary>Verifies the file-access schemas reject malformed requests and results.</summary>
     [Theory]
     [InlineData("analysis-list-changed-files.schema.json", """{"protocolVersion":1,"requestId":"id","action":"analysis.listChangedFiles","parameters":{"runId":"not-a-guid"}}""")]
@@ -806,6 +837,8 @@ public sealed class EngineProtocolContractTests
             "analysis-poll-run.schema.json",
             "analysis-get-active.schema.json",
             "analysis-get-last.schema.json",
+            "analysis-list-runs.schema.json",
+            "analysis-delete-run.schema.json",
             "analysis-cancel.schema.json",
             "analysis-list-changed-files.schema.json",
             "analysis-get-file-content.schema.json",

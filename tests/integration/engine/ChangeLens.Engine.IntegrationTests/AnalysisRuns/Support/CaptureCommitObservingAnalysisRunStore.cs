@@ -30,6 +30,16 @@ internal sealed class CaptureCommitObservingAnalysisRunStore(IAnalysisRunStore i
         inner.GetLastCompletedByRepositoryAsync(canonicalRepositoryPathKey, cancellationToken);
 
     /// <inheritdoc />
+    public Task<Result<IReadOnlyList<AnalysisRunHistoryRecord>>> GetHistoryByRepositoryAsync(
+        string canonicalRepositoryPathKey,
+        CancellationToken cancellationToken) =>
+        inner.GetHistoryByRepositoryAsync(canonicalRepositoryPathKey, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Result> DeleteRunAsync(Guid runId, CancellationToken cancellationToken) =>
+        inner.DeleteRunAsync(runId, cancellationToken);
+
+    /// <inheritdoc />
     public Task<Result<Guid?>> TakeNextPendingAsync(CancellationToken cancellationToken) =>
         inner.TakeNextPendingAsync(cancellationToken);
 

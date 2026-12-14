@@ -8,6 +8,37 @@ namespace ChangeLens.Infrastructure.ModelCompletion.Models;
 public sealed class ModelCompletionOptions
 {
     /// <summary>
+    ///     Gets or sets the selected provider identifier, or <see langword="null" /> to use <see cref="BaseUrl" />.
+    /// </summary>
+    /// <remarks>
+    ///     A selected provider resolves to one fixed destination in Infrastructure. The configured <see cref="BaseUrl" /> is
+    ///     ignored while a provider is selected.
+    /// </remarks>
+    public string? Provider { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the local provider port, or <see langword="null" /> when no local provider is selected.
+    /// </summary>
+    public int? Port { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the declared maximum output-token count, or <see langword="null" /> when none is declared.
+    /// </summary>
+    /// <remarks>
+    ///     Each request is capped at the smaller of this value and the role's requested output-token limit.
+    /// </remarks>
+    public int? MaximumOutputTokens { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the declared input-token limit, or <see langword="null" /> when none is declared.
+    /// </summary>
+    /// <remarks>
+    ///     The client estimates input tokens from the system and user message characters and fails before sending when the
+    ///     estimate exceeds this limit.
+    /// </remarks>
+    public int? InputLimitTokens { get; set; }
+
+    /// <summary>
     ///     Gets or sets the provider base URL, or <see langword="null" /> when no provider is configured.
     /// </summary>
     public string? BaseUrl { get; set; }

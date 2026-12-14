@@ -5,11 +5,13 @@ using System.Net;
 using System.Text.Json.Serialization;
 using System.Text.Json;
 using System.Text;
+using ChangeLens.Core.Analysis.Shared.Constants;
 using ChangeLens.Core.ModelCompletion.Constants;
 using ChangeLens.Core.ModelCompletion.Interfaces;
 using ChangeLens.Core.ModelCompletion.Models;
 using ChangeLens.Core.Results.Models;
 using ChangeLens.Infrastructure.ModelCompletion.Constants;
+using ChangeLens.Infrastructure.ModelCompletion.Helpers;
 using ChangeLens.Infrastructure.ModelCompletion.Models;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -21,10 +23,12 @@ namespace ChangeLens.Infrastructure.ModelCompletion.Services;
 ///     Sends one JSON-only completion to an OpenAI-compatible chat-completions endpoint.
 /// </summary>
 /// <remarks>
-///     The adapter performs one HTTP attempt per call. It does not expose provider tools or retry failed requests.
-///     Configuration is checked when a call is made so an engine without provider credentials can still start.
+///     The adapter performs one HTTP attempt per call. A selected provider resolves to one fixed destination from
+///     Infrastructure; without a selected provider it uses the configured base address. It does not expose provider tools
+///     or retry failed requests. Configuration is checked when a call is made so an engine without provider credentials can
+///     still start.
 /// </remarks>
-public sealed class OpenAiCompatibleModelCompletionClient : IModelCompletionClient
+public sealed class OpenAiCompatibleModelCompletionClient : IModelCompletionClient, IDisposable
 {
     private static readonly JsonSerializerOptions RequestSerializerOptions = new(JsonSerializerDefaults.Web)
     {
@@ -32,6 +36,9 @@ public sealed class OpenAiCompatibleModelCompletionClient : IModelCompletionClie
     };
 
     private readonly HttpClient _httpClient;
+    private readonly IHttpClientFactory? _httpClientFactory;
+    private readonly Lazy<HttpClient> _localHttpClient;
+    private readonly bool _ownsLocalHttpClient;
     private readonly ModelCompletionOptions _options;
     private readonly ILogger<OpenAiCompatibleModelCompletionClient> _logger;
 
@@ -41,6 +48,10 @@ public sealed class OpenAiCompatibleModelCompletionClient : IModelCompletionClie
     /// <param name="httpClient">The typed HTTP client. Cannot be <see langword="null" />.</param>
     /// <param name="options">The provider settings. Cannot be <see langword="null" />.</param>
     /// <param name="logger">The adapter logger. Cannot be <see langword="null" />.</param>
+    /// <param name="httpClientFactory">
+    ///     The HTTP client factory that provides the proxy-free local transport, or <see langword="null" /> to reuse
+    ///     <paramref name="httpClient" /> for the local route.
+    /// </param>
     /// <exception cref="ArgumentNullException">
     ///     <paramref name="httpClient" />, <paramref name="options" />, or <paramref name="logger" /> is
     ///     <see langword="null" />.
@@ -48,7 +59,8 @@ public sealed class OpenAiCompatibleModelCompletionClient : IModelCompletionClie
     public OpenAiCompatibleModelCompletionClient(
         HttpClient httpClient,
         IOptions<ModelCompletionOptions> options,
-        ILogger<OpenAiCompatibleModelCompletionClient> logger)
+        ILogger<OpenAiCompatibleModelCompletionClient> logger,
+        IHttpClientFactory? httpClientFactory = null)
     {
         ArgumentNullException.ThrowIfNull(httpClient);
         ArgumentNullException.ThrowIfNull(options);
@@ -57,8 +69,20 @@ public sealed class OpenAiCompatibleModelCompletionClient : IModelCompletionClie
 
         this._httpClient = httpClient;
         this._httpClient.Timeout = Timeout.InfiniteTimeSpan;
+        this._httpClientFactory = httpClientFactory;
+        this._ownsLocalHttpClient = httpClientFactory is not null;
+        this._localHttpClient = new Lazy<HttpClient>(this.CreateLocalHttpClient, LazyThreadSafetyMode.ExecutionAndPublication);
         this._options = options.Value;
         this._logger = logger;
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        if (this._ownsLocalHttpClient && this._localHttpClient.IsValueCreated)
+        {
+            this._localHttpClient.Value.Dispose();
+        }
     }
 
     /// <inheritdoc />
@@ -70,46 +94,77 @@ public sealed class OpenAiCompatibleModelCompletionClient : IModelCompletionClie
         cancellationToken.ThrowIfCancellationRequested();
 
         var startedAt = Stopwatch.GetTimestamp();
-        var model = (request.Model ?? this._options.Model)?.Trim();
+        ModelCompletionRoute? route = null;
+        if (!string.IsNullOrWhiteSpace(this._options.Provider))
+        {
+            if (!ModelCompletionRouteTable.TryResolve(this._options.Provider, this._options.Port, out var resolvedRoute)
+                || resolvedRoute.Protocol != ModelCompletionProtocol.ChatCompletions)
+            {
+                return this.FinishFailure(NotConfiguredError(), startedAt, null, "notConfigured");
+            }
+
+            route = resolvedRoute;
+        }
+
+        var model = route is null
+            ? (request.Model ?? this._options.Model)?.Trim()
+            : this._options.Model?.Trim();
+        var maximumOutputTokens = this.ResolveMaximumOutputTokens(request.MaximumOutputTokens);
         this._logger.LogInformation(
             "Starting model completion attempt for model {Model} with maximum output tokens {MaximumOutputTokens}.",
             model,
-            request.MaximumOutputTokens);
+            maximumOutputTokens);
 
-        if (!TryCreateEndpoint(this._options.BaseUrl, out var endpoint)
+        if (!TryCreateEndpoint(route?.BaseAddress ?? this._options.BaseUrl, out var endpoint)
             || string.IsNullOrWhiteSpace(model)
-            || !TryCreateAuthorizationHeader(this._options.ApiKey, out var authorization)
+            || (route is not null && !IsSingleLine(model))
             || this._options.RequestTimeout <= TimeSpan.Zero)
         {
-            return this.FinishFailure(
-                OperationError.InvalidOperation(
-                    "Model completion is not configured.",
-                    ModelCompletionErrorCode.NotConfigured),
-                startedAt,
-                null,
-                "notConfigured");
+            return this.FinishFailure(NotConfiguredError(), startedAt, null, "notConfigured");
         }
 
-        var serializedRequest = JsonSerializer.Serialize(
-            new OpenAiCompatibleChatCompletionRequest(
-                model,
-                [
-                    new OpenAiCompatibleChatMessage("system", request.SystemMessage),
-                    new OpenAiCompatibleChatMessage("user", request.UserMessage),
-                ],
-                request.MaximumOutputTokens,
-                new OpenAiCompatibleResponseFormat(ModelCompletionResponseFormatConstants.JsonObjectType),
-                request.ReasoningEffort is null ? 0 : null,
-                request.ReasoningEffort?.ToString().ToLowerInvariant(),
-                this.CreateProviderPreferences()),
-            RequestSerializerOptions);
+        AuthenticationHeaderValue? authorization = null;
+        if (route is null || route.Authentication == ModelCompletionAuthentication.Bearer)
+        {
+            if (!TryCreateAuthorizationHeader(this._options.ApiKey, out var parsedAuthorization))
+            {
+                return this.FinishFailure(NotConfiguredError(), startedAt, null, "notConfigured");
+            }
+
+            authorization = parsedAuthorization;
+        }
+
+        if (route is not null
+            && route.Authentication == ModelCompletionAuthentication.Bearer
+            && endpoint.Scheme != Uri.UriSchemeHttps)
+        {
+            return this.FinishFailure(NotConfiguredError(), startedAt, null, "notConfigured");
+        }
+
+        if (this._options.InputLimitTokens is > 0
+            && EstimateInputTokens(request.SystemMessage, request.UserMessage) > this._options.InputLimitTokens.Value)
+        {
+            return this.FinishFailure(
+                OperationError.UnprocessableInput(
+                    "The model completion input exceeds the declared input-token limit.",
+                    ModelCompletionErrorCode.InputTooLarge),
+                startedAt,
+                null,
+                "inputTooLarge");
+        }
+
+        var serializedRequest = this.SerializeRequest(request, model, route, maximumOutputTokens);
 
         using var httpRequest = new HttpRequestMessage(HttpMethod.Post, endpoint)
         {
             Content = new StringContent(serializedRequest, Encoding.UTF8, "application/json"),
         };
-        httpRequest.Headers.Authorization = authorization;
-        if (IsOpenRouterEndpoint(endpoint))
+        if (authorization is not null)
+        {
+            httpRequest.Headers.Authorization = authorization;
+        }
+
+        if (route?.IsOpenRouter == true || (route is null && IsOpenRouterEndpoint(endpoint)))
         {
             httpRequest.Headers.TryAddWithoutValidation(
                 OpenRouterAttributionConstants.RefererHeaderName,
@@ -119,6 +174,7 @@ public sealed class OpenAiCompatibleModelCompletionClient : IModelCompletionClie
                 OpenRouterAttributionConstants.Title);
         }
 
+        var httpClient = route?.IsLocal == true ? this._localHttpClient.Value : this._httpClient;
         using var timeoutCancellation = new CancellationTokenSource(this._options.RequestTimeout);
         using var requestCancellation = CancellationTokenSource.CreateLinkedTokenSource(
             cancellationToken,
@@ -126,19 +182,20 @@ public sealed class OpenAiCompatibleModelCompletionClient : IModelCompletionClie
 
         try
         {
-            using var response = await this._httpClient.SendAsync(
+            using var response = await httpClient.SendAsync(
                 httpRequest,
                 HttpCompletionOption.ResponseHeadersRead,
                 requestCancellation.Token);
 
             if (!response.IsSuccessStatusCode)
             {
-                var error = await this.ReadHttpErrorAsync(response, requestCancellation.Token, cancellationToken);
+                var error = await this.ReadHttpErrorAsync(
+                    response, requestCancellation.Token, cancellationToken, route is not null);
                 return this.FinishFailure(error, startedAt, (int)response.StatusCode, ErrorOutcome(error));
             }
 
             var responseBody = await this.ReadBoundedResponseBodyAsync(response.Content, requestCancellation.Token);
-            var providerError = TryParseProviderError(responseBody, response.StatusCode, this._logger);
+            var providerError = TryParseProviderError(responseBody, response.StatusCode, this._logger, route is not null);
             if (providerError is not null)
             {
                 return this.FinishFailure(providerError, startedAt, (int)response.StatusCode, ErrorOutcome(providerError));
@@ -254,20 +311,86 @@ public sealed class OpenAiCompatibleModelCompletionClient : IModelCompletionClie
 
     // Error bodies are optional diagnostics: a failed read must not hide the known HTTP failure or caller cancellation.
     private async Task<OperationError> ReadHttpErrorAsync(
-        HttpResponseMessage response, CancellationToken requestCancellation, CancellationToken callerCancellation)
+        HttpResponseMessage response,
+        CancellationToken requestCancellation,
+        CancellationToken callerCancellation,
+        bool providerSelected)
     {
         try
         {
             var body = await this.ReadBoundedResponseBodyAsync(response.Content, requestCancellation, ProviderErrorConstants.MaximumBodyBytes);
-            return TryParseProviderError(body, response.StatusCode, this._logger) ?? CreateHttpError(response.StatusCode);
+            return TryParseProviderError(body, response.StatusCode, this._logger, providerSelected)
+                ?? CreateHttpError(response.StatusCode, providerSelected);
         }
         catch (Exception exception) when (exception is HttpRequestException or IOException or OperationCanceledException)
         {
             callerCancellation.ThrowIfCancellationRequested();
             this._logger.LogDebug(exception, "Reading model completion error response body failed.");
-            return CreateHttpError(response.StatusCode);
+            return CreateHttpError(response.StatusCode, providerSelected);
         }
     }
+
+    private string SerializeRequest(
+        ModelCompletionRequest request,
+        string model,
+        ModelCompletionRoute? route,
+        int maximumOutputTokens)
+    {
+        IReadOnlyList<OpenAiCompatibleChatMessage> messages =
+        [
+            new OpenAiCompatibleChatMessage(OpenAiCompatibleRequestConstants.SystemRole, request.SystemMessage),
+            new OpenAiCompatibleChatMessage(OpenAiCompatibleRequestConstants.UserRole, request.UserMessage),
+        ];
+        var responseFormat = new OpenAiCompatibleResponseFormat(ModelCompletionResponseFormatConstants.JsonObjectType);
+        if (route is null || route.IsOpenRouter)
+        {
+            return JsonSerializer.Serialize(
+                new OpenAiCompatibleChatCompletionRequest(
+                    model,
+                    messages,
+                    maximumOutputTokens,
+                    responseFormat,
+                    request.ReasoningEffort is null ? 0 : null,
+                    request.ReasoningEffort?.ToString().ToLowerInvariant(),
+                    this.CreateProviderPreferences()),
+                RequestSerializerOptions);
+        }
+
+        var usesCompletionTokens = route.OutputCap == ModelCompletionOutputCap.MaximumCompletionTokens;
+        return JsonSerializer.Serialize(
+            new OpenAiCompatibleDirectChatCompletionRequest(
+                model,
+                messages,
+                usesCompletionTokens ? maximumOutputTokens : null,
+                usesCompletionTokens ? null : maximumOutputTokens,
+                responseFormat),
+            RequestSerializerOptions);
+    }
+
+    private HttpClient CreateLocalHttpClient()
+    {
+        if (this._httpClientFactory is null)
+        {
+            return this._httpClient;
+        }
+
+        var client = this._httpClientFactory.CreateClient(ModelCompletionRouteConstants.LocalHttpClientName);
+        client.Timeout = Timeout.InfiniteTimeSpan;
+        return client;
+    }
+
+    private int ResolveMaximumOutputTokens(int requested) =>
+        this._options.MaximumOutputTokens is > 0
+            ? Math.Min(requested, this._options.MaximumOutputTokens.Value)
+            : requested;
+
+    private static OperationError NotConfiguredError() =>
+        OperationError.InvalidOperation("Model completion is not configured.", ModelCompletionErrorCode.NotConfigured);
+
+    private static long EstimateInputTokens(string systemMessage, string userMessage) =>
+        (long)Math.Ceiling(((long)systemMessage.Length + userMessage.Length) / ModelBudgetConstants.CharactersPerToken);
+
+    private static bool IsSingleLine(string value) => value.AsSpan().IndexOfAny('\r', '\n') < 0;
 
     // Unknown orderings and blank names are dropped, so a misconfigured value leaves OpenRouter's default routing in place.
     private OpenRouterProviderPreferences? CreateProviderPreferences()
@@ -312,7 +435,8 @@ public sealed class OpenAiCompatibleModelCompletionClient : IModelCompletionClie
     private static OperationError? TryParseProviderError(
         string? body,
         HttpStatusCode httpStatus,
-        ILogger<OpenAiCompatibleModelCompletionClient> logger)
+        ILogger<OpenAiCompatibleModelCompletionClient> logger,
+        bool providerSelected)
     {
         if (body is null)
         {
@@ -330,7 +454,7 @@ public sealed class OpenAiCompatibleModelCompletionClient : IModelCompletionClie
 
             if (root.TryGetProperty(ProviderErrorConstants.Error, out var error) && error.ValueKind is not JsonValueKind.Null)
             {
-                return CreateProviderError(error, httpStatus);
+                return CreateProviderError(error, httpStatus, providerSelected);
             }
 
             if (root.TryGetProperty(ProviderErrorConstants.Choices, out var choices)
@@ -341,12 +465,12 @@ public sealed class OpenAiCompatibleModelCompletionClient : IModelCompletionClie
                 {
                     if (choice.TryGetProperty(ProviderErrorConstants.Error, out error) && error.ValueKind is not JsonValueKind.Null)
                     {
-                        return CreateProviderError(error, httpStatus);
+                        return CreateProviderError(error, httpStatus, providerSelected);
                     }
 
                     if (ReadString(choice, ProviderErrorConstants.FinishReason) == ProviderErrorConstants.Error)
                     {
-                        return CreateProviderError(default, httpStatus);
+                        return CreateProviderError(default, httpStatus, providerSelected);
                     }
                 }
             }
@@ -359,7 +483,7 @@ public sealed class OpenAiCompatibleModelCompletionClient : IModelCompletionClie
         return null;
     }
 
-    private static OperationError CreateProviderError(JsonElement error, HttpStatusCode httpStatus)
+    private static OperationError CreateProviderError(JsonElement error, HttpStatusCode httpStatus, bool providerSelected)
     {
         var code = ReadString(error, ProviderErrorConstants.Code);
         var numericCode = ReadNullableInt(error, ProviderErrorConstants.Code);
@@ -376,7 +500,7 @@ public sealed class OpenAiCompatibleModelCompletionClient : IModelCompletionClie
         var providerStatus = numericCode ?? StatusForProviderCode(knownCode) ?? StatusForProviderCode(errorType);
         // A failed HTTP status remains authoritative; embedded codes classify errors inside successful HTTP envelopes.
         var effectiveStatus = (int)httpStatus >= 400 ? httpStatus : (HttpStatusCode)(providerStatus ?? 400);
-        var mapped = CreateHttpError(effectiveStatus);
+        var mapped = CreateHttpError(effectiveStatus, providerSelected);
         var detail = "The provider reported an error.";
         var message = ReadString(error, ProviderErrorConstants.Message);
         if (knownCode == ProviderErrorConstants.ModelNotFound
@@ -436,7 +560,7 @@ public sealed class OpenAiCompatibleModelCompletionClient : IModelCompletionClie
 
         var builder = new UriBuilder(baseUri)
         {
-            Path = baseUri.AbsolutePath.TrimEnd('/') + "/chat/completions",
+            Path = baseUri.AbsolutePath.TrimEnd('/') + ModelCompletionRouteConstants.ChatCompletionsPath,
             Query = string.Empty,
             Fragment = string.Empty,
         };
@@ -451,7 +575,7 @@ public sealed class OpenAiCompatibleModelCompletionClient : IModelCompletionClie
     private static bool TryCreateAuthorizationHeader(string? apiKey, out AuthenticationHeaderValue authorization)
     {
         authorization = null!;
-        if (string.IsNullOrWhiteSpace(apiKey))
+        if (string.IsNullOrWhiteSpace(apiKey) || apiKey.AsSpan().IndexOfAny('\r', '\n') >= 0)
         {
             return false;
         }
@@ -467,8 +591,15 @@ public sealed class OpenAiCompatibleModelCompletionClient : IModelCompletionClie
         return true;
     }
 
-    private static OperationError CreateHttpError(HttpStatusCode statusCode)
+    private static OperationError CreateHttpError(HttpStatusCode statusCode, bool providerSelected)
     {
+        if (providerSelected && statusCode == HttpStatusCode.NotFound)
+        {
+            return OperationError.ExternalDependencyFailure(
+                "The model completion provider did not find the requested model.",
+                ModelCompletionErrorCode.ModelUnavailable);
+        }
+
         if (statusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
         {
             return OperationError.Unauthorized(
@@ -497,6 +628,8 @@ public sealed class OpenAiCompatibleModelCompletionClient : IModelCompletionClie
         ModelCompletionErrorCode.Unauthorized => "unauthorized",
         ModelCompletionErrorCode.RateLimited => "rateLimited",
         ModelCompletionErrorCode.ProviderUnavailable => "providerUnavailable",
+        ModelCompletionErrorCode.ModelUnavailable => "modelUnavailable",
+        ModelCompletionErrorCode.InputTooLarge => "inputTooLarge",
         _ => "requestFailed",
     };
 

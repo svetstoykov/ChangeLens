@@ -220,8 +220,18 @@ public sealed class LoopbackHttpServer : IAsyncDisposable
     {
         ArgumentNullException.ThrowIfNull(response);
         var bodyBytes = Encoding.UTF8.GetBytes(response.Body);
+        var additionalHeaders = new StringBuilder();
+        if (response.Headers is not null)
+        {
+            foreach (var additionalHeader in response.Headers)
+            {
+                additionalHeaders.Append($"{additionalHeader.Key}: {additionalHeader.Value}\r\n");
+            }
+        }
+
         var header = $"HTTP/1.1 {response.StatusCode} {StatusDescription(response.StatusCode)}\r\n"
             + $"Content-Type: {response.ContentType}\r\n"
+            + additionalHeaders
             + $"Content-Length: {response.DeclaredContentLength ?? bodyBytes.Length}\r\n"
             + "Connection: close\r\n\r\n";
         await stream.WriteAsync(Encoding.ASCII.GetBytes(header), cancellationToken);

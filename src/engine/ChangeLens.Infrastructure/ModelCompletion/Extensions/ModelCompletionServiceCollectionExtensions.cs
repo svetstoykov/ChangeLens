@@ -1,4 +1,6 @@
+using System.Net.Http;
 using ChangeLens.Core.ModelCompletion.Interfaces;
+using ChangeLens.Infrastructure.ModelCompletion.Constants;
 using ChangeLens.Infrastructure.ModelCompletion.Services;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -10,7 +12,7 @@ namespace ChangeLens.Infrastructure.ModelCompletion.Extensions;
 public static class ModelCompletionServiceCollectionExtensions
 {
     /// <summary>
-    ///     Adds a typed HTTP client and the scoped provider-neutral completion port.
+    ///     Adds the typed completion HTTP clients and the scoped provider-neutral completion port.
     /// </summary>
     /// <param name="services">The service collection to configure. Cannot be <see langword="null" />.</param>
     /// <returns>The supplied service collection.</returns>
@@ -19,7 +21,10 @@ public static class ModelCompletionServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        services.AddHttpClient<OpenAiCompatibleModelCompletionClient>();
+        services.AddHttpClient(ModelCompletionRouteConstants.LocalHttpClientName)
+            .ConfigurePrimaryHttpMessageHandler(static () => new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false });
+        services.AddHttpClient<OpenAiCompatibleModelCompletionClient>()
+            .ConfigurePrimaryHttpMessageHandler(static () => new SocketsHttpHandler { AllowAutoRedirect = false });
         services.AddScoped<IModelCompletionClient>(serviceProvider =>
             serviceProvider.GetRequiredService<OpenAiCompatibleModelCompletionClient>());
         return services;

@@ -58,6 +58,8 @@ import {
   fakeReadingModel,
   fakeRepository,
   fakeRepositoryId,
+  fakeSecondRepository,
+  fakeSecondRepositoryId,
   fakeTargets,
   prepareFakeComparison,
 } from "./fakeSampleData";
@@ -123,6 +125,7 @@ export class FakeEngine {
     this.load();
     this.seedProviderState();
     this.seedHistoryRuns();
+    this.seedBusyProviderRun();
   }
 
   handle(command: string, args: InvokeArgs | undefined): unknown {
@@ -263,7 +266,7 @@ export class FakeEngine {
       case "select_repository_folder":
         return fakeRepository.canonicalPath;
       case "repository_open":
-        return this.openRepository();
+        return this.openRepository(values.path as string | undefined);
       case "repository_restore_last":
         return this.restoreLast();
       case "repository_list_recent":
@@ -347,6 +350,20 @@ export class FakeEngine {
     return this.scenario?.repository ?? fakeRepository;
   }
 
+  /** Resolves the repository a command path refers to. */
+  private repositoryForPath(path: string): RepositoryDescriptor {
+    return this.providerScenario.busy &&
+      path === fakeSecondRepository.canonicalPath
+      ? fakeSecondRepository
+      : this.repository();
+  }
+
+  private repositoryIdForPath(path: string): string {
+    return this.repositoryForPath(path) === fakeSecondRepository
+      ? fakeSecondRepositoryId
+      : fakeRepositoryId;
+  }
+
   private getProviderSettings(): ProviderSettingsGetResult {
     this.providerCalls.push("get_provider_settings");
     if (this.providerStorageFailure) {
@@ -393,7 +410,7 @@ export class FakeEngine {
     readonly profile: ProviderProfileSummary;
   } {
     this.providerCalls.push("test_and_save_provider");
-    if (this.providerScenario.busy) {
+    if (this.providerWritesBusy()) {
       throw this.operationError("Conflict", providerSettingsErrorCodes.busy);
     }
     if (this.providerStorageFailure) {
@@ -511,7 +528,7 @@ export class FakeEngine {
     readonly state: "removed";
   } {
     this.providerCalls.push("remove_provider");
-    if (this.providerScenario.busy) {
+    if (this.providerWritesBusy()) {
       throw this.operationError("Conflict", providerSettingsErrorCodes.busy);
     }
     if (this.providerStorageFailure) {
@@ -546,6 +563,14 @@ export class FakeEngine {
     return this.providerProfile?.revision ?? this.providerUnreadableRevision;
   }
 
+  /** Mirrors the engine's global busy check: any active or pending run blocks provider writes. */
+  private providerWritesBusy(): boolean {
+    return (
+      this.providerScenario.busy ||
+      [...this.runs.values()].some((run) => !this.isTerminal(run))
+    );
+  }
+
   private assertProviderForStart(providerRevision: string): void {
     if (this.providerStorageFailure) {
       throw this.operationError(
@@ -570,13 +595,21 @@ export class FakeEngine {
       this.providerStaleStartPending
     ) {
       this.providerStaleStartPending = false;
+      const current = this.providerProfile;
+      const alternateModel = fakeProviderCatalog[current.provider].models.find(
+        (model) => model.id !== current.model,
+      );
       this.providerProfile = {
-        ...this.providerProfile,
-        revision: "rev-fake-openai-02",
-        model: "gpt-5.6-sol",
-        contextWindowTokens: 1050000,
-        maxOutputTokens: 128000,
-        inputLimitTokens: 922000,
+        ...current,
+        revision: "rev-fake-external-02",
+        ...(alternateModel === undefined
+          ? {}
+          : {
+              model: alternateModel.id,
+              contextWindowTokens: alternateModel.contextWindowTokens,
+              maxOutputTokens: alternateModel.maxOutputTokens,
+              inputLimitTokens: alternateModel.inputLimitTokens,
+            }),
       };
       throw this.operationError(
         "Conflict",
@@ -610,12 +643,17 @@ export class FakeEngine {
     return this.scenario?.targets ?? fakeTargets;
   }
 
-  private openRepository(): OpenedRepository {
+  private openRepository(path?: string): OpenedRepository {
     this.isInHistory = true;
     this.lastOpenedAt = Date.now();
+    const repository =
+      path === undefined ? this.repository() : this.repositoryForPath(path);
     return {
-      repositoryId: fakeRepositoryId,
-      repository: this.repository(),
+      repositoryId:
+        repository === fakeSecondRepository
+          ? fakeSecondRepositoryId
+          : fakeRepositoryId,
+      repository,
       preferredTarget: null,
     };
   }
@@ -632,20 +670,32 @@ export class FakeEngine {
   }
 
   private listRecent(): RepositoryHistory {
-    return this.isInHistory
-      ? {
-          lastRepositoryId: fakeRepositoryId,
-          repositories: [
-            {
-              repositoryId: fakeRepositoryId,
-              name: this.repository().name,
-              canonicalPath: this.repository().canonicalPath,
-              lastOpenedAtUnixMilliseconds: this.lastOpenedAt,
-              preferredTarget: null,
-            },
-          ],
-        }
-      : { lastRepositoryId: null, repositories: [] };
+    if (!this.isInHistory) {
+      return { lastRepositoryId: null, repositories: [] };
+    }
+    return {
+      lastRepositoryId: fakeRepositoryId,
+      repositories: [
+        {
+          repositoryId: fakeRepositoryId,
+          name: this.repository().name,
+          canonicalPath: this.repository().canonicalPath,
+          lastOpenedAtUnixMilliseconds: this.lastOpenedAt,
+          preferredTarget: null,
+        },
+        ...(this.providerScenario.busy
+          ? [
+              {
+                repositoryId: fakeSecondRepositoryId,
+                name: fakeSecondRepository.name,
+                canonicalPath: fakeSecondRepository.canonicalPath,
+                lastOpenedAtUnixMilliseconds: this.lastOpenedAt - 1,
+                preferredTarget: null,
+              },
+            ]
+          : []),
+      ],
+    };
   }
 
   private listTargets(query: string | undefined): ComparisonTargetPage {
@@ -735,7 +785,7 @@ export class FakeEngine {
       prepared: prepareFakeComparison(
         this.findTarget(fullName),
         source,
-        this.repository(),
+        this.repositoryForPath(path),
       ),
       requestedAt: Date.now(),
       changeContextProvided: (changeContext ?? "").trim().length > 0,
@@ -902,6 +952,32 @@ export class FakeEngine {
     }
   }
 
+  /**
+   * The busy scenario keeps an analysis run active on a second repository so
+   * Setup on the first repository can be inspected in its read-only busy state.
+   */
+  private seedBusyProviderRun(): void {
+    const runId = "fake-run-busy-elsewhere-01";
+    if (!this.providerScenario.busy) {
+      this.runs.delete(runId);
+      return;
+    }
+    this.isInHistory = true;
+    const existing = this.runs.get(runId);
+    if (existing !== undefined && !this.isTerminal(existing)) return;
+    const target = (this.scenario?.targets ?? fakeTargets)[0];
+    if (target === undefined) return;
+    this.runs.set(runId, {
+      runId,
+      path: fakeSecondRepository.canonicalPath,
+      prepared: prepareFakeComparison(target, undefined, fakeSecondRepository),
+      requestedAt: Date.now(),
+      changeContextProvided: false,
+      cancelledAt: null,
+      pinnedState: "understandingRepository",
+    });
+  }
+
   private findActiveRun(path: string): FakeRun | undefined {
     return [...this.runs.values()].find(
       (run) => run.path === path && !this.isTerminal(run),
@@ -911,7 +987,7 @@ export class FakeEngine {
   private findRun(runId: string): FakeRun {
     const run = this.runs.get(runId);
     if (run === undefined) {
-      throw new Error(`The fake engine has no run ${runId}.`);
+      throw this.operationError("NotFound", analysisErrorCodes.unknownRun);
     }
     return run;
   }
@@ -936,6 +1012,9 @@ export class FakeEngine {
     }
     if (run.cancelledAt !== null) {
       return "cancelled";
+    }
+    if (run.pinnedState !== undefined) {
+      return run.pinnedState;
     }
     if (this.fakeRunOutcome !== null) {
       return Date.now() - run.requestedAt >= outcomeDurationMs
@@ -977,13 +1056,13 @@ export class FakeEngine {
         : run.requestedAt +
           stageDurationMs * ANALYSIS_ACTIVE_STAGE_ORDER.length);
 
-    const repository = this.repository();
+    const repository = this.repositoryForPath(run.path);
     const analyzedSource = run.prepared.source;
     return {
       runId: run.runId,
       state,
       repository: {
-        repositoryId: fakeRepositoryId,
+        repositoryId: this.repositoryIdForPath(run.path),
         displayName: repository.name,
         canonicalPath: run.path,
         head: analyzedSource?.revision ?? run.prepared.repository.head.revision,

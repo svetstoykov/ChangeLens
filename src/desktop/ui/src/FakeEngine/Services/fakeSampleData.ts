@@ -16,6 +16,23 @@ export const fakeRepository: RepositoryDescriptor = {
   },
 };
 
+export const fakeSecondRepositoryId = "fake-repository-billing-service";
+
+/**
+ * A second repository the fake engine lists only while the provider scenario
+ * simulates an analysis running elsewhere, so Setup can be inspected in its
+ * read-only busy state.
+ */
+export const fakeSecondRepository: RepositoryDescriptor = {
+  name: "billing-service",
+  canonicalPath: "/Users/demo/projects/billing-service",
+  head: {
+    kind: "branch",
+    name: "main",
+    revision: "9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b",
+  },
+};
+
 export const fakeTargets: readonly ComparisonTarget[] = [
   {
     kind: "local",

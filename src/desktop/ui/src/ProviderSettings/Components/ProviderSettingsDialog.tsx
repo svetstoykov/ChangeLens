@@ -622,7 +622,10 @@ export function ProviderSettingsDialog({
                 name="contextWindowTokens"
                 inputMode="numeric"
                 value={contextWindow}
-                onChange={(event) => setContextWindow(event.target.value)}
+                onChange={(event) => {
+                  setContextWindow(event.target.value);
+                  setInputLimitTokens(null);
+                }}
               />
               <p className="provider-field-hint">
                 Tokens. For example, 170,000 context tokens.
@@ -643,7 +646,10 @@ export function ProviderSettingsDialog({
                 name="maxOutputTokens"
                 inputMode="numeric"
                 value={maxOutput}
-                onChange={(event) => setMaxOutput(event.target.value)}
+                onChange={(event) => {
+                  setMaxOutput(event.target.value);
+                  setInputLimitTokens(null);
+                }}
               />
               <p className="provider-field-hint">
                 Tokens. For example, 96,000 maximum review output.

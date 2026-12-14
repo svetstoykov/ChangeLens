@@ -54,6 +54,8 @@ const scenarios: readonly FakeProviderScenario[] = [
     testFailureCode: "providerSettings.test.badCredentials",
   },
   {
+    // Also seeds an active run on a second repository so Setup can be seen in
+    // its read-only busy state after navigating back from that run.
     name: "busy",
     initial: "configured",
     busy: true,

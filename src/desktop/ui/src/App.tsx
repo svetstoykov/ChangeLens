@@ -138,6 +138,7 @@ export function App({
     string | null
   >(null);
   const providerSettings = useProviderSettings(providerSettingsClient);
+  const { reload: reloadProviderSettings } = providerSettings;
   const providerProfile =
     providerSettings.state.status === "configured"
       ? providerSettings.state.profile
@@ -191,11 +192,71 @@ export function App({
   const repositoriesHeadingRef = useRef<HTMLHeadingElement>(null);
   const historyHeadingRef = useRef<HTMLHeadingElement>(null);
 
+  const markRunTerminal = useCallback((runId: string): void => {
+    setRetainedAnalysisRuns((current) => {
+      let changed = false;
+      const next = new Map(current);
+      for (const [repositoryId, run] of next) {
+        if (run.runId === runId && !run.terminal) {
+          next.set(repositoryId, { ...run, terminal: true });
+          changed = true;
+        }
+      }
+      return changed ? next : current;
+    });
+  }, []);
+
   useEffect(() => {
     activeDisplayedRunIdRef.current = displayedRunId;
   }, [displayedRunId]);
 
-  const analysisRun = useAnalysisRun(analysisClient, displayedRunId);
+  const analysisRun = useAnalysisRun(
+    analysisClient,
+    displayedRunId,
+    markRunTerminal,
+  );
+
+  useEffect(() => {
+    const pendingRunIds = [...retainedAnalysisRuns.values()]
+      .filter((run) => !run.terminal && run.runId !== displayedRunId)
+      .map((run) => run.runId);
+    if (pendingRunIds.length === 0) return;
+
+    let isActive = true;
+    let isPolling = false;
+
+    const pollPendingRuns = async (): Promise<void> => {
+      if (!isActive || isPolling) return;
+      isPolling = true;
+      try {
+        for (const runId of pendingRunIds) {
+          if (!isActive) return;
+          try {
+            const summary = await analysisClient.pollRun(runId);
+            if (!isActive) return;
+            if (summary.terminal !== null || summary.state === "interrupted") {
+              markRunTerminal(runId);
+            }
+          } catch (reason: unknown) {
+            if (!isActive) return;
+            if (isUnknownRunError(reason)) {
+              markRunTerminal(runId);
+            }
+          }
+        }
+      } finally {
+        isPolling = false;
+      }
+    };
+
+    void pollPendingRuns();
+    const timerId = window.setInterval(() => void pollPendingRuns(), 2_000);
+    return () => {
+      isActive = false;
+      window.clearInterval(timerId);
+    };
+  }, [analysisClient, displayedRunId, markRunTerminal, retainedAnalysisRuns]);
+
   const runSummary = analysisRun.summary;
   const reviewSummary =
     analysisRun.error === null &&
@@ -238,6 +299,8 @@ export function App({
       try {
         await engineStatusClient.checkStatus();
         if (!isCurrent) return;
+        await reloadProviderSettings();
+        if (!isCurrent) return;
         setState({ status: "loadingLocalState" });
 
         const [storedTheme, recent] = await Promise.all([
@@ -247,6 +310,26 @@ export function App({
         if (!isCurrent) return;
         applyStoredTheme(storedTheme);
         setHistory(recent);
+
+        const activeRuns = await readActiveRunIds(
+          analysisClient,
+          recent.repositories,
+        );
+        if (!isCurrent) return;
+        if (activeRuns.length > 0) {
+          setRetainedAnalysisRuns((current) => {
+            const next = new Map(current);
+            for (const activeRun of activeRuns) {
+              next.set(activeRun.repositoryId, {
+                runId: activeRun.runId,
+                attached: true,
+                terminal: false,
+              });
+            }
+            return next;
+          });
+        }
+
         setState({ status: "restoringRepository" });
 
         try {
@@ -322,6 +405,7 @@ export function App({
     colorThemePreferenceClient,
     engineStatusClient,
     loadLastAnalysis,
+    reloadProviderSettings,
     repositoryHistoryClient,
     retryGeneration,
     setHistory,
@@ -362,17 +446,7 @@ export function App({
     const summary = analysisRun.summary;
     if (displayedRunId === null || summary === null) return;
     if (summary.terminal === null && summary.state !== "interrupted") return;
-    setRetainedAnalysisRuns((current) => {
-      let changed = false;
-      const next = new Map(current);
-      for (const [repositoryId, run] of next) {
-        if (run.runId === displayedRunId && !run.terminal) {
-          next.set(repositoryId, { ...run, terminal: true });
-          changed = true;
-        }
-      }
-      return changed ? next : current;
-    });
+    markRunTerminal(displayedRunId);
   }
 
   async function openOrAttachToRepository(
@@ -1328,6 +1402,31 @@ async function readActiveRunId(
   return result.state === "active" ? result.run.runId : null;
 }
 
+async function readActiveRunIds(
+  analysisClient: AnalysisClient,
+  repositories: readonly RecentRepository[],
+): Promise<ReadonlyArray<{ repositoryId: string; runId: string }>> {
+  const found = await Promise.all(
+    repositories.map(async (repository) => {
+      try {
+        const runId = await readActiveRunId(
+          analysisClient,
+          repository.canonicalPath,
+        );
+        return runId === null
+          ? null
+          : { repositoryId: repository.repositoryId, runId };
+      } catch {
+        return null;
+      }
+    }),
+  );
+  return found.filter(
+    (activeRun): activeRun is { repositoryId: string; runId: string } =>
+      activeRun !== null,
+  );
+}
+
 async function readLastAnalysis(
   analysisClient: AnalysisClient,
   canonicalPath: string,
@@ -1355,4 +1454,11 @@ async function readRunSummary(
   } catch {
     return null;
   }
+}
+
+function isUnknownRunError(reason: unknown): boolean {
+  return (
+    normalizeActionError(reason).errors[0]?.code ===
+    analysisErrorCodes.unknownRun
+  );
 }

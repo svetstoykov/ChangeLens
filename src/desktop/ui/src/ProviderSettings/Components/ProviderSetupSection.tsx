@@ -264,7 +264,7 @@ export function ProviderSetupSection({
             <button
               className="secondary-button"
               type="button"
-              disabled={actionsDisabled}
+              disabled={removeBusy}
               onClick={() => void controller.reload()}
             >
               <Icon name="refresh" />

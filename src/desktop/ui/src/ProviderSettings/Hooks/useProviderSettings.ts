@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { ProviderSettingsClient } from "../Interfaces/ProviderSettingsClient";
 import type { ProviderProfileSummary } from "../Models/ProviderProfileSummary";
 import type { ProviderSettingsViewState } from "../Models/ProviderSettingsViewState";
@@ -13,8 +13,9 @@ export interface ProviderSettingsController {
 }
 
 /**
- * Loads the saved provider settings once and keeps the summary in application
- * state so Setup can show it with or without a repository.
+ * Keeps the saved provider summary in application state so Setup can show it
+ * with or without a repository. The app reloads it once the engine is ready
+ * and on every startup retry.
  */
 export function useProviderSettings(
   client: ProviderSettingsClient,
@@ -41,27 +42,6 @@ export function useProviderSettings(
     },
     [client],
   );
-
-  useEffect(() => {
-    const generation = ++generationRef.current;
-    let isCurrent = true;
-    client
-      .getProviderSettings()
-      .then((result) => {
-        if (isCurrent && generation === generationRef.current) {
-          setState(toProviderSettingsViewState(result));
-        }
-      })
-      .catch(() => {
-        if (isCurrent && generation === generationRef.current) {
-          setState({ status: "storageFailed" });
-        }
-      });
-    return () => {
-      isCurrent = false;
-      generationRef.current += 1;
-    };
-  }, [client]);
 
   const reload = useCallback(() => load(true), [load]);
 

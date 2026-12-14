@@ -1,0 +1,1 @@
+{"protocolVersion":1,"type":"error","requestId":"provider-settings-test-1","errors":[{"type":"ExternalDependencyFailure","code":"providerSettings.test.rateLimited","message":"The provider rate limit was reached."}]}

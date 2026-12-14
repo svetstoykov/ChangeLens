@@ -32,4 +32,10 @@ internal sealed class AnalysisStartParameters
     /// <summary>Gets the optional developer-supplied change context.</summary>
     /// <value>The developer-supplied context, or <see langword="null" /> when none was provided.</value>
     public string? ChangeContext { get; init; }
+
+    /// <summary>Gets the provider profile revision the caller observed.</summary>
+    /// <value>
+    ///     The provider revision, or <see langword="null" /> when omitted by a standalone caller.
+    /// </value>
+    public string? ProviderRevision { get; init; }
 }

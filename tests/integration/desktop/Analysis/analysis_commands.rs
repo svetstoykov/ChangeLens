@@ -52,6 +52,7 @@ impl AnalysisService for FixedAnalysisService {
         source: Option<&str>,
         freshness_token: &str,
         change_context: Option<&str>,
+        provider_revision: &str,
     ) -> Result<AnalysisStartResult, EngineActionError> {
         self.record(AnalysisCall::Start {
             path: path.to_owned(),
@@ -59,6 +60,7 @@ impl AnalysisService for FixedAnalysisService {
             source: source.map(str::to_owned),
             freshness_token: freshness_token.to_owned(),
             change_context: change_context.map(str::to_owned),
+            provider_revision: provider_revision.to_owned(),
             thread_id: std::thread::current().id(),
         });
         self.start_result.clone()
@@ -155,6 +157,7 @@ enum AnalysisCall {
         source: Option<String>,
         freshness_token: String,
         change_context: Option<String>,
+        provider_revision: String,
         thread_id: ThreadId,
     },
     GetActive {
@@ -203,6 +206,7 @@ fn analysis_start_forwards_exact_camel_case_arguments_and_success_shape() {
             "target": TARGET,
             "freshnessToken": FRESHNESS_TOKEN,
             "changeContext": null,
+            "providerRevision": "rev-local-0123456789",
         })),
         analysis_service(Arc::clone(&calls), Ok(())),
     )
@@ -226,8 +230,12 @@ fn analysis_start_forwards_exact_camel_case_arguments_and_success_shape() {
             target,
             freshness_token,
             change_context: None,
+            provider_revision,
             ..
-        }] if path == REPOSITORY_PATH && target == TARGET && freshness_token == FRESHNESS_TOKEN
+        }] if path == REPOSITORY_PATH
+            && target == TARGET
+            && freshness_token == FRESHNESS_TOKEN
+            && provider_revision == "rev-local-0123456789"
     ));
 }
 
@@ -242,6 +250,7 @@ fn analysis_start_forwards_the_optional_source_reference() {
             "source": "refs/heads/feature",
             "freshnessToken": FRESHNESS_TOKEN,
             "changeContext": null,
+            "providerRevision": "rev-local-0123456789",
         })),
         analysis_service(Arc::clone(&calls), Ok(())),
     )
@@ -505,6 +514,7 @@ fn analysis_commands_run_on_blocking_workers() {
             "path": REPOSITORY_PATH,
             "target": TARGET,
             "freshnessToken": FRESHNESS_TOKEN,
+            "providerRevision": "rev-local-0123456789",
         })),
         Arc::clone(&service),
     )
@@ -663,6 +673,9 @@ fn invoke_command(
         )),
         AnalysisState::new(analysis_service),
         PreferenceState::new(Arc::new(EngineClient::new())),
+        changelens_desktop_lib::provider_settings::ProviderSettingsState::new(Arc::new(
+            EngineClient::new(),
+        )),
         EditorLinkOpenerState::new(Arc::new(UnusedEditorLinkOpener)),
     )
     .build(mock_context(noop_assets()))

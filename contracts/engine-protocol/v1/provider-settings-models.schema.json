@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://changelens.dev/contracts/engine-protocol/v1/provider-settings-models.schema.json",
+  "title": "ChangeLens provider-settings-models exchange",
+  "oneOf": [
+    { "$ref": "#/$defs/request" },
+    { "$ref": "#/$defs/result" },
+    { "$ref": "https://changelens.dev/contracts/engine-protocol/v1/error-response.schema.json" }
+  ],
+  "$defs": {
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["protocolVersion", "requestId", "action", "parameters"],
+      "properties": {
+        "protocolVersion": { "const": 1 },
+        "requestId": { "type": "string", "minLength": 1, "pattern": "\\S" },
+        "action": { "const": "providerSettings.models" },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["provider"],
+          "properties": {
+            "provider": { "enum": ["openai", "anthropic", "gemini", "deepseek", "openrouter", "opencode", "local"] }
+          }
+        }
+      }
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["protocolVersion", "type", "requestId", "result"],
+      "properties": {
+        "protocolVersion": { "const": 1 },
+        "type": { "const": "result" },
+        "requestId": { "type": "string", "minLength": 1, "pattern": "\\S" },
+        "result": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["models", "manualEntryAllowed"],
+          "properties": {
+            "models": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "displayName", "contextWindowTokens", "maxOutputTokens"],
+                "properties": {
+                  "id": { "type": "string", "minLength": 1, "maxLength": 256 },
+                  "displayName": { "type": "string", "minLength": 1 },
+                  "contextWindowTokens": { "type": "integer", "minimum": 1 },
+                  "maxOutputTokens": { "type": "integer", "minimum": 1 },
+                  "inputLimitTokens": { "type": "integer", "minimum": 1 }
+                }
+              }
+            },
+            "manualEntryAllowed": { "type": "boolean" }
+          }
+        }
+      }
+    }
+  }
+}

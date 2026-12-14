@@ -1,0 +1,1 @@
+{"protocolVersion":1,"type":"error","requestId":"provider-settings-test-1","errors":[{"type":"ExternalDependencyFailure","code":"providerSettings.test.invalidResponse","message":"The provider did not return the required connection-test reply."}]}

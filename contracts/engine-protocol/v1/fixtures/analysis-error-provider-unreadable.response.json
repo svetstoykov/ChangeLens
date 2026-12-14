@@ -1,0 +1,1 @@
+{"protocolVersion":1,"type":"error","requestId":"analysis-start-1","errors":[{"type":"UnprocessableInput","code":"providerSettings.unreadable","message":"The saved AI provider profile is not readable."}]}

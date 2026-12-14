@@ -24,6 +24,10 @@ internal sealed class CaptureCommitObservingAnalysisRunStore(IAnalysisRunStore i
         inner.GetActiveByRepositoryAsync(canonicalRepositoryPathKey, cancellationToken);
 
     /// <inheritdoc />
+    public Task<Result<bool>> HasActiveOrPendingAsync(CancellationToken cancellationToken) =>
+        inner.HasActiveOrPendingAsync(cancellationToken);
+
+    /// <inheritdoc />
     public Task<Result<AnalysisRunReference?>> GetLastCompletedByRepositoryAsync(
         string canonicalRepositoryPathKey,
         CancellationToken cancellationToken) =>

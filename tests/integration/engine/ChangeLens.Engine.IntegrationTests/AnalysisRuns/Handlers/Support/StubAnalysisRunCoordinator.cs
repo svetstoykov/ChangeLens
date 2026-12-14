@@ -8,7 +8,7 @@ namespace ChangeLens.Engine.IntegrationTests.AnalysisRuns.Handlers.Support;
 ///     Provides caller-selected analysis coordinator outcomes for action-handler integration tests.
 /// </summary>
 internal sealed class StubAnalysisRunCoordinator(
-    Func<string?, string?, string?, string?, string?, CancellationToken, Task<Result<AnalysisStartOutcome>>>? start = null,
+    Func<string?, string?, string?, string?, string?, string?, CancellationToken, Task<Result<AnalysisStartOutcome>>>? start = null,
     Func<string?, CancellationToken, Task<Result<AnalysisRunDetail?>>>? getActive = null,
     Func<string?, CancellationToken, Task<Result<AnalysisRunReference?>>>? getLastCompleted = null,
     Func<Guid, CancellationToken, Task<Result<AnalysisRunDetail>>>? pollRun = null,
@@ -25,8 +25,9 @@ internal sealed class StubAnalysisRunCoordinator(
         string? source,
         string? freshnessToken,
         string? changeContext,
+        string? providerRevision,
         CancellationToken cancellationToken) =>
-        start?.Invoke(path, target, source, freshnessToken, changeContext, cancellationToken)
+        start?.Invoke(path, target, source, freshnessToken, changeContext, providerRevision, cancellationToken)
         ?? throw new NotSupportedException("The start operation was not configured.");
 
     public Task<Result<AnalysisRunDetail?>> GetActiveAsync(string? path, CancellationToken cancellationToken) =>

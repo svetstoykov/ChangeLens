@@ -1,0 +1,1 @@
+{"protocolVersion":1,"requestId":"provider-settings-test-1","action":"providerSettings.testAndSave","parameters":{"expectedRevision":null,"proposedRevision":"rev-local-0123456789","provider":"local","connection":"local","model":"qwen2.5-coder","contextWindowTokens":32768,"maxOutputTokens":8192,"port":11434}}

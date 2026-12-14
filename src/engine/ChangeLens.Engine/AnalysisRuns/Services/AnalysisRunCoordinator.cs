@@ -3,10 +3,14 @@ using ChangeLens.Core.AnalysisRuns.Interfaces;
 using ChangeLens.Core.AnalysisRuns.Models;
 using ChangeLens.Core.Comparisons.Interfaces;
 using ChangeLens.Core.Comparisons.Models;
+using ChangeLens.Core.ProviderSettings.Constants;
+using ChangeLens.Core.ProviderSettings.Interfaces;
+using ChangeLens.Core.ProviderSettings.Models;
 using ChangeLens.Core.Repositories.Interfaces;
 using ChangeLens.Core.Repositories.Models;
 using ChangeLens.Core.Results.Models;
 using ChangeLens.Engine.AnalysisRuns.Interfaces;
+using ChangeLens.Engine.Hosting.Models;
 using Microsoft.Extensions.Logging;
 
 namespace ChangeLens.Engine.AnalysisRuns.Services;
@@ -22,6 +26,9 @@ namespace ChangeLens.Engine.AnalysisRuns.Services;
 /// <param name="pathResolver">The physical repository path resolver.</param>
 /// <param name="pathKeyProvider">The platform-specific canonical-path key provider.</param>
 /// <param name="processorControl">The background analysis processor control.</param>
+/// <param name="providerProfileStore">The provider profile store used by desktop revision checks.</param>
+/// <param name="providerProfilePin">The revision shared by outstanding desktop runs.</param>
+/// <param name="launchMode">The process launch mode.</param>
 /// <param name="timeProvider">The time source for run timestamps.</param>
 /// <param name="logger">The logger for run lifecycle outcomes.</param>
 internal sealed class AnalysisRunCoordinator(
@@ -30,13 +37,34 @@ internal sealed class AnalysisRunCoordinator(
     IRepositoryPathResolver pathResolver,
     ICanonicalRepositoryPathKeyProvider pathKeyProvider,
     IAnalysisProcessorControl processorControl,
+    IProviderProfileStore providerProfileStore,
+    IProviderProfilePin providerProfilePin,
+    EngineLaunchMode launchMode,
     TimeProvider timeProvider,
     ILogger<AnalysisRunCoordinator> logger) : IAnalysisRunCoordinator
 {
     /// <inheritdoc />
     public async Task<Result<AnalysisStartOutcome>> StartAsync(string? path, string? target, string? source, string? freshnessToken,
-        string? changeContext, CancellationToken cancellationToken)
+        string? changeContext, string? providerRevision, CancellationToken cancellationToken)
     {
+        var hasActiveWork = false;
+        if (launchMode.IsDesktop)
+        {
+            var providerResult = await this.CheckProviderRevisionAsync(providerRevision, cancellationToken);
+            if (providerResult.IsFailure)
+            {
+                return Result.ErrorFromResult<AnalysisStartOutcome>(providerResult);
+            }
+
+            var activeResult = await store.HasActiveOrPendingAsync(cancellationToken);
+            if (activeResult.IsFailure)
+            {
+                return Result.ErrorFromResult<AnalysisStartOutcome>(activeResult);
+            }
+
+            hasActiveWork = activeResult.Data;
+        }
+
         var freshnessResult = await freshnessChecker.CheckAsync(path, target, source, freshnessToken, cancellationToken);
         if (freshnessResult.IsFailure)
         {
@@ -76,6 +104,18 @@ internal sealed class AnalysisRunCoordinator(
         var outcome = await store.CreateOrReturnActiveAsync(acceptance, cancellationToken);
         if (outcome is { IsSuccess: true, Data.Kind: AnalysisStartOutcomeKind.Accepted })
         {
+            if (launchMode.IsDesktop)
+            {
+                if (hasActiveWork)
+                {
+                    providerProfilePin.PinIfAbsent(providerRevision!);
+                }
+                else
+                {
+                    providerProfilePin.Pin(providerRevision!);
+                }
+            }
+
             processorControl.SignalPendingWork();
         }
 
@@ -187,6 +227,32 @@ internal sealed class AnalysisRunCoordinator(
         processorControl.RequestRunCancellation(runId);
         processorControl.SignalPendingWork();
         return Result.Success();
+    }
+
+    private async Task<Result> CheckProviderRevisionAsync(string? providerRevision, CancellationToken cancellationToken)
+    {
+        var stateResult = await providerProfileStore.ReadStateAsync(cancellationToken);
+        if (stateResult.IsFailure)
+        {
+            return Result.ErrorFromResult(stateResult);
+        }
+
+        var state = stateResult.Data!;
+        switch (state.Kind)
+        {
+            case ProviderProfileStateKind.Absent:
+                return Result.Fail(OperationError.InvalidOperation(
+                    "No AI provider profile is configured.", ProviderSettingsErrorCode.NotConfigured));
+            case ProviderProfileStateKind.Unreadable:
+                return Result.Fail(OperationError.UnprocessableInput(
+                    "The saved AI provider profile is not readable.", ProviderSettingsErrorCode.Unreadable));
+            default:
+                return string.Equals(state.Profile!.Revision, providerRevision, StringComparison.Ordinal)
+                    ? Result.Success()
+                    : Result.Fail(OperationError.Conflict(
+                        "The provider settings changed since they were read.",
+                        ProviderSettingsErrorCode.StaleRevision));
+        }
     }
 
     private async Task<Result<string>> ResolveCanonicalPathAsync(string? path, CancellationToken cancellationToken)

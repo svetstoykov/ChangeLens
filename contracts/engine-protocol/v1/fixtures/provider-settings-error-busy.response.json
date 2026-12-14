@@ -1,0 +1,1 @@
+{"protocolVersion":1,"type":"error","requestId":"provider-settings-test-1","errors":[{"type":"Conflict","code":"providerSettings.busy","message":"An analysis run is active or pending, so the provider settings cannot change."}]}

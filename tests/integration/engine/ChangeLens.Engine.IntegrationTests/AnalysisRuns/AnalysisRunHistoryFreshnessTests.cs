@@ -3,6 +3,7 @@ using ChangeLens.Core.Comparisons.Services;
 using ChangeLens.Core.Git.Services;
 using ChangeLens.Core.Results.Models;
 using ChangeLens.Engine.AnalysisRuns.Services;
+using ChangeLens.Engine.Hosting.Models;
 using ChangeLens.Engine.IntegrationTests.AnalysisRuns.Support;
 using ChangeLens.Infrastructure.Git.Services;
 using ChangeLens.Infrastructure.Repositories.Services;
@@ -52,6 +53,9 @@ public sealed class AnalysisRunHistoryFreshnessTests
             new PhysicalRepositoryPathResolver(),
             new CanonicalRepositoryPathKeyProvider(),
             new AnalysisProcessorControl(),
+            new StubProviderProfileStore(),
+            new ProviderProfilePin(),
+            new EngineLaunchMode(false),
             TimeProvider.System,
             NullLogger<AnalysisRunCoordinator>.Instance);
 

@@ -1,0 +1,1 @@
+{"protocolVersion":1,"type":"error","requestId":"provider-settings-get-1","errors":[{"type":"ExternalDependencyFailure","code":"providerSettings.storageFailed","message":"The provider profile file could not be accessed."}]}

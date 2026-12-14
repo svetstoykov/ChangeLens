@@ -290,6 +290,43 @@ public sealed class EngineProtocolContractTests
     [InlineData("analysis-get-file-content.schema.json", "analysis-error-unknown-run.response.json")]
     [InlineData("analysis-list-changed-files.schema.json", "analysis-error-run-not-completed.response.json")]
     [InlineData("analysis-list-changed-files.schema.json", "analysis-error-unknown-run.response.json")]
+    [InlineData("analysis-start.schema.json", "analysis-start.provider-revision.request.json")]
+    [InlineData("analysis-start.schema.json", "analysis-start.source.provider-revision.request.json")]
+    [InlineData("error-response.schema.json", "analysis-error-provider-not-configured.response.json")]
+    [InlineData("error-response.schema.json", "analysis-error-provider-stale-revision.response.json")]
+    [InlineData("error-response.schema.json", "analysis-error-provider-storage-failed.response.json")]
+    [InlineData("error-response.schema.json", "analysis-error-provider-unreadable.response.json")]
+    [InlineData("analysis-start.schema.json", "analysis-error-provider-not-configured.response.json")]
+    [InlineData("analysis-start.schema.json", "analysis-error-provider-stale-revision.response.json")]
+    [InlineData("analysis-start.schema.json", "analysis-error-provider-storage-failed.response.json")]
+    [InlineData("analysis-start.schema.json", "analysis-error-provider-unreadable.response.json")]
+    [InlineData("provider-settings-get.schema.json", "provider-settings-get.request.json")]
+    [InlineData("provider-settings-get.schema.json", "provider-settings-get.absent.result.json")]
+    [InlineData("provider-settings-get.schema.json", "provider-settings-get.configured-hosted.result.json")]
+    [InlineData("provider-settings-get.schema.json", "provider-settings-get.configured-local.result.json")]
+    [InlineData("provider-settings-get.schema.json", "provider-settings-get.unreadable.result.json")]
+    [InlineData("provider-settings-get.schema.json", "provider-settings-get.storage-failed.response.json")]
+    [InlineData("error-response.schema.json", "provider-settings-get.storage-failed.response.json")]
+    [InlineData("provider-settings-models.schema.json", "provider-settings-models.request.json")]
+    [InlineData("provider-settings-models.schema.json", "provider-settings-models.hosted.request.json")]
+    [InlineData("provider-settings-models.schema.json", "provider-settings-models.hosted.result.json")]
+    [InlineData("provider-settings-models.schema.json", "provider-settings-models.local.result.json")]
+    [InlineData("provider-settings-remove.schema.json", "provider-settings-remove.request.json")]
+    [InlineData("provider-settings-remove.schema.json", "provider-settings-remove.result.json")]
+    [InlineData("provider-settings-test-and-save.schema.json", "provider-settings-test-and-save.local.request.json")]
+    [InlineData("provider-settings-test-and-save.schema.json", "provider-settings-test-and-save.local.result.json")]
+    [InlineData("provider-settings-test-and-save.schema.json", "provider-settings-test-and-save.hosted.request.json")]
+    [InlineData("provider-settings-test-and-save.schema.json", "provider-settings-test-and-save.hosted.result.json")]
+    [InlineData("error-response.schema.json", "provider-settings-error-busy.response.json")]
+    [InlineData("error-response.schema.json", "provider-settings-error-invalid-profile.response.json")]
+    [InlineData("error-response.schema.json", "provider-settings-error-stale-revision.response.json")]
+    [InlineData("error-response.schema.json", "provider-settings-error-test-bad-credentials.response.json")]
+    [InlineData("error-response.schema.json", "provider-settings-error-test-invalid-response.response.json")]
+    [InlineData("error-response.schema.json", "provider-settings-error-test-model-unavailable.response.json")]
+    [InlineData("error-response.schema.json", "provider-settings-error-test-rate-limited.response.json")]
+    [InlineData("error-response.schema.json", "provider-settings-error-test-request-failed.response.json")]
+    [InlineData("error-response.schema.json", "provider-settings-error-test-timed-out.response.json")]
+    [InlineData("error-response.schema.json", "provider-settings-error-test-unreachable.response.json")]
     public void SharedFixtureMatchesSchema(string schemaFileName, string fixtureFileName)
     {
         using var fixture = JsonDocument.Parse(File.ReadAllText(FixturePath(fixtureFileName)));
@@ -816,6 +853,57 @@ public sealed class EngineProtocolContractTests
         Assert.False(IsContractValid(schemaFileName, json));
     }
 
+    /// <summary>Verifies provider settings schemas reject malformed, incomplete, and mistyped exchanges.</summary>
+    /// <param name="schemaFileName">The schema used to validate the document.</param>
+    /// <param name="json">The malformed provider settings message.</param>
+    [Theory]
+    [InlineData(
+        "provider-settings-get.schema.json",
+        """{"protocolVersion":1,"type":"result","requestId":"id","result":{"state":"configured","profile":{"revision":"rev-1","provider":"deepseek","connection":"apiKey","model":"deepseek-chat","contextWindowTokens":128000,"maxOutputTokens":8192,"keySaved":true,"destination":"https://api.deepseek.com/v1","apiKey":"sk-test-SENTINEL-0007"}}}""")]
+    [InlineData(
+        "provider-settings-get.schema.json",
+        """{"protocolVersion":1,"type":"result","requestId":"id","result":{"state":"configured"}}""")]
+    [InlineData(
+        "provider-settings-get.schema.json",
+        """{"protocolVersion":1,"type":"result","requestId":"id","result":{"state":"unreadable","recoveryRevision":"not-a-sha"}}""")]
+    [InlineData(
+        "provider-settings-models.schema.json",
+        """{"protocolVersion":1,"requestId":"id","action":"providerSettings.models"}""")]
+    [InlineData(
+        "provider-settings-models.schema.json",
+        """{"protocolVersion":1,"requestId":"id","action":"providerSettings.models","parameters":{"provider":"unknown"}}""")]
+    [InlineData(
+        "provider-settings-models.schema.json",
+        """{"protocolVersion":1,"type":"result","requestId":"id","result":{"models":[{"id":"m","displayName":"M","contextWindowTokens":1}],"manualEntryAllowed":true}}""")]
+    [InlineData(
+        "provider-settings-remove.schema.json",
+        """{"protocolVersion":1,"requestId":"id","action":"providerSettings.remove","parameters":{}}""")]
+    [InlineData(
+        "provider-settings-remove.schema.json",
+        """{"protocolVersion":1,"requestId":"id","action":"providerSettings.remove","parameters":{"expectedRevision":null}}""")]
+    [InlineData(
+        "provider-settings-test-and-save.schema.json",
+        """{"protocolVersion":1,"requestId":"id","action":"providerSettings.testAndSave","parameters":{"expectedRevision":null,"proposedRevision":"rev-deepseek-9876543210","provider":"deepseek","connection":"apiKey","model":"deepseek-chat","contextWindowTokens":128000,"maxOutputTokens":8192}}""")]
+    [InlineData(
+        "provider-settings-test-and-save.schema.json",
+        """{"protocolVersion":1,"requestId":"id","action":"providerSettings.testAndSave","parameters":{"expectedRevision":null,"proposedRevision":"rev-local-0123456789","provider":"local","connection":"local","model":"qwen2.5-coder","contextWindowTokens":128000,"maxOutputTokens":8192,"port":11434,"key":{"mode":"reuse"}}}""")]
+    [InlineData(
+        "provider-settings-test-and-save.schema.json",
+        """{"protocolVersion":1,"requestId":"id","action":"providerSettings.testAndSave","parameters":{"expectedRevision":null,"proposedRevision":"short","provider":"local","connection":"local","model":"qwen2.5-coder","contextWindowTokens":128000,"maxOutputTokens":8192,"port":11434}}""")]
+    [InlineData(
+        "provider-settings-test-and-save.schema.json",
+        """{"protocolVersion":1,"requestId":"id","action":"providerSettings.testAndSave","parameters":{"expectedRevision":null,"proposedRevision":"rev-local-0123456789","provider":"local","connection":"local","model":"qwen2.5-coder","contextWindowTokens":"many","maxOutputTokens":8192,"port":11434}}""")]
+    [InlineData(
+        "provider-settings-test-and-save.schema.json",
+        """{"protocolVersion":1,"requestId":"id","action":"providerSettings.testAndSave","parameters":{"expectedRevision":null,"proposedRevision":"rev-local-0123456789","provider":"local","connection":"local","model":"qwen2.5-coder","contextWindowTokens":128000,"maxOutputTokens":8192,"port":11434,"unexpected":true}}""")]
+    [InlineData(
+        "provider-settings-test-and-save.schema.json",
+        """{"protocolVersion":1,"requestId":"id","action":"providerSettings.testAndSave","parameters":{"expectedRevision":null,"expectedRevision":null,"proposedRevision":"rev-local-0123456789","provider":"local","connection":"local","model":"qwen2.5-coder","contextWindowTokens":128000,"maxOutputTokens":8192,"port":11434}}""")]
+    public void ProviderSettingsSchemasRejectMalformedMessages(string schemaFileName, string json)
+    {
+        Assert.False(IsContractValid(schemaFileName, json));
+    }
+
     private static IReadOnlyDictionary<string, JsonSchema> LoadSchemas()
     {
         var names = new[]
@@ -842,6 +930,10 @@ public sealed class EngineProtocolContractTests
             "analysis-cancel.schema.json",
             "analysis-list-changed-files.schema.json",
             "analysis-get-file-content.schema.json",
+            "provider-settings-get.schema.json",
+            "provider-settings-models.schema.json",
+            "provider-settings-remove.schema.json",
+            "provider-settings-test-and-save.schema.json",
         };
 
         return names.ToDictionary(

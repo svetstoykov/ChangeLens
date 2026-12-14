@@ -1,0 +1,1 @@
+{"protocolVersion":1,"type":"result","requestId":"provider-settings-models-1","result":{"models":[{"id":"deepseek-chat","displayName":"DeepSeek Chat","contextWindowTokens":128000,"maxOutputTokens":8192,"inputLimitTokens":100000}],"manualEntryAllowed":true}}

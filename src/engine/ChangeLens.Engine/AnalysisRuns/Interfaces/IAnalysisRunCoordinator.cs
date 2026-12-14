@@ -16,6 +16,7 @@ internal interface IAnalysisRunCoordinator
     /// </param>
     /// <param name="freshnessToken">The comparison freshness token, or <see langword="null" /> when unavailable.</param>
     /// <param name="changeContext">Optional developer-supplied context for the run.</param>
+    /// <param name="providerRevision">The provider profile revision the caller observed, or <see langword="null" />.</param>
     /// <param name="cancellationToken">The token that cancels the operation.</param>
     /// <returns>A task whose result contains the accepted or rejected start outcome.</returns>
     Task<Result<AnalysisStartOutcome>> StartAsync(
@@ -24,6 +25,7 @@ internal interface IAnalysisRunCoordinator
         string? source,
         string? freshnessToken,
         string? changeContext,
+        string? providerRevision,
         CancellationToken cancellationToken);
 
     /// <summary>Asynchronously looks up the active analysis run for a repository.</summary>

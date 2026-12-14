@@ -52,6 +52,11 @@ while (await Console.In.ReadLineAsync() is { } requestLine)
     {
         ValidateAnalysisRequest(requestLine, request.RootElement, requestId, action);
     }
+    else if (action is "providerSettings.get" or "providerSettings.models" or
+             "providerSettings.testAndSave" or "providerSettings.remove")
+    {
+        ValidateProviderSettingsRequest(request.RootElement, requestId, action);
+    }
     else if (action != "engine.checkStatus")
     {
         throw new InvalidOperationException("The fixture received an unsupported action.");
@@ -206,6 +211,12 @@ while (await Console.In.ReadLineAsync() is { } requestLine)
         continue;
     }
 
+    if (action.StartsWith("providerSettings.", StringComparison.Ordinal))
+    {
+        await WriteProviderSettingsResultAsync(requestId, action, request.RootElement, mode, requestCount);
+        continue;
+    }
+
     await WriteStatusResultAsync(requestId);
 }
 
@@ -223,6 +234,162 @@ if (mode == "ignore-eof")
 {
     await Task.Delay(Timeout.InfiniteTimeSpan);
 }
+
+
+static void ValidateProviderSettingsRequest(JsonElement request, string requestId, string action)
+{
+    if (action == "providerSettings.get")
+    {
+        var expectedGet = JsonSerializer.Serialize(new { protocolVersion = 1, requestId, action });
+        if (request.GetRawText() != expectedGet)
+        {
+            throw new InvalidOperationException("The provider-settings get request does not match the expected shape.");
+        }
+
+        return;
+    }
+
+    if (!request.TryGetProperty("parameters", out var parameters) || parameters.ValueKind != JsonValueKind.Object)
+    {
+        throw new InvalidOperationException("The provider-settings request parameters are required.");
+    }
+
+    string[] required = action switch
+    {
+        "providerSettings.models" => ["provider"],
+        "providerSettings.remove" => ["expectedRevision"],
+        _ => ["expectedRevision", "proposedRevision", "provider", "connection", "model", "contextWindowTokens", "maxOutputTokens"],
+    };
+    foreach (var name in required)
+    {
+        if (!parameters.TryGetProperty(name, out _))
+        {
+            throw new InvalidOperationException($"The provider-settings {action} request is missing {name}.");
+        }
+    }
+}
+
+const string ProviderSettingsRecoveryRevision =
+    "8f14e45fceea167a5a36dedd4bea2543f0e6b3b2e4a9c7d1e2f3a4b5c6d7e8f9";
+
+async Task WriteProviderSettingsResultAsync(
+    string requestId,
+    string action,
+    JsonElement request,
+    string fixtureMode,
+    int currentRequestCount)
+{
+    if (action == "providerSettings.get")
+    {
+        if (fixtureMode == "provider-settings-storage-failed")
+        {
+            await WriteProviderSettingsErrorAsync(requestId, "ExternalDependencyFailure", "providerSettings.storageFailed",
+                "The provider profile file could not be accessed.");
+            return;
+        }
+
+        if (fixtureMode == "provider-settings-unreadable")
+        {
+            await WriteJsonAsync(new
+            {
+                protocolVersion = 1,
+                type = "result",
+                requestId,
+                result = new { state = "unreadable", recoveryRevision = ProviderSettingsRecoveryRevision },
+            });
+            return;
+        }
+
+        if (fixtureMode == "provider-settings-configured")
+        {
+            await WriteJsonAsync(new
+            {
+                protocolVersion = 1,
+                type = "result",
+                requestId,
+                result = new { state = "configured", profile = ProviderSettingsLocalProfile() },
+            });
+            return;
+        }
+
+        await WriteJsonAsync(new { protocolVersion = 1, type = "result", requestId, result = new { state = "absent" } });
+        return;
+    }
+
+    if (action == "providerSettings.models")
+    {
+        var provider = request.GetProperty("parameters").GetProperty("provider").GetString();
+        object result = provider == "local"
+            ? new { models = Array.Empty<object>(), manualEntryAllowed = true }
+            : new
+            {
+                models = new[]
+                {
+                    new { id = "fixture-model", displayName = "Fixture Model", contextWindowTokens = 128000, maxOutputTokens = 8192 },
+                },
+                manualEntryAllowed = true,
+            };
+        await WriteJsonAsync(new { protocolVersion = 1, type = "result", requestId, result });
+        return;
+    }
+
+    if (action == "providerSettings.testAndSave")
+    {
+        if (fixtureMode.StartsWith("provider-settings-test-", StringComparison.Ordinal)
+            && fixtureMode.EndsWith("-once", StringComparison.Ordinal)
+            && currentRequestCount == 1)
+        {
+            var kind = fixtureMode["provider-settings-test-".Length..^"-once".Length];
+            var (errorType, code, message) = kind switch
+            {
+                "bad-credentials" => ("Unauthorized", "providerSettings.test.badCredentials", "The provider rejected the supplied credentials."),
+                "model-unavailable" => ("ExternalDependencyFailure", "providerSettings.test.modelUnavailable", "The provider did not find the selected model."),
+                "invalid-response" => ("ExternalDependencyFailure", "providerSettings.test.invalidResponse", "The provider did not return the required connection-test reply."),
+                "rate-limited" => ("ExternalDependencyFailure", "providerSettings.test.rateLimited", "The provider rate limit was reached."),
+                "timed-out" => ("Timeout", "providerSettings.test.timedOut", "The provider did not answer before the connection-test deadline."),
+                "unreachable" => ("ExternalDependencyFailure", "providerSettings.test.unreachable", "The provider could not be reached."),
+                _ => ("ExternalDependencyFailure", "providerSettings.test.requestFailed", "The provider connection test failed."),
+            };
+            await WriteProviderSettingsErrorAsync(requestId, errorType, code, message);
+            return;
+        }
+
+        await WriteJsonAsync(new
+        {
+            protocolVersion = 1,
+            type = "result",
+            requestId,
+            result = new { state = "saved", profile = ProviderSettingsLocalProfile() },
+        });
+        return;
+    }
+
+    await WriteJsonAsync(new { protocolVersion = 1, type = "result", requestId, result = new { state = "removed" } });
+}
+
+async Task WriteProviderSettingsErrorAsync(string requestId, string errorType, string code, string message)
+{
+    await WriteJsonAsync(new
+    {
+        protocolVersion = 1,
+        type = "error",
+        requestId,
+        errors = new[] { new { type = errorType, code, message } },
+    });
+}
+
+static object ProviderSettingsLocalProfile() => new
+{
+    revision = "rev-local-0123456789",
+    provider = "local",
+    connection = "local",
+    model = "qwen2.5-coder",
+    contextWindowTokens = 32768,
+    maxOutputTokens = 8192,
+    port = 11434,
+    keySaved = false,
+    destination = "http://127.0.0.1:11434/v1",
+};
 
 async Task WriteStatusResultAsync(string requestId)
 {
@@ -495,6 +662,7 @@ static void ValidateAnalysisRequest(
             path = "/projects/change_lens",
             target = "refs/remotes/origin/main",
             freshnessToken = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            providerRevision = "rev-local-0123456789",
         },
         "analysis.getActive" or "analysis.getLast" or "analysis.listRuns" => new
         {

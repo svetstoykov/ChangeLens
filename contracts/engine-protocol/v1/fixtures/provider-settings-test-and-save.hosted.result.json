@@ -1,0 +1,1 @@
+{"protocolVersion":1,"type":"result","requestId":"provider-settings-test-1","result":{"state":"saved","profile":{"revision":"rev-deepseek-9876543210","provider":"deepseek","connection":"apiKey","model":"deepseek-chat","contextWindowTokens":128000,"maxOutputTokens":8192,"keySaved":true,"destination":"https://api.deepseek.com/v1"}}}

@@ -2,6 +2,7 @@ using ChangeLens.Engine.AnalysisRuns.Constants;
 using ChangeLens.Engine.Comparisons.Constants;
 using ChangeLens.Engine.EngineStatus.Constants;
 using ChangeLens.Engine.Preferences.Constants;
+using ChangeLens.Engine.ProviderSettings.Constants;
 using ChangeLens.Engine.Repositories.Constants;
 
 namespace ChangeLens.Engine.Protocol.Constants;
@@ -37,5 +38,9 @@ internal static class EngineActionConstants
         AnalysisActionConstants.GetFileContentAction,
         AnalysisActionConstants.ListRunsAction,
         AnalysisActionConstants.DeleteRunAction,
+        ProviderSettingsActionConstants.GetAction,
+        ProviderSettingsActionConstants.ModelsAction,
+        ProviderSettingsActionConstants.TestAndSaveAction,
+        ProviderSettingsActionConstants.RemoveAction,
     ];
 }

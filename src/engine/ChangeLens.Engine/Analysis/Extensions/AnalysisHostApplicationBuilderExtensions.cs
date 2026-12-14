@@ -50,9 +50,13 @@ using ChangeLens.Core.Analysis.Snapshots.Models;
 using ChangeLens.Core.Analysis.Snapshots.Services;
 using ChangeLens.Core.Analysis.Symbols.Interfaces;
 using ChangeLens.Core.Analysis.Symbols.Services;
+using ChangeLens.Core.ProviderSettings.Models;
 using ChangeLens.Engine.Analysis.Helpers;
 using ChangeLens.Engine.Analysis.Pipeline.Interfaces;
 using ChangeLens.Engine.Analysis.Pipeline.Services;
+using ChangeLens.Engine.Hosting.Models;
+using ChangeLens.Engine.ProviderSettings.Interfaces;
+using ChangeLens.Engine.ProviderSettings.Services;
 using ChangeLens.Infrastructure.Analysis.Symbols.Extensions;
 using ChangeLens.Infrastructure.ModelCompletion.Constants;
 using ChangeLens.Infrastructure.ModelCompletion.Extensions;
@@ -61,6 +65,7 @@ using ChangeLens.Infrastructure.ModelCompletion.Models;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 
 namespace ChangeLens.Engine.Analysis.Extensions;
 
@@ -71,10 +76,13 @@ internal static class AnalysisHostApplicationBuilderExtensions
 {
     /// <summary>Registers analysis pipeline options, stage services, model-completion infrastructure, and pipeline execution.</summary>
     /// <param name="builder">The host application builder to configure. Cannot be <see langword="null" />.</param>
+    /// <param name="launchMode">The process launch mode, or <see langword="null" /> for the standalone host.</param>
     /// <exception cref="ArgumentNullException"><paramref name="builder" /> is <see langword="null" />.</exception>
-    internal static void AddAnalysisServices(this HostApplicationBuilder builder)
+    internal static void AddAnalysisServices(this HostApplicationBuilder builder, EngineLaunchMode? launchMode = null)
     {
         ArgumentNullException.ThrowIfNull(builder);
+
+        var mode = launchMode ?? new EngineLaunchMode(false);
 
         builder.Services.AddSingleton(CreateFrozenGitTreeReaderOptions(builder.Configuration));
         builder.Services.AddSingleton(CreateChangeAnatomyOptions(builder.Configuration));
@@ -102,18 +110,15 @@ internal static class AnalysisHostApplicationBuilderExtensions
         builder.Services.AddSingleton(curatorOptions);
         builder.Services.AddSingleton(reviewerOptions);
         builder.Services.AddScoped<IEvidenceBinderService, EvidenceBinderService>();
-        builder.Services.Configure<ModelCompletionOptions>(options =>
-        {
-            var configured = CreateModelCompletionOptions(builder.Configuration);
-            options.BaseUrl = configured.BaseUrl;
-            options.Model = configured.Model;
-            options.ApiKey = configured.ApiKey;
-            options.RequestTimeout = configured.RequestTimeout;
-            options.OpenRouterSort = configured.OpenRouterSort;
-            options.OpenRouterIgnore = configured.OpenRouterIgnore;
-            options.MaximumResponseBytes = ModelCompletionTransportConstants.ResponseByteBudget(
-                Math.Max(curatorOptions.MaximumOutputCharacters, reviewerOptions.MaximumOutputCharacters));
-        });
+        var configuredModelCompletion = CreateModelCompletionOptions(builder.Configuration, mode);
+        configuredModelCompletion.MaximumResponseBytes = ModelCompletionTransportConstants.ResponseByteBudget(
+            Math.Max(curatorOptions.MaximumOutputCharacters, reviewerOptions.MaximumOutputCharacters));
+        builder.Services.AddScoped<IProviderProfileContext, ProviderProfileContext>();
+        builder.Services.AddScoped<IOptions<ModelCompletionOptions>>(serviceProvider => Options.Create(
+            CreateEffectiveModelCompletionOptions(
+                configuredModelCompletion,
+                serviceProvider.GetRequiredService<IProviderProfileContext>().Profile,
+                mode.IsDesktop)));
         builder.Services.AddModelCompletionInfrastructure();
         builder.Services.AddScoped<ICuratorService, CuratorService>();
         builder.Services.AddScoped<IReviewerService, ReviewerService>();
@@ -288,18 +293,58 @@ internal static class AnalysisHostApplicationBuilderExtensions
         };
     }
 
-    private static ModelCompletionOptions CreateModelCompletionOptions(IConfiguration configuration)
+    private static ModelCompletionOptions CreateModelCompletionOptions(
+        IConfiguration configuration,
+        EngineLaunchMode launchMode)
     {
         var defaults = new ModelCompletionOptions();
         return new ModelCompletionOptions
         {
-            BaseUrl = configuration[ModelCompletionConfigurationConstants.BaseUrlKey],
-            Model = configuration[ModelCompletionConfigurationConstants.ModelKey],
-            ApiKey = ModelCompletionApiKeyFileReader.Read(configuration[ModelCompletionConfigurationConstants.ApiKeyFileKey]),
+            BaseUrl = launchMode.IsDesktop ? null : configuration[ModelCompletionConfigurationConstants.BaseUrlKey],
+            Model = launchMode.IsDesktop ? null : configuration[ModelCompletionConfigurationConstants.ModelKey],
+            ApiKey = launchMode.IsDesktop
+                ? null
+                : ModelCompletionApiKeyFileReader.Read(configuration[ModelCompletionConfigurationConstants.ApiKeyFileKey]),
             RequestTimeout = ConfigurationValueReader.ReadPositiveTimeSpan(
                 configuration, ModelCompletionConfigurationConstants.RequestTimeoutKey, defaults.RequestTimeout),
             OpenRouterSort = configuration[ModelCompletionConfigurationConstants.OpenRouterSortKey],
             OpenRouterIgnore = configuration[ModelCompletionConfigurationConstants.OpenRouterIgnoreKey]?.Split(',') ?? [],
+        };
+    }
+
+    private static ModelCompletionOptions CreateEffectiveModelCompletionOptions(
+        ModelCompletionOptions configured,
+        ProviderProfile? profile,
+        bool isDesktop)
+    {
+        if (profile is not null)
+        {
+            return new ModelCompletionOptions
+            {
+                Provider = profile.Provider,
+                Port = profile.Port,
+                MaximumOutputTokens = profile.MaxOutputTokens,
+                InputLimitTokens = profile.InputLimitTokens,
+                Model = profile.Model,
+                ApiKey = profile.ApiKey,
+                RequestTimeout = configured.RequestTimeout,
+                OpenRouterSort = configured.OpenRouterSort,
+                OpenRouterIgnore = configured.OpenRouterIgnore,
+                MaximumResponseBytes = configured.MaximumResponseBytes,
+            };
+        }
+
+        if (!isDesktop)
+        {
+            return configured;
+        }
+
+        return new ModelCompletionOptions
+        {
+            RequestTimeout = configured.RequestTimeout,
+            OpenRouterSort = configured.OpenRouterSort,
+            OpenRouterIgnore = configured.OpenRouterIgnore,
+            MaximumResponseBytes = configured.MaximumResponseBytes,
         };
     }
 }

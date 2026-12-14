@@ -1,0 +1,1 @@
+{"protocolVersion":1,"type":"error","requestId":"analysis-start-1","errors":[{"type":"InvalidOperation","code":"providerSettings.notConfigured","message":"No AI provider profile is configured."}]}

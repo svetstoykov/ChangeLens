@@ -28,6 +28,7 @@ impl AnalysisService for EngineClient {
         source: Option<&str>,
         freshness_token: &str,
         change_context: Option<&str>,
+        provider_revision: &str,
     ) -> Result<AnalysisStartResult, EngineActionError> {
         self.start_with_timeout_internal(
             path,
@@ -35,6 +36,7 @@ impl AnalysisService for EngineClient {
             source,
             freshness_token,
             change_context,
+            provider_revision,
             ANALYSIS_START_RESPONSE_TIMEOUT,
         )
     }
@@ -113,6 +115,7 @@ impl AnalysisService for EngineClient {
 }
 
 impl EngineClient {
+    #[allow(clippy::too_many_arguments)]
     fn start_with_timeout_internal(
         &self,
         path: &str,
@@ -120,6 +123,7 @@ impl EngineClient {
         source: Option<&str>,
         freshness_token: &str,
         change_context: Option<&str>,
+        provider_revision: &str,
         response_timeout: Duration,
     ) -> Result<AnalysisStartResult, EngineActionError> {
         self.execute_action(
@@ -130,6 +134,7 @@ impl EngineClient {
                 source,
                 freshness_token,
                 change_context,
+                provider_revision,
             }),
             response_timeout,
         )
@@ -137,6 +142,7 @@ impl EngineClient {
 
     /// Starts an analysis run with an explicit `response_timeout`.
     #[cfg(feature = "test-support")]
+    #[allow(clippy::too_many_arguments)]
     pub fn start_with_timeout_for_testing(
         &self,
         path: &str,
@@ -144,6 +150,7 @@ impl EngineClient {
         source: Option<&str>,
         freshness_token: &str,
         change_context: Option<&str>,
+        provider_revision: &str,
         response_timeout: Duration,
     ) -> Result<AnalysisStartResult, EngineActionError> {
         self.start_with_timeout_internal(
@@ -152,6 +159,7 @@ impl EngineClient {
             source,
             freshness_token,
             change_context,
+            provider_revision,
             response_timeout,
         )
     }
@@ -167,6 +175,7 @@ mod tests {
             source: None,
             freshness_token: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
             change_context: None,
+            provider_revision: "rev-local-0123456789",
         };
         let source_start = crate::analysis::models::AnalysisStartParameters {
             path: "/projects/change_lens",
@@ -174,6 +183,7 @@ mod tests {
             source: Some("refs/heads/feature"),
             freshness_token: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
             change_context: None,
+            provider_revision: "rev-local-0123456789",
         };
         let get_active = crate::analysis::models::AnalysisGetActiveParameters {
             path: "/projects/change_lens",
@@ -198,11 +208,11 @@ mod tests {
 
         assert_eq!(
             serde_json::to_string(&start).unwrap(),
-            r#"{"path":"/projects/change_lens","target":"refs/remotes/origin/main","freshnessToken":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}"#
+            r#"{"path":"/projects/change_lens","target":"refs/remotes/origin/main","freshnessToken":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","providerRevision":"rev-local-0123456789"}"#
         );
         assert_eq!(
             serde_json::to_string(&source_start).unwrap(),
-            r#"{"path":"/projects/change_lens","target":"refs/remotes/origin/main","source":"refs/heads/feature","freshnessToken":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}"#
+            r#"{"path":"/projects/change_lens","target":"refs/remotes/origin/main","source":"refs/heads/feature","freshnessToken":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","providerRevision":"rev-local-0123456789"}"#
         );
         assert_eq!(
             serde_json::to_string(&get_active).unwrap(),
@@ -253,7 +263,7 @@ mod request_fixture_tests {
         assert_matches_request_fixture(
             include_str!(concat!(
                 env!("CARGO_MANIFEST_DIR"),
-                "/../../../contracts/engine-protocol/v1/fixtures/analysis-start.request.json"
+                "/../../../contracts/engine-protocol/v1/fixtures/analysis-start.provider-revision.request.json"
             )),
             ANALYSIS_START_ACTION,
             Some(AnalysisStartParameters {
@@ -262,6 +272,7 @@ mod request_fixture_tests {
                 source: None,
                 freshness_token: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
                 change_context: None,
+                provider_revision: "rev-local-0123456789",
             }),
         );
     }
@@ -271,7 +282,7 @@ mod request_fixture_tests {
         assert_matches_request_fixture(
             include_str!(concat!(
                 env!("CARGO_MANIFEST_DIR"),
-                "/../../../contracts/engine-protocol/v1/fixtures/analysis-start.source.request.json"
+                "/../../../contracts/engine-protocol/v1/fixtures/analysis-start.source.provider-revision.request.json"
             )),
             ANALYSIS_START_ACTION,
             Some(AnalysisStartParameters {
@@ -280,6 +291,7 @@ mod request_fixture_tests {
                 source: Some("refs/heads/feature"),
                 freshness_token: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
                 change_context: None,
+                provider_revision: "rev-local-0123456789",
             }),
         );
     }

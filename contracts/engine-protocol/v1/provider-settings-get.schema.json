@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://changelens.dev/contracts/engine-protocol/v1/provider-settings-get.schema.json",
+  "title": "ChangeLens provider-settings-get exchange",
+  "oneOf": [
+    { "$ref": "#/$defs/request" },
+    { "$ref": "#/$defs/absentResult" },
+    { "$ref": "#/$defs/configuredResult" },
+    { "$ref": "#/$defs/unreadableResult" },
+    { "$ref": "https://changelens.dev/contracts/engine-protocol/v1/error-response.schema.json" }
+  ],
+  "$defs": {
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["protocolVersion", "requestId", "action"],
+      "properties": {
+        "protocolVersion": { "const": 1 },
+        "requestId": { "type": "string", "minLength": 1, "pattern": "\\S" },
+        "action": { "const": "providerSettings.get" },
+        "parameters": true
+      }
+    },
+    "resultBase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["protocolVersion", "type", "requestId", "result"],
+      "properties": {
+        "protocolVersion": { "const": 1 },
+        "type": { "const": "result" },
+        "requestId": { "type": "string", "minLength": 1, "pattern": "\\S" },
+        "result": {}
+      }
+    },
+    "profileSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "revision",
+        "provider",
+        "connection",
+        "model",
+        "contextWindowTokens",
+        "maxOutputTokens",
+        "keySaved",
+        "destination"
+      ],
+      "properties": {
+        "revision": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "provider": { "enum": ["openai", "anthropic", "gemini", "deepseek", "openrouter", "opencode", "local"] },
+        "connection": { "enum": ["apiKey", "local"] },
+        "model": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "contextWindowTokens": { "type": "integer", "minimum": 1 },
+        "maxOutputTokens": { "type": "integer", "minimum": 1 },
+        "inputLimitTokens": { "type": "integer", "minimum": 1 },
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "keySaved": { "type": "boolean" },
+        "destination": { "type": "string", "minLength": 1, "pattern": "^https?://\\S+$" }
+      }
+    },
+    "absentResult": {
+      "allOf": [
+        { "$ref": "#/$defs/resultBase" },
+        {
+          "properties": {
+            "result": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["state"],
+              "properties": { "state": { "const": "absent" } }
+            }
+          }
+        }
+      ]
+    },
+    "configuredResult": {
+      "allOf": [
+        { "$ref": "#/$defs/resultBase" },
+        {
+          "properties": {
+            "result": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["state", "profile"],
+              "properties": {
+                "state": { "const": "configured" },
+                "profile": { "$ref": "#/$defs/profileSummary" }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "unreadableResult": {
+      "allOf": [
+        { "$ref": "#/$defs/resultBase" },
+        {
+          "properties": {
+            "result": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["state", "recoveryRevision"],
+              "properties": {
+                "state": { "const": "unreadable" },
+                "recoveryRevision": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

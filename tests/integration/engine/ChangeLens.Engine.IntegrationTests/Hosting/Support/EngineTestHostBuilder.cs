@@ -3,6 +3,7 @@ using ChangeLens.Engine.AnalysisRuns.Extensions;
 using ChangeLens.Engine.Comparisons.Extensions;
 using ChangeLens.Engine.EngineStatus.Extensions;
 using ChangeLens.Engine.Hosting.Extensions;
+using ChangeLens.Engine.Hosting.Models;
 using ChangeLens.Engine.Logging.Constants;
 using ChangeLens.Engine.Logging.Extensions;
 using ChangeLens.Engine.Preferences.Extensions;
@@ -56,8 +57,16 @@ internal static class EngineTestHostBuilder
     /// </remarks>
     /// <param name="localStateDirectory">The directory that owns local state and logs. Cannot be <see langword="null" />.</param>
     /// <param name="settings">Configuration overrides applied before composition, or <see langword="null" />.</param>
+    /// <param name="launchMode">The process launch mode, or <see langword="null" /> for the standalone host.</param>
+    /// <param name="configureServices">
+    ///     A test-only service substitution applied after production composition, or <see langword="null" />.
+    /// </param>
     /// <returns>The composed builder, ready for test substitutions, startup validation, and <c>Build</c>.</returns>
-    internal static HostApplicationBuilder CreateComposed(string localStateDirectory, IReadOnlyDictionary<string, string?>? settings = null)
+    internal static HostApplicationBuilder CreateComposed(
+        string localStateDirectory,
+        IReadOnlyDictionary<string, string?>? settings = null,
+        EngineLaunchMode? launchMode = null,
+        Action<IServiceCollection>? configureServices = null)
     {
         ArgumentNullException.ThrowIfNull(localStateDirectory);
 
@@ -74,17 +83,18 @@ internal static class EngineTestHostBuilder
             new DefaultServiceProviderFactory(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true }),
             static _ => { });
         builder.AddEngineLogging();
-        builder.AddRuntimeServices();
+        builder.AddRuntimeServices(launchMode);
         builder.AddLocalStateServices();
         builder.AddProviderSettingsServices();
         builder.AddPreferenceServices();
         builder.AddEngineStatusServices();
         builder.AddRepositoryServices();
         builder.AddComparisonServices();
-        builder.AddAnalysisServices();
-        builder.AddAnalysisRunServices();
+        builder.AddAnalysisServices(launchMode);
+        builder.AddAnalysisRunServices(launchMode);
         builder.AddProtocolServices();
         builder.AddActionHandlers();
+        configureServices?.Invoke(builder.Services);
         return builder;
     }
 }

@@ -1,0 +1,1 @@
+{"protocolVersion":1,"type":"error","requestId":"provider-settings-test-1","errors":[{"type":"Validation","code":"providerSettings.invalidProfile","message":"The provider settings field 'contextWindowTokens' must be at least the configured binder window."}]}

@@ -24,11 +24,11 @@ pub struct EngineClient {
 }
 
 impl EngineClient {
-    /// Creates a client that starts the packaged engine on its first action.
+    /// Creates a client that starts the packaged engine on its first action in desktop mode.
     pub fn new() -> Self {
         Self::configured(
             None,
-            Vec::new(),
+            vec!["--desktop".to_owned()],
             PathBuf::from("dotnet"),
             #[cfg(feature = "test-support")]
             false,

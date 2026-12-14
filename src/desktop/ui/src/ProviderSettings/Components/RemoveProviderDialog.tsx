@@ -1,7 +1,10 @@
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef, type KeyboardEvent, type RefObject } from "react";
 import type { ActionError } from "../../Actions/Models/ActionError";
 import type { ProviderTestFailureCopy } from "../Services/describeProviderTestFailure";
 import { Icon } from "../../Visuals/Components/Icon";
+
+const focusableSelector =
+  'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 
 interface RemoveProviderDialogProps {
   readonly busy: boolean;
@@ -52,6 +55,25 @@ export function RemoveProviderDialog({
     };
   }, [fallbackFocusRef]);
 
+  function handleDialogKeyDown(event: KeyboardEvent<HTMLDialogElement>): void {
+    if (event.key !== "Tab") return;
+    const dialog = event.currentTarget;
+    const focusable = Array.from(
+      dialog.querySelectorAll<HTMLElement>(focusableSelector),
+    ).filter((element) => element.getClientRects().length > 0);
+    if (focusable.length === 0) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (first === undefined || last === undefined) return;
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
   return (
     <dialog
       className="repository-picker remove-repository-dialog"
@@ -65,6 +87,7 @@ export function RemoveProviderDialog({
           onCancel();
         }
       }}
+      onKeyDown={handleDialogKeyDown}
     >
       <div className="repository-picker-hero">
         <span className="picker-illustration remove-repository-illustration">

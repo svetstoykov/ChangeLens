@@ -176,11 +176,16 @@ export function ProviderSettingsDialog({
   }, []);
 
   useEffect(() => {
-    if (failure === null) return;
-    const field = providerFailureField(failureCode);
-    const fieldRef = focusRefForField(field);
-    (fieldRef?.current ?? errorRef.current)?.focus();
-  }, [failure, failureCode]);
+    if (failure !== null) {
+      const field = providerFailureField(failureCode);
+      const fieldRef = focusRefForField(field);
+      (fieldRef?.current ?? errorRef.current)?.focus();
+      return;
+    }
+    if (readFailure !== null) {
+      errorRef.current?.focus();
+    }
+  }, [failure, failureCode, readFailure]);
 
   async function loadModels(id: ProviderId): Promise<void> {
     const request = ++modelsRequestRef.current;
@@ -336,6 +341,7 @@ export function ProviderSettingsDialog({
     proposedRevisionRef.current = proposedRevision;
     const submittedKey = apiKey.trim();
     setApiKey("");
+    setAttempted(false);
     setSubmitting(true);
     try {
       const profile = await client.testAndSaveProvider(

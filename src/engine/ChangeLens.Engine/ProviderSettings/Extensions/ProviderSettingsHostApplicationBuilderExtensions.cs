@@ -8,7 +8,7 @@ namespace ChangeLens.Engine.ProviderSettings.Extensions;
 /// </summary>
 internal static class ProviderSettingsHostApplicationBuilderExtensions
 {
-    /// <summary>Registers provider profile persistence services.</summary>
+    /// <summary>Registers provider profile persistence and model catalog services.</summary>
     /// <param name="builder">The host application builder to configure. Cannot be <see langword="null" />.</param>
     /// <exception cref="ArgumentNullException"><paramref name="builder" /> is <see langword="null" />.</exception>
     internal static void AddProviderSettingsServices(this HostApplicationBuilder builder)

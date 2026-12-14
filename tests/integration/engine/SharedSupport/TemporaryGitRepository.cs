@@ -593,6 +593,13 @@ internal sealed class TemporaryGitRepository : IDisposable
             startInfo.ArgumentList.Add(argument);
         }
 
+        // Ambient command-line Git configuration would override the fixture's controlled remotes and refs, so it is
+        // removed before the fixture's own environment is applied.
+        foreach (var key in startInfo.Environment.Keys.Where(IsInheritedGitConfiguration).ToArray())
+        {
+            startInfo.Environment.Remove(key);
+        }
+
         startInfo.Environment["GIT_OPTIONAL_LOCKS"] = "0";
         startInfo.Environment["GIT_TERMINAL_PROMPT"] = "0";
         startInfo.Environment["GCM_INTERACTIVE"] = "Never";
@@ -618,6 +625,17 @@ internal sealed class TemporaryGitRepository : IDisposable
             standardOutputTask.GetAwaiter().GetResult(),
             standardErrorTask.GetAwaiter().GetResult());
     }
+
+    /// <summary>
+    ///     Determines whether an environment variable carries command-line Git configuration that the caller inherited.
+    /// </summary>
+    /// <param name="name">The environment variable name. Cannot be <see langword="null" />.</param>
+    /// <returns><see langword="true" /> when the variable supplies inherited command-line configuration.</returns>
+    private static bool IsInheritedGitConfiguration(string name) =>
+        string.Equals(name, "GIT_CONFIG_COUNT", StringComparison.Ordinal)
+        || string.Equals(name, "GIT_CONFIG_PARAMETERS", StringComparison.Ordinal)
+        || name.StartsWith("GIT_CONFIG_KEY_", StringComparison.Ordinal)
+        || name.StartsWith("GIT_CONFIG_VALUE_", StringComparison.Ordinal);
 
     private static string ResolveInside(string rootPath, string relativePath)
     {

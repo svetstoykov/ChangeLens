@@ -19,6 +19,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Analysis/Symbols/Queries/*.scm" />
     <EmbeddedResource Include="ModelCompletion/Schemas/*.json" />
+    <EmbeddedResource Include="ProviderSettings/Catalog/model-catalog.json" />
   </ItemGroup>
 
   <PropertyGroup>

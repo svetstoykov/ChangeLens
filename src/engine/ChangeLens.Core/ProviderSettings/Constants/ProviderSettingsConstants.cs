@@ -1,7 +1,7 @@
 namespace ChangeLens.Core.ProviderSettings.Constants;
 
 /// <summary>
-///     Provides the stable values for the AI provider profile contract.
+///     Provides the stable values for the AI provider contract.
 /// </summary>
 public static class ProviderSettingsConstants
 {
@@ -9,6 +9,16 @@ public static class ProviderSettingsConstants
     ///     The provider profile schema version supported by the application.
     /// </summary>
     public const int CurrentVersion = 1;
+
+    /// <summary>
+    ///     The bundled model catalog schema version supported by the application.
+    /// </summary>
+    public const int CurrentCatalogVersion = 1;
+
+    /// <summary>
+    ///     The source address recorded in the bundled model catalog.
+    /// </summary>
+    public const string CatalogSource = "https://models.dev/api.json";
 
     /// <summary>
     ///     The maximum serialized provider profile size in bytes.
@@ -134,4 +144,44 @@ public static class ProviderSettingsConstants
     ///     The JSON property name for the optional API key.
     /// </summary>
     public const string ApiKeyProperty = "apiKey";
+
+    /// <summary>
+    ///     The providers that offer a bundled model catalog.
+    /// </summary>
+    public static readonly IReadOnlySet<string> CatalogProviders = new HashSet<string>(StringComparer.Ordinal)
+    {
+        OpenAiProvider,
+        AnthropicProvider,
+        GeminiProvider,
+        DeepSeekProvider,
+        OpenRouterProvider,
+        OpenCodeProvider,
+    };
+
+    /// <summary>
+    ///     The providers that accept a model identifier outside the bundled catalog.
+    /// </summary>
+    public static readonly IReadOnlySet<string> ManualEntryProviders = new HashSet<string>(StringComparer.Ordinal)
+    {
+        OpenAiProvider,
+        AnthropicProvider,
+        GeminiProvider,
+        DeepSeekProvider,
+        OpenRouterProvider,
+        LocalProvider,
+    };
+
+    /// <summary>
+    ///     The providers supported by the application.
+    /// </summary>
+    public static readonly IReadOnlySet<string> SupportedProviders = new HashSet<string>(StringComparer.Ordinal)
+    {
+        OpenAiProvider,
+        AnthropicProvider,
+        GeminiProvider,
+        DeepSeekProvider,
+        OpenRouterProvider,
+        OpenCodeProvider,
+        LocalProvider,
+    };
 }

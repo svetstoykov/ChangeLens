@@ -25,4 +25,13 @@ internal static class AnalysisFileAccessConstants
 
     /// <summary>The <c>unavailable</c> file state.</summary>
     internal const string UnavailableState = "unavailable";
+
+    /// <summary>The <c>code</c> changed file kind.</summary>
+    internal const string CodeKind = "code";
+
+    /// <summary>The <c>test</c> changed file kind.</summary>
+    internal const string TestKind = "test";
+
+    /// <summary>The <c>benchmark</c> changed file kind.</summary>
+    internal const string BenchmarkKind = "benchmark";
 }

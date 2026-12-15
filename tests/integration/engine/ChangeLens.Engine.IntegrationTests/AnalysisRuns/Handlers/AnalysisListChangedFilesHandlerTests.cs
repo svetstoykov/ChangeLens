@@ -84,22 +84,23 @@ public sealed class AnalysisListChangedFilesHandlerTests
         Assert.Equal(code, Assert.Single(Assert.IsType<ProtocolErrorResponse>(response).Errors).Code);
     }
 
-    /// <summary>Asynchronously verifies every manifest category and the withheld flag map to wire values.</summary>
+    /// <summary>Asynchronously verifies every manifest category, withheld flag, and kind map to camelCase wire values.</summary>
     /// <returns>A task that represents the asynchronous operation.</returns>
     [Fact]
-    public async Task ChangedFilesMapEveryCategoryAndWithheldFlag()
+    public async Task ChangedFilesMapEveryCategoryWithheldFlagAndKind()
     {
         IReadOnlyList<RunChangedFile> files =
         [
-            new("a.cs", null, SnapshotChangeCategory.Added, false),
-            new("m.cs", null, SnapshotChangeCategory.Modified, false),
-            new("d.cs", null, SnapshotChangeCategory.Deleted, false),
-            new("new.cs", "old.cs", SnapshotChangeCategory.Renamed, false),
-            new("t.cs", null, SnapshotChangeCategory.TypeChanged, false),
-            new(".env", null, SnapshotChangeCategory.Added, true),
+            new("src/Widget.cs", null, SnapshotChangeCategory.Added, false, ChangedFileKind.Code),
+            new("tests/Foo.Tests/FooTests.cs", null, SnapshotChangeCategory.Modified, false, ChangedFileKind.Test),
+            new("src/bench/Sort.cs", null, SnapshotChangeCategory.Deleted, false, ChangedFileKind.Benchmark),
+            new("new.cs", "old.cs", SnapshotChangeCategory.Renamed, false, ChangedFileKind.Code),
+            new("t.cs", null, SnapshotChangeCategory.TypeChanged, false, ChangedFileKind.Code),
+            new(".env", null, SnapshotChangeCategory.Added, true, ChangedFileKind.Code),
         ];
+        var serializer = new EngineProtocolSerializer();
         var handler = new AnalysisListChangedFilesHandler(
-            new StubRunFileAccessService(list: _ => Task.FromResult(Result.Success(files))), new EngineProtocolSerializer());
+            new StubRunFileAccessService(list: _ => Task.FromResult(Result.Success(files))), serializer);
 
         var response = await handler.HandleAsync(CreateRequest($$"""{"runId":"{{RunId}}"}"""), TestContext.Current.CancellationToken);
 
@@ -107,6 +108,18 @@ public sealed class AnalysisListChangedFilesHandlerTests
         Assert.Equal(["added", "modified", "deleted", "renamed", "typeChanged", "added"], result.Files.Select(file => file.Status));
         Assert.Equal("old.cs", result.Files[3].PreviousPath);
         Assert.Equal([false, false, false, false, false, true], result.Files.Select(file => file.Withheld));
+        Assert.Equal(["code", "test", "benchmark", "code", "code", "code"], result.Files.Select(file => file.Kind));
+
+        var wireJson = serializer.SerializeResponse(response);
+        Assert.True(wireJson.IsSuccess);
+        using var document = JsonDocument.Parse(wireJson.Data!);
+        var wireKinds = document.RootElement
+            .GetProperty("result")
+            .GetProperty("files")
+            .EnumerateArray()
+            .Select(file => file.GetProperty("kind").GetString()!)
+            .ToArray();
+        Assert.Equal(["code", "test", "benchmark", "code", "code", "code"], wireKinds);
     }
 
     private static EngineProtocolRequest CreateRequest(string parametersJson) => new()

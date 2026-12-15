@@ -36,6 +36,48 @@ public sealed class RunFileAccessServiceTests(RunFileAccessFixture fixture) : IC
         Assert.Equal(result.Data!.Select(file => file.Path).Order(StringComparer.Ordinal), result.Data!.Select(file => file.Path));
     }
 
+    /// <summary>Asynchronously classifies changed files as code, test, or benchmark from their current path.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Fact]
+    public async Task ListChangedFilesAsyncClassifiesChangedFilesByPath()
+    {
+        var result = await fixture.CreateService().ListChangedFilesAsync(fixture.CompletedRunId, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var files = result.Data!.ToDictionary(file => file.Path, StringComparer.Ordinal);
+        Assert.Equal(ChangedFileKind.Test, files["tests/Foo.Tests/FooTests.cs"].Kind);
+        Assert.Equal(ChangedFileKind.Benchmark, files["src/bench/Sort.cs"].Kind);
+        Assert.Equal(ChangedFileKind.Benchmark, files["src/Sorting.Benchmarks/Run.cs"].Kind);
+        Assert.Equal(ChangedFileKind.Benchmark, files["src/Sorting.Benchmark/Run.cs"].Kind);
+        Assert.Equal(ChangedFileKind.Benchmark, files["src/benchmark/Run.py"].Kind);
+        Assert.Equal(ChangedFileKind.Benchmark, files["src/BENCHMARKS/run.rs"].Kind);
+        Assert.Equal(ChangedFileKind.Benchmark, files["src/SortBenchmark.cs"].Kind);
+        Assert.Equal(ChangedFileKind.Benchmark, files["src/SortBenchmarks.cs"].Kind);
+        Assert.Equal(ChangedFileKind.Benchmark, files["src/sort_bench.rs"].Kind);
+        Assert.Equal(ChangedFileKind.Test, files["tests/bench/Sort.cs"].Kind);
+        Assert.Equal(ChangedFileKind.Code, files["src/Widget.cs"].Kind);
+        Assert.Equal(ChangedFileKind.Code, files["package.json"].Kind);
+        Assert.Equal(ChangedFileKind.Code, files["src/bench/Dockerfile"].Kind);
+        Assert.Equal(ChangedFileKind.Code, files["src/bench/schema.proto"].Kind);
+        Assert.Equal(ChangedFileKind.Code, files["src/bench/query.graphql"].Kind);
+        Assert.Equal(ChangedFileKind.Code, files["src/bench/App.vue"].Kind);
+        Assert.Equal(ChangedFileKind.Code, files["src/bench/Makefile"].Kind);
+        Assert.Equal(ChangedFileKind.Code, files["src/bench/notes.md"].Kind);
+
+        Assert.True(files[".env"].Withheld);
+        Assert.Equal(ChangedFileKind.Code, files[".env"].Kind);
+        Assert.True(files["tests/Foo.Tests/SecretTests.cs"].Withheld);
+        Assert.Equal(ChangedFileKind.Test, files["tests/Foo.Tests/SecretTests.cs"].Kind);
+        Assert.True(files["src/bench/SecretBenchmark.cs"].Withheld);
+        Assert.Equal(ChangedFileKind.Benchmark, files["src/bench/SecretBenchmark.cs"].Kind);
+
+        Assert.Equal(SnapshotChangeCategory.Deleted, files["src/bench/DeletedBench.cs"].Category);
+        Assert.Equal(ChangedFileKind.Benchmark, files["src/bench/DeletedBench.cs"].Kind);
+        Assert.Equal(SnapshotChangeCategory.Renamed, files["src/RenamedTarget.cs"].Category);
+        Assert.Equal("tests/RenamedSourceTests.cs", files["src/RenamedTarget.cs"].PreviousPath);
+        Assert.Equal(ChangedFileKind.Code, files["src/RenamedTarget.cs"].Kind);
+    }
+
     /// <summary>Asynchronously fails both operations for an unknown run and for a run that has not completed.</summary>
     /// <returns>A task that represents the asynchronous operation.</returns>
     [Fact]

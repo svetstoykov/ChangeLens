@@ -11,11 +11,12 @@ pub(crate) use commands::{
 };
 pub use interfaces::AnalysisService;
 pub use models::{
-    AnalysisChangedFile, AnalysisChangedFileStatus, AnalysisComparison, AnalysisDeleteRunResult,
-    AnalysisFileContentResult, AnalysisFileContentStatus, AnalysisFileSide, AnalysisFileState,
-    AnalysisFindingCounts, AnalysisGetActiveResult, AnalysisGetLastResult, AnalysisLastRun,
-    AnalysisLineRange, AnalysisListChangedFilesResult, AnalysisListRunsResult, AnalysisRepository,
-    AnalysisRunDeletionState, AnalysisRunFreshness, AnalysisRunHistoryEntry, AnalysisRunState,
-    AnalysisRunSummary, AnalysisStartResult, ReadingReviewFailureReason,
+    AnalysisChangedFile, AnalysisChangedFileKind, AnalysisChangedFileStatus, AnalysisComparison,
+    AnalysisDeleteRunResult, AnalysisFileContentResult, AnalysisFileContentStatus,
+    AnalysisFileSide, AnalysisFileState, AnalysisFindingCounts, AnalysisGetActiveResult,
+    AnalysisGetLastResult, AnalysisLastRun, AnalysisLineRange, AnalysisListChangedFilesResult,
+    AnalysisListRunsResult, AnalysisRepository, AnalysisRunDeletionState, AnalysisRunFreshness,
+    AnalysisRunHistoryEntry, AnalysisRunState, AnalysisRunSummary, AnalysisStartResult,
+    ReadingReviewFailureReason,
 };
 pub use services::AnalysisState;

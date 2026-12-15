@@ -7,4 +7,5 @@ namespace ChangeLens.Engine.AnalysisRuns.Models;
 /// <param name="PreviousPath">The merge-base path of a renamed file, or <see langword="null" />.</param>
 /// <param name="Status">The change category wire value.</param>
 /// <param name="Withheld">Whether the file content is withheld by the path rules.</param>
-internal sealed record AnalysisChangedFileResult(string Path, string? PreviousPath, string Status, bool Withheld);
+/// <param name="Kind">The changed file kind wire value.</param>
+internal sealed record AnalysisChangedFileResult(string Path, string? PreviousPath, string Status, bool Withheld, string Kind);

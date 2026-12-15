@@ -833,12 +833,31 @@ public sealed class EngineProtocolContractTests
         Assert.False(IsContractValid(schemaFileName, json));
     }
 
+    /// <summary>Verifies the changed-file list fixture contains every changed-file kind.</summary>
+    [Fact]
+    public void ListChangedFilesFixtureIncludesEveryKind()
+    {
+        using var fixture = JsonDocument.Parse(File.ReadAllText(FixturePath("analysis-list-changed-files.result.json")));
+        var kinds = fixture.RootElement
+            .GetProperty("result")
+            .GetProperty("files")
+            .EnumerateArray()
+            .Select(file => file.GetProperty("kind").GetString())
+            .ToHashSet(StringComparer.Ordinal);
+
+        Assert.Contains("code", kinds);
+        Assert.Contains("test", kinds);
+        Assert.Contains("benchmark", kinds);
+    }
+
     /// <summary>Verifies the file-access schemas reject malformed requests and results.</summary>
     [Theory]
     [InlineData("analysis-list-changed-files.schema.json", """{"protocolVersion":1,"requestId":"id","action":"analysis.listChangedFiles","parameters":{"runId":"not-a-guid"}}""")]
     [InlineData("analysis-list-changed-files.schema.json", """{"protocolVersion":1,"requestId":"id","action":"analysis.listChangedFiles","parameters":{"runId":"0198a1b2-3c4d-4e5f-8a9b-0123456789ab","extra":1}}""")]
-    [InlineData("analysis-list-changed-files.schema.json", """{"protocolVersion":1,"type":"result","requestId":"id","result":{"files":[{"path":"a","previousPath":null,"status":"unchanged","withheld":false}]}}""")]
-    [InlineData("analysis-list-changed-files.schema.json", """{"protocolVersion":1,"type":"result","requestId":"id","result":{"files":[{"path":"a","previousPath":null,"status":"added"}]}}""")]
+    [InlineData("analysis-list-changed-files.schema.json", """{"protocolVersion":1,"type":"result","requestId":"id","result":{"files":[{"path":"a","previousPath":null,"status":"unchanged","withheld":false,"kind":"code"}]}}""")]
+    [InlineData("analysis-list-changed-files.schema.json", """{"protocolVersion":1,"type":"result","requestId":"id","result":{"files":[{"path":"a","previousPath":null,"status":"added","kind":"code"}]}}""")]
+    [InlineData("analysis-list-changed-files.schema.json", """{"protocolVersion":1,"type":"result","requestId":"id","result":{"files":[{"path":"a","previousPath":null,"status":"added","withheld":false}]}}""")]
+    [InlineData("analysis-list-changed-files.schema.json", """{"protocolVersion":1,"type":"result","requestId":"id","result":{"files":[{"path":"a","previousPath":null,"status":"added","withheld":false,"kind":"other"}]}}""")]
     [InlineData("analysis-get-file-content.schema.json", """{"protocolVersion":1,"requestId":"id","action":"analysis.getFileContent","parameters":{"runId":"0198a1b2-3c4d-4e5f-8a9b-0123456789ab","path":"a"}}""")]
     [InlineData("analysis-get-file-content.schema.json", """{"protocolVersion":1,"requestId":"id","action":"analysis.getFileContent","parameters":{"runId":"0198a1b2-3c4d-4e5f-8a9b-0123456789ab","path":"a","side":"both"}}""")]
     [InlineData("analysis-get-file-content.schema.json", """{"protocolVersion":1,"requestId":"id","action":"analysis.getFileContent","parameters":{"runId":"0198a1b2-3c4d-4e5f-8a9b-0123456789ab","path":"","side":"after"}}""")]

@@ -1,5 +1,6 @@
 import type { FakeCapturedRun } from "../Models/FakeCapturedRun";
 import type { FakeScenario } from "../Models/FakeScenario";
+import { classifyFakeChangedFileKind } from "./classifyFakeChangedFileKind";
 // pallets/flask at dcbede0cb00df32e7f1895e19e37d5f40a75d1f6 (BSD-3-Clause)
 import flaskAutoescape from "../Fixtures/flaskAutoescape.json";
 // pallets/flask at a38dcd5e2bed1bcf2c1fc319fa9c3bc35e360fe0 (BSD-3-Clause)
@@ -21,7 +22,10 @@ function toScenario(captured: FakeCapturedRun): FakeScenario {
   return {
     completionState: "completed",
     readingModel: captured.readingModel,
-    changedFiles: captured.changedFiles,
+    changedFiles: captured.changedFiles.map((file) => ({
+      ...file,
+      kind: file.kind ?? classifyFakeChangedFileKind(file.path),
+    })),
     facts: captured.facts,
     validationRemovals: captured.validationRemovals,
     changeContextProvided: false,

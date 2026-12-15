@@ -1,6 +1,7 @@
 use super::{
-    AnalysisChangedFileStatus, AnalysisFileContentResult, AnalysisFileContentStatus,
-    AnalysisFileSide, AnalysisFileState, AnalysisLineRange, AnalysisListChangedFilesResult,
+    AnalysisChangedFileKind, AnalysisChangedFileStatus, AnalysisFileContentResult,
+    AnalysisFileContentStatus, AnalysisFileSide, AnalysisFileState, AnalysisLineRange,
+    AnalysisListChangedFilesResult,
 };
 
 macro_rules! fixture {
@@ -32,13 +33,19 @@ fn deserializes_the_changed_file_list_fixture() {
     let list: AnalysisListChangedFilesResult = result_from_fixture(LIST_FIXTURE);
 
     assert_eq!(list.files.len(), 6);
+    assert_eq!(list.files[0].kind, AnalysisChangedFileKind::Code);
+    assert_eq!(list.files[1].kind, AnalysisChangedFileKind::Test);
+    assert_eq!(list.files[2].kind, AnalysisChangedFileKind::Benchmark);
     assert_eq!(list.files[3].status, AnalysisChangedFileStatus::Renamed);
     assert_eq!(
         list.files[3].previous_path.as_deref(),
         Some("src/Original.cs")
     );
+    assert_eq!(list.files[3].kind, AnalysisChangedFileKind::Code);
     assert_eq!(list.files[4].status, AnalysisChangedFileStatus::TypeChanged);
+    assert_eq!(list.files[4].kind, AnalysisChangedFileKind::Code);
     assert!(list.files[5].withheld);
+    assert_eq!(list.files[5].kind, AnalysisChangedFileKind::Code);
 }
 
 #[test]
@@ -120,8 +127,9 @@ fn rejects_text_or_ranges_on_a_file_that_is_not_available() {
 
 #[test]
 fn rejects_malformed_changed_file_lists() {
-    let mutations: [fn(&mut serde_json::Value); 5] = [
+    let mutations: [fn(&mut serde_json::Value); 7] = [
         |value| value["files"][0]["status"] = serde_json::json!("unchanged"),
+        |value| value["files"][0]["kind"] = serde_json::json!("other"),
         |value| value["files"][0]["extra"] = serde_json::json!(1),
         |value| value["files"][0]["path"] = serde_json::json!(""),
         |value| value["extra"] = serde_json::json!(1),
@@ -130,6 +138,9 @@ fn rejects_malformed_changed_file_lists() {
                 .as_object_mut()
                 .unwrap()
                 .remove("withheld");
+        },
+        |value| {
+            value["files"][0].as_object_mut().unwrap().remove("kind");
         },
     ];
 

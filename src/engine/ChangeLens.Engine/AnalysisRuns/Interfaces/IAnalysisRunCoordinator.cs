@@ -41,6 +41,18 @@ internal interface IAnalysisRunCoordinator
     /// </returns>
     Task<Result<AnalysisRunReference?>> GetLastCompletedAsync(string? path, CancellationToken cancellationToken);
 
+    /// <summary>Asynchronously lists every terminal analysis run for a repository with its freshness.</summary>
+    /// <param name="path">The repository path, or <see langword="null" /> when unavailable.</param>
+    /// <param name="cancellationToken">The token that cancels the operation.</param>
+    /// <returns>A task whose result contains the terminal runs in descending request order.</returns>
+    Task<Result<IReadOnlyList<AnalysisRunHistoryEntry>>> GetHistoryAsync(string? path, CancellationToken cancellationToken);
+
+    /// <summary>Asynchronously deletes one terminal analysis run.</summary>
+    /// <param name="runId">The identifier of the run to delete.</param>
+    /// <param name="cancellationToken">The token that cancels the operation.</param>
+    /// <returns>A task representing the asynchronous operation.</returns>
+    Task<Result> DeleteRunAsync(Guid runId, CancellationToken cancellationToken);
+
     /// <summary>Asynchronously reads the current detail of one analysis run.</summary>
     /// <param name="runId">The identifier of the run to read.</param>
     /// <param name="cancellationToken">The token that cancels the operation.</param>

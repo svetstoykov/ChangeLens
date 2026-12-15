@@ -1,3 +1,4 @@
+using ChangeLens.Core.Analysis.Snapshots.Interfaces;
 using ChangeLens.Core.Analysis.Snapshots.Models;
 using ChangeLens.Core.AnalysisRuns.Models;
 using ChangeLens.Infrastructure.AnalysisRuns.Persistence.Entities;
@@ -27,12 +28,15 @@ internal sealed class AnalysisRunStoreTestFixture : IAsyncDisposable
     private AnalysisRunStoreTestFixture(
         TemporaryDirectory temporaryDirectory,
         LocalStatePaths paths,
-        ChangeLensLocalStateDbContext context)
+        ChangeLensLocalStateDbContext context,
+        IExcludedUncommittedCounter excludedUncommittedCounter)
     {
         this._temporaryDirectory = temporaryDirectory;
         this._paths = paths;
         this.Context = context;
-        this.Store = new SqliteAnalysisRunStore(context, TimeProvider.System, NullLogger<SqliteAnalysisRunStore>.Instance);
+        this.ExcludedUncommittedCounter = excludedUncommittedCounter;
+        this.Store = new SqliteAnalysisRunStore(
+            context, TimeProvider.System, excludedUncommittedCounter, NullLogger<SqliteAnalysisRunStore>.Instance);
     }
 
     /// <summary>
@@ -40,18 +44,29 @@ internal sealed class AnalysisRunStoreTestFixture : IAsyncDisposable
     /// </summary>
     public SqliteAnalysisRunStore Store { get; }
 
+    /// <summary>
+    ///     Gets the finish-time excluded-lineage counter supplied to the store.
+    /// </summary>
+    internal IExcludedUncommittedCounter ExcludedUncommittedCounter { get; }
+
     internal ChangeLensLocalStateDbContext Context { get; }
 
     /// <summary>
     ///     Creates an independent local-state context and store bound to the same SQLite database file.
     /// </summary>
     /// <param name="logger">An optional logger for the store instance.</param>
+    /// <param name="excludedUncommittedCounter">An optional finish-time excluded-lineage counter.</param>
     /// <returns>The independent context and store pair.</returns>
     public (ChangeLensLocalStateDbContext Context, SqliteAnalysisRunStore Store) CreateIndependentStore(
-        ILogger<SqliteAnalysisRunStore>? logger = null)
+        ILogger<SqliteAnalysisRunStore>? logger = null,
+        IExcludedUncommittedCounter? excludedUncommittedCounter = null)
     {
         var context = CreateContext(this._paths);
-        var store = new SqliteAnalysisRunStore(context, TimeProvider.System, logger ?? NullLogger<SqliteAnalysisRunStore>.Instance);
+        var store = new SqliteAnalysisRunStore(
+            context,
+            TimeProvider.System,
+            excludedUncommittedCounter ?? new StubExcludedUncommittedCounter(),
+            logger ?? NullLogger<SqliteAnalysisRunStore>.Instance);
         return (context, store);
     }
 
@@ -183,8 +198,10 @@ internal sealed class AnalysisRunStoreTestFixture : IAsyncDisposable
     /// <summary>
     ///     Asynchronously creates a migrated fixture with one repository seeded at <see cref="DefaultCanonicalPath" />.
     /// </summary>
+    /// <param name="excludedUncommittedCounter">An optional finish-time excluded-lineage counter.</param>
     /// <returns>A task whose result contains the ready fixture.</returns>
-    public static async Task<AnalysisRunStoreTestFixture> CreateAsync()
+    public static async Task<AnalysisRunStoreTestFixture> CreateAsync(
+        IExcludedUncommittedCounter? excludedUncommittedCounter = null)
     {
         var temporaryDirectory = new TemporaryDirectory();
         var paths = LocalStatePaths.Resolve(temporaryDirectory.DirectoryPath);
@@ -196,7 +213,8 @@ internal sealed class AnalysisRunStoreTestFixture : IAsyncDisposable
             throw new InvalidOperationException("Failed to initialize the local-state database for a test fixture.");
         }
 
-        var fixture = new AnalysisRunStoreTestFixture(temporaryDirectory, paths, context);
+        var fixture = new AnalysisRunStoreTestFixture(
+            temporaryDirectory, paths, context, excludedUncommittedCounter ?? new StubExcludedUncommittedCounter());
         await fixture.SeedRepositoryAsync(DefaultCanonicalPath);
         return fixture;
     }

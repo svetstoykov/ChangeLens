@@ -2,8 +2,8 @@
 mod support;
 
 use changelens_desktop_lib::analysis::{
-    AnalysisChangedFileStatus, AnalysisFileSide, AnalysisFileState, AnalysisRunState,
-    AnalysisService,
+    AnalysisChangedFileStatus, AnalysisFileSide, AnalysisFileState, AnalysisRunDeletionState,
+    AnalysisRunState, AnalysisService,
 };
 use changelens_desktop_lib::engine_protocol::{ActionErrorKind, EngineClient};
 use std::time::{Duration, Instant};
@@ -34,6 +34,12 @@ fn start_poll_and_cancel_reuse_one_process() {
     let content = client
         .get_file_content(RUN_ID, "src/Renamed.cs", AnalysisFileSide::After)
         .expect("the file content must parse");
+    let history = client
+        .list_runs(REPOSITORY_PATH)
+        .expect("the run history must parse");
+    let deleted = client
+        .delete_run(RUN_ID)
+        .expect("the deletion result must parse");
     client.cancel(RUN_ID).expect("the cancel result must parse");
 
     assert!(matches!(
@@ -47,6 +53,9 @@ fn start_poll_and_cancel_reuse_one_process() {
     assert_eq!(poll.state, AnalysisRunState::PendingCapture);
     assert_eq!(files.files[0].status, AnalysisChangedFileStatus::Renamed);
     assert_eq!(content.state, AnalysisFileState::Available);
+    assert_eq!(history.runs.len(), 1);
+    assert_eq!(history.runs[0].state, AnalysisRunState::Completed);
+    assert_eq!(deleted.state, AnalysisRunDeletionState::Deleted);
     assert_eq!(client.process_id_for_testing(), Some(process_id));
 }
 

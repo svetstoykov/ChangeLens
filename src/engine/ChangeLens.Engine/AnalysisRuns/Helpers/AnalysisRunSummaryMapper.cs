@@ -154,7 +154,10 @@ internal static class AnalysisRunSummaryMapper
         return string.Join(", ", clauses);
     }
 
-    private static Result<string> ToStateString(AnalysisRunState state) => state switch
+    /// <summary>Maps one durable run state to its protocol state name.</summary>
+    /// <param name="state">The durable lifecycle state.</param>
+    /// <returns>The protocol state name, or an internal error when the state has no approved name.</returns>
+    internal static Result<string> ToStateString(AnalysisRunState state) => state switch
     {
         AnalysisRunState.PendingCapture => "pendingCapture",
         AnalysisRunState.Capturing => "capturing",

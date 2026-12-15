@@ -40,6 +40,8 @@ internal static class ActionHandlersHostApplicationBuilderExtensions
         AddActionHandler<AnalysisCancelHandler>(builder);
         AddActionHandler<AnalysisListChangedFilesHandler>(builder);
         AddActionHandler<AnalysisGetFileContentHandler>(builder);
+        AddActionHandler<AnalysisListRunsHandler>(builder);
+        AddActionHandler<AnalysisDeleteRunHandler>(builder);
     }
 
     private static void AddActionHandler<THandler>(HostApplicationBuilder builder)

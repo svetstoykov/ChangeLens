@@ -2,9 +2,10 @@
 mod support;
 
 use changelens_desktop_lib::analysis::{
-    AnalysisComparison, AnalysisFileContentResult, AnalysisFileContentStatus, AnalysisFileSide,
-    AnalysisFileState, AnalysisGetActiveResult, AnalysisGetLastResult,
-    AnalysisListChangedFilesResult, AnalysisRepository, AnalysisRunState, AnalysisRunSummary,
+    AnalysisComparison, AnalysisDeleteRunResult, AnalysisFileContentResult,
+    AnalysisFileContentStatus, AnalysisFileSide, AnalysisFileState, AnalysisGetActiveResult,
+    AnalysisGetLastResult, AnalysisListChangedFilesResult, AnalysisListRunsResult,
+    AnalysisRepository, AnalysisRunDeletionState, AnalysisRunState, AnalysisRunSummary,
     AnalysisService, AnalysisStartResult, AnalysisState,
 };
 use changelens_desktop_lib::configure_desktop;
@@ -35,6 +36,8 @@ struct FixedAnalysisService {
     start_result: Result<AnalysisStartResult, EngineActionError>,
     get_active_result: Result<AnalysisGetActiveResult, EngineActionError>,
     get_last_result: Result<AnalysisGetLastResult, EngineActionError>,
+    list_runs_result: Result<AnalysisListRunsResult, EngineActionError>,
+    delete_run_result: Result<AnalysisDeleteRunResult, EngineActionError>,
     poll_result: Result<AnalysisRunSummary, EngineActionError>,
     list_changed_files_result: Result<AnalysisListChangedFilesResult, EngineActionError>,
     get_file_content_result: Result<AnalysisFileContentResult, EngineActionError>,
@@ -75,6 +78,22 @@ impl AnalysisService for FixedAnalysisService {
             thread_id: std::thread::current().id(),
         });
         self.get_last_result.clone()
+    }
+
+    fn list_runs(&self, path: &str) -> Result<AnalysisListRunsResult, EngineActionError> {
+        self.record(AnalysisCall::ListRuns {
+            path: path.to_owned(),
+            thread_id: std::thread::current().id(),
+        });
+        self.list_runs_result.clone()
+    }
+
+    fn delete_run(&self, run_id: &str) -> Result<AnalysisDeleteRunResult, EngineActionError> {
+        self.record(AnalysisCall::DeleteRun {
+            run_id: run_id.to_owned(),
+            thread_id: std::thread::current().id(),
+        });
+        self.delete_run_result.clone()
     }
 
     fn poll_run(&self, run_id: &str) -> Result<AnalysisRunSummary, EngineActionError> {
@@ -144,6 +163,14 @@ enum AnalysisCall {
     },
     GetLast {
         path: String,
+        thread_id: ThreadId,
+    },
+    ListRuns {
+        path: String,
+        thread_id: ThreadId,
+    },
+    DeleteRun {
+        run_id: String,
         thread_id: ThreadId,
     },
     Poll {
@@ -270,6 +297,78 @@ fn analysis_get_last_forwards_path_and_success_shape() {
         calls.as_slice(),
         [AnalysisCall::GetLast { path, .. }] if path == REPOSITORY_PATH
     ));
+}
+
+#[test]
+fn analysis_list_runs_forwards_path_and_success_shape() {
+    let calls = Arc::new(Mutex::new(Vec::new()));
+    let response = invoke_command(
+        "analysis_list_runs",
+        tauri::ipc::InvokeBody::Json(serde_json::json!({ "path": REPOSITORY_PATH })),
+        analysis_service(Arc::clone(&calls), Ok(())),
+    )
+    .expect("the analysis run history should be returned");
+
+    assert_eq!(response, serde_json::json!({ "runs": [] }));
+    let calls = calls
+        .lock()
+        .expect("the recorded analysis calls should be available");
+    assert!(matches!(
+        calls.as_slice(),
+        [AnalysisCall::ListRuns { path, .. }] if path == REPOSITORY_PATH
+    ));
+}
+
+#[test]
+fn analysis_delete_run_forwards_run_id_and_success_shape() {
+    let calls = Arc::new(Mutex::new(Vec::new()));
+    let response = invoke_command(
+        "analysis_delete_run",
+        tauri::ipc::InvokeBody::Json(serde_json::json!({ "runId": RUN_ID })),
+        analysis_service(Arc::clone(&calls), Ok(())),
+    )
+    .expect("the deleted analysis run result should be returned");
+
+    assert_eq!(response, serde_json::json!({ "state": "deleted" }));
+    let calls = calls
+        .lock()
+        .expect("the recorded analysis calls should be available");
+    assert!(matches!(
+        calls.as_slice(),
+        [AnalysisCall::DeleteRun { run_id, .. }] if run_id == RUN_ID
+    ));
+}
+
+#[test]
+fn analysis_list_runs_reports_the_engine_operation_error() {
+    let calls = Arc::new(Mutex::new(Vec::new()));
+    let error = invoke_command(
+        "analysis_list_runs",
+        tauri::ipc::InvokeBody::Json(serde_json::json!({ "path": REPOSITORY_PATH })),
+        analysis_service(Arc::clone(&calls), Err(())),
+    )
+    .expect_err("the operation error should reach the command boundary");
+
+    assert_eq!(error["kind"], "operation");
+    assert_eq!(error["requestId"], "desktop-51");
+    assert_eq!(error["errors"][0]["code"], "analysis.unknownRun");
+    assert_eq!(error["errors"][0]["type"], "NotFound");
+}
+
+#[test]
+fn analysis_delete_run_reports_the_engine_operation_error() {
+    let calls = Arc::new(Mutex::new(Vec::new()));
+    let error = invoke_command(
+        "analysis_delete_run",
+        tauri::ipc::InvokeBody::Json(serde_json::json!({ "runId": RUN_ID })),
+        analysis_service(Arc::clone(&calls), Err(())),
+    )
+    .expect_err("the operation error should reach the command boundary");
+
+    assert_eq!(error["kind"], "operation");
+    assert_eq!(error["requestId"], "desktop-51");
+    assert_eq!(error["errors"][0]["code"], "analysis.unknownRun");
+    assert_eq!(error["errors"][0]["type"], "NotFound");
 }
 
 #[test]
@@ -445,6 +544,18 @@ fn analysis_commands_run_on_blocking_workers() {
     )
     .expect("the file content command should be registered");
     invoke_command(
+        "analysis_list_runs",
+        tauri::ipc::InvokeBody::Json(serde_json::json!({ "path": REPOSITORY_PATH })),
+        Arc::clone(&service),
+    )
+    .expect("the run history command should be registered");
+    invoke_command(
+        "analysis_delete_run",
+        tauri::ipc::InvokeBody::Json(serde_json::json!({ "runId": RUN_ID })),
+        Arc::clone(&service),
+    )
+    .expect("the run deletion command should be registered");
+    invoke_command(
         "analysis_cancel",
         tauri::ipc::InvokeBody::Json(serde_json::json!({ "runId": RUN_ID })),
         service,
@@ -454,8 +565,16 @@ fn analysis_commands_run_on_blocking_workers() {
     let calls = calls
         .lock()
         .expect("the recorded analysis calls should be available");
-    assert_eq!(calls.len(), 7);
+    assert_eq!(calls.len(), 9);
     assert!(calls.iter().all(|call| call.thread_id() != calling_thread));
+    assert!(calls.iter().any(|call| matches!(
+        call,
+        AnalysisCall::ListRuns { path, .. } if path == REPOSITORY_PATH
+    )));
+    assert!(calls.iter().any(|call| matches!(
+        call,
+        AnalysisCall::DeleteRun { run_id, .. } if run_id == RUN_ID
+    )));
 }
 
 #[test]
@@ -519,6 +638,8 @@ impl AnalysisCall {
             Self::Start { thread_id, .. }
             | Self::GetActive { thread_id, .. }
             | Self::GetLast { thread_id, .. }
+            | Self::ListRuns { thread_id, .. }
+            | Self::DeleteRun { thread_id, .. }
             | Self::Poll { thread_id, .. }
             | Self::ListChangedFiles { thread_id, .. }
             | Self::GetFileContent { thread_id, .. }
@@ -586,6 +707,16 @@ fn analysis_service(
         Some(error) => Err(error),
         None => Ok(summary()),
     };
+    let list_runs_result = match operation_error.clone() {
+        Some(error) => Err(error),
+        None => Ok(AnalysisListRunsResult { runs: Vec::new() }),
+    };
+    let delete_run_result = match operation_error.clone() {
+        Some(error) => Err(error),
+        None => Ok(AnalysisDeleteRunResult {
+            state: AnalysisRunDeletionState::Deleted,
+        }),
+    };
     let cancel_result = match operation_error {
         Some(error) => Err(error),
         None => Ok(()),
@@ -598,6 +729,8 @@ fn analysis_service(
         }),
         get_active_result: Ok(AnalysisGetActiveResult::None),
         get_last_result: Ok(AnalysisGetLastResult::None),
+        list_runs_result,
+        delete_run_result,
         poll_result,
         list_changed_files_result: Ok(AnalysisListChangedFilesResult { files: Vec::new() }),
         get_file_content_result: Ok(AnalysisFileContentResult {

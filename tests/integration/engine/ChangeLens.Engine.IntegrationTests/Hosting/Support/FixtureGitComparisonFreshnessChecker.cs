@@ -29,4 +29,15 @@ internal sealed class FixtureGitComparisonFreshnessChecker : IGitComparisonFresh
                 repository,
                 "89abcdef0123456789abcdef0123456789abcdef"));
     }
+
+    /// <inheritdoc />
+    public Task<Result<string>> GetCurrentTokenAsync(
+        string? path,
+        string? target,
+        string? source,
+        CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        return Task.FromResult<Result<string>>(new string('0', 64));
+    }
 }

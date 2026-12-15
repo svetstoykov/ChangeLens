@@ -13,7 +13,9 @@ internal sealed class StubAnalysisRunCoordinator(
     Func<string?, CancellationToken, Task<Result<AnalysisRunReference?>>>? getLastCompleted = null,
     Func<Guid, CancellationToken, Task<Result<AnalysisRunDetail>>>? pollRun = null,
     Func<Guid, CancellationToken, Task<Result>>? cancel = null,
-    Func<Guid, CancellationToken, Task<Result<AnalysisReadingProjection?>>>? readingProjection = null) : IAnalysisRunCoordinator
+    Func<Guid, CancellationToken, Task<Result<AnalysisReadingProjection?>>>? readingProjection = null,
+    Func<string?, CancellationToken, Task<Result<IReadOnlyList<AnalysisRunHistoryEntry>>>>? history = null,
+    Func<Guid, CancellationToken, Task<Result>>? deleteRun = null) : IAnalysisRunCoordinator
 {
     internal bool PollCalled { get; private set; }
 
@@ -41,6 +43,14 @@ internal sealed class StubAnalysisRunCoordinator(
         return pollRun?.Invoke(runId, cancellationToken)
             ?? throw new NotSupportedException("The poll operation was not configured.");
     }
+
+    public Task<Result<IReadOnlyList<AnalysisRunHistoryEntry>>> GetHistoryAsync(string? path, CancellationToken cancellationToken) =>
+        history?.Invoke(path, cancellationToken)
+        ?? throw new NotSupportedException("The history operation was not configured.");
+
+    public Task<Result> DeleteRunAsync(Guid runId, CancellationToken cancellationToken) =>
+        deleteRun?.Invoke(runId, cancellationToken)
+        ?? throw new NotSupportedException("The delete operation was not configured.");
 
     public Task<Result<AnalysisReadingProjection?>> GetReadingProjectionAsync(Guid runId, CancellationToken cancellationToken) =>
         readingProjection?.Invoke(runId, cancellationToken)

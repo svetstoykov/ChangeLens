@@ -1,6 +1,7 @@
 use crate::analysis::{
-    AnalysisFileContentResult, AnalysisFileSide, AnalysisGetActiveResult, AnalysisGetLastResult,
-    AnalysisListChangedFilesResult, AnalysisRunSummary, AnalysisStartResult,
+    AnalysisDeleteRunResult, AnalysisFileContentResult, AnalysisFileSide, AnalysisGetActiveResult,
+    AnalysisGetLastResult, AnalysisListChangedFilesResult, AnalysisListRunsResult,
+    AnalysisRunSummary, AnalysisStartResult,
 };
 use crate::engine_protocol::EngineActionError;
 
@@ -21,6 +22,12 @@ pub trait AnalysisService: Send + Sync {
 
     /// Looks up the most recently completed analysis run for a repository, if one exists.
     fn get_last(&self, path: &str) -> Result<AnalysisGetLastResult, EngineActionError>;
+
+    /// Lists every terminal analysis run of a repository with its freshness.
+    fn list_runs(&self, path: &str) -> Result<AnalysisListRunsResult, EngineActionError>;
+
+    /// Deletes one terminal analysis run.
+    fn delete_run(&self, run_id: &str) -> Result<AnalysisDeleteRunResult, EngineActionError>;
 
     /// Polls the current summary of one analysis run.
     fn poll_run(&self, run_id: &str) -> Result<AnalysisRunSummary, EngineActionError>;

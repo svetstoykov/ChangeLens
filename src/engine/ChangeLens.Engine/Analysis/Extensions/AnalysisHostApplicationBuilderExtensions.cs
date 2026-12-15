@@ -121,6 +121,7 @@ internal static class AnalysisHostApplicationBuilderExtensions
         builder.Services.AddScoped<IClaimChecker, ModelClaimChecker>();
         builder.Services.AddScoped<IDraftValidationService, DraftValidationService>();
         builder.Services.AddScoped<ISnapshotCaptureService, GitSnapshotCaptureService>();
+        builder.Services.AddScoped<IExcludedUncommittedCounter, GitExcludedUncommittedCounter>();
         builder.Services.AddScoped<IAnalysisCaptureStep, AnalysisCaptureStep>();
         builder.Services.AddScoped<IAnalysisUnderstandRepositoryStep, AnalysisUnderstandRepositoryStep>();
         builder.Services.AddScoped<IAnalysisCollectEvidenceStep, AnalysisCollectEvidenceStep>();

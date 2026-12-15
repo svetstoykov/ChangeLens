@@ -11,7 +11,8 @@ namespace ChangeLens.Engine.IntegrationTests.Comparisons.Handlers.Support;
 /// <param name="onCheck">An optional observer for the forwarded source reference.</param>
 internal sealed class StubGitComparisonFreshnessChecker(
     ComparisonFreshnessCheck check,
-    Action<string?>? onCheck = null) : IGitComparisonFreshnessChecker
+    Action<string?>? onCheck = null,
+    Func<string?, string?, string?, CancellationToken, Task<Result<string>>>? getCurrentToken = null) : IGitComparisonFreshnessChecker
 {
     /// <inheritdoc />
     public Task<Result<ComparisonFreshnessCheck>> CheckAsync(
@@ -24,4 +25,14 @@ internal sealed class StubGitComparisonFreshnessChecker(
         onCheck?.Invoke(source);
         return Task.FromResult(Result.Success(check));
     }
+
+    /// <inheritdoc />
+    public Task<Result<string>> GetCurrentTokenAsync(
+        string? path,
+        string? target,
+        string? source,
+        CancellationToken cancellationToken) =>
+        getCurrentToken?.Invoke(path, target, source, cancellationToken)
+        ?? Task.FromResult<Result<string>>(
+            OperationError.NotFound("The comparison target is no longer available.", "comparison.targetUnavailable"));
 }

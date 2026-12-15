@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://changelens.dev/contracts/engine-protocol/v1/analysis-list-runs.schema.json",
+  "title": "ChangeLens analysis-list-runs exchange",
+  "oneOf": [
+    { "$ref": "#/$defs/request" },
+    { "$ref": "#/$defs/result" },
+    { "$ref": "https://changelens.dev/contracts/engine-protocol/v1/error-response.schema.json" }
+  ],
+  "$defs": {
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["protocolVersion", "requestId", "action", "parameters"],
+      "properties": {
+        "protocolVersion": { "const": 1 },
+        "requestId": { "type": "string", "minLength": 1, "pattern": "\\S" },
+        "action": { "const": "analysis.listRuns" },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["path"],
+          "properties": { "path": { "$ref": "#/$defs/path" } }
+        }
+      }
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["protocolVersion", "type", "requestId", "result"],
+      "properties": {
+        "protocolVersion": { "const": 1 },
+        "type": { "const": "result" },
+        "requestId": { "type": "string", "minLength": 1, "pattern": "\\S" },
+        "result": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["runs"],
+          "properties": {
+            "runs": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/runEntry" }
+            }
+          }
+        }
+      }
+    },
+    "runEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "runId",
+        "requestedAt",
+        "terminalAt",
+        "state",
+        "target",
+        "excludedUncommittedTotal",
+        "freshness"
+      ],
+      "properties": {
+        "runId": { "$ref": "https://changelens.dev/contracts/engine-protocol/v1/analysis-poll-run.schema.json#/$defs/runId" },
+        "requestedAt": { "$ref": "https://changelens.dev/contracts/engine-protocol/v1/analysis-poll-run.schema.json#/$defs/timestamp" },
+        "terminalAt": { "$ref": "https://changelens.dev/contracts/engine-protocol/v1/analysis-poll-run.schema.json#/$defs/timestamp" },
+        "state": {
+          "enum": [
+            "completed",
+            "completedWithLimitations",
+            "cancelled",
+            "failed",
+            "interrupted"
+          ]
+        },
+        "target": { "$ref": "https://changelens.dev/contracts/engine-protocol/v1/analysis-poll-run.schema.json#/$defs/refName" },
+        "source": { "$ref": "https://changelens.dev/contracts/engine-protocol/v1/analysis-poll-run.schema.json#/$defs/refName" },
+        "failureCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "\\S"
+        },
+        "findingCounts": { "$ref": "#/$defs/findingCounts" },
+        "excludedUncommittedTotal": { "$ref": "https://changelens.dev/contracts/engine-protocol/v1/analysis-poll-run.schema.json#/$defs/count" },
+        "freshness": { "enum": ["current", "stale", "unknown"] }
+      }
+    },
+    "findingCounts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["critical", "warning", "question"],
+      "properties": {
+        "critical": { "$ref": "https://changelens.dev/contracts/engine-protocol/v1/analysis-poll-run.schema.json#/$defs/count" },
+        "warning": { "$ref": "https://changelens.dev/contracts/engine-protocol/v1/analysis-poll-run.schema.json#/$defs/count" },
+        "question": { "$ref": "https://changelens.dev/contracts/engine-protocol/v1/analysis-poll-run.schema.json#/$defs/count" }
+      }
+    },
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8192,
+      "pattern": "^(?=.*\\S)[^\\u0000]+$"
+    }
+  }
+}

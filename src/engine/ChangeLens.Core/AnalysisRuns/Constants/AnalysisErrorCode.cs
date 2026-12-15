@@ -14,6 +14,9 @@ public static class AnalysisErrorCode
     /// <summary>Identifies a run whose file content or changed-file list was requested before the run completed.</summary>
     public const string RunNotCompleted = "analysis.runNotCompleted";
 
+    /// <summary>Identifies a run that cannot be deleted because it is still active.</summary>
+    public const string RunNotFinished = "analysis.runNotFinished";
+
     /// <summary>Identifies a file path that is neither changed by the run nor cited by its reading model.</summary>
     public const string FileNotInRun = "analysis.fileNotInRun";
 }

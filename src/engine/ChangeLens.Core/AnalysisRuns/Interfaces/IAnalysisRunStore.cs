@@ -53,6 +53,27 @@ public interface IAnalysisRunStore
         CancellationToken cancellationToken);
 
     /// <summary>
+    ///     Asynchronously reads every terminal run for a canonical repository, newest request first.
+    /// </summary>
+    /// <param name="canonicalRepositoryPathKey">The canonical repository path key. Cannot be <see langword="null" />.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> to observe while waiting for the task.</param>
+    /// <returns>A task whose result contains the terminal runs in descending request order.</returns>
+    Task<Result<IReadOnlyList<AnalysisRunHistoryRecord>>> GetHistoryByRepositoryAsync(
+        string canonicalRepositoryPathKey,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    ///     Asynchronously deletes one terminal run and every dependent row in one transaction.
+    /// </summary>
+    /// <param name="runId">The identifier of the run to delete.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> to observe while waiting for the task.</param>
+    /// <returns>
+    ///     A task representing the asynchronous operation. Fails with <c>analysis.unknownRun</c> when no run matches and
+    ///     with <c>analysis.runNotFinished</c> when the run is still active.
+    /// </returns>
+    Task<Result> DeleteRunAsync(Guid runId, CancellationToken cancellationToken);
+
+    /// <summary>
     ///     Asynchronously and atomically takes the oldest pending run that carries no durable cancellation request.
     /// </summary>
     /// <param name="cancellationToken">A <see cref="CancellationToken" /> to observe while waiting for the task.</param>

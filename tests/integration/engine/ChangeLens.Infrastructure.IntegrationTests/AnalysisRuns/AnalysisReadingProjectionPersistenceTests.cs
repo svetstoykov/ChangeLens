@@ -297,7 +297,8 @@ public sealed class AnalysisReadingProjectionPersistenceTests
         await using var restartContext = new ChangeLensLocalStateDbContext(
             new DbContextOptionsBuilder<ChangeLensLocalStateDbContext>().UseSqlite(connectionString).Options);
         var restartedStore = new SqliteAnalysisRunStore(
-            restartContext, TimeProvider.System, NullLogger<SqliteAnalysisRunStore>.Instance);
+            restartContext, TimeProvider.System, new StubExcludedUncommittedCounter(),
+            NullLogger<SqliteAnalysisRunStore>.Instance);
 
         var restartedProjection = await restartedStore.GetReadingProjectionAsync(
             completedRunId, TestContext.Current.CancellationToken);

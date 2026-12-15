@@ -1,7 +1,9 @@
 using System.Diagnostics;
 using System.Linq.Expressions;
+using ChangeLens.Core.Analysis.Snapshots.Interfaces;
 using ChangeLens.Core.Analysis.Snapshots.Models;
 using ChangeLens.Core.AnalysisRuns.Constants;
+using ChangeLens.Core.AnalysisRuns.Helpers;
 using ChangeLens.Core.AnalysisRuns.Interfaces;
 using ChangeLens.Core.AnalysisRuns.Models;
 using ChangeLens.Core.Results.Models;
@@ -20,10 +22,12 @@ namespace ChangeLens.Infrastructure.AnalysisRuns.Services;
 /// </summary>
 /// <param name="context">The scoped local-state context. Cannot be <see langword="null" />.</param>
 /// <param name="timeProvider">The time provider used for durability-adjacent reads. Cannot be <see langword="null" />.</param>
+/// <param name="excludedUncommittedCounter">The finish-time excluded-lineage counter. Cannot be <see langword="null" />.</param>
 /// <param name="logger">The analysis-store lifecycle logger. Cannot be <see langword="null" />.</param>
 public sealed class SqliteAnalysisRunStore(
     ChangeLensLocalStateDbContext context,
     TimeProvider timeProvider,
+    IExcludedUncommittedCounter excludedUncommittedCounter,
     ILogger<SqliteAnalysisRunStore> logger) : IAnalysisRunStore
 {
     private const string UniqueConstraintSqliteErrorMessageFragment = "UNIQUE constraint failed";
@@ -43,6 +47,15 @@ public sealed class SqliteAnalysisRunStore(
     [
         AnalysisRunState.Completed,
         AnalysisRunState.CompletedWithLimitations,
+    ];
+
+    private static readonly AnalysisRunState[] TerminalStates =
+    [
+        AnalysisRunState.Completed,
+        AnalysisRunState.CompletedWithLimitations,
+        AnalysisRunState.Cancelled,
+        AnalysisRunState.Failed,
+        AnalysisRunState.Interrupted,
     ];
 
     // Detail reads leave the reading-projection text columns unselected; only GetReadingProjectionAsync reads them.
@@ -265,6 +278,111 @@ public sealed class SqliteAnalysisRunStore(
         {
             return this.FailAccess<AnalysisRunReference?>(
                 exception, nameof(this.GetLastCompletedByRepositoryAsync), startedAt, cancellationToken);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<Result<IReadOnlyList<AnalysisRunHistoryRecord>>> GetHistoryByRepositoryAsync(
+        string canonicalRepositoryPathKey,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(canonicalRepositoryPathKey);
+        var startedAt = Stopwatch.GetTimestamp();
+
+        try
+        {
+            var runs = await context.AnalysisRuns
+                .AsNoTracking()
+                .Where(entity => entity.CanonicalRepositoryPathKey == canonicalRepositoryPathKey
+                    && TerminalStates.Contains(entity.State))
+                .Select(entity => new
+                {
+                    entity.RunId,
+                    entity.RequestedAtUnixMilliseconds,
+                    entity.TerminalAtUnixMilliseconds,
+                    entity.InterruptedAtUnixMilliseconds,
+                    entity.State,
+                    entity.Target,
+                    entity.SourceRef,
+                    entity.TerminalFailureCode,
+                    entity.ReadingModelJson,
+                    entity.ExcludedUncommittedTotal,
+                    entity.FreshnessToken,
+                })
+                .ToListAsync(cancellationToken);
+
+            var history = runs
+                .OrderByDescending(run => run.RequestedAtUnixMilliseconds)
+                .ThenByDescending(run => run.RunId)
+                .Select(run => new AnalysisRunHistoryRecord(
+                    run.RunId,
+                    run.RequestedAtUnixMilliseconds,
+                    run.TerminalAtUnixMilliseconds ?? run.InterruptedAtUnixMilliseconds ?? 0,
+                    run.State,
+                    run.Target,
+                    run.SourceRef,
+                    run.TerminalFailureCode,
+                    AnalysisReadingModelFindingCountReader.Count(run.ReadingModelJson),
+                    run.ExcludedUncommittedTotal ?? 0,
+                    run.FreshnessToken))
+                .ToArray();
+            logger.LogInformation(
+                "Read {RunCount} terminal analysis run(s) for repository history in {ElapsedMilliseconds:0.000} ms.",
+                history.Length, Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds);
+            return Result.Success<IReadOnlyList<AnalysisRunHistoryRecord>>(history);
+        }
+        catch (Exception exception) when (LocalStateFailure.IsExpectedAccessFailure(exception))
+        {
+            return this.FailAccess<IReadOnlyList<AnalysisRunHistoryRecord>>(
+                exception, nameof(this.GetHistoryByRepositoryAsync), startedAt, cancellationToken);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<Result> DeleteRunAsync(Guid runId, CancellationToken cancellationToken)
+    {
+        var startedAt = Stopwatch.GetTimestamp();
+
+        try
+        {
+            await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+            var state = await context.AnalysisRuns
+                .Where(run => run.RunId == runId)
+                .Select(run => (AnalysisRunState?)run.State)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (state is null)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                logger.LogInformation(
+                    "Delete for unknown analysis run {RunId} finished with notFound in {ElapsedMilliseconds:0.000} ms.",
+                    runId, Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds);
+                return Result.Fail(OperationError.NotFound(
+                    "No analysis run matches the supplied identifier.", AnalysisErrorCode.UnknownRun));
+            }
+
+            if (!TerminalStates.Contains(state.Value))
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                logger.LogInformation(
+                    "Refused to delete analysis run {RunId} in state {State} in {ElapsedMilliseconds:0.000} ms.",
+                    runId, state.Value, Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds);
+                return Result.Fail(OperationError.Conflict(
+                    "The analysis run has not finished.", AnalysisErrorCode.RunNotFinished));
+            }
+
+            await context.SnapshotManifestEntries.Where(entry => entry.RunId == runId).ExecuteDeleteAsync(cancellationToken);
+            await context.AnalysisRunSteps.Where(step => step.RunId == runId).ExecuteDeleteAsync(cancellationToken);
+            await context.AnalysisRuns.Where(run => run.RunId == runId).ExecuteDeleteAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            logger.LogInformation(
+                "Deleted analysis run {RunId} and its dependent rows in {ElapsedMilliseconds:0.000} ms.",
+                runId, Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds);
+            return Result.Success();
+        }
+        catch (Exception exception) when (LocalStateFailure.IsExpectedAccessFailure(exception))
+        {
+            return this.FailAccess(exception, nameof(this.DeleteRunAsync), startedAt, cancellationToken);
         }
     }
 
@@ -706,6 +824,74 @@ public sealed class SqliteAnalysisRunStore(
         {
             var readingModelJson = readingProjection?.ReadingModelJson;
             var validationRemovalsJson = readingProjection?.ValidationRemovalsJson;
+            var storedRun = await context.AnalysisRuns
+                .AsNoTracking()
+                .Where(run => run.RunId == runId)
+                .Select(run => new
+                {
+                    run.State,
+                    run.CanonicalRepositoryPath,
+                    run.CapturedAtUnixMilliseconds,
+                    run.SourceRef,
+                    run.ExcludedUncommittedTotal,
+                    run.ExcludedStagedCount,
+                    run.ExcludedUnstagedCount,
+                    run.ExcludedUntrackedCount,
+                    run.ExcludedConflictedCount,
+                })
+                .FirstOrDefaultAsync(cancellationToken);
+
+            var effectiveCounts = storedRun is null || storedRun.ExcludedUncommittedTotal is null
+                ? null
+                : new ExcludedUncommittedCounts(
+                    storedRun.ExcludedUncommittedTotal.Value,
+                    storedRun.ExcludedStagedCount ?? 0,
+                    storedRun.ExcludedUnstagedCount ?? 0,
+                    storedRun.ExcludedUntrackedCount ?? 0,
+                    storedRun.ExcludedConflictedCount ?? 0);
+            var isCompletedState = nextState is AnalysisRunState.Completed or AnalysisRunState.CompletedWithLimitations;
+            if (storedRun is { SourceRef: null, CapturedAtUnixMilliseconds: not null } &&
+                isCompletedState && ActiveStates.Contains(storedRun.State))
+            {
+                var committedEntries = (await context.SnapshotManifestEntries
+                        .AsNoTracking()
+                        .Where(entry => entry.RunId == runId)
+                        .Select(entry => new
+                        {
+                            entry.Path,
+                            entry.OriginalPath,
+                            entry.Category,
+                            entry.MergeBaseEntryMode,
+                            entry.HeadEntryMode,
+                            entry.MergeBaseObjectId,
+                            entry.HeadObjectId,
+                        })
+                        .ToListAsync(cancellationToken))
+                    .Select(entry => new SnapshotManifestEntry(
+                        entry.Path,
+                        entry.OriginalPath,
+                        entry.Category,
+                        entry.MergeBaseEntryMode,
+                        entry.HeadEntryMode,
+                        entry.MergeBaseObjectId,
+                        entry.HeadObjectId))
+                    .ToArray();
+                var recountResult = await excludedUncommittedCounter.CountAsync(
+                    storedRun.CanonicalRepositoryPath, committedEntries, cancellationToken);
+                if (recountResult.IsSuccess)
+                {
+                    effectiveCounts = recountResult.Data!;
+                }
+                else
+                {
+                    logger.LogDebug(
+                        "Finish-time excluded uncommitted recount for analysis run {RunId} failed with errors {ErrorCodes}; "
+                        + "keeping the capture-time counts.",
+                        runId, recountResult.Errors.Select(error => error.Code));
+                }
+            }
+
+            await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
             var affected = await context.AnalysisRuns
                 .Where(run => run.RunId == runId && ActiveStates.Contains(run.State))
                 .ExecuteUpdateAsync(
@@ -715,8 +901,22 @@ public sealed class SqliteAnalysisRunStore(
                         .SetProperty(run => run.TerminalLimitationCount, terminal.LimitationCount)
                         .SetProperty(run => run.TerminalFailureCode, terminal.FailureCode)
                         .SetProperty(run => run.ReadingModelJson, readingModelJson)
-                        .SetProperty(run => run.ValidationRemovalsJson, validationRemovalsJson),
+                        .SetProperty(run => run.ValidationRemovalsJson, validationRemovalsJson)
+                        .SetProperty(run => run.ExcludedUncommittedTotal, effectiveCounts?.Total)
+                        .SetProperty(run => run.ExcludedStagedCount, effectiveCounts?.Staged)
+                        .SetProperty(run => run.ExcludedUnstagedCount, effectiveCounts?.Unstaged)
+                        .SetProperty(run => run.ExcludedUntrackedCount, effectiveCounts?.Untracked)
+                        .SetProperty(run => run.ExcludedConflictedCount, effectiveCounts?.Conflicted),
                     cancellationToken);
+
+            if (affected == 0)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+            }
+            else
+            {
+                await transaction.CommitAsync(cancellationToken);
+            }
 
             var elapsedMilliseconds = Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds;
             logger.LogDebug(

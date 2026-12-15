@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using ChangeLens.Infrastructure.ModelCompletion.Constants;
 
 namespace ChangeLens.Infrastructure.ModelCompletion.Models;
 
@@ -13,10 +14,14 @@ namespace ChangeLens.Infrastructure.ModelCompletion.Models;
 /// <param name="ReasoningEffort">The requested reasoning effort, or <see langword="null" /> to omit it.</param>
 /// <param name="Provider">The OpenRouter provider routing preferences, or <see langword="null" /> to omit them.</param>
 internal sealed record OpenAiCompatibleChatCompletionRequest(
-    [property: JsonPropertyName("model")] string Model,
-    [property: JsonPropertyName("messages")] IReadOnlyList<OpenAiCompatibleChatMessage> Messages,
-    [property: JsonPropertyName("max_completion_tokens")] int MaximumOutputTokens,
-    [property: JsonPropertyName("response_format")] OpenAiCompatibleResponseFormat ResponseFormat,
-    [property: JsonPropertyName("temperature")] double? Temperature,
-    [property: JsonPropertyName("reasoning_effort")] string? ReasoningEffort,
-    [property: JsonPropertyName("provider")] OpenRouterProviderPreferences? Provider);
+    [property: JsonPropertyName(OpenAiCompatibleRequestConstants.ModelProperty)] string Model,
+    [property: JsonPropertyName(OpenAiCompatibleRequestConstants.MessagesProperty)]
+    IReadOnlyList<OpenAiCompatibleChatMessage> Messages,
+    [property: JsonPropertyName(OpenAiCompatibleRequestConstants.MaximumCompletionTokensProperty)]
+    int MaximumOutputTokens,
+    [property: JsonPropertyName(OpenAiCompatibleRequestConstants.ResponseFormatProperty)]
+    OpenAiCompatibleResponseFormat ResponseFormat,
+    [property: JsonPropertyName(OpenAiCompatibleRequestConstants.TemperatureProperty)] double? Temperature,
+    [property: JsonPropertyName(OpenAiCompatibleRequestConstants.ReasoningEffortProperty)] string? ReasoningEffort,
+    [property: JsonPropertyName(OpenAiCompatibleRequestConstants.ProviderProperty)]
+    OpenRouterProviderPreferences? Provider);

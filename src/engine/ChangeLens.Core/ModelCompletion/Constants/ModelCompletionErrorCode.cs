@@ -17,6 +17,12 @@ public static class ModelCompletionErrorCode
     /// <summary>Identifies a provider request that failed with an unclassified HTTP status.</summary>
     public const string RequestFailed = "modelCompletion.requestFailed";
 
+    /// <summary>Identifies a request whose estimated input exceeds the declared input-token limit.</summary>
+    public const string InputTooLarge = "modelCompletion.inputTooLarge";
+
+    /// <summary>Identifies a provider that did not find the requested model.</summary>
+    public const string ModelUnavailable = "modelCompletion.modelUnavailable";
+
     /// <summary>Identifies a provider or network failure that makes the completion unavailable.</summary>
     public const string ProviderUnavailable = "modelCompletion.providerUnavailable";
 

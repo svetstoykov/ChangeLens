@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { ActionError } from "../../Actions/Models/ActionError";
 import { ActionAlert } from "../../Actions/Components/ActionAlert";
 import { Icon, type IconName } from "../../Visuals/Components/Icon";
@@ -44,6 +44,7 @@ export interface AnalysisProgressViewProps {
   readonly onRetryRun: () => void;
   readonly onDismissActionError: () => void;
   readonly onReturnToSetup: () => void;
+  readonly providerNotice?: ReactNode;
 }
 
 export function AnalysisProgressView({
@@ -56,6 +57,7 @@ export function AnalysisProgressView({
   onRetryRun,
   onDismissActionError,
   onReturnToSetup,
+  providerNotice = null,
 }: AnalysisProgressViewProps) {
   const sectionRef = useRef<HTMLElement>(null);
 
@@ -260,6 +262,7 @@ export function AnalysisProgressView({
                   ) : null}
                 </div>
               </div>
+              {providerNotice}
               <div className="analysis-run-actions">
                 {canRetryRun ? (
                   <button

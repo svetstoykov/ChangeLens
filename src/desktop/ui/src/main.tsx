@@ -7,6 +7,7 @@ import { TauriRepositoryHistoryClient } from "./Repositories/Services/TauriRepos
 import { TauriRepositoryFolderPicker } from "./Repositories/Services/TauriRepositoryFolderPicker";
 import { TauriComparisonClient } from "./Comparisons/Services/TauriComparisonClient";
 import { TauriAnalysisClient } from "./Analysis/Services/TauriAnalysisClient";
+import { TauriProviderSettingsClient } from "./ProviderSettings/Services/TauriProviderSettingsClient";
 import { initializeColorTheme } from "./Visuals/Services/colorThemePreference";
 import { TauriColorThemePreferenceClient } from "./Visuals/Services/TauriColorThemePreferenceClient";
 import "@fontsource/inter/400.css";
@@ -32,6 +33,7 @@ const repositoryFolderPicker = new TauriRepositoryFolderPicker();
 const comparisonClient = new TauriComparisonClient();
 const analysisClient = new TauriAnalysisClient();
 const colorThemePreferenceClient = new TauriColorThemePreferenceClient();
+const providerSettingsClient = new TauriProviderSettingsClient();
 
 const fakeEngineReady =
   import.meta.env.MODE === "fake"
@@ -51,6 +53,7 @@ void fakeEngineReady.then(() => {
         comparisonClient={comparisonClient}
         analysisClient={analysisClient}
         colorThemePreferenceClient={colorThemePreferenceClient}
+        providerSettingsClient={providerSettingsClient}
       />
     </StrictMode>,
   );

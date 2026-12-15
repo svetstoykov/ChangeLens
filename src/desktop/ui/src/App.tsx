@@ -11,6 +11,7 @@ import { isLocalStateError } from "./Actions/Services/isLocalStateError";
 import { presentActionError } from "./Actions/Services/presentActionError";
 import { AnalysisProgressView } from "./Analysis/Components/AnalysisProgressView";
 import { analysisErrorCodes } from "./Analysis/Constants/analysisErrorCodes";
+import { describeAnalysisFailureCode } from "./Analysis/Services/describeAnalysisFailureCode";
 import { useAnalysisRun } from "./Analysis/Hooks/useAnalysisRun";
 import type { AnalysisClient } from "./Analysis/Interfaces/AnalysisClient";
 import type { AnalysisRunSummary } from "./Analysis/Models/AnalysisRunSummary";
@@ -27,6 +28,11 @@ import type { ComparisonClient } from "./Comparisons/Interfaces/ComparisonClient
 import type { LastAnalysisResult } from "./Comparisons/Models/LastAnalysisResult";
 import type { EngineStatusClient } from "./EngineStatus/Interfaces/EngineStatusClient";
 import { ReviewWorkspace } from "./ReviewWorkspace/Components/ReviewWorkspace";
+import { ProviderSetupSection } from "./ProviderSettings/Components/ProviderSetupSection";
+import { useProviderSettings } from "./ProviderSettings/Hooks/useProviderSettings";
+import type { ProviderSettingsClient } from "./ProviderSettings/Interfaces/ProviderSettingsClient";
+import { providerSettingsErrorCodes } from "./ProviderSettings/Constants/providerSettingsErrorCodes";
+import { describeProviderDataNotice } from "./ProviderSettings/Services/describeProviderDataNotice";
 import { RemoveRepositoryDialog } from "./Repositories/Components/RemoveRepositoryDialog";
 import { RepositoriesDestination } from "./Repositories/Components/RepositoriesDestination";
 import { RepositoryPickerDialog } from "./Repositories/Components/RepositoryPickerDialog";
@@ -54,6 +60,7 @@ interface AppProps {
   readonly colorThemePreferenceClient: ColorThemePreferenceClient;
   readonly analysisClient: AnalysisClient;
   readonly comparisonClient: ComparisonClient;
+  readonly providerSettingsClient: ProviderSettingsClient;
 }
 
 type Workspace = OpenedRepository & {
@@ -64,6 +71,7 @@ type Workspace = OpenedRepository & {
 interface RetainedAnalysisRun {
   readonly runId: string;
   readonly attached: boolean;
+  readonly terminal: boolean;
 }
 
 export type ApplicationState =
@@ -107,6 +115,7 @@ export function App({
   colorThemePreferenceClient,
   analysisClient,
   comparisonClient,
+  providerSettingsClient,
 }: AppProps) {
   const [state, setState] = useState<ApplicationState>({
     status: "checkingEngine",
@@ -125,6 +134,25 @@ export function App({
   const [analysisError, setAnalysisError] = useState<ActionError | null>(null);
   const [setupComparison, setSetupComparison] =
     useState<TopbarComparison | null>(null);
+  const [providerAnnouncement, setProviderAnnouncement] = useState<
+    string | null
+  >(null);
+  const providerSettings = useProviderSettings(providerSettingsClient);
+  const { reload: reloadProviderSettings } = providerSettings;
+  const providerProfile =
+    providerSettings.state.status === "configured"
+      ? providerSettings.state.profile
+      : null;
+  const providerDataNotice =
+    providerProfile === null ? null : (
+      <p className="provider-data-notice">
+        <Icon name="shield" />
+        <span>{describeProviderDataNotice(providerProfile)}</span>
+      </p>
+    );
+  const providerEditingBlocked =
+    busyRepositoryId !== null ||
+    [...retainedAnalysisRuns.values()].some((run) => !run.terminal);
 
   const handleSetupComparisonChange = useCallback(
     (next: TopbarComparison | null) => {
@@ -149,7 +177,7 @@ export function App({
 
   const displayedRun: RetainedAnalysisRun | null =
     state.status === "analysisRun"
-      ? { runId: state.runId, attached: state.attached }
+      ? { runId: state.runId, attached: state.attached, terminal: false }
       : state.status === "replacingRepository" ||
           state.status === "repositoryHistory" ||
           state.status === "analysisHistory"
@@ -164,11 +192,71 @@ export function App({
   const repositoriesHeadingRef = useRef<HTMLHeadingElement>(null);
   const historyHeadingRef = useRef<HTMLHeadingElement>(null);
 
+  const markRunTerminal = useCallback((runId: string): void => {
+    setRetainedAnalysisRuns((current) => {
+      let changed = false;
+      const next = new Map(current);
+      for (const [repositoryId, run] of next) {
+        if (run.runId === runId && !run.terminal) {
+          next.set(repositoryId, { ...run, terminal: true });
+          changed = true;
+        }
+      }
+      return changed ? next : current;
+    });
+  }, []);
+
   useEffect(() => {
     activeDisplayedRunIdRef.current = displayedRunId;
   }, [displayedRunId]);
 
-  const analysisRun = useAnalysisRun(analysisClient, displayedRunId);
+  const analysisRun = useAnalysisRun(
+    analysisClient,
+    displayedRunId,
+    markRunTerminal,
+  );
+
+  useEffect(() => {
+    const pendingRunIds = [...retainedAnalysisRuns.values()]
+      .filter((run) => !run.terminal && run.runId !== displayedRunId)
+      .map((run) => run.runId);
+    if (pendingRunIds.length === 0) return;
+
+    let isActive = true;
+    let isPolling = false;
+
+    const pollPendingRuns = async (): Promise<void> => {
+      if (!isActive || isPolling) return;
+      isPolling = true;
+      try {
+        for (const runId of pendingRunIds) {
+          if (!isActive) return;
+          try {
+            const summary = await analysisClient.pollRun(runId);
+            if (!isActive) return;
+            if (summary.terminal !== null || summary.state === "interrupted") {
+              markRunTerminal(runId);
+            }
+          } catch (reason: unknown) {
+            if (!isActive) return;
+            if (isUnknownRunError(reason)) {
+              markRunTerminal(runId);
+            }
+          }
+        }
+      } finally {
+        isPolling = false;
+      }
+    };
+
+    void pollPendingRuns();
+    const timerId = window.setInterval(() => void pollPendingRuns(), 2_000);
+    return () => {
+      isActive = false;
+      window.clearInterval(timerId);
+    };
+  }, [analysisClient, displayedRunId, markRunTerminal, retainedAnalysisRuns]);
+
   const runSummary = analysisRun.summary;
   const reviewSummary =
     analysisRun.error === null &&
@@ -211,6 +299,8 @@ export function App({
       try {
         await engineStatusClient.checkStatus();
         if (!isCurrent) return;
+        await reloadProviderSettings();
+        if (!isCurrent) return;
         setState({ status: "loadingLocalState" });
 
         const [storedTheme, recent] = await Promise.all([
@@ -220,6 +310,26 @@ export function App({
         if (!isCurrent) return;
         applyStoredTheme(storedTheme);
         setHistory(recent);
+
+        const activeRuns = await readActiveRunIds(
+          analysisClient,
+          recent.repositories,
+        );
+        if (!isCurrent) return;
+        if (activeRuns.length > 0) {
+          setRetainedAnalysisRuns((current) => {
+            const next = new Map(current);
+            for (const activeRun of activeRuns) {
+              next.set(activeRun.repositoryId, {
+                runId: activeRun.runId,
+                attached: true,
+                terminal: false,
+              });
+            }
+            return next;
+          });
+        }
+
         setState({ status: "restoringRepository" });
 
         try {
@@ -256,6 +366,7 @@ export function App({
             new Map(current).set(restoration.repositoryId, {
               runId: activeRunId,
               attached: true,
+              terminal: false,
             }),
           );
           setState({
@@ -294,6 +405,7 @@ export function App({
     colorThemePreferenceClient,
     engineStatusClient,
     loadLastAnalysis,
+    reloadProviderSettings,
     repositoryHistoryClient,
     retryGeneration,
     setHistory,
@@ -330,6 +442,13 @@ export function App({
     void refreshHistory();
   }
 
+  function markDisplayedRunTerminal(): void {
+    const summary = analysisRun.summary;
+    if (displayedRunId === null || summary === null) return;
+    if (summary.terminal === null && summary.state !== "interrupted") return;
+    markRunTerminal(displayedRunId);
+  }
+
   async function openOrAttachToRepository(
     opened: OpenedRepository,
     openEpoch: number,
@@ -353,7 +472,11 @@ export function App({
     }
 
     if (activeRunId !== null) {
-      attachToAnalysisRun(opened, { runId: activeRunId, attached: true });
+      attachToAnalysisRun(opened, {
+        runId: activeRunId,
+        attached: true,
+        terminal: false,
+      });
       return;
     }
 
@@ -364,6 +487,7 @@ export function App({
     opened: OpenedRepository,
     source: "selecting" | "replacing",
   ): Promise<void> {
+    markDisplayedRunTerminal();
     const openEpoch = ++openEpochRef.current;
     try {
       await openOrAttachToRepository(opened, openEpoch);
@@ -409,6 +533,7 @@ export function App({
 
   async function openRecent(repository: RecentRepository): Promise<void> {
     if (busyRepositoryId !== null) return;
+    markDisplayedRunTerminal();
     const openEpoch = ++openEpochRef.current;
     setBusyRepositoryId(repository.repositoryId);
     setHistoryError(null);
@@ -464,6 +589,7 @@ export function App({
   async function startPreparedAnalysis(
     workspace: Workspace,
     request: AnalysisStartRequest,
+    providerRevision: string,
     isStale: () => boolean = () => false,
   ): Promise<AnalysisStartOutcome> {
     const result = await analysisClient.start(
@@ -472,6 +598,7 @@ export function App({
       request.source,
       request.freshnessToken,
       request.changeContext,
+      providerRevision,
     );
     if (isStale()) return "unavailable";
     if (result.state === "rejectedStale") return "stale";
@@ -480,6 +607,7 @@ export function App({
       attachToAnalysisRun(workspace, {
         runId: result.runId,
         attached: false,
+        terminal: false,
       });
       return "accepted";
     }
@@ -510,8 +638,67 @@ export function App({
     attachToAnalysisRun(workspace, {
       runId: existingRun.runId,
       attached: true,
+      terminal: false,
     });
     return "attached";
+  }
+
+  function providerStartFailure(): ActionError | null {
+    const settings = providerSettings.state;
+    if (settings.status === "configured") return null;
+
+    if (settings.status === "loading") {
+      return new ActionError("operation", [
+        {
+          type: "InvalidOperation",
+          code: providerSettingsErrorCodes.notConfigured,
+          message:
+            "Provider settings are still loading. Wait a moment, then start the analysis again.",
+        },
+      ]);
+    }
+
+    const code =
+      settings.status === "absent"
+        ? providerSettingsErrorCodes.notConfigured
+        : settings.status === "unreadable"
+          ? providerSettingsErrorCodes.unreadable
+          : providerSettingsErrorCodes.storageFailed;
+    const copy = describeAnalysisFailureCode(code);
+    return new ActionError("operation", [
+      {
+        type: "InvalidOperation",
+        code,
+        message: `${copy.summary} ${copy.nextStep}`,
+      },
+    ]);
+  }
+
+  function handleProviderStartFailure(error: ActionError): boolean {
+    const code = error.errors[0]?.code;
+    if (
+      code !== providerSettingsErrorCodes.notConfigured &&
+      code !== providerSettingsErrorCodes.unreadable &&
+      code !== providerSettingsErrorCodes.storageFailed &&
+      code !== providerSettingsErrorCodes.staleRevision
+    ) {
+      return false;
+    }
+    const copy = describeAnalysisFailureCode(code);
+    setAnalysisError(
+      new ActionError("operation", [
+        {
+          type:
+            code === providerSettingsErrorCodes.notConfigured
+              ? "InvalidOperation"
+              : "Conflict",
+          code,
+          message: `${copy.summary} ${copy.nextStep}`,
+        },
+      ]),
+    );
+    void providerSettings.reload();
+    return true;
   }
 
   async function startAnalysis(
@@ -532,6 +719,18 @@ export function App({
       return "unavailable";
     }
 
+    const providerFailure = providerStartFailure();
+    if (
+      providerFailure !== null ||
+      providerSettings.state.status !== "configured"
+    ) {
+      if (providerFailure !== null) {
+        setAnalysisError(providerFailure);
+      }
+      return "unavailable";
+    }
+    const providerRevision = providerSettings.state.profile.revision;
+
     lastChangeContextRef.current.set(
       workspace.repositoryId,
       request.changeContext,
@@ -539,9 +738,12 @@ export function App({
     setAnalysisError(null);
     setBusyRepositoryId(workspace.repositoryId);
     try {
-      return await startPreparedAnalysis(workspace, request);
+      return await startPreparedAnalysis(workspace, request, providerRevision);
     } catch (reason: unknown) {
       const error = normalizeActionError(reason);
+      if (handleProviderStartFailure(error)) {
+        return "unavailable";
+      }
       if (isLocalStateError(error)) {
         setState({ status: "localStateError", error });
       } else {
@@ -570,6 +772,18 @@ export function App({
       );
       return;
     }
+
+    const providerFailure = providerStartFailure();
+    if (
+      providerFailure !== null ||
+      providerSettings.state.status !== "configured"
+    ) {
+      if (providerFailure !== null) {
+        setAnalysisError(providerFailure);
+      }
+      return;
+    }
+    const providerRevision = providerSettings.state.profile.revision;
 
     const openEpoch = openEpochRef.current;
     setAnalysisError(null);
@@ -617,6 +831,7 @@ export function App({
           freshnessToken: prepared.freshnessToken,
           changeContext: lastChangeContext,
         },
+        providerRevision,
         () => openEpoch !== openEpochRef.current,
       );
       if (openEpoch !== openEpochRef.current) {
@@ -639,6 +854,9 @@ export function App({
         return;
       }
       const error = normalizeActionError(reason);
+      if (handleProviderStartFailure(error)) {
+        return;
+      }
       if (isLocalStateError(error)) {
         setState({ status: "localStateError", error });
       } else {
@@ -758,6 +976,19 @@ export function App({
     onDismissThemeError: theme.dismissThemeError,
   };
 
+  function providerSetupSection(layout: "entry" | "setup") {
+    return (
+      <ProviderSetupSection
+        client={providerSettingsClient}
+        controller={providerSettings}
+        editingBlocked={providerEditingBlocked}
+        announcement={providerAnnouncement}
+        onAnnouncementChange={setProviderAnnouncement}
+        layout={layout}
+      />
+    );
+  }
+
   if (
     state.status === "checkingEngine" ||
     state.status === "loadingLocalState" ||
@@ -811,6 +1042,7 @@ export function App({
             <p>{recovery.entries.map((entry) => entry.message).join(" ")}</p>
           </section>
         ) : null}
+        {providerSetupSection("entry")}
         <RepositoryPickerDialog
           dismissible={false}
           onDismiss={() => undefined}
@@ -945,6 +1177,7 @@ export function App({
             : "change"
       }
       onShowRepositories={() => {
+        markDisplayedRunTerminal();
         openEpochRef.current += 1;
         setState({
           status: "repositoryHistory",
@@ -954,6 +1187,7 @@ export function App({
         void refreshHistory();
       }}
       onShowHistory={() => {
+        markDisplayedRunTerminal();
         openEpochRef.current += 1;
         if (!workspace) return;
         setState({
@@ -963,6 +1197,7 @@ export function App({
         });
       }}
       onShowCurrentChange={() => {
+        markDisplayedRunTerminal();
         openEpochRef.current += 1;
         if (!workspace) return;
         setState(
@@ -977,6 +1212,7 @@ export function App({
         );
       }}
       onOpenAnotherRepository={() => {
+        markDisplayedRunTerminal();
         openEpochRef.current += 1;
         if (workspace) {
           setState({
@@ -1053,7 +1289,11 @@ export function App({
           headingRef={historyHeadingRef}
           onOpenRun={(runId) => {
             if (busyRepositoryId !== null) return;
-            attachToAnalysisRun(workspace, { runId, attached: false });
+            attachToAnalysisRun(workspace, {
+              runId,
+              attached: false,
+              terminal: true,
+            });
           }}
           onRunDeleted={(runId) => handleHistoryRunDeleted(runId, workspace)}
         />
@@ -1092,6 +1332,7 @@ export function App({
               }}
               onDismissActionError={() => setAnalysisError(null)}
               onReturnToSetup={() => void returnToSetup(workspace)}
+              providerNotice={providerDataNotice}
             />
           )}
         </div>
@@ -1107,13 +1348,20 @@ export function App({
             startingAnalysis={busyRepositoryId === workspace.repositoryId}
             analysisError={analysisError}
             lastAnalysis={lastAnalyses.get(workspace.repositoryId) ?? null}
+            providerReady={providerProfile !== null}
+            providerRow={providerSetupSection("setup")}
+            providerNotice={providerDataNotice}
             onRepositoryRefreshed={handleRepositoryRefreshed}
             onTopbarComparisonChange={handleSetupComparisonChange}
             onStartAnalysis={(request) => startAnalysis(workspace, request)}
             onDismissAnalysisError={() => setAnalysisError(null)}
             onOpenLastAnalysis={(runId) => {
               if (busyRepositoryId !== null) return;
-              attachToAnalysisRun(workspace, { runId, attached: false });
+              attachToAnalysisRun(workspace, {
+                runId,
+                attached: false,
+                terminal: true,
+              });
             }}
           />
         </div>
@@ -1154,6 +1402,31 @@ async function readActiveRunId(
   return result.state === "active" ? result.run.runId : null;
 }
 
+async function readActiveRunIds(
+  analysisClient: AnalysisClient,
+  repositories: readonly RecentRepository[],
+): Promise<ReadonlyArray<{ repositoryId: string; runId: string }>> {
+  const found = await Promise.all(
+    repositories.map(async (repository) => {
+      try {
+        const runId = await readActiveRunId(
+          analysisClient,
+          repository.canonicalPath,
+        );
+        return runId === null
+          ? null
+          : { repositoryId: repository.repositoryId, runId };
+      } catch {
+        return null;
+      }
+    }),
+  );
+  return found.filter(
+    (activeRun): activeRun is { repositoryId: string; runId: string } =>
+      activeRun !== null,
+  );
+}
+
 async function readLastAnalysis(
   analysisClient: AnalysisClient,
   canonicalPath: string,
@@ -1181,4 +1454,11 @@ async function readRunSummary(
   } catch {
     return null;
   }
+}
+
+function isUnknownRunError(reason: unknown): boolean {
+  return (
+    normalizeActionError(reason).errors[0]?.code ===
+    analysisErrorCodes.unknownRun
+  );
 }

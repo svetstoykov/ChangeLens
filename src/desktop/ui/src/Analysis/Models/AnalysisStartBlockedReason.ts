@@ -1,2 +1,5 @@
 export type AnalysisStartBlockedReason =
-  "comparisonNotReady" | "noCommittedChanges" | "conflicts";
+  | "comparisonNotReady"
+  | "noCommittedChanges"
+  | "conflicts"
+  | "providerNotConfigured";

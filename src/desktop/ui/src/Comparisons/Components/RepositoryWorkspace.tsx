@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import type { TopbarComparison } from "../../AppShell";
 import { AnalysisStartControl } from "../../Analysis/Components/AnalysisStartControl";
 import { shortenTargetRef } from "../../Analysis/Components/shortenTargetRef";
@@ -34,6 +40,9 @@ interface RepositoryWorkspaceProps {
   readonly startingAnalysis: boolean;
   readonly analysisError: ActionError | null;
   readonly lastAnalysis: LastAnalysisResult | null;
+  readonly providerReady: boolean;
+  readonly providerRow: ReactNode;
+  readonly providerNotice: ReactNode;
   readonly onRepositoryRefreshed: (repository: RepositoryDescriptor) => void;
   readonly onTopbarComparisonChange?: (
     comparison: TopbarComparison | null,
@@ -53,6 +62,9 @@ export function RepositoryWorkspace({
   startingAnalysis,
   analysisError,
   lastAnalysis,
+  providerReady,
+  providerRow,
+  providerNotice,
   onRepositoryRefreshed,
   onTopbarComparisonChange,
   onStartAnalysis,
@@ -144,12 +156,14 @@ export function RepositoryWorkspace({
     handleTopbarRefresh,
   ]);
 
-  const startBlockedReason: AnalysisStartBlockedReason | null =
-    preparedComparison === null ||
-    state.selectedSource?.fullName !== preparedComparison.source?.fullName ||
-    state.freshness !== "current" ||
-    state.isPreparing ||
-    state.isRefreshing
+  const startBlockedReason: AnalysisStartBlockedReason | null = !providerReady
+    ? "providerNotConfigured"
+    : preparedComparison === null ||
+        state.selectedSource?.fullName !==
+          preparedComparison.source?.fullName ||
+        state.freshness !== "current" ||
+        state.isPreparing ||
+        state.isRefreshing
       ? "comparisonNotReady"
       : preparedComparison.readiness.state === "conflicts"
         ? "conflicts"
@@ -219,7 +233,8 @@ export function RepositoryWorkspace({
   ) : null;
 
   async function startAnalysis(): Promise<void> {
-    if (preparedComparison === null || startingAnalysis) return;
+    if (preparedComparison === null || startingAnalysis || !providerReady)
+      return;
     const trimmed = changeContext.trim();
     const outcome = await onStartAnalysis({
       target: preparedComparison.target.fullName,
@@ -263,6 +278,7 @@ export function RepositoryWorkspace({
         className="setup-action-strip"
         aria-label="Comparison target and start"
       >
+        {providerRow}
         <div className="setup-action-row">
           <div className="setup-branch-selector">
             <TargetCombobox
@@ -314,6 +330,8 @@ export function RepositoryWorkspace({
             {startingAnalysis ? "Starting…" : "Start analysis"}
           </button>
         </div>
+
+        {providerNotice}
 
         <div className="setup-status-bar">
           <ComparisonSummary

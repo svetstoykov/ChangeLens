@@ -17,6 +17,7 @@ export class TauriAnalysisClient implements AnalysisClient {
     source: string | undefined,
     freshnessToken: string,
     changeContext: string | null,
+    providerRevision: string,
   ): Promise<AnalysisStartResult> {
     return invokeAction<AnalysisStartResult>("analysis_start", {
       path,
@@ -24,6 +25,7 @@ export class TauriAnalysisClient implements AnalysisClient {
       ...(source === undefined ? {} : { source }),
       freshnessToken,
       changeContext,
+      providerRevision,
     });
   }
 

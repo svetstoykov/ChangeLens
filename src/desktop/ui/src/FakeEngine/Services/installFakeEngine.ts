@@ -5,9 +5,12 @@ import {
 } from "../../Analysis/Models/AnalysisRunState";
 import type { ReadingReviewFailureReason } from "../../Analysis/Models/ReadingReviewFailureReason";
 import "../Models/FakeEditorLinksHandle";
+import "../Models/FakeProviderCallsHandle";
+import type { FakeProviderScenario } from "../Models/FakeProviderScenario";
 import type { FakeScenario } from "../Models/FakeScenario";
 import { FakeEngine, type FakeRunOutcome } from "./FakeEngine";
 import { findFakeScenario } from "./fakeScenarios";
+import { findFakeProviderScenario } from "./providerScenarios";
 
 const fakeRunOutcomes: readonly FakeRunOutcome[] = [
   "failed",
@@ -26,7 +29,10 @@ const fakeRunOutcomes: readonly FakeRunOutcome[] = [
  * `?fakeScenario=real-refit-2263`; the names are listed in `fakeScenarios.ts`.
  * The `fakeStage` query parameter pins active runs at a single active stage,
  * and `fakeRunOutcome` terminates started runs rapidly in `failed`,
- * `interrupted`, or `cancelled`.
+ * `interrupted`, or `cancelled`. The `fakeProvider` query parameter names the
+ * initial provider settings state, for example `?fakeProvider=absent` or
+ * `?fakeProvider=lost-save-reply`; the names are listed in
+ * `providerScenarios.ts`.
  */
 export function installFakeEngine(): void {
   const params = new URLSearchParams(window.location.search);
@@ -42,8 +48,12 @@ export function installFakeEngine(): void {
   const scenarioResult = parseFakeScenario(params.get("fakeScenario"));
   const stageResult = parseFakeStage(params.get("fakeStage"));
   const outcomeResult = parseFakeRunOutcome(params.get("fakeRunOutcome"));
+  const providerResult = parseFakeProvider(params.get("fakeProvider"));
   const startupError =
-    scenarioResult.error ?? stageResult.error ?? outcomeResult.error;
+    scenarioResult.error ??
+    stageResult.error ??
+    outcomeResult.error ??
+    providerResult.error;
   const engine = new FakeEngine(
     failingCommands,
     reviewFailureReason,
@@ -51,6 +61,7 @@ export function installFakeEngine(): void {
     stageResult.value,
     outcomeResult.value,
     startupError,
+    providerResult.value,
   );
 
   mockIPC((command, args) => engine.handle(command, args));
@@ -58,6 +69,10 @@ export function installFakeEngine(): void {
   window.__changelensFakeEditorLinks = {
     getCalls: () => engine.getEditorLinkCalls(),
     clearCalls: () => engine.clearEditorLinkCalls(),
+  };
+  window.__changelensFakeProviderCalls = {
+    getCalls: () => engine.getProviderCalls(),
+    clearCalls: () => engine.clearProviderCalls(),
   };
 }
 
@@ -144,4 +159,21 @@ function parseFakeRunOutcome(value: string | null): {
     value: null,
     error: `Unknown fakeRunOutcome "${value}". Valid outcomes: ${fakeRunOutcomes.join(", ")}.`,
   };
+}
+
+function parseFakeProvider(value: string | null): {
+  readonly value: FakeProviderScenario;
+  readonly error: string | null;
+} {
+  try {
+    return { value: findFakeProviderScenario(value), error: null };
+  } catch (reason: unknown) {
+    return {
+      value: findFakeProviderScenario(null),
+      error:
+        reason instanceof Error
+          ? reason.message
+          : `Unknown fakeProvider "${value}".`,
+    };
+  }
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ActionError } from "../../Actions/Models/ActionError";
 import { normalizeActionError } from "../../Actions/Services/normalizeActionError";
+import { analysisErrorCodes } from "../Constants/analysisErrorCodes";
 import type { AnalysisClient } from "../Interfaces/AnalysisClient";
 import type { AnalysisRunState } from "../Models/AnalysisRunState";
 import type { AnalysisRunSummary } from "../Models/AnalysisRunSummary";
@@ -31,6 +32,7 @@ export interface UseAnalysisRunResult {
 export function useAnalysisRun(
   client: AnalysisClient,
   runId: string | null,
+  onRunSettled?: (runId: string) => void,
 ): UseAnalysisRunResult {
   const [pollState, setPollState] = useState<PollState | null>(null);
   const pollNowRef = useRef<(() => void) | null>(null);
@@ -82,6 +84,7 @@ export function useAnalysisRun(
               "visibilitychange",
               handleVisibilityChange,
             );
+            onRunSettled?.(runId);
             return;
           }
 
@@ -98,6 +101,9 @@ export function useAnalysisRun(
 
           isPolling = false;
           const normalized = normalizeActionError(pollError);
+          if (normalized.errors[0]?.code === analysisErrorCodes.unknownRun) {
+            onRunSettled?.(runId);
+          }
           setPollState((current) => ({
             runId,
             summary: current?.runId === runId ? current.summary : null,
@@ -124,7 +130,7 @@ export function useAnalysisRun(
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       clearScheduledPoll();
     };
-  }, [client, runId]);
+  }, [client, onRunSettled, runId]);
 
   const retry = (): void => {
     if (runId === null) {

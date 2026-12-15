@@ -9,6 +9,7 @@ using ChangeLens.Core.Analysis.Symbols.Services;
 using ChangeLens.Core.ModelCompletion.Interfaces;
 using ChangeLens.Engine.IntegrationTests.Analysis.Pipeline.Support;
 using ChangeLens.Engine.IntegrationTests.Protocol.Support;
+using ChangeLens.Infrastructure.Analysis.Symbols.Extensions;
 using ChangeLens.Infrastructure.LocalState.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -33,6 +34,19 @@ public sealed class StructuralPipelineTests
         "validatingAndPublishing",
     ];
 
+    /// <summary>
+    ///     The terminal-state budget these structural fixtures allow, sized so a cold-start JIT or a concurrent gate under
+    ///     parallel test load cannot turn a semantic pipeline assertion into a timeout.
+    /// </summary>
+    private static readonly TimeSpan TerminalBudget = TimeSpan.FromSeconds(120);
+
+    /// <summary>
+    ///     The per-file parse budget these structural fixtures allow, so a cold-start JIT or a concurrent gate under
+    ///     parallel test load cannot turn a semantic extraction assertion into a parse timeout. The production bound stays
+    ///     tighter and its timeout behavior is asserted separately.
+    /// </summary>
+    private static readonly TimeSpan ParseBudget = TimeSpan.FromSeconds(5);
+
     /// <summary>Asynchronously verifies a polyglot change passes all six stages and publishes structural evidence.</summary>
     /// <returns>A task that represents the asynchronous operation.</returns>
     [Fact]
@@ -41,14 +55,18 @@ public sealed class StructuralPipelineTests
         using var repository = CreatePolyglotRepository(includeUnsupportedChange: false);
         var client = new ScriptedModelCompletionClient(ScriptedReplies.Curator);
         await using var host = await AnalysisPipelineTestHost.CreateAsync(
-            services => services.Replace(ServiceDescriptor.Scoped<IModelCompletionClient>(_ => client)),
+            services =>
+            {
+                services.Replace(ServiceDescriptor.Scoped<IModelCompletionClient>(_ => client));
+                services.AddSymbolsInfrastructure(ParseBudget);
+            },
             AnalysisPipelineTestHost.ReviewDisabled);
         await host.StartAsync(TestContext.Current.CancellationToken);
         await host.OpenRepositoryAsync(repository.RootPath);
         var freshnessToken = await host.PrepareFreshnessTokenAsync(repository.RootPath, repository.DefaultTarget);
         var runId = await host.StartAsync(repository.RootPath, repository.DefaultTarget, freshnessToken);
 
-        using var terminal = await host.PollUntilTerminalAsync(runId, TimeSpan.FromSeconds(60));
+        using var terminal = await host.PollUntilTerminalAsync(runId, TerminalBudget);
 
         var result = terminal.RootElement.GetProperty("result");
         Assert.True(
@@ -130,6 +148,7 @@ public sealed class StructuralPipelineTests
         await using var host = await AnalysisPipelineTestHost.CreateAsync(services =>
         {
             services.Replace(ServiceDescriptor.Scoped<IModelCompletionClient>(_ => client));
+            services.AddSymbolsInfrastructure(ParseBudget);
             services.AddScoped<SymbolIndexService>();
             services.AddScoped<RelatedTestDiscoveryService>();
             services.AddScoped(provider => new StructuralPipelineObservations(
@@ -145,7 +164,7 @@ public sealed class StructuralPipelineTests
         var freshnessToken = await host.PrepareFreshnessTokenAsync(repository.RootPath, repository.DefaultTarget);
         var runId = await host.StartAsync(repository.RootPath, repository.DefaultTarget, freshnessToken);
 
-        using var terminal = await host.PollUntilTerminalAsync(runId, TimeSpan.FromSeconds(60));
+        using var terminal = await host.PollUntilTerminalAsync(runId, TerminalBudget);
 
         var result = terminal.RootElement.GetProperty("result");
         var state = result.GetProperty("state").GetString();
@@ -186,14 +205,18 @@ public sealed class StructuralPipelineTests
         using var repository = CreatePolyglotRepository(includeUnsupportedChange: true);
         var client = new ScriptedModelCompletionClient(ScriptedReplies.Curator);
         await using var host = await AnalysisPipelineTestHost.CreateAsync(
-            services => services.Replace(ServiceDescriptor.Scoped<IModelCompletionClient>(_ => client)),
+            services =>
+            {
+                services.Replace(ServiceDescriptor.Scoped<IModelCompletionClient>(_ => client));
+                services.AddSymbolsInfrastructure(ParseBudget);
+            },
             AnalysisPipelineTestHost.ReviewDisabled);
         await host.StartAsync(TestContext.Current.CancellationToken);
         await host.OpenRepositoryAsync(repository.RootPath);
         var freshnessToken = await host.PrepareFreshnessTokenAsync(repository.RootPath, repository.DefaultTarget);
         var runId = await host.StartAsync(repository.RootPath, repository.DefaultTarget, freshnessToken);
 
-        using var terminal = await host.PollUntilTerminalAsync(runId, TimeSpan.FromSeconds(60));
+        using var terminal = await host.PollUntilTerminalAsync(runId, TerminalBudget);
 
         var structural = terminal.RootElement.GetProperty("result").GetProperty("readingModel").GetProperty("structural");
         Assert.Equal("partialLanguages", structural.GetProperty("status").GetString());
@@ -213,14 +236,18 @@ public sealed class StructuralPipelineTests
         repository.CommitFileAtHead("docs/readme.md", $"# Readme\n\n{PipelineRepositories.CommittedMarker}\n");
         var client = new ScriptedModelCompletionClient(ScriptedReplies.Curator);
         await using var host = await AnalysisPipelineTestHost.CreateAsync(
-            services => services.Replace(ServiceDescriptor.Scoped<IModelCompletionClient>(_ => client)),
+            services =>
+            {
+                services.Replace(ServiceDescriptor.Scoped<IModelCompletionClient>(_ => client));
+                services.AddSymbolsInfrastructure(ParseBudget);
+            },
             AnalysisPipelineTestHost.ReviewDisabled);
         await host.StartAsync(TestContext.Current.CancellationToken);
         await host.OpenRepositoryAsync(repository.RootPath);
         var freshnessToken = await host.PrepareFreshnessTokenAsync(repository.RootPath, repository.DefaultTarget);
         var runId = await host.StartAsync(repository.RootPath, repository.DefaultTarget, freshnessToken);
 
-        using var terminal = await host.PollUntilTerminalAsync(runId, TimeSpan.FromSeconds(60));
+        using var terminal = await host.PollUntilTerminalAsync(runId, TerminalBudget);
 
         var structural = terminal.RootElement.GetProperty("result").GetProperty("readingModel").GetProperty("structural");
         Assert.Equal("noSupportedLanguages", structural.GetProperty("status").GetString());
@@ -242,14 +269,18 @@ public sealed class StructuralPipelineTests
         repository.CommitFileAtHead("src/credentials.ts", "export function credentials(): number {\n  return 3;\n}\n");
         var client = new ScriptedModelCompletionClient(ScriptedReplies.Curator);
         await using var host = await AnalysisPipelineTestHost.CreateAsync(
-            services => services.Replace(ServiceDescriptor.Scoped<IModelCompletionClient>(_ => client)),
+            services =>
+            {
+                services.Replace(ServiceDescriptor.Scoped<IModelCompletionClient>(_ => client));
+                services.AddSymbolsInfrastructure(ParseBudget);
+            },
             AnalysisPipelineTestHost.ReviewDisabled);
         await host.StartAsync(TestContext.Current.CancellationToken);
         await host.OpenRepositoryAsync(repository.RootPath);
         var freshnessToken = await host.PrepareFreshnessTokenAsync(repository.RootPath, repository.DefaultTarget);
         var runId = await host.StartAsync(repository.RootPath, repository.DefaultTarget, freshnessToken);
 
-        using var terminal = await host.PollUntilTerminalAsync(runId, TimeSpan.FromSeconds(60));
+        using var terminal = await host.PollUntilTerminalAsync(runId, TerminalBudget);
 
         var fact = Assert.Single(
             terminal.RootElement.GetProperty("result").GetProperty("facts").EnumerateArray(),

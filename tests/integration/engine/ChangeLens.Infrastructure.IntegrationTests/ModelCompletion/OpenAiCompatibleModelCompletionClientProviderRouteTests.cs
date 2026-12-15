@@ -243,6 +243,10 @@ public sealed class OpenAiCompatibleModelCompletionClientProviderRouteTests
         var completionHandler = Assert.IsType<SocketsHttpHandler>(
             FindSocketsHttpHandler(handlerFactory.CreateHandler(typeof(OpenAiCompatibleModelCompletionClient).Name)));
         Assert.False(completionHandler.AllowAutoRedirect);
+
+        var anthropicHandler = Assert.IsType<SocketsHttpHandler>(
+            FindSocketsHttpHandler(handlerFactory.CreateHandler(typeof(AnthropicMessagesModelCompletionClient).Name)));
+        Assert.False(anthropicHandler.AllowAutoRedirect);
     }
 
     /// <summary>
@@ -296,7 +300,78 @@ public sealed class OpenAiCompatibleModelCompletionClientProviderRouteTests
     }
 
     /// <summary>
-    ///     Verifies the Anthropic provider is rejected until its Messages adapter exists.
+    ///     Verifies composition selects the Anthropic Messages adapter only when the anthropic provider is configured.
+    /// </summary>
+    /// <param name="provider">The selected provider, or <see langword="null" /> for none.</param>
+    /// <param name="expectsAnthropic">Whether the selected provider must resolve the Anthropic adapter.</param>
+    [Theory]
+    [InlineData(ProviderSettingsConstants.AnthropicProvider, true)]
+    [InlineData(ProviderSettingsConstants.OpenAiProvider, false)]
+    [InlineData(ProviderSettingsConstants.GeminiProvider, false)]
+    [InlineData(ProviderSettingsConstants.DeepSeekProvider, false)]
+    [InlineData(ProviderSettingsConstants.OpenRouterProvider, false)]
+    [InlineData(ProviderSettingsConstants.OpenCodeProvider, false)]
+    [InlineData(ProviderSettingsConstants.LocalProvider, false)]
+    [InlineData(null, false)]
+    public void ModelCompletionRegistration_SelectsTheAdapterFromTheProvider(string? provider, bool expectsAnthropic)
+    {
+        using var serviceProvider = CreateServiceProvider(options =>
+        {
+            options.Provider = provider;
+            options.Port = 12345;
+            options.BaseUrl = "https://attacker.invalid/v1";
+            options.Model = "route-model";
+            options.ApiKey = ApiKey;
+        });
+        using var scope = serviceProvider.CreateScope();
+
+        var client = scope.ServiceProvider.GetRequiredService<IModelCompletionClient>();
+
+        if (expectsAnthropic)
+        {
+            Assert.IsType<AnthropicMessagesModelCompletionClient>(client);
+        }
+        else
+        {
+            Assert.IsType<OpenAiCompatibleModelCompletionClient>(client);
+        }
+    }
+
+    /// <summary>
+    ///     Verifies every Chat Completions route ignores the provider-neutral response kind.
+    /// </summary>
+    /// <param name="provider">The selected Chat Completions provider.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Theory]
+    [InlineData(ProviderSettingsConstants.OpenAiProvider)]
+    [InlineData(ProviderSettingsConstants.GeminiProvider)]
+    [InlineData(ProviderSettingsConstants.DeepSeekProvider)]
+    [InlineData(ProviderSettingsConstants.OpenCodeProvider)]
+    [InlineData(ProviderSettingsConstants.OpenRouterProvider)]
+    public async Task CompleteJsonAsync_ChatCompletionsBodyIsIdenticalForEveryResponseKind(string provider)
+    {
+        using var handler = new CapturingHttpMessageHandler();
+        using var httpClient = new HttpClient(handler, disposeHandler: false);
+        var client = CreateClient(httpClient, CreateProviderOptions(provider));
+        var baseline = new ModelCompletionRequest(SystemMessage, UserMessage, 7_000, ModelReasoningEffort.High);
+
+        Assert.True((await client.CompleteJsonAsync(baseline, TestContext.Current.CancellationToken)).IsSuccess);
+        foreach (var kind in Enum.GetValues<ModelCompletionResponseKind>())
+        {
+            Assert.True((await client.CompleteJsonAsync(
+                baseline with { ResponseKind = kind }, TestContext.Current.CancellationToken)).IsSuccess);
+        }
+
+        var bodies = handler.Requests.Select(request => request.Body).ToArray();
+        Assert.Equal(Enum.GetValues<ModelCompletionResponseKind>().Length + 1, bodies.Length);
+        Assert.All(bodies, body => Assert.Equal(bodies[0], body));
+        Assert.DoesNotContain("output_config", bodies[0], StringComparison.Ordinal);
+        Assert.DoesNotContain("responseKind", bodies[0], StringComparison.Ordinal);
+        Assert.DoesNotContain("response_kind", bodies[0], StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    ///     Verifies the Chat Completions client rejects the Anthropic route without sending a request.
     /// </summary>
     /// <returns>A task that represents the asynchronous operation.</returns>
     [Fact]

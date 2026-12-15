@@ -1,7 +1,7 @@
 namespace ChangeLens.Infrastructure.ModelCompletion.Constants;
 
 /// <summary>
-///     Defines the HTTP success-body budget for one OpenAI-compatible completion response.
+///     Defines the HTTP success-body budget for one model completion response.
 /// </summary>
 /// <remarks>
 ///     The budget covers UTF-8, JSON string escaping, and the chat-completion envelope around message content.

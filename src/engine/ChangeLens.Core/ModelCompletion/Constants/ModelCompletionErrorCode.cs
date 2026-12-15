@@ -32,6 +32,9 @@ public static class ModelCompletionErrorCode
     /// <summary>Identifies a provider response whose completion is blank without having reached the output-token limit.</summary>
     public const string EmptyReply = "modelCompletion.emptyReply";
 
+    /// <summary>Identifies a provider refusal to complete the request.</summary>
+    public const string Refused = "modelCompletion.refused";
+
     /// <summary>Identifies a provider request that exceeded its configured timeout.</summary>
     public const string Timeout = "modelCompletion.timeout";
 }

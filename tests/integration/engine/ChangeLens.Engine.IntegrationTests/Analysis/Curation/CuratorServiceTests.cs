@@ -7,6 +7,7 @@ using ChangeLens.Core.Analysis.EvidenceBinder.Helpers;
 using ChangeLens.Core.Analysis.EvidenceBinder.Models;
 using ChangeLens.Core.Analysis.Shared.Constants;
 using ChangeLens.Core.ModelCompletion.Constants;
+using ChangeLens.Core.ModelCompletion.Models;
 using ChangeLens.Core.Results.Models;
 using ChangeLens.Engine.IntegrationTests.Analysis.Curation.Support;
 using ChangeLens.Engine.IntegrationTests.Analysis.DraftValidation.Support;
@@ -37,6 +38,7 @@ public sealed class CuratorServiceTests
         Assert.Equal(1, fake.CallCount);
         Assert.NotNull(fake.LastRequest);
         Assert.Equal(EvidenceBinderJson.SerializePayload(binder), fake.LastRequest!.UserMessage);
+        Assert.Equal(ModelCompletionResponseKind.Curation, fake.LastRequest.ResponseKind);
         Assert.DoesNotContain("matchEdges", fake.LastRequest.UserMessage, StringComparison.Ordinal);
     }
 

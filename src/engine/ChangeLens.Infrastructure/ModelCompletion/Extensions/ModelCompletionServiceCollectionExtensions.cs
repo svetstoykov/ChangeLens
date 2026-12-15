@@ -1,13 +1,16 @@
 using System.Net.Http;
 using ChangeLens.Core.ModelCompletion.Interfaces;
+using ChangeLens.Core.ProviderSettings.Constants;
 using ChangeLens.Infrastructure.ModelCompletion.Constants;
+using ChangeLens.Infrastructure.ModelCompletion.Models;
 using ChangeLens.Infrastructure.ModelCompletion.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace ChangeLens.Infrastructure.ModelCompletion.Extensions;
 
 /// <summary>
-///     Registers the OpenAI-compatible model completion adapter.
+///     Registers the model completion adapters and selects one from the configured provider.
 /// </summary>
 public static class ModelCompletionServiceCollectionExtensions
 {
@@ -25,8 +28,15 @@ public static class ModelCompletionServiceCollectionExtensions
             .ConfigurePrimaryHttpMessageHandler(static () => new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false });
         services.AddHttpClient<OpenAiCompatibleModelCompletionClient>()
             .ConfigurePrimaryHttpMessageHandler(static () => new SocketsHttpHandler { AllowAutoRedirect = false });
+        services.AddHttpClient<AnthropicMessagesModelCompletionClient>()
+            .ConfigurePrimaryHttpMessageHandler(static () => new SocketsHttpHandler { AllowAutoRedirect = false });
         services.AddScoped<IModelCompletionClient>(serviceProvider =>
-            serviceProvider.GetRequiredService<OpenAiCompatibleModelCompletionClient>());
+        {
+            var options = serviceProvider.GetRequiredService<IOptions<ModelCompletionOptions>>().Value;
+            return string.Equals(options.Provider?.Trim(), ProviderSettingsConstants.AnthropicProvider, StringComparison.Ordinal)
+                ? serviceProvider.GetRequiredService<AnthropicMessagesModelCompletionClient>()
+                : serviceProvider.GetRequiredService<OpenAiCompatibleModelCompletionClient>();
+        });
         return services;
     }
 }

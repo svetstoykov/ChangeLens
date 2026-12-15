@@ -105,6 +105,7 @@ public sealed class ModelClaimCheckerTests
         Assert.True(result.IsFailure);
         Assert.Same(error, Assert.Single(result.Errors));
         Assert.Equal(1, client.CallCount);
+        Assert.Equal(ModelCompletionResponseKind.ClaimChecking, client.LastRequest!.ResponseKind);
     }
 
     [Fact]

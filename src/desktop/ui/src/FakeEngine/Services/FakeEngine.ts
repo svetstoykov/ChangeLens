@@ -48,6 +48,7 @@ import type { FakeProviderProfileState } from "../Models/FakeProviderProfileStat
 import type { FakeProviderScenario } from "../Models/FakeProviderScenario";
 import type { FakeRun } from "../Models/FakeRun";
 import type { FakeScenario } from "../Models/FakeScenario";
+import { classifyFakeChangedFileKind } from "./classifyFakeChangedFileKind";
 import { fakeFiles } from "./fakeFileData";
 import {
   defaultFakeProviderProfile,
@@ -1280,6 +1281,7 @@ export class FakeEngine {
           previousPath: file.previousPath,
           status: file.status as Exclude<FakeFile["status"], "unchanged">,
           withheld: file.withheld,
+          kind: classifyFakeChangedFileKind(file.path),
         })),
     };
   }

@@ -14,6 +14,7 @@ import type { ComparisonTarget } from "../../Comparisons/Models/ComparisonTarget
 import type { RepositoryDescriptor } from "../../Repositories/Models/RepositoryDescriptor";
 import type { FakeScenario } from "../Models/FakeScenario";
 import type { FakeHistoryRun } from "../Models/FakeHistoryRun";
+import { classifyFakeChangedFileKind } from "./classifyFakeChangedFileKind";
 import { fakeFiles } from "./fakeFileData";
 import { emptyStructural, fakeRepository, fakeTargets } from "./fakeSampleData";
 import {
@@ -494,6 +495,7 @@ const codeViewChangedFiles: readonly AnalysisChangedFile[] = fakeFiles
       "unchanged"
     >,
     withheld: file.withheld,
+    kind: classifyFakeChangedFileKind(file.path),
   }));
 
 const longDeepPathA =
@@ -729,18 +731,21 @@ const longPathsAndNamesScenario: FakeScenario = {
       previousPath: null,
       status: "modified",
       withheld: false,
+      kind: classifyFakeChangedFileKind(longDeepPathA),
     },
     {
       path: longDeepPathB,
       previousPath: null,
       status: "added",
       withheld: false,
+      kind: classifyFakeChangedFileKind(longDeepPathB),
     },
     {
       path: longDeepUnexplainedPath,
       previousPath: null,
       status: "added",
       withheld: false,
+      kind: classifyFakeChangedFileKind(longDeepUnexplainedPath),
     },
   ],
   facts: [
@@ -870,18 +875,21 @@ const zeroAreasScenario: FakeScenario = {
       previousPath: null,
       status: "modified",
       withheld: false,
+      kind: classifyFakeChangedFileKind("scripts/release.sh"),
     },
     {
       path: "assets/logo.png",
       previousPath: null,
       status: "modified",
       withheld: false,
+      kind: classifyFakeChangedFileKind("assets/logo.png"),
     },
     {
       path: ".env.production",
       previousPath: null,
       status: "modified",
       withheld: true,
+      kind: classifyFakeChangedFileKind(".env.production"),
     },
   ],
   facts: [
@@ -1336,18 +1344,21 @@ const f9CitedUnavailableScenario: FakeScenario = {
       previousPath: null,
       status: "added",
       withheld: true,
+      kind: classifyFakeChangedFileKind(".env.production"),
     },
     {
       path: "assets/receipt-logo.png",
       previousPath: null,
       status: "modified",
       withheld: false,
+      kind: classifyFakeChangedFileKind("assets/receipt-logo.png"),
     },
     {
       path: "docs/exports/orders-dump.json",
       previousPath: null,
       status: "modified",
       withheld: false,
+      kind: classifyFakeChangedFileKind("docs/exports/orders-dump.json"),
     },
   ],
   facts: [

@@ -29,6 +29,10 @@ const REPOSITORY_PATH: &str = "/projects/change_lens";
 const TARGET: &str = "refs/remotes/origin/main";
 const FRESHNESS_TOKEN: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 const RUN_ID: &str = "0198a1b2-3c4d-4e5f-8a9b-0123456789ab";
+const LIST_CHANGED_FILES_FIXTURE: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../../contracts/engine-protocol/v1/fixtures/analysis-list-changed-files.result.json"
+));
 const DIAGNOSTIC_CHILD_ENVIRONMENT_VARIABLE: &str = "CHANGELENS_ANALYSIS_COMMAND_DIAGNOSTIC_CHILD";
 
 struct FixedAnalysisService {
@@ -411,7 +415,9 @@ fn analysis_list_changed_files_forwards_run_id_and_success_shape() {
     )
     .expect("the changed-file list should be returned");
 
-    assert_eq!(response, serde_json::json!({ "files": [] }));
+    let expected: serde_json::Value =
+        serde_json::from_str(LIST_CHANGED_FILES_FIXTURE).expect("the shared fixture should parse");
+    assert_eq!(response, expected["result"]);
     let calls = calls
         .lock()
         .expect("the recorded analysis calls should be available");
@@ -745,7 +751,7 @@ fn analysis_service(
         list_runs_result,
         delete_run_result,
         poll_result,
-        list_changed_files_result: Ok(AnalysisListChangedFilesResult { files: Vec::new() }),
+        list_changed_files_result: Ok(list_changed_files_fixture_result()),
         get_file_content_result: Ok(AnalysisFileContentResult {
             path: "src/Renamed.cs".into(),
             previous_path: None,
@@ -759,6 +765,13 @@ fn analysis_service(
         }),
         cancel_result,
     })
+}
+
+fn list_changed_files_fixture_result() -> AnalysisListChangedFilesResult {
+    let envelope: serde_json::Value = serde_json::from_str(LIST_CHANGED_FILES_FIXTURE)
+        .expect("the shared changed-file list fixture should be JSON");
+    serde_json::from_value(envelope["result"].clone())
+        .expect("the shared changed-file list fixture should deserialize")
 }
 
 fn summary() -> AnalysisRunSummary {

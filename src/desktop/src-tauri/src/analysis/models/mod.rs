@@ -1,5 +1,6 @@
 mod analysis_cancel_parameters;
 mod analysis_changed_file;
+mod analysis_changed_file_kind;
 mod analysis_changed_file_status;
 mod analysis_comparison;
 mod analysis_delete_run_parameters;
@@ -72,6 +73,7 @@ mod validation_removal_scope;
 
 pub(crate) use analysis_cancel_parameters::AnalysisCancelParameters;
 pub use analysis_changed_file::AnalysisChangedFile;
+pub use analysis_changed_file_kind::AnalysisChangedFileKind;
 pub use analysis_changed_file_status::AnalysisChangedFileStatus;
 pub use analysis_comparison::AnalysisComparison;
 pub(crate) use analysis_delete_run_parameters::AnalysisDeleteRunParameters;

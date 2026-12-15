@@ -15,9 +15,9 @@ internal static class AnalysisFileAccessMapper
     /// <summary>Maps one changed file to its protocol representation.</summary>
     /// <param name="file">The changed file to map. Cannot be <see langword="null" />.</param>
     /// <returns>The protocol changed file.</returns>
-    /// <exception cref="ArgumentOutOfRangeException">The change category has no approved protocol representation.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The change category or file kind has no approved protocol representation.</exception>
     internal static AnalysisChangedFileResult ToProtocol(RunChangedFile file) =>
-        new(file.Path, file.PreviousPath, ToStatus(file.Category), file.Withheld);
+        new(file.Path, file.PreviousPath, ToStatus(file.Category), file.Withheld, ToKind(file.Kind));
 
     /// <summary>Maps one file side to its protocol representation.</summary>
     /// <param name="content">The file side to map. Cannot be <see langword="null" />.</param>
@@ -76,6 +76,14 @@ internal static class AnalysisFileAccessMapper
         SnapshotChangeCategory.Renamed => SnapshotManifestConstants.RenamedCategory,
         SnapshotChangeCategory.TypeChanged => SnapshotManifestConstants.TypeChangedCategory,
         _ => throw new ArgumentOutOfRangeException(nameof(category), category, "Unapproved change category."),
+    };
+
+    private static string ToKind(ChangedFileKind kind) => kind switch
+    {
+        ChangedFileKind.Code => AnalysisFileAccessConstants.CodeKind,
+        ChangedFileKind.Test => AnalysisFileAccessConstants.TestKind,
+        ChangedFileKind.Benchmark => AnalysisFileAccessConstants.BenchmarkKind,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unapproved changed file kind."),
     };
 
     private static string ToState(RunFileState state) => state switch

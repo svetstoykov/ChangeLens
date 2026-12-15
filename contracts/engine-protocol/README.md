@@ -77,8 +77,8 @@ Input rejected before the strict common envelope is accepted returns an error wi
 exchange must surface that ordered Engine error without treating the missing identifier as a correlation mismatch. A different
 non-null response identifier remains a correlation failure.
 
-`analysis.listChangedFiles` returns one entry per manifest row of a completed run with its `previousPath`, change `status`, and a
-`withheld` flag set when the path rules exclude either path. `analysis.getFileContent` returns one side of one file per call.
+`analysis.listChangedFiles` returns one entry per manifest row of a completed run with its `previousPath`, change `status`, a
+`withheld` flag set when the path rules exclude either path, and a `kind` (`code`, `test`, or `benchmark`) derived from the path. `analysis.getFileContent` returns one side of one file per call.
 The `before` side of a renamed file is addressed by its `previousPath`, and the manifest's `after` path is also accepted. A
 `state` of `available` carries redacted `text`; every other state (`absent`, `withheld`, `binary`, `tooLarge`, `unavailable`)
 carries `text: null`. `changedLines` is present only for an available `after` side. `exceededAnalysisBlobLimit` is `true` when the

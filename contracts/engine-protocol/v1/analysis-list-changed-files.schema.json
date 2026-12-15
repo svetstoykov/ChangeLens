@@ -45,12 +45,13 @@
     "changedFile": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["path", "previousPath", "status", "withheld"],
+      "required": ["path", "previousPath", "status", "withheld", "kind"],
       "properties": {
         "path": { "$ref": "#/$defs/repositoryPath" },
         "previousPath": { "anyOf": [{ "$ref": "#/$defs/repositoryPath" }, { "type": "null" }] },
         "status": { "enum": ["added", "modified", "deleted", "renamed", "typeChanged"] },
-        "withheld": { "type": "boolean" }
+        "withheld": { "type": "boolean" },
+        "kind": { "enum": ["code", "test", "benchmark"] }
       }
     },
     "repositoryPath": { "type": "string", "minLength": 1, "maxLength": 4096 },

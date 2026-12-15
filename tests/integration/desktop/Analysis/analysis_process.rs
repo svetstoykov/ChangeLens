@@ -2,8 +2,8 @@
 mod support;
 
 use changelens_desktop_lib::analysis::{
-    AnalysisChangedFileStatus, AnalysisFileSide, AnalysisFileState, AnalysisRunDeletionState,
-    AnalysisRunState, AnalysisService,
+    AnalysisChangedFileKind, AnalysisChangedFileStatus, AnalysisFileSide, AnalysisFileState,
+    AnalysisRunDeletionState, AnalysisRunState, AnalysisService,
 };
 use changelens_desktop_lib::engine_protocol::{ActionErrorKind, EngineClient};
 use std::time::{Duration, Instant};
@@ -58,7 +58,11 @@ fn start_poll_and_cancel_reuse_one_process() {
         changelens_desktop_lib::analysis::AnalysisGetActiveResult::Active { .. }
     ));
     assert_eq!(poll.state, AnalysisRunState::PendingCapture);
+    assert_eq!(files.files.len(), 3);
     assert_eq!(files.files[0].status, AnalysisChangedFileStatus::Renamed);
+    assert_eq!(files.files[0].kind, AnalysisChangedFileKind::Code);
+    assert_eq!(files.files[1].kind, AnalysisChangedFileKind::Test);
+    assert_eq!(files.files[2].kind, AnalysisChangedFileKind::Benchmark);
     assert_eq!(content.state, AnalysisFileState::Available);
     assert_eq!(history.runs.len(), 1);
     assert_eq!(history.runs[0].state, AnalysisRunState::Completed);
@@ -100,6 +104,24 @@ fn invalid_analysis_result_invalidates_the_process() {
     for error in [first, second] {
         assert_eq!(error.kind, ActionErrorKind::Protocol);
         assert_eq!(error.errors[0].code, "protocol.invalidResponse");
+    }
+}
+
+#[test]
+fn changed_file_list_rejects_missing_or_unknown_kind() {
+    for mode in [
+        "analysis-list-changed-files-missing-kind",
+        "analysis-list-changed-files-unknown-kind",
+    ] {
+        let client = client_for_mode(mode);
+
+        let error = client
+            .list_changed_files(RUN_ID)
+            .expect_err("a changed-file list with missing or unknown kind must fail");
+
+        assert_eq!(error.kind, ActionErrorKind::Protocol);
+        assert_eq!(error.errors[0].code, "protocol.invalidResponse");
+        assert_eq!(client.process_id_for_testing(), None);
     }
 }
 

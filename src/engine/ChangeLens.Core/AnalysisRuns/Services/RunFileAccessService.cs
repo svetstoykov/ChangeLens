@@ -6,6 +6,7 @@ using ChangeLens.Core.Analysis.Snapshots.Constants;
 using ChangeLens.Core.Analysis.Snapshots.Interfaces;
 using ChangeLens.Core.Analysis.Snapshots.Models;
 using ChangeLens.Core.AnalysisRuns.Constants;
+using ChangeLens.Core.AnalysisRuns.Helpers;
 using ChangeLens.Core.AnalysisRuns.Interfaces;
 using ChangeLens.Core.AnalysisRuns.Models;
 using ChangeLens.Core.Git.Constants;
@@ -55,7 +56,9 @@ public sealed class RunFileAccessService(
         }
 
         var files = snapshotResult.Data!.Manifest.Entries
-            .Select(entry => new RunChangedFile(entry.Path, entry.OriginalPath, entry.Category, IsWithheld(entry.Path, entry.OriginalPath)))
+            .Select(entry => new RunChangedFile(
+                entry.Path, entry.OriginalPath, entry.Category, IsWithheld(entry.Path, entry.OriginalPath),
+                ChangedFilePathRules.Classify(entry.Path)))
             .ToArray();
         this._logger.LogInformation(
             "Listed {FileCount} changed files for analysis run {RunId} in {ElapsedMilliseconds:0.000} ms.",

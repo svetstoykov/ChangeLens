@@ -820,6 +820,55 @@ async Task WriteAnalysisResultAsync(string requestId, string action, string fixt
 
     if (action == "analysis.listChangedFiles")
     {
+        if (fixtureMode == "analysis-list-changed-files-missing-kind")
+        {
+            await WriteJsonAsync(new
+            {
+                protocolVersion = 1,
+                type = "result",
+                requestId,
+                result = new
+                {
+                    files = new[]
+                    {
+                        new
+                        {
+                            path = "src/Renamed.cs",
+                            previousPath = (string?)"src/Original.cs",
+                            status = "renamed",
+                            withheld = false,
+                        },
+                    },
+                },
+            });
+            return;
+        }
+
+        if (fixtureMode == "analysis-list-changed-files-unknown-kind")
+        {
+            await WriteJsonAsync(new
+            {
+                protocolVersion = 1,
+                type = "result",
+                requestId,
+                result = new
+                {
+                    files = new[]
+                    {
+                        new
+                        {
+                            path = "src/Renamed.cs",
+                            previousPath = (string?)"src/Original.cs",
+                            status = "renamed",
+                            withheld = false,
+                            kind = "other",
+                        },
+                    },
+                },
+            });
+            return;
+        }
+
         await WriteJsonAsync(new
         {
             protocolVersion = 1,
@@ -835,6 +884,23 @@ async Task WriteAnalysisResultAsync(string requestId, string action, string fixt
                         previousPath = (string?)"src/Original.cs",
                         status = "renamed",
                         withheld = false,
+                        kind = "code",
+                    },
+                    new
+                    {
+                        path = "tests/ModifiedTests.cs",
+                        previousPath = (string?)null,
+                        status = "modified",
+                        withheld = false,
+                        kind = "test",
+                    },
+                    new
+                    {
+                        path = "src/bench/RemovedBenchmark.cs",
+                        previousPath = (string?)null,
+                        status = "deleted",
+                        withheld = false,
+                        kind = "benchmark",
                     },
                 },
             },

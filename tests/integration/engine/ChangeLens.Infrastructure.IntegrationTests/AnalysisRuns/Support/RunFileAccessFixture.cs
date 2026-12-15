@@ -51,6 +51,8 @@ public sealed class RunFileAccessFixture : IAsyncLifetime
         repository.CommitFile("secret-notes.txt", "notes 1\nnotes 2\nnotes 3\nnotes 4\n", "add secret notes");
         repository.CommitFile("plain.txt", "plain 1\nplain 2\nplain 3\nplain 4\n", "add plain");
         repository.CommitFile("unchanged.txt", "unchanged 1\nunchanged 2\n", "add unchanged");
+        repository.CommitFile("src/bench/DeletedBench.cs", "class DeletedBench {}\n", "add deleted benchmark");
+        repository.CommitFile("tests/RenamedSourceTests.cs", "class RenamedSourceTests {}\n", "add renamed test");
         repository.CreateLocalBranch("topic");
 
         repository.CommitFile("modified.txt", EditedFileHead, "edit modified");
@@ -74,6 +76,7 @@ public sealed class RunFileAccessFixture : IAsyncLifetime
         repository.CommitBinaryFileAtHead("binary.bin", [0, 1, 2, 3]);
         repository.CommitBinaryFileAtHead("invalid.txt", [0xC3, 0x28]);
         repository.CommitFile("gone.txt", "this blob disappears\n", "add gone");
+        StageClassificationFiles(repository);
         var baseRevision = TemporaryGitRepository.RunGit(["-C", repository.RootPath, "rev-parse", "topic"]).StandardOutput.Trim();
         TemporaryGitRepository.RunGit(
             ["-C", repository.RootPath, "update-index", "--add", "--cacheinfo", $"160000,{baseRevision},libs/engine"]);
@@ -171,5 +174,40 @@ public sealed class RunFileAccessFixture : IAsyncLifetime
         await store.Store.CommitTerminalAsync(
             runId, new AnalysisTerminalSummary(AnalysisTerminalKind.Completed, 3_000, null, null), null, CancellationToken.None);
         return runId;
+    }
+
+    private static void StageClassificationFiles(TemporaryGitRepository repository)
+    {
+        string[] paths =
+        [
+            "tests/Foo.Tests/FooTests.cs",
+            "src/bench/Sort.cs",
+            "src/Sorting.Benchmarks/Run.cs",
+            "src/Sorting.Benchmark/Run.cs",
+            "src/benchmark/Run.py",
+            "src/BENCHMARKS/run.rs",
+            "src/SortBenchmark.cs",
+            "src/SortBenchmarks.cs",
+            "src/sort_bench.rs",
+            "tests/bench/Sort.cs",
+            "src/Widget.cs",
+            "package.json",
+            "src/bench/Dockerfile",
+            "src/bench/schema.proto",
+            "src/bench/query.graphql",
+            "src/bench/App.vue",
+            "src/bench/Makefile",
+            "src/bench/notes.md",
+            "tests/Foo.Tests/SecretTests.cs",
+        ];
+        foreach (var path in paths)
+        {
+            repository.WriteFile(path, $"// {path}\n");
+            repository.Stage(path);
+        }
+
+        repository.Remove("src/bench/DeletedBench.cs");
+        repository.Move("tests/RenamedSourceTests.cs", "src/RenamedTarget.cs");
+        repository.CommitFile("src/bench/SecretBenchmark.cs", "// withheld benchmark\n", "add classification files");
     }
 }

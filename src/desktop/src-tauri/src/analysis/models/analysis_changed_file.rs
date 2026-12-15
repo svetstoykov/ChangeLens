@@ -1,5 +1,5 @@
 use super::validation::{deserialize_optional_repository_path, deserialize_repository_path};
-use crate::analysis::models::AnalysisChangedFileStatus;
+use crate::analysis::models::{AnalysisChangedFileKind, AnalysisChangedFileStatus};
 use serde::{Deserialize, Serialize};
 
 /// Represents one changed file of a completed analysis run.
@@ -16,4 +16,6 @@ pub struct AnalysisChangedFile {
     pub status: AnalysisChangedFileStatus,
     /// Whether the path rules withhold the file content.
     pub withheld: bool,
+    /// Whether the file is production code, a test, or a benchmark.
+    pub kind: AnalysisChangedFileKind,
 }

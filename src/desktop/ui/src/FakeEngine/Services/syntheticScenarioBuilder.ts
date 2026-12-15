@@ -8,6 +8,7 @@ import type { ReadingShape } from "../../Analysis/Models/ReadingShape";
 import type { ReadingStatement } from "../../Analysis/Models/ReadingStatement";
 import type { FakeScenario } from "../Models/FakeScenario";
 import type { FakeScenarioSpec } from "../Models/FakeScenarioSpec";
+import { classifyFakeChangedFileKind } from "./classifyFakeChangedFileKind";
 import { emptyStructural } from "./fakeSampleData";
 
 const areaShapes: readonly ReadingShape[] = [
@@ -63,11 +64,13 @@ function changedFileAt(
       : index % 5 === 2
         ? "added"
         : "modified";
+  const path = syntheticPath(index);
   return {
-    path: syntheticPath(index),
+    path,
     previousPath: null,
     status,
     withheld: false,
+    kind: classifyFakeChangedFileKind(path),
   };
 }
 

@@ -14,6 +14,43 @@
   margin: var(--space-3) var(--space-4) 0;
 }
 
+.review-stale-banner {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-3) var(--space-4) 0;
+  padding: 10px 14px;
+  border: 1px solid var(--warning-border);
+  border-radius: var(--radius-panel);
+  background: var(--warning-soft);
+  color: var(--text);
+}
+
+.review-stale-banner > .icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--warning);
+}
+
+.review-stale-banner p {
+  flex: 1 1 240px;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+.review-stale-banner button {
+  flex: none;
+}
+
+@media (max-width: 620px) {
+  .review-stale-banner button {
+    width: 100%;
+  }
+}
+
 .review-overview {
   width: min(100%, 1180px);
   margin: 0 auto;

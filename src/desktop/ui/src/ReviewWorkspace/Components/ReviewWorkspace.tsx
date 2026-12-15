@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MouseEvent } from "react";
 import { ActionAlert } from "../../Actions/Components/ActionAlert";
 import type { ActionError } from "../../Actions/Models/ActionError";
+import type { ComparisonClient } from "../../Comparisons/Interfaces/ComparisonClient";
 import type { AnalysisChangedFile } from "../../Analysis/Models/AnalysisChangedFile";
 import type { AnalysisClient } from "../../Analysis/Interfaces/AnalysisClient";
 import type { AnalysisRunSummary } from "../../Analysis/Models/AnalysisRunSummary";
@@ -12,6 +13,7 @@ import { Icon } from "../../Visuals/Components/Icon";
 import { findingClaimIdPrefix } from "../Constants/findingConstants";
 import { useRunChangedFiles } from "../Hooks/useRunChangedFiles";
 import { useRunFileContent } from "../Hooks/useRunFileContent";
+import { useRunFreshness } from "../Hooks/useRunFreshness";
 import type { CitationSymbolSummary } from "../Models/CitationSymbolSummary";
 import type { CodeJumpRequest } from "../Models/CodeJumpRequest";
 import type { CodeMarker } from "../Models/CodeMarker";
@@ -61,14 +63,17 @@ import { revealDestination } from "../Services/revealDestination";
 import { ChangeOverview } from "./ChangeOverview";
 import { DestinationWorkspace } from "./DestinationWorkspace";
 import { ReviewRail } from "./ReviewRail";
+import { StaleRunBanner } from "./StaleRunBanner";
 
 export interface ReviewWorkspaceProps {
   readonly summary: AnalysisRunSummary;
   readonly model: ReadingModel;
   readonly analysisClient: AnalysisClient;
+  readonly comparisonClient: ComparisonClient;
   readonly analyzedCommitNotCheckedOut: boolean;
   readonly actionError: ActionError | null;
   readonly onDismissActionError: () => void;
+  readonly onRunAnalysisAgain: () => void;
 }
 
 interface DrawerAnchorRequest {
@@ -172,9 +177,11 @@ export function ReviewWorkspace({
   summary,
   model,
   analysisClient,
+  comparisonClient,
   analyzedCommitNotCheckedOut,
   actionError,
   onDismissActionError,
+  onRunAnalysisAgain,
 }: ReviewWorkspaceProps) {
   const [navigation, setNavigation] =
     useState<ReviewNavigation>(overviewNavigation);
@@ -206,6 +213,7 @@ export function ReviewWorkspace({
   const jumpSequenceRef = useRef(0);
   const drawerAnchorSequenceRef = useRef(0);
 
+  const runFreshness = useRunFreshness(comparisonClient, summary);
   const changedFiles = useRunChangedFiles(analysisClient, summary.runId);
   const changedFilesList =
     changedFiles.kind === "loaded" ? changedFiles.files : null;
@@ -942,6 +950,9 @@ export function ReviewWorkspace({
           </button>
         </ActionAlert>
       )}
+      {runFreshness === "stale" ? (
+        <StaleRunBanner onRunAnalysisAgain={onRunAnalysisAgain} />
+      ) : null}
       <div
         ref={bodyRef}
         className="review-body"

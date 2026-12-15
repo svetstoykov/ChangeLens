@@ -13,6 +13,7 @@ import type { ReadingStructure } from "../../Analysis/Models/ReadingStructure";
 import type { ComparisonTarget } from "../../Comparisons/Models/ComparisonTarget";
 import type { RepositoryDescriptor } from "../../Repositories/Models/RepositoryDescriptor";
 import type { FakeScenario } from "../Models/FakeScenario";
+import type { FakeHistoryRun } from "../Models/FakeHistoryRun";
 import { fakeFiles } from "./fakeFileData";
 import { emptyStructural, fakeRepository, fakeTargets } from "./fakeSampleData";
 import {
@@ -1396,10 +1397,120 @@ const sourceBranchStaleScenario: FakeScenario = {
   movedSourceRevision: "0f1e2d3c4b5a69788796a5b4c3d2e1f00a1b2c3d",
 };
 
+const historyRepository: RepositoryDescriptor = {
+  ...fakeRepository,
+  name: "orders-history",
+  canonicalPath: "/Users/demo/projects/orders-history",
+};
+
+const historyEmptyRepository: RepositoryDescriptor = {
+  ...fakeRepository,
+  name: "orders-empty",
+  canonicalPath: "/Users/demo/projects/orders-empty",
+};
+
+const historyNow = Date.now();
+const historyMinute = 60_000;
+
+const historyMainTarget: ComparisonTarget = fakeTargets[0]!;
+const historyOriginTarget: ComparisonTarget = fakeTargets[1]!;
+const historyReleaseTarget: ComparisonTarget = fakeTargets[2]!;
+const historyCheckedOutTarget: ComparisonTarget = fakeTargets[3]!;
+
+const historyRuns: readonly FakeHistoryRun[] = [
+  {
+    runId: "fake-history-7",
+    requestedAt: historyNow - 20 * historyMinute,
+    terminalAt: historyNow - 19 * historyMinute,
+    state: "completed",
+    target: historyMainTarget,
+    freshness: "current",
+    findingCounts: { critical: 0, warning: 2, question: 1 },
+    excludedUncommittedTotal: 0,
+  },
+  {
+    runId: "fake-history-6",
+    requestedAt: historyNow - 55 * historyMinute,
+    terminalAt: historyNow - 53 * historyMinute,
+    state: "completedWithLimitations",
+    target: historyOriginTarget,
+    source: sourceBranchTarget,
+    freshness: "stale",
+    findingCounts: { critical: 1, warning: 0, question: 0 },
+    excludedUncommittedTotal: 3,
+  },
+  {
+    runId: "fake-history-5",
+    requestedAt: historyNow - 3 * 60 * historyMinute,
+    terminalAt: historyNow - 3 * 60 * historyMinute + 4 * historyMinute,
+    state: "failed",
+    target: historyMainTarget,
+    freshness: "current",
+    failureCode: "analysis.providerUnavailable",
+    excludedUncommittedTotal: 1,
+  },
+  {
+    runId: "fake-history-4",
+    requestedAt: historyNow - 9 * 60 * historyMinute,
+    terminalAt: historyNow - 9 * 60 * historyMinute + 2 * historyMinute,
+    state: "cancelled",
+    target: historyReleaseTarget,
+    freshness: "unknown",
+    excludedUncommittedTotal: 0,
+  },
+  {
+    runId: "fake-history-3",
+    requestedAt: historyNow - 26 * 60 * historyMinute,
+    terminalAt: historyNow - 26 * 60 * historyMinute + 6 * historyMinute,
+    state: "interrupted",
+    target: historyOriginTarget,
+    freshness: "unknown",
+    excludedUncommittedTotal: 2,
+  },
+  {
+    runId: "fake-history-2",
+    requestedAt: historyNow - 4 * 24 * 60 * historyMinute,
+    terminalAt: historyNow - 4 * 24 * 60 * historyMinute + 7 * historyMinute,
+    state: "completed",
+    target: historyOriginTarget,
+    source: historyCheckedOutTarget,
+    freshness: "current",
+    excludedUncommittedTotal: 0,
+  },
+];
+
+const historyScenario: FakeScenario = {
+  ...buildSyntheticScenario({
+    areaTitles: threeAreaTitles,
+    changedFileCount: 7,
+    coveredFileCount: 5,
+    review: cleanReview,
+  }),
+  repository: historyRepository,
+  targets: [...fakeTargets, sourceBranchTarget],
+  source: sourceBranchTarget,
+  movedSourceRevision: "0f1e2d3c4b5a69788796a5b4c3d2e1f00a1b2c3d",
+  historyRuns,
+};
+
+const historyEmptyScenario: FakeScenario = {
+  ...buildSyntheticScenario({
+    areaTitles: threeAreaTitles,
+    changedFileCount: 7,
+    coveredFileCount: 5,
+    review: cleanReview,
+  }),
+  repository: historyEmptyRepository,
+  targets: fakeTargets,
+  historyRuns: [],
+};
+
 export const syntheticScenarios: Readonly<Record<string, FakeScenario>> = {
   clean: cleanWithTests,
   "source-branch": sourceBranchScenario,
   "source-branch-stale": sourceBranchStaleScenario,
+  history: historyScenario,
+  "history-empty": historyEmptyScenario,
   "polyglot-tests": withStructural(
     buildSyntheticScenario({
       areaTitles: ["Name validation"],

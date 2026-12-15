@@ -12,6 +12,8 @@ pub mod engine_protocol;
 pub mod engine_status;
 /// Color-theme preference commands.
 pub mod preferences;
+/// AI provider settings commands.
+pub mod provider_settings;
 /// Repository open, history, and folder-picker commands.
 pub mod repositories;
 
@@ -28,6 +30,10 @@ use editor_links::{EditorLinkOpenerState, NativeEditorLinkOpener, open_in_vs_cod
 use engine_protocol::EngineClient;
 use engine_status::{EngineStatusState, engine_check_status};
 use preferences::{PreferenceState, preference_get_color_theme, preference_set_color_theme};
+use provider_settings::{
+    ProviderSettingsState, get_provider_settings, list_provider_models, remove_provider,
+    test_and_save_provider,
+};
 use repositories::{
     NativeRepositoryFolderPicker, RepositoryFolderPickerState, RepositoryState,
     repository_list_recent, repository_open, repository_remove_recent, repository_restore_last,
@@ -48,6 +54,7 @@ pub fn configure_desktop<R: tauri::Runtime>(
     comparison_state: ComparisonState,
     analysis_state: AnalysisState,
     preference_state: PreferenceState,
+    provider_settings_state: ProviderSettingsState,
     editor_link_opener_state: EditorLinkOpenerState,
 ) -> tauri::Builder<R> {
     builder
@@ -57,6 +64,7 @@ pub fn configure_desktop<R: tauri::Runtime>(
         .manage(comparison_state)
         .manage(analysis_state)
         .manage(preference_state)
+        .manage(provider_settings_state)
         .manage(editor_link_opener_state)
         .invoke_handler(tauri::generate_handler![
             engine_check_status,
@@ -81,6 +89,10 @@ pub fn configure_desktop<R: tauri::Runtime>(
             analysis_cancel,
             analysis_list_runs,
             analysis_delete_run,
+            get_provider_settings,
+            list_provider_models,
+            test_and_save_provider,
+            remove_provider,
             open_in_vs_code,
         ])
 }
@@ -119,6 +131,7 @@ pub fn run() {
         ComparisonState::new(engine_client.clone()),
         AnalysisState::new(engine_client.clone()),
         PreferenceState::new(engine_client.clone()),
+        ProviderSettingsState::new(engine_client.clone()),
         EditorLinkOpenerState::new(Arc::new(NativeEditorLinkOpener)),
     )
     .build(tauri::generate_context!())

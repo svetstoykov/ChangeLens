@@ -15,6 +15,7 @@ pub trait AnalysisService: Send + Sync {
         source: Option<&str>,
         freshness_token: &str,
         change_context: Option<&str>,
+        provider_revision: &str,
     ) -> Result<AnalysisStartResult, EngineActionError>;
 
     /// Looks up the active analysis run for a repository, if one exists.

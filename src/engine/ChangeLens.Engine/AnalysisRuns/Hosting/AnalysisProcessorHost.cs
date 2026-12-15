@@ -2,9 +2,14 @@ using System.Diagnostics;
 using ChangeLens.Core.AnalysisRuns.Constants;
 using ChangeLens.Core.AnalysisRuns.Interfaces;
 using ChangeLens.Core.AnalysisRuns.Models;
+using ChangeLens.Core.ProviderSettings.Constants;
+using ChangeLens.Core.ProviderSettings.Interfaces;
+using ChangeLens.Core.ProviderSettings.Models;
 using ChangeLens.Engine.Analysis.Pipeline.Interfaces;
 using ChangeLens.Engine.AnalysisRuns.Constants;
 using ChangeLens.Engine.AnalysisRuns.Interfaces;
+using ChangeLens.Engine.Hosting.Models;
+using ChangeLens.Engine.ProviderSettings.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -26,11 +31,15 @@ namespace ChangeLens.Engine.AnalysisRuns.Hosting;
 /// </remarks>
 /// <param name="processorControl">The processor wake-up and cancellation control. Cannot be <see langword="null" />.</param>
 /// <param name="serviceScopeFactory">The factory that creates per-run async scopes. Cannot be <see langword="null" />.</param>
+/// <param name="providerProfilePin">The revision shared by outstanding desktop runs. Cannot be <see langword="null" />.</param>
+/// <param name="launchMode">The process launch mode. Cannot be <see langword="null" />.</param>
 /// <param name="timeProvider">The time provider used for recovery and terminal timestamps. Cannot be <see langword="null" />.</param>
 /// <param name="logger">The processor lifecycle logger. Cannot be <see langword="null" />.</param>
 internal sealed class AnalysisProcessorHost(
     IAnalysisProcessorControl processorControl,
     IServiceScopeFactory serviceScopeFactory,
+    IProviderProfilePin providerProfilePin,
+    EngineLaunchMode launchMode,
     TimeProvider timeProvider,
     ILogger<AnalysisProcessorHost> logger) : IHostedService, IDisposable
 {
@@ -157,6 +166,7 @@ internal sealed class AnalysisProcessorHost(
         var startedAt = Stopwatch.GetTimestamp();
         await using var scope = serviceScopeFactory.CreateAsyncScope();
         var store = scope.ServiceProvider.GetRequiredService<IAnalysisRunStore>();
+        var profileContext = scope.ServiceProvider.GetRequiredService<IProviderProfileContext>();
         var runToken = processorControl.BeginRun(runId);
         try
         {
@@ -174,6 +184,11 @@ internal sealed class AnalysisProcessorHost(
             if (runDetails.CancellationRequested)
             {
                 processorControl.RequestRunCancellation(runId);
+            }
+
+            if (launchMode.IsDesktop && !await this.TryPrepareDesktopProfileAsync(scope.ServiceProvider, profileContext, runId))
+            {
+                return;
             }
 
             logger.LogInformation("Analysis processor took run {RunId}.", runId);
@@ -209,8 +224,36 @@ internal sealed class AnalysisProcessorHost(
         }
         finally
         {
+            profileContext.Clear();
             processorControl.EndRun(runId);
         }
+    }
+
+    private async Task<bool> TryPrepareDesktopProfileAsync(
+        IServiceProvider services,
+        IProviderProfileContext profileContext,
+        Guid runId)
+    {
+        var pinRevision = providerProfilePin.Revision;
+        var profileStore = services.GetRequiredService<IProviderProfileStore>();
+        var stateResult = await profileStore.ReadStateAsync(CancellationToken.None);
+        var profile = stateResult.IsSuccess ? stateResult.Data!.Profile : null;
+        if (stateResult.IsFailure
+            || profile is null
+            || !string.Equals(profile.Revision, pinRevision, StringComparison.Ordinal))
+        {
+            var terminal = new AnalysisTerminalSummary(
+                AnalysisTerminalKind.Failed,
+                timeProvider.GetUtcNow().ToUnixTimeMilliseconds(),
+                null,
+                ProviderSettingsErrorCode.Changed);
+            var store = services.GetRequiredService<IAnalysisRunStore>();
+            await this.RecordTerminalAsync(store, runId, terminal, "provider profile mismatch", LogLevel.Warning);
+            return false;
+        }
+
+        profileContext.Set(profile);
+        return true;
     }
 
     private async Task RecordTerminalAsync(IAnalysisRunStore store, Guid runId, AnalysisTerminalSummary terminal, string reason,

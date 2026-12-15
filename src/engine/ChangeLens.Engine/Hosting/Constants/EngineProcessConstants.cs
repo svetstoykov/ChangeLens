@@ -11,6 +11,11 @@ internal static class EngineProcessConstants
     internal const string ApplicationName = "ChangeLens.Engine";
 
     /// <summary>
+    ///     The raw launch argument that selects desktop provider settings.
+    /// </summary>
+    internal const string DesktopLaunchArgument = "--desktop";
+
+    /// <summary>
     ///     The process exit code used when the engine terminates unexpectedly.
     /// </summary>
     internal const int UnexpectedFailureExitCode = 1;

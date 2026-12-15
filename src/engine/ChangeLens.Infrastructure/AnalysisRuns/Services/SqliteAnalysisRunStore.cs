@@ -248,6 +248,28 @@ public sealed class SqliteAnalysisRunStore(
     }
 
     /// <inheritdoc />
+    public async Task<Result<bool>> HasActiveOrPendingAsync(CancellationToken cancellationToken)
+    {
+        var startedAt = Stopwatch.GetTimestamp();
+
+        try
+        {
+            var hasActive = await context.AnalysisRuns
+                .AsNoTracking()
+                .AnyAsync(entity => ActiveStates.Contains(entity.State), cancellationToken);
+
+            logger.LogDebug(
+                "Queried for any active or pending analysis run (found: {Found}) in {ElapsedMilliseconds:0.000} ms.",
+                hasActive, Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds);
+            return hasActive;
+        }
+        catch (Exception exception) when (LocalStateFailure.IsExpectedAccessFailure(exception))
+        {
+            return this.FailAccess<bool>(exception, nameof(this.HasActiveOrPendingAsync), startedAt, cancellationToken);
+        }
+    }
+
+    /// <inheritdoc />
     public async Task<Result<AnalysisRunReference?>> GetLastCompletedByRepositoryAsync(
         string canonicalRepositoryPathKey,
         CancellationToken cancellationToken)

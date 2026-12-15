@@ -31,6 +31,9 @@ internal sealed class ProtocolTestEngine : IAsyncDisposable
     /// <summary>Gets the Engine's redirected standard error; available only when the Engine was started with it redirected.</summary>
     public StreamReader StandardError => this._process.StandardError;
 
+    /// <summary>Gets the temporary local-state directory that owns the provider profile.</summary>
+    public string LocalStateDirectory => this._localStateDirectory.DirectoryPath;
+
     /// <summary>Gets the Engine process exit code after it exits.</summary>
     public int ExitCode => this._process.ExitCode;
 
@@ -196,9 +199,13 @@ internal sealed class ProtocolTestEngine : IAsyncDisposable
     /// <param name="logDirectory">The directory for <c>Debug</c> Engine logs, or <see langword="null" /> for the default level.</param>
     /// <param name="redirectStandardError">Whether standard error is redirected for the test to read.</param>
     /// <param name="environment">Extra environment variables applied last, or <see langword="null" />.</param>
+    /// <param name="engineArguments">Extra raw Engine arguments appended after the assembly path, or <see langword="null" />.</param>
     /// <returns>The started Engine process owner.</returns>
     public static ProtocolTestEngine Start(
-        string? logDirectory = null, bool redirectStandardError = false, IReadOnlyDictionary<string, string?>? environment = null)
+        string? logDirectory = null,
+        bool redirectStandardError = false,
+        IReadOnlyDictionary<string, string?>? environment = null,
+        IReadOnlyList<string>? engineArguments = null)
     {
         var engineDll = Path.Combine(AppContext.BaseDirectory, "ChangeLens.Engine.dll");
         if (!File.Exists(engineDll))
@@ -237,6 +244,11 @@ internal sealed class ProtocolTestEngine : IAsyncDisposable
         }
 
         startInfo.ArgumentList.Add(engineDll);
+        foreach (var argument in engineArguments ?? [])
+        {
+            startInfo.ArgumentList.Add(argument);
+        }
+
         var process = Process.Start(startInfo) ?? throw new InvalidOperationException("The ChangeLens Engine process did not start.");
         return new ProtocolTestEngine(process, localStateDirectory);
     }

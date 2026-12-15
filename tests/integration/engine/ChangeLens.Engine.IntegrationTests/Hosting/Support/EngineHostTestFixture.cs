@@ -10,6 +10,7 @@ using ChangeLens.Engine.AnalysisRuns.Interfaces;
 using ChangeLens.Engine.EngineStatus.Extensions;
 using ChangeLens.Engine.Hosting.Extensions;
 using ChangeLens.Engine.Hosting.Helpers;
+using ChangeLens.Engine.Hosting.Models;
 using ChangeLens.Engine.IntegrationTests.Analysis.Pipeline.Support;
 using ChangeLens.Engine.IntegrationTests.AnalysisRuns.Support;
 using ChangeLens.Engine.Logging.Constants;
@@ -64,6 +65,12 @@ internal sealed class EngineHostTestFixture : IAsyncDisposable
     ///     Gets the retained identifier for the fixture's default repository.
     /// </summary>
     internal Guid RepositoryId => this._repositoryId;
+
+    /// <summary>
+    ///     Gets the local-state directory that owns the provider profile and database.
+    /// </summary>
+    internal string LocalStateDirectory => this._temporaryDirectory?.DirectoryPath
+        ?? throw new InvalidOperationException("Only an owning fixture exposes its local-state directory.");
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
@@ -435,6 +442,33 @@ internal sealed class EngineHostTestFixture : IAsyncDisposable
     }
 
     /// <summary>
+    ///     Asynchronously creates an initialized desktop-mode engine host with the supplied controlled pipeline.
+    /// </summary>
+    /// <param name="pipelineRun">The controlled pipeline body, or <see langword="null" /> to complete immediately.</param>
+    /// <param name="configureServices">
+    ///     A test-only service substitution applied after production composition, or <see langword="null" />.
+    /// </param>
+    /// <returns>A task whose result contains the initialized hosting fixture.</returns>
+    internal static async Task<EngineHostTestFixture> CreateDesktopAsync(
+        Func<Guid, CancellationToken, CancellationToken, Task>? pipelineRun = null,
+        Action<IServiceCollection>? configureServices = null)
+    {
+        var temporaryDirectory = new TemporaryDirectory();
+        return await CreateAsync(
+            temporaryDirectory.DirectoryPath,
+            temporaryDirectory,
+            pipelineRun,
+            launchMode: new EngineLaunchMode(true),
+            configureServices: configureServices);
+    }
+
+    /// <summary>
+    ///     Wakes the analysis processor so it observes pending work.
+    /// </summary>
+    internal void SignalPendingWork() =>
+        this.Host.Services.GetRequiredService<IAnalysisProcessorControl>().SignalPendingWork();
+
+    /// <summary>
     ///     Asynchronously reopens the supplied fixture's local state through a new engine host.
     /// </summary>
     /// <param name="seedFixture">The fixture that seeded durable local state. Cannot be <see langword="null" />.</param>
@@ -460,6 +494,7 @@ internal sealed class EngineHostTestFixture : IAsyncDisposable
             "refs/heads/main",
             null,
             new string('0', 64),
+            null,
             null,
             TestContext.Current.CancellationToken);
         Assert.True(acceptanceResult.IsSuccess);
@@ -514,11 +549,16 @@ internal sealed class EngineHostTestFixture : IAsyncDisposable
         bool completeSuccessfulRuns = false,
         Guid? expectedRecoveryRunId = null,
         ISnapshotCaptureService? snapshotCaptureService = null,
-        Func<Guid, Task>? onCaptureCommitted = null)
+        Func<Guid, Task>? onCaptureCommitted = null,
+        EngineLaunchMode? launchMode = null,
+        Action<IServiceCollection>? configureServices = null)
     {
         var resolvedDirectory = localStateDirectory ?? temporaryDirectory?.DirectoryPath
             ?? throw new ArgumentException("A local-state directory is required.", nameof(localStateDirectory));
-        var builder = EngineTestHostBuilder.CreateComposed(resolvedDirectory);
+        var builder = EngineTestHostBuilder.CreateComposed(
+            resolvedDirectory,
+            launchMode: launchMode,
+            configureServices: configureServices);
         IHost? host = null;
         var protocolTransport = new BlockingProtocolTransport(
             expectedRecoveryRunId is null

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Security.Cryptography;
 using ChangeLens.Core.ProviderSettings.Constants;
 using ChangeLens.Core.ProviderSettings.Helpers;
 using ChangeLens.Core.ProviderSettings.Interfaces;
@@ -78,6 +79,26 @@ public sealed class FileProviderProfileStore : IProviderProfileStore
     /// <inheritdoc />
     public async Task<Result<ProviderProfile?>> ReadAsync(CancellationToken cancellationToken)
     {
+        var stateResult = await this.ReadStateAsync(cancellationToken);
+        if (stateResult.IsFailure)
+        {
+            return Result.ErrorFromResult<ProviderProfile?>(stateResult);
+        }
+
+        var state = stateResult.Data!;
+        return state.Kind switch
+        {
+            ProviderProfileStateKind.Absent => Result.Success<ProviderProfile?>(null),
+            ProviderProfileStateKind.Configured => Result.Success<ProviderProfile?>(state.Profile!),
+            _ => OperationError.UnprocessableInput(
+                "The provider profile is not readable.",
+                ProviderSettingsErrorCode.Unreadable),
+        };
+    }
+
+    /// <inheritdoc />
+    public async Task<Result<ProviderProfileState>> ReadStateAsync(CancellationToken cancellationToken)
+    {
         var startedAt = Stopwatch.GetTimestamp();
         try
         {
@@ -88,54 +109,57 @@ public sealed class FileProviderProfileStore : IProviderProfileStore
                 FileShare.Read,
                 ProviderSettingsStoreConstants.FileBufferSize,
                 FileOptions.Asynchronous | FileOptions.SequentialScan);
-            if (stream.Length > ProviderSettingsConstants.MaximumProfileBytes)
-            {
-                return this.Unreadable<ProviderProfile?>(startedAt);
-            }
-
-            var buffer = new byte[ProviderSettingsConstants.MaximumProfileBytes + 1];
+            using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            using var content = new MemoryStream();
+            var buffer = new byte[ProviderSettingsStoreConstants.FileBufferSize];
             var total = 0;
-            while (total < buffer.Length)
+            while (true)
             {
-                var read = await stream.ReadAsync(buffer.AsMemory(total), cancellationToken);
+                var read = await stream.ReadAsync(buffer.AsMemory(), cancellationToken);
                 if (read == 0)
                 {
                     break;
                 }
 
+                hash.AppendData(buffer, 0, read);
                 total += read;
+                if (total <= ProviderSettingsConstants.MaximumProfileBytes)
+                {
+                    content.Write(buffer, 0, read);
+                }
             }
 
-            if (total > ProviderSettingsConstants.MaximumProfileBytes)
+            var recoveryRevision = Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant();
+            if (total == 0 || total > ProviderSettingsConstants.MaximumProfileBytes)
             {
-                return this.Unreadable<ProviderProfile?>(startedAt);
+                return this.UnreadableState(recoveryRevision, startedAt);
             }
 
-            var profileResult = ProviderProfileJson.Read(buffer.AsMemory(0, total));
+            var profileResult = ProviderProfileJson.Read(content.GetBuffer().AsMemory(0, total));
             if (profileResult.IsFailure)
             {
-                return this.Unreadable<ProviderProfile?>(startedAt);
+                return this.UnreadableState(recoveryRevision, startedAt);
             }
 
             this.LogOutcome("Read", "found", startedAt);
-            return Result.Success<ProviderProfile?>(profileResult.Data);
+            return Result.Success(new ProviderProfileState(ProviderProfileStateKind.Configured, profileResult.Data));
         }
         catch (FileNotFoundException)
         {
             this.LogOutcome("Read", "absent", startedAt);
-            return Result.Success<ProviderProfile?>(null);
+            return Result.Success(new ProviderProfileState(ProviderProfileStateKind.Absent));
         }
         catch (DirectoryNotFoundException exception)
         {
             this._logger.LogDebug(exception, "Provider profile file read failed.");
             this.LogOutcome("Read", "storageFailure", startedAt, LogLevel.Warning);
-            return StorageFailure<ProviderProfile?>();
+            return StorageFailure<ProviderProfileState>();
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             this._logger.LogDebug(exception, "Provider profile file read failed.");
             this.LogOutcome("Read", "storageFailure", startedAt, LogLevel.Warning);
-            return StorageFailure<ProviderProfile?>();
+            return StorageFailure<ProviderProfileState>();
         }
     }
 
@@ -270,11 +294,10 @@ public sealed class FileProviderProfileStore : IProviderProfileStore
             outcome,
             Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds);
 
-    private Result<T> Unreadable<T>(long startedAt)
+    private Result<ProviderProfileState> UnreadableState(string recoveryRevision, long startedAt)
     {
         this.LogOutcome("Read", "unreadable", startedAt, LogLevel.Warning);
-        return OperationError.UnprocessableInput(
-            "The provider profile is not readable.",
-            ProviderSettingsErrorCode.Unreadable);
+        return Result.Success(
+            new ProviderProfileState(ProviderProfileStateKind.Unreadable, RecoveryRevision: recoveryRevision));
     }
 }

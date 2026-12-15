@@ -13,7 +13,8 @@ internal sealed class StubAnalysisRunStore(
     Func<Guid, long, CancellationToken, Task<Result<AnalysisRunDetail>>>? requestCancellation = null,
     Func<string, Result<AnalysisRunDetail?>>? getActive = null,
     Func<string, CancellationToken, Task<Result<IReadOnlyList<AnalysisRunHistoryRecord>>>>? getHistory = null,
-    Func<Guid, CancellationToken, Task<Result>>? deleteRun = null) : IAnalysisRunStore
+    Func<Guid, CancellationToken, Task<Result>>? deleteRun = null,
+    Func<CancellationToken, Task<Result<bool>>>? hasActiveOrPending = null) : IAnalysisRunStore
 {
     public Task<Result<AnalysisStartOutcome>> CreateOrReturnActiveAsync(AnalysisRunAcceptance acceptance, CancellationToken cancellationToken) =>
         create?.Invoke(acceptance, cancellationToken)
@@ -26,6 +27,10 @@ internal sealed class StubAnalysisRunStore(
         getActive is null
             ? throw new NotSupportedException("The active-run operation was not configured.")
             : Task.FromResult(getActive(canonicalRepositoryPathKey));
+
+    public Task<Result<bool>> HasActiveOrPendingAsync(CancellationToken cancellationToken) =>
+        hasActiveOrPending?.Invoke(cancellationToken)
+        ?? throw new NotSupportedException("The active-work operation was not configured.");
 
     public Task<Result<AnalysisRunReference?>> GetLastCompletedByRepositoryAsync(
         string canonicalRepositoryPathKey,

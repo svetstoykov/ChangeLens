@@ -245,6 +245,9 @@ fn invoke_command(
         ComparisonState::new(Arc::new(UnusedComparisonService)),
         AnalysisState::new(Arc::new(EngineClient::new())),
         PreferenceState::new(Arc::new(EngineClient::new())),
+        changelens_desktop_lib::provider_settings::ProviderSettingsState::new(Arc::new(
+            EngineClient::new(),
+        )),
         EditorLinkOpenerState::new(opener),
     )
     .build(mock_context(noop_assets()))

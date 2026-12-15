@@ -3,6 +3,7 @@ using ChangeLens.Core.Comparisons.Models;
 using ChangeLens.Core.Repositories.Models;
 using ChangeLens.Core.Results.Models;
 using ChangeLens.Engine.AnalysisRuns.Services;
+using ChangeLens.Engine.Hosting.Models;
 using ChangeLens.Engine.IntegrationTests.AnalysisRuns.Support;
 using ChangeLens.Engine.IntegrationTests.Comparisons.Handlers.Support;
 using ChangeLens.Infrastructure.Repositories.Services;
@@ -28,6 +29,7 @@ public sealed class AnalysisRunCoordinatorTests
             null,
             new string('0', 64),
             null,
+            null,
             TestContext.Current.CancellationToken);
 
         Assert.Equal(AnalysisStartOutcomeKind.RejectedStale, outcome.Data!.Kind);
@@ -51,6 +53,7 @@ public sealed class AnalysisRunCoordinatorTests
             "refs/heads/main",
             null,
             new string('0', 64),
+            null,
             null,
             TestContext.Current.CancellationToken);
 
@@ -89,6 +92,7 @@ public sealed class AnalysisRunCoordinatorTests
             "refs/heads/feature",
             new string('0', 64),
             null,
+            null,
             TestContext.Current.CancellationToken);
 
         Assert.Equal(AnalysisStartOutcomeKind.Accepted, outcome.Data!.Kind);
@@ -120,6 +124,7 @@ public sealed class AnalysisRunCoordinatorTests
             "refs/remotes/origin/main",
             null,
             new string('0', 64),
+            null,
             null,
             TestContext.Current.CancellationToken);
 
@@ -282,6 +287,9 @@ public sealed class AnalysisRunCoordinatorTests
             new PhysicalRepositoryPathResolver(),
             new CanonicalRepositoryPathKeyProvider(),
             processor,
+            new StubProviderProfileStore(),
+            new ProviderProfilePin(),
+            new EngineLaunchMode(false),
             TimeProvider.System,
             NullLogger<AnalysisRunCoordinator>.Instance);
     }

@@ -77,5 +77,15 @@ name = "editor_link_commands"
 path = "../../../tests/integration/desktop/EditorLinks/editor_link_commands.rs"
 required-features = ["test-support"]
 
+[[test]]
+name = "provider_settings_process"
+path = "../../../tests/integration/desktop/ProviderSettings/provider_settings_process.rs"
+required-features = ["test-support"]
+
+[[test]]
+name = "provider_settings_commands"
+path = "../../../tests/integration/desktop/ProviderSettings/provider_settings_commands.rs"
+required-features = ["test-support"]
+
 [profile.dev]
 debug = "line-tables-only"

@@ -19,7 +19,14 @@ fn start_poll_and_cancel_reuse_one_process() {
     let client = client_for_mode("analysis-success");
 
     let start = client
-        .start(REPOSITORY_PATH, TARGET, None, FRESHNESS_TOKEN, None)
+        .start(
+            REPOSITORY_PATH,
+            TARGET,
+            None,
+            FRESHNESS_TOKEN,
+            None,
+            "rev-local-0123456789",
+        )
         .expect("the start result must parse");
     let process_id = client
         .process_id_for_testing()
@@ -108,6 +115,7 @@ fn analysis_start_timeout_is_not_replayed_and_later_explicit_action_restarts() {
             None,
             FRESHNESS_TOKEN,
             None,
+            "rev-local-0123456789",
             Duration::from_millis(50),
         )
         .expect_err("the delayed start response must exceed the test deadline");
@@ -117,7 +125,14 @@ fn analysis_start_timeout_is_not_replayed_and_later_explicit_action_restarts() {
     assert_eq!(error.errors[0].code, "engine.responseTimedOut");
     assert_eq!(client.process_id_for_testing(), None);
     client
-        .start(REPOSITORY_PATH, TARGET, None, FRESHNESS_TOKEN, None)
+        .start(
+            REPOSITORY_PATH,
+            TARGET,
+            None,
+            FRESHNESS_TOKEN,
+            None,
+            "rev-local-0123456789",
+        )
         .expect("a later explicit action must restart the engine process");
 }
 

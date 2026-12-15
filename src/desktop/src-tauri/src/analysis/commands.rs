@@ -19,6 +19,7 @@ pub(crate) async fn analysis_start(
     source: Option<String>,
     freshness_token: String,
     change_context: Option<String>,
+    provider_revision: String,
 ) -> Result<AnalysisStartResult, EngineActionError> {
     let analysis_service = state.service();
     let result = await_action_task(move || {
@@ -28,6 +29,7 @@ pub(crate) async fn analysis_start(
             source.as_deref(),
             &freshness_token,
             change_context.as_deref(),
+            &provider_revision,
         )
     })
     .await;

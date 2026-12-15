@@ -26,6 +26,11 @@ public static class ProviderSettingsConstants
     public const int MaximumProfileBytes = 8 * 1024;
 
     /// <summary>
+    ///     The minimum revision length in characters.
+    /// </summary>
+    public const int MinimumRevisionLength = 16;
+
+    /// <summary>
     ///     The maximum revision length in characters.
     /// </summary>
     public const int MaximumRevisionLength = 64;

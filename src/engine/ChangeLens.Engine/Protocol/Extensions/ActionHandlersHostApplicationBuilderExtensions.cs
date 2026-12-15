@@ -2,6 +2,7 @@ using ChangeLens.Engine.AnalysisRuns.Handlers;
 using ChangeLens.Engine.Comparisons.Handlers;
 using ChangeLens.Engine.EngineStatus.Handlers;
 using ChangeLens.Engine.Preferences.Handlers;
+using ChangeLens.Engine.ProviderSettings.Handlers;
 using ChangeLens.Engine.Protocol.Interfaces;
 using ChangeLens.Engine.Repositories.Handlers;
 using Microsoft.Extensions.DependencyInjection;
@@ -42,6 +43,10 @@ internal static class ActionHandlersHostApplicationBuilderExtensions
         AddActionHandler<AnalysisGetFileContentHandler>(builder);
         AddActionHandler<AnalysisListRunsHandler>(builder);
         AddActionHandler<AnalysisDeleteRunHandler>(builder);
+        AddActionHandler<ProviderSettingsGetHandler>(builder);
+        AddActionHandler<ProviderSettingsModelsHandler>(builder);
+        AddActionHandler<ProviderSettingsTestAndSaveHandler>(builder);
+        AddActionHandler<ProviderSettingsRemoveHandler>(builder);
     }
 
     private static void AddActionHandler<THandler>(HostApplicationBuilder builder)

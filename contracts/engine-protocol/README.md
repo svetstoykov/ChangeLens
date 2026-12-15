@@ -14,6 +14,7 @@ Version 1 implements these actions:
 | Preferences | `preferences.getColorTheme`, `preferences.setColorTheme` |
 | Comparisons | `comparisons.listTargets`, `comparisons.prepare`, `comparisons.checkFreshness`, `comparisons.checkRemoteBaseline`, `comparisons.refreshRemoteBaseline` |
 | Analysis | `analysis.start`, `analysis.getActive`, `analysis.getLast`, `analysis.pollRun`, `analysis.cancel`, `analysis.listChangedFiles`, `analysis.getFileContent`, `analysis.listRuns`, `analysis.deleteRun` |
+| Provider settings | `providerSettings.get`, `providerSettings.models`, `providerSettings.testAndSave`, `providerSettings.remove` |
 
 Actions without input ignore an optional `parameters` value.
 Actions with input require a strict capability-specific `parameters` object.
@@ -35,6 +36,22 @@ Comparison preparation returns repository identity, the exact target and merge b
 counts, a strict `ready`, `empty`, or `conflicts` readiness union, and a 64-character lowercase freshness token. It
 carries an optional `source` target-shaped object only when the request supplied one. Freshness checks return only the
 strict `current` or `stale` state union.
+
+`providerSettings.get` returns `absent`, a configured profile summary, or `unreadable` with a SHA-256 recovery revision.
+The summary carries the provider, connection, model, declared limits, whether a key is saved, and the fixed route
+destination; it never carries the key. `providerSettings.models` lists only bundled catalog models for one provider and
+performs no network request.
+
+`providerSettings.testAndSave` refuses while any repository has an active or pending run, rejects a stale expected
+revision, validates the profile with the shared model validator, and probes the draft through the same route and adapter
+selection analyses use before one replace writes the proposed revision. Probe failures use the fixed
+`providerSettings.test.*` codes and never expose provider text. `providerSettings.remove` applies the same busy and
+revision checks and deletes the profile without contacting a provider. A storage failure uses
+`providerSettings.storageFailed`.
+
+`analysis.start` accepts an optional `providerRevision`. A desktop engine requires it, refuses an absent, unreadable,
+stale, or unavailable saved profile before creating a run, and pins the accepted revision for every outstanding desktop
+run. A standalone engine ignores the field and keeps its configured key file.
 
 `analysis.getLast` returns the lightweight identity of the most recently completed run for the repository, or `none`
 when the repository has no completed run.

@@ -1,0 +1,1 @@
+{"protocolVersion":1,"type":"result","requestId":"provider-settings-get-1","result":{"state":"configured","profile":{"revision":"rev-local-0123456789","provider":"local","connection":"local","model":"qwen2.5-coder","contextWindowTokens":32768,"maxOutputTokens":8192,"port":11434,"keySaved":false,"destination":"http://127.0.0.1:11434/v1"}}}

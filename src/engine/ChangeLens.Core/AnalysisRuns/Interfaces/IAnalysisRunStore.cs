@@ -40,6 +40,16 @@ public interface IAnalysisRunStore
     Task<Result<AnalysisRunDetail?>> GetActiveByRepositoryAsync(string canonicalRepositoryPathKey, CancellationToken cancellationToken);
 
     /// <summary>
+    ///     Asynchronously determines whether any repository has an active or pending analysis run.
+    /// </summary>
+    /// <param name="cancellationToken">A <see cref="CancellationToken" /> to observe while waiting for the task.</param>
+    /// <returns>
+    ///     A task whose result is <see langword="true" /> when any repository has an active or pending run; otherwise,
+    ///     <see langword="false" />.
+    /// </returns>
+    Task<Result<bool>> HasActiveOrPendingAsync(CancellationToken cancellationToken);
+
+    /// <summary>
     ///     Asynchronously reads the most recently completed run for a canonical repository, if one exists.
     /// </summary>
     /// <param name="canonicalRepositoryPathKey">The canonical repository path key. Cannot be <see langword="null" />.</param>
